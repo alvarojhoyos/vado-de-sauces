@@ -220,6 +220,7 @@ function bucle(t){requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimoT)/
 // ---------- entrada ----------
 const TECLA={ArrowUp:"arriba",KeyW:"arriba",ArrowDown:"abajo",KeyS:"abajo",ArrowLeft:"izq",KeyA:"izq",ArrowRight:"der",KeyD:"der"};
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;if(bloqueo){if(e.code==="Escape"&&bloqueo.cerrable)cerrarModal();return}
+ if(e.code==="Escape"&&E){abrirOpciones();return}
  if(e.key==="Shift")teclas.correr=1;if(TECLA[e.code]){teclas[TECLA[e.code]]=1;e.preventDefault()}if(e.code==="KeyE"||e.code==="Space"){interactuar();e.preventDefault()}});
 addEventListener("keyup",e=>{if(e.key==="Shift")teclas.correr=0;if(TECLA[e.code])teclas[TECLA[e.code]]=0});
 addEventListener("blur",()=>teclas={});
@@ -239,8 +240,8 @@ document.querySelectorAll("#zoom [data-z]").forEach(b=>b.onclick=()=>zoom(+b.dat
 addEventListener("keydown",e=>{if(!E||bloqueo||e.target.closest("input,textarea"))return;if(e.key==="+"||e.key==="=")zoom(1);if(e.key==="-")zoom(-1)});
 $("tCorrer").onclick=()=>{opc.correr=opc.correr?0:1;aplicarOpc()};
 function abrirOpciones(){const b=(k,t)=>`<button data-mando="${k}"${opc.mando===k?' aria-pressed="true"':' class="sec" aria-pressed="false"'}>${t}</button>`;
- abrirModal(`<h2>Opciones</h2><h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
-  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Inteligencia artificial</h3><p>Usando: <b>${PROV[iaCfg().prov].nombre}</b></p><div class="botones"><button id="opcIA" class="sec">Elegir IA</button></div>${usoHTML()}<p class="nota">Cuenta las veces que el juego le pide algo a la IA (conversaciones, rito, crónica, momentos de combate). Es una estimación: el límite real depende de tu plan.</p><h3>Partida</h3><div class="botones"><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><div class="botones"><button id="opcOk">Listo</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcIA").onclick=()=>abrirConfigIA(abrirOpciones);
+ abrirModal(`<h2>Menú</h2><h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
+  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Inteligencia artificial</h3><p>Usando: <b>${PROV[iaCfg().prov].nombre}</b></p><div class="botones"><button id="opcIA" class="sec">Elegir IA</button></div>${usoHTML()}<p class="nota">Cuenta las veces que el juego le pide algo a la IA (conversaciones, rito, crónica, momentos de combate). Es una estimación: el límite real depende de tu plan.</p><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcCambiar").onclick=abrirPartidas;$("opcIA").onclick=()=>abrirConfigIA(abrirOpciones);
  $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcOk").onclick=cerrarModal}
 $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
 cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/cv.width;const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
@@ -510,20 +511,39 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.querySelectorAll("g[data-z]").forEach(g=>g.onclick=()=>{mapaAbierto=g.dataset.z;actualizarPanel()})}}
 
 // ---------- guardar ----------
-function guardar(){if(!E)return;E.t=Date.now();try{localStorage.setItem(CLAVE,JSON.stringify(E))}catch(e){}nubeGuardar()}
+function guardar(){if(!E)return;E.t=Date.now();E.id=E.id||Date.now().toString(36);try{localStorage.setItem(CLAVE,JSON.stringify(E))}catch(e){}nubeGuardar()}
 // ---------- guardado en la cuenta de Claude (privado de cada jugador) ----------
 // La partida vive en el navegador y se copia a la cuenta cada pocos segundos; al abrir en otro equipo se trae la más reciente.
 let nube=null,nubeT=null,nubeOcupada=0;
 const nubeLista=(async()=>{try{if(!window.claude||!window.claude.use)return null;const[db,u]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);if(!db||!u)return null;
  const id=await u.id();if(!id)return null;return nube=db.doc("data/users/"+id+"/partida")}catch(e){return null}})();
-function nubeGuardar(){if(!nube||nubeT)return;nubeT=setTimeout(async()=>{nubeT=null;if(nubeOcupada||!E)return nubeGuardar();nubeOcupada=1;try{await nube.set({t:E.t,json:JSON.stringify(E)})}catch(e){}nubeOcupada=0},8000)}
+function nubeGuardar(){if(!nube||nubeT)return;nubeT=setTimeout(async()=>{nubeT=null;if(nubeOcupada||!E)return nubeGuardar();nubeOcupada=1;try{await nube.set({t:E.t,id:E.id,json:JSON.stringify(E)})}catch(e){}nubeOcupada=0},8000)}
 async function nubeRevisar(){const d=await nubeLista;if(!d)return;let snap;try{snap=await d.get()}catch(e){return}
  if(!snap.exists||snap.metadata&&snap.metadata.fromCache){if(E)nubeGuardar();return}const r=snap.data();if(!r||!r.json)return;
  const usar=()=>{try{localStorage.setItem(CLAVE,r.json)}catch(e){}location.reload()};
- if(!E){if(!$("crear").hidden&&!$("nombre").value)usar();return}
- if(r.t>(E.t||0)+60000&&!bloqueo){abrirModal(`<h2>Partida en tu cuenta</h2><p>Hay una partida más reciente guardada en tu cuenta de Claude (de otro equipo o de otra sesión). ¿Quieres seguir con esa?</p><div class="botones"><button id="si">Usar la de mi cuenta</button><button id="no" class="sec">Seguir con esta</button></div>`,1);$("si").onclick=usar;$("no").onclick=()=>{cerrarModal();nubeGuardar()}}
+ if(!E){if(!$("crear").hidden&&!$("nombre").value&&!listaPartidas().some(p=>p.id===r.id))usar();return}
+ if(r.t>(E.t||0)+60000&&!bloqueo&&!(r.id&&E.id&&r.id!==E.id)){abrirModal(`<h2>Partida en tu cuenta</h2><p>Hay una partida más reciente guardada en tu cuenta de Claude (de otro equipo o de otra sesión). ¿Quieres seguir con esa?</p><div class="botones"><button id="si">Usar la de mi cuenta</button><button id="no" class="sec">Seguir con esta</button></div>`,1);$("si").onclick=usar;$("no").onclick=()=>{cerrarModal();nubeGuardar()}}
  else nubeGuardar()}
 setInterval(guardar,5000);
+// Varias partidas: la activa vive en CLAVE; las guardadas, en "vado_p_<id>" con un índice en LISTA_K.
+// atajo: solo la partida activa se copia a la cuenta de Claude; las guardadas quedan en este navegador.
+const LISTA_K="vado_lista";
+function listaPartidas(){try{return JSON.parse(localStorage.getItem(LISTA_K))||[]}catch(e){return[]}}
+function archivar(){guardar();const l=listaPartidas().filter(p=>p.id!==E.id);l.unshift({id:E.id,nombre:E.pj.nombre,clase:(CLASES[E.pj.clase]||{}).nombre||"",nivel:E.pj.nivel,t:E.t});
+ try{localStorage.setItem("vado_p_"+E.id,JSON.stringify(E));localStorage.setItem(LISTA_K,JSON.stringify(l));localStorage.removeItem(CLAVE)}catch(e){return false}clearTimeout(nubeT);E=null;return true}
+function abrirPartidas(){const l=listaPartidas();
+ abrirModal(`<h2>${E?"Cambiar de personaje":"Partidas guardadas"}</h2>${E?`<p>Tu partida con <b>${esc(E.pj.nombre)}</b> se guarda y puedes volver a ella cuando quieras.</p>`:""}
+  ${l.length?l.map(p=>`<div class="fila-partida"><span><b>${esc(p.nombre)}</b> · ${esc(p.clase)} nivel ${p.nivel}</span><button data-jugar="${esc(p.id)}">Continuar</button><button class="sec" data-quitar="${esc(p.id)}">Borrar</button></div>`).join(""):`<p class="nota">No hay otras partidas guardadas.</p>`}
+  <div class="botones">${E?`<button id="pNuevo">Crear otro personaje</button>`:""}<button id="pVolver" class="sec">Volver</button></div>`,true);
+ $("pVolver").onclick=()=>E?abrirOpciones():cerrarModal();
+ const sinEspacio=()=>{$("modal").insertAdjacentHTML("beforeend",`<p class="nota">No hay espacio en el navegador para guardar otra partida. Borra alguna guardada.</p>`)};
+ if(E)$("pNuevo").onclick=()=>{if(archivar())location.reload();else sinEspacio()};
+ $("modal").querySelectorAll("[data-jugar]").forEach(b=>b.onclick=()=>{const id=b.dataset.jugar,g=localStorage.getItem("vado_p_"+id);if(!g)return;
+  if(E&&!archivar())return sinEspacio();
+  localStorage.setItem(CLAVE,g);localStorage.removeItem("vado_p_"+id);localStorage.setItem(LISTA_K,JSON.stringify(listaPartidas().filter(p=>p.id!==id)));location.reload()});
+ $("modal").querySelectorAll("[data-quitar]").forEach(b=>b.onclick=()=>{const id=b.dataset.quitar;if(!b.dataset.seguro){b.dataset.seguro=1;b.textContent="¿Seguro? Borrar para siempre";return}
+  localStorage.removeItem("vado_p_"+id);localStorage.setItem(LISTA_K,JSON.stringify(listaPartidas().filter(p=>p.id!==id)));abrirPartidas()})}
+window.abrirPartidas=abrirPartidas;window.listaPartidas=listaPartidas;
 function borrarPersonaje(){cerrarPanel();abrirModal(`<h2>¿Borrar personaje?</h2><p>Se pierde esta partida y el mundo vuelve a su estado original.</p><div class="botones"><button id="si">Borrar y crear otro</button><button id="no" class="sec">Cancelar</button></div>`,1);
  $("no").onclick=cerrarModal;$("si").onclick=async()=>{$("si").disabled=true;clearTimeout(nubeT);try{localStorage.removeItem(CLAVE)}catch(e){}try{const d=await nubeLista;if(d)await d.delete()}catch(e){}location.reload()}}
 
