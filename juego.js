@@ -251,7 +251,7 @@ cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingC
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu){ruta=bfs(tx,ty);}});
 
 // ---------- ventanas ----------
-function abrirModal(html,cerrable){bloqueo={cerrable};teclas={};$("modal").innerHTML=html;$("capa").hidden=false;const b=$("modal").querySelector("button,textarea,input");b&&b.focus()}
+function abrirModal(html,cerrable){bloqueo={cerrable};teclas={};$("modal").className="";$("modal").innerHTML=html;$("capa").hidden=false;const b=$("modal").querySelector("button,textarea,input");b&&b.focus()}
 function cerrarModal(){charla=null;$("modal").className="";bloqueo=null;$("capa").hidden=true;$("modal").innerHTML=""}
 $("capa").addEventListener("click",e=>{if(e.target.id==="capa"&&bloqueo&&bloqueo.cerrable)cerrarModal()});
 let tAviso;function aviso(t,larga){const a=$("aviso");a.textContent=t;a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>a.hidden=true,larga?6000:3500)}
@@ -267,33 +267,64 @@ function saludoNPC(id){const m=id==="lia"&&E.gremio&&misionActiva();
 function hablar(npc){const N=NPCS[npc.id];
  const dd={arriba:"abajo",abajo:"arriba",izq:"der",der:"izq"}[jugador.dir];npc.dir=dd;
  E.relaciones[npc.id]={...nuevaRel(),...(E.relaciones[npc.id]||{})};
- abrirModal(`<div class="charla"><div class="retratos"><canvas id="rA" width="32" height="40"></canvas><canvas id="rB" width="32" height="40"></canvas></div>
-  <h2>${esc(N.nombre)}</h2><p class="papel">${esc(N.papel)} · ${fecha(E.min).anio-N.nacido} años</p><div class="rel" id="relNPC"></div>
-  <div class="historial" id="hist"></div><div class="opc" id="opc"></div>
-  <div class="botones" id="serv"></div><div class="escribir"><textarea id="txt" rows="2" maxlength="400" placeholder="Escribe lo que dices o haces… (Enter para enviar)"></textarea><button id="enviar">Decir</button></div>
-  <div id="usoNPC"></div><div class="botones"><button id="cerrar" class="sec">Despedirse</button></div></div>`,1);
- charla={id:npc.id,saludo:saludoNPC(npc.id)};linea(npc.id,charla.saludo);
+ abrirModal(`<div class="ch-esc"><div class="ch-caja"><canvas id="chCv" width="${W_ESC}" height="${H_ESC}"></canvas><div class="esc-log" id="chLog" aria-live="polite"></div></div>
+  <div class="ch-pie"><div class="ch-dialogo"><div class="ch-nom"><b>${esc(N.nombre)}</b> <small>${esc(N.papel)} · ${fecha(E.min).anio-N.nacido} años</small><span class="rel" id="relNPC"></span></div>
+  <p class="ch-yo" id="chYo"></p><p class="ch-dice" id="hist" aria-live="polite"></p><p class="ch-acc" id="chAcc"></p></div>
+  <div class="opc" id="opc"></div><div class="botones" id="serv"></div>
+  <div class="escribir"><textarea id="txt" rows="2" maxlength="400" placeholder="Escribe lo que dices o haces… (Enter para enviar)"></textarea><button id="enviar">Decir</button><button id="cerrar" class="sec">Despedirse</button></div>
+  <div id="usoNPC"></div></div></div>`,1);
+ $("modal").className="m-charla";
+ charla={id:npc.id,saludo:saludoNPC(npc.id)};escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:"sonrie",t0:performance.now()};
  serviciosNPC(npc.id).forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;$("serv").append(b)});
- $("rA").getContext("2d").drawImage(spritePJ(aspectoPJ(E.pj),"der",0),0,0);$("rB").getContext("2d").drawImage(spritePJ(N.a,"izq",0),0,0);
  opciones(opcionesBase(npc.id));pintarRel(npc.id);
  $("enviar").onclick=()=>enviar($("txt").value);
  $("txt").onkeydown=e=>{if(e.key!=="Escape")e.stopPropagation();if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();enviar($("txt").value)}};
  $("cerrar").onclick=()=>{charla=null;cerrarModal()};
  const yo=charla;iaSample().then(s=>{if(s||charla!==yo)return;$("txt").placeholder="La IA aún no responde en esta vista. Escribe igual: al enviar se vuelve a intentar y, si falla, verás el motivo."})} // no se bloquea: use() puede dar null al principio y luego funcionar
+// Escena cara a cara: el entorno real (difuminado) de fondo, el NPC de frente y tu personaje de espaldas. El gesto que pide la IA se ve como un globo y un movimiento.
+const GESTO={neutral:["",""],sonrie:["🙂","respira"],rie:["😄","salta"],serio:["😐",""],enfadado:["💢","tiembla"],sorprendido:["❗","brinco"],triste:["💧","baja"],pensativo:["💭","ladea"],nervioso:["💦","tiembla"],asiente:["","asiente"],niega:["","niega"]};
+function escenaCharla(N){const cvC=$("chCv"),x=cvC.getContext("2d"),yo=charla;x.imageSmoothingEnabled=false;
+ const fondo=document.createElement("canvas");fondo.width=W_ESC;fondo.height=H_ESC;const f=fondo.getContext("2d");
+ const k=Math.max(W_ESC/cv.width,H_ESC/cv.height);f.filter="blur(3px) brightness(.55)";f.drawImage(cv,(W_ESC-cv.width*k)/2,(H_ESC-cv.height*k)/2,cv.width*k,cv.height*k);f.filter="none";
+ const g=f.createLinearGradient(0,H_ESC*.5,0,H_ESC);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.7)");f.fillStyle=g;f.fillRect(0,0,W_ESC,H_ESC);
+ const npcImg=spritePJ(N.a,"abajo",0),pjImg=spritePJ(aspectoPJ(E.pj),"arriba",0),t0=performance.now();
+ function cuadro(now){if(charla!==yo||!document.body.contains(cvC))return;requestAnimationFrame(cuadro);const t=(now-t0)/1000;
+  x.drawImage(fondo,0,0);
+  const G=yo.gesto||{g:"neutral",t0},[emo,mov]=GESTO[G.g]||GESTO.neutral,tg=(now-G.t0)/1000,hab=(now-(yo.habla||0))/1000;
+  let dx=0,dy=Math.sin(t*2)*1.5,ang=0;
+  if(hab<1.6)dy-=Math.abs(Math.sin(hab*9))*3;
+  if(tg<1.4){const q=1-tg/1.4;
+   if(mov==="salta")dy-=Math.abs(Math.sin(tg*12))*10*q;else if(mov==="tiembla")dx+=Math.sin(tg*60)*3*q;else if(mov==="brinco")dy-=Math.sin(Math.min(1,tg*3)*Math.PI)*16;
+   else if(mov==="asiente")dy+=Math.abs(Math.sin(tg*8))*6*q;else if(mov==="niega")dx+=Math.sin(tg*14)*6*q}
+  if(mov==="baja")dy+=4;if(mov==="ladea")ang=-.06;
+  const s=4.2,nx=440,ny=205;
+  x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(nx,ny+2,48,10,0,0,7);x.fill();
+  x.save();x.translate(nx+dx,ny+dy);x.rotate(ang);x.drawImage(npcImg,-16*s,-40*s,32*s,40*s);x.restore();
+  if(emo&&tg<6){const a=Math.min(1,tg*4)*(tg>5?6-tg:1);x.globalAlpha=a;x.fillStyle="#fffbe8";x.beginPath();x.ellipse(nx+70,ny-40*s+8-Math.min(1,tg*4)*6,22,18,0,0,7);x.fill();
+   x.font="22px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(emo,nx+70,ny-40*s+9-Math.min(1,tg*4)*6);x.globalAlpha=1}
+  const ps=5.4;x.drawImage(pjImg,120-16*ps,H_ESC-34*ps+Math.sin(t*2+1)*1.2,32*ps,40*ps)}
+ requestAnimationFrame(cuadro)}
+// Solo se ve el último mensaje: lo que dijiste, lo que dice el NPC y lo que hace. Las notas del juego salen como avisos.
+function partirNarr(t){const p=String(t||"").split("—");if(p.length<2)return["",t.trim()];
+ const dice=p.filter((_,i)=>i%2).join(" ").replace(/\s+/g," ").trim(),acc=p.filter((_,i)=>!(i%2)).map(z=>z.replace(/^[\s.,;:]+/,"").trim()).filter(Boolean).join(" ");return[dice,acc]}
+function decir(r){if(!charla)return;let dice=String(r.dice||"").trim(),acc=String(r.accion||"").trim();
+ if(!dice&&!acc)[dice,acc]=partirNarr(r.narracion);
+ if(dice||acc){charla.habla=dice?performance.now():0;const h=$("hist");if(h)h.textContent=dice;const a=$("chAcc");if(a)a.textContent=acc}
+ charla.gesto={g:GESTO[r.gesto]?r.gesto:"neutral",t0:performance.now()}}
 function barraRel(c){const w=Math.abs(c)*5;return`<span class="rb"><i class="${c<0?"neg":""}" style="${c<0?`left:${50-w}%;`:""}width:${w}%"></i></span>`}
 function relacionesHTML(){const l=Object.entries(E.relaciones||{}).filter(([id,R])=>NPCS[id]&&(R.confianza||(R.recuerdos||[]).length)).sort((a,b)=>b[1].confianza-a[1].confianza);
  return`<h3>Gente que conoces</h3>`+(l.length?`<ul class="rels">${l.map(([id,R])=>`<li><div class="rel"><b>${esc(NPCS[id].nombre)}</b> ${TRATO(R.confianza)}${barraRel(R.confianza)}</div>${R.recuerdos.length?`<small>${esc(R.recuerdos[R.recuerdos.length-1])}</small>`:""}</li>`).join("")}</ul>`:`<p class="nota">Habla con la gente del pueblo: lo que les digas y hagas cambia cómo te tratan.</p>`)}
 function pintarRel(id){const u=$("usoNPC");if(u)u.innerHTML=usoHTML();const el=$("relNPC");if(!el)return;const c=(E.relaciones[id]||{confianza:0}).confianza;el.innerHTML=`Relación: <b>${TRATO(c)}</b>${barraRel(c)}`}
 function opcionesBase(id){const m=id==="lia"&&E.gremio&&misionActiva();return m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]}
 // Una línea del historial. quien: id de NPC, "yo" o "" (nota del juego).
-function linea(quien,texto,sello){const h=$("hist");if(!h)return;const p=document.createElement("p");
- if(quien==="yo"){p.className="yo";p.textContent=texto}
- else if(quien==="narr"){p.className="narr";p.textContent=texto}
- else if(quien){const b=document.createElement("b");b.textContent=NPCS[quien].nombre.split(" ")[quien==="ysolde"||quien==="remedios"?1:0]+": ";p.append(b,texto)}
- else{p.className="nota-j";p.textContent=texto;if(sello){const s=document.createElement("span");s.className="sello";s.textContent=sello;p.append(s)}}
- h.append(p);h.scrollTop=h.scrollHeight;return p}
+function linea(quien,texto,sello){const h=$("hist");if(!h)return;
+ if(quien==="yo"){$("chYo").textContent=texto;$("hist").textContent="";$("chAcc").textContent="";return}
+ if(quien==="narr")return decir({narracion:texto});
+ if(quien)return decir({narracion:"—"+String(texto).replace(/^—/,""),gesto:"sonrie"});
+ const p=document.createElement("p");p.className="nota-j";p.textContent=texto;if(sello){const s=document.createElement("span");s.className="sello";s.textContent=sello;p.append(s)}
+ $("chLog").append(p);setTimeout(()=>p.remove(),9000);return p}
 function opciones(lista){const o=$("opc");if(!o)return;o.innerHTML="";lista.forEach(([t,f])=>{const b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=f||(()=>enviar(t));o.append(b)})}
-function pensando(si){const h=$("hist");if(!h)return;const p=h.querySelector(".pensando");if(p)p.remove();if(si){const q=document.createElement("p");q.className="pensando";q.innerHTML="<i></i><i></i><i></i>";h.append(q);h.scrollTop=h.scrollHeight}
+function pensando(si){const h=$("hist");if(!h)return;const p=h.querySelector(".pensando");if(p)p.remove();if(si){const q=document.createElement("span");q.className="pensando";q.innerHTML="<i></i><i></i><i></i>";h.append(q)}
  ["txt","enviar"].forEach(k=>{if($(k))$(k).disabled=si});$("opc")&&$("opc").querySelectorAll("button").forEach(b=>b.disabled=si)}
 function npcEntrada(id){const R=E.relaciones[id]||nuevaRel(),c=R.confianza,[canon,sec]=CANON[id]||[NPCS[id].papel,[]];
  return{id,nombre:NPCS[id].nombre,canon:canon+" "+RUMORES,secretos:sec.map(([texto,n])=>({texto,revelar_si_confianza:n})),
@@ -319,10 +350,10 @@ async function enviar(texto,motor){texto=String(texto||"").trim().slice(0,400);c
  if(err){pensando(false);yo.ocupado=0;linea("",(SIN_IA[err]||"La IA no respondió.")+` (código: ${err})`);return}
  if(!r){pensando(false);yo.ocupado=0;linea("","El momento pasa sin más.");return}
  let out=aplicarSalida(r,id);
- if(out.prueba){linea("narr",r.narracion);const e2=entradaTurno(id,texto);e2.resultado_motor=out.prueba;
+ if(out.prueba){decir(r);const e2=entradaTurno(id,texto);e2.resultado_motor=out.prueba;
   let r2=null;try{r2=await llamarMaster("resultado",e2)}catch(e){}if(charla!==yo)return;
   if(r2){out=aplicarSalida(r2,id);r=r2}else r={narracion:"",opciones:[]}}
- pensando(false);yo.ocupado=0;if(r.narracion)linea("narr",r.narracion);out.lineas.forEach(([t,s])=>linea("",t,s));
+ pensando(false);yo.ocupado=0;decir(r);out.lineas.forEach(([t,s])=>linea("",t,s));
  yo.rechazos=out.rechazos.length?out.rechazos:null;
  E.memoria.ultimos=[...E.memoria.ultimos,{jugador:`(a ${NPCS[id].nombre}) ${texto}`,master:r.narracion}].slice(-4);guardar();
  opciones([...opcionesBase(id),...r.opciones.map(t=>[t])]);pintarRel(id);out.despues&&out.despues();$("txt")&&$("txt").focus()}
@@ -380,7 +411,7 @@ function accionMision(a,id,out){const h=String(a.id||"").startsWith("h");
  const pj=E.pj;if(x.tipo==="entregar"){const it=pj.inventario.find(i=>i.id===x.entrega);it.n-=x.n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
  const pr=premioMision(x);x.hecho="cumplido";pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo «${x.titulo}» de ${NPCS[x.npc].nombre}.`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
  out.lineas.push([`${NPCS[x.npc].nombre.split(" ")[0]} te paga ${dinero(pr.cobre)}. +${pr.xp} XP.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Cumplido"]);return null}
-function crearEncargo(a,id,out){if(encargosVivos().length>=3)return"ya lleva 3 encargos de gente del pueblo";
+function crearEncargo(a,id,out){if((id==="lia"||id==="hagen")&&!E.gremio)return"no es miembro del gremio: el gremio solo da encargos a sus miembros (que se inscriba con Lía)";if(encargosVivos().length>=3)return"ya lleva 3 encargos de gente del pueblo";
  const K=clamp(Math.round(+a.K)||1,1,5),tipo=["cazar","entregar","recado"].includes(a.meta)?a.meta:a.especie?"cazar":a.material?"entregar":"recado",x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:String(a.titulo||"Un favor").slice(0,60),objetivo:String(a.objetivo||"").slice(0,200),K,nivel:E.pj.nivel,tipo,prog:0,dia:fecha(E.min).diaAbs};
  if(tipo==="cazar"){if(!ESP_MISION().includes(a.especie))return"especie no válida";x.esp=a.especie;x.n=clamp(a.cantidad|0||3,1,8)}
  if(tipo==="entregar"){if(!matsMision()[a.material])return"material no válido";x.entrega=a.material;x.n=clamp(a.cantidad|0||1,1,5)}
