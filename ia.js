@@ -13,51 +13,79 @@ function anotarUso(inC,outC){const l=usoIA();l.push({t:Date.now(),i:Math.round(i
 function usoHTML(){const l=usoIA(),n=l.length,tok=l.reduce((a,x)=>a+x.i+x.o,0),p=Math.min(100,100*n/USO_REF);
  return`<div class="uso" title="Estimación: el límite real depende de tu plan de Claude."><span>Uso de IA, últimas 5 h: <b>${n}</b> llamada${n===1?"":"s"} · ~${(tok/1000).toFixed(tok<10000?1:0)} mil tokens</span><span class="ub"><i style="width:${p}%;background:${p<60?"#7bc86c":p<85?"#e0b040":"#d0583a"}"></i></span></div>`}
 // Conectores con la clave propia del jugador (versión web, fuera de Claude). La clave se guarda solo en este navegador.
+// gratis: sin pagar ni poner tarjeta. auto: lista de modelos preferidos (el primero que exista y tenga cupo gratis); la palabra "lite"/"instant" = consume menos.
 const IA_K="vado_ia",PROV={
- claude:{nombre:"Claude dentro de claude.ai (sin clave)"},
- anthropic:{nombre:"Claude (clave de Anthropic)",modelo:"claude-opus-5-5",web:"https://platform.claude.com/settings/keys"},
- openai:{nombre:"ChatGPT (clave de OpenAI)",modelo:"gpt-6-luna",web:"https://platform.openai.com/api-keys"},
- gemini:{nombre:"Gemini (clave de Google)",modelo:"gemini-flash-latest",web:"https://aistudio.google.com/apikey"},
- local:{nombre:"Modelo local (Ollama, LM Studio…)",modelo:"llama3.2",url:"http://localhost:11434/v1"}};
+ gemini:{nombre:"Gemini de Google (gratis)",gratis:1,web:"https://aistudio.google.com/apikey",lista:"https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+  auto:[/^gemini-flash-lite-latest$/,/^gemini-[\d.]+-flash-lite$/,/^gemini-flash-latest$/,/^gemini-[\d.]+-flash$/],
+  pasos:["Entra a <a href='https://aistudio.google.com/apikey' target='_blank' rel='noopener'>aistudio.google.com/apikey</a> con tu cuenta de Google (la de Gmail sirve).","Acepta las condiciones si te las pide y pulsa <b>Create API key</b> (Crear clave de API).","Copia la clave (empieza por <code>AIza</code>) y pégala aquí abajo. Pulsa <b>Probar</b> y luego <b>Guardar</b>."],
+  aviso:"Gratis y sin tarjeta, con un límite diario de mensajes que alcanza para jugar. En el plan gratis, Google puede usar lo que escribes para mejorar sus productos."},
+ groq:{nombre:"Groq (gratis)",gratis:1,web:"https://console.groq.com/keys",lista:"https://api.groq.com/openai/v1/models",
+  auto:["openai/gpt-oss-120b","llama-3.3-70b-versatile","openai/gpt-oss-20b","llama-3.1-8b-instant"],
+  pasos:["Entra a <a href='https://console.groq.com/keys' target='_blank' rel='noopener'>console.groq.com/keys</a> y crea una cuenta (puedes entrar con Google).","Pulsa <b>Create API Key</b>, ponle cualquier nombre y confirma.","Copia la clave (empieza por <code>gsk_</code>) y pégala aquí abajo. Solo se muestra una vez."],
+  aviso:"Gratis y sin tarjeta, con un límite por minuto y por día. Es un buen respaldo si Gemini llega a su límite."},
+ claude:{nombre:"Claude dentro de claude.ai (sin clave)",gratis:1,aviso:"Solo funciona si abres el juego dentro de claude.ai con tu propia cuenta. Usa el límite de tu plan de Claude, también el gratis."},
+ anthropic:{nombre:"Claude con clave (de pago)",modelo:"claude-haiku-5-5",web:"https://platform.claude.com/settings/keys",
+  pasos:["Entra a <a href='https://platform.claude.com/settings/keys' target='_blank' rel='noopener'>platform.claude.com</a> y crea una cuenta.","Ve a <b>API keys</b> y pulsa <b>Create key</b>.","Copia la clave (empieza por <code>sk-ant-</code>) y pégala aquí abajo."],
+  aviso:"No es gratis: la suscripción de Claude no incluye la API. Las cuentas nuevas suelen traer un pequeño saldo de prueba y luego se paga por uso."},
+ openai:{nombre:"ChatGPT con clave (de pago)",modelo:"gpt-6-luna",web:"https://platform.openai.com/api-keys",
+  pasos:["Entra a <a href='https://platform.openai.com/api-keys' target='_blank' rel='noopener'>platform.openai.com/api-keys</a>.","Pulsa <b>Create new secret key</b>.","Copia la clave (empieza por <code>sk-</code>) y pégala aquí abajo."],
+  aviso:"No es gratis: la API de OpenAI no tiene plan gratis y la suscripción a ChatGPT no la incluye. Hay que poner saldo."},
+ local:{nombre:"Modelo en tu computador (gratis, avanzado)",gratis:1,modelo:"llama3.2",url:"http://localhost:11434/v1",
+  pasos:["Instala <a href='https://ollama.com' target='_blank' rel='noopener'>Ollama</a> en tu computador y descarga un modelo (por ejemplo llama3.2).","Permite esta página con la variable OLLAMA_ORIGINS y deja Ollama abierto.","No necesita clave. Solo funciona en ese computador, no en el celular."],
+  aviso:"Gratis y privado, pero necesita un computador potente."}};
 function iaCfg(){let c={};try{c=JSON.parse(localStorage.getItem(IA_K))||{}}catch(e){}
- if(!PROV[c.prov])c.prov=window.claude&&window.claude.use?"claude":"anthropic";return c}
+ if(!PROV[c.prov])c.prov=window.claude&&window.claude.use?"claude":"gemini";return c}
+function iaGuardar(c){try{localStorage.setItem(IA_K,JSON.stringify(c))}catch(e){}}
 async function pedirJSON(url,op){let r;try{r=await fetch(url,op)}catch(e){throw{code:"sin_red"}}
- if(r.status===401||r.status===403)throw{code:"clave_mala"};if(r.status===429)throw{code:"rate_limited"};if(r.status===404)throw{code:"modelo_malo"};if(!r.ok){const t=await r.text().catch(()=>"");throw{code:/api.?key/i.test(t)?"clave_mala":"upstream_error"}}return r.json()}
+ if(r.status===401||r.status===403)throw{code:"clave_mala"};if(r.status===429){const t=await r.text().catch(()=>"");throw{code:/limit\W{0,3}0\b|free.?tier/i.test(t)?"sin_cupo":"rate_limited"}}if(r.status===404)throw{code:"modelo_malo"};if(!r.ok){const t=await r.text().catch(()=>"");throw{code:/api.?key/i.test(t)?"clave_mala":"upstream_error"}}return r.json()}
 const compatOpenAI=(url,clave,modelo)=>async(sistema,usuario)=>{const j=await pedirJSON(url.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json",...(clave?{authorization:"Bearer "+clave}:{})},
  body:JSON.stringify({model:modelo,messages:[{role:"system",content:sistema},{role:"user",content:usuario}]})});return j.choices?.[0]?.message?.content||""};
-function conClave(f){return async(sistema,usuario)=>{const c=iaCfg();if(!c.clave&&c.prov!=="local")throw{code:"sin_clave"};const m=c.modelo||PROV[c.prov].modelo;
- const t=await f(c,m,sistema,usuario);anotarUso(sistema.length+usuario.length,(t||"").length);if(!t)throw{code:"empty_completion"};return t}}
+// Elige el modelo automático: el primero de la lista de preferencia que ofrezca el proveedor y que no se haya descartado.
+async function autoModelo(c){const p=PROV[c.prov];if(!p.auto)return p.modelo;c.auto=c.auto||{};if(c.auto[c.prov])return c.auto[c.prov];
+ const fuera=(c.fuera||{})[c.prov]||[];let ids=[];
+ try{const j=await pedirJSON(p.lista,{headers:c.prov==="gemini"?{"x-goog-api-key":c.clave}:{authorization:"Bearer "+c.clave}});ids=(j.models||j.data||[]).map(x=>(x.name||x.id||"").replace(/^models\//,""))}catch(e){if(e.code==="clave_mala")throw e}
+ const libres=ids.filter(i=>!fuera.includes(i)&&!/preview|exp|tts|image|live|audio|embed|guard|whisper/i.test(i)).sort().reverse();
+ let m=null;for(const pr of p.auto){m=typeof pr==="string"?(libres.includes(pr)?pr:null):libres.find(i=>pr.test(i));if(m)break}
+ if(!m&&!ids.length)m=p.auto.find(x=>typeof x==="string"&&!fuera.includes(x))||(c.prov==="gemini"&&!fuera.includes("gemini-flash-lite-latest")?"gemini-flash-lite-latest":null);
+ if(!m)throw{code:"sin_cupo"};c.auto[c.prov]=m;iaGuardar(c);return m}
+function conClave(f){const llamar=async(sistema,usuario,intento=0)=>{const c=iaCfg();if(!c.clave&&c.prov!=="local")throw{code:"sin_clave"};const m=c.modelo||await autoModelo(c);let t;
+ try{t=await f(c,m,sistema,usuario)}catch(e){if(!c.modelo&&PROV[c.prov].auto&&intento<4&&(e.code==="modelo_malo"||e.code==="sin_cupo")){c.fuera=c.fuera||{};(c.fuera[c.prov]=c.fuera[c.prov]||[]).push(m);delete c.auto[c.prov];iaGuardar(c);return llamar(sistema,usuario,intento+1)}throw e}
+ anotarUso(sistema.length+usuario.length,(t||"").length);if(!t)throw{code:"empty_completion"};return t};return llamar}
 MODELOS.anthropic=conClave(async(c,m,sistema,usuario)=>{const j=await pedirJSON("https://api.anthropic.com/v1/messages",{method:"POST",
  headers:{"content-type":"application/json","x-api-key":c.clave,"anthropic-version":"2026-10-21","anthropic-dangerous-direct-browser-access":"true"},
  body:JSON.stringify({model:m,max_tokens:8000,system:sistema,output_config:{effort:"low"},messages:[{role:"user",content:usuario}]})});
  if(j.stop_reason==="refusal")throw{code:"refused"};return(j.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("")});
 MODELOS.openai=conClave((c,m,s,u)=>compatOpenAI("https://api.openai.com/v1",c.clave,m)(s,u));
+MODELOS.groq=conClave((c,m,s,u)=>compatOpenAI("https://api.groq.com/openai/v1",c.clave,m)(s,u));
 MODELOS.local=conClave((c,m,s,u)=>compatOpenAI(c.url||PROV.local.url,c.clave,m)(s,u));
 MODELOS.gemini=conClave(async(c,m,sistema,usuario)=>{const j=await pedirJSON(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:"POST",
  headers:{"content-type":"application/json","x-goog-api-key":c.clave},body:JSON.stringify({systemInstruction:{parts:[{text:sistema}]},contents:[{role:"user",parts:[{text:usuario}]}],generationConfig:{responseMimeType:"application/json"}})});
  return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("")});
 const $id=id=>document.getElementById(id);
 // Ventana para elegir la IA. volver: función a la que regresar al cerrar (p. ej. las Opciones).
-function abrirConfigIA(volver){const c=iaCfg(),p=PROV[c.prov],esc=x=>String(x||"").replace(/[&<>"]/g,ch=>`&#${ch.charCodeAt(0)};`);
- abrirModal(`<h2>Inteligencia artificial</h2><p class="nota">El juego funciona sin IA, pero los personajes solo dirán frases fijas. Con tu propia clave, el gasto va a tu cuenta del proveedor y la clave se queda guardada solo en este navegador.</p>
+function abrirConfigIA(volver){const c=iaCfg(),p=PROV[c.prov],esc=x=>String(x||"").replace(/[&<>"]/g,ch=>`&#${ch.charCodeAt(0)};`),auto=(c.auto||{})[c.prov];
+ abrirModal(`<h2>Inteligencia artificial</h2><p class="nota">El juego funciona sin IA, pero los personajes solo dirán frases fijas. Para que sea gratis, usa <b>Gemini</b> o <b>Groq</b>: no piden pago ni tarjeta. Tu clave se guarda solo en este navegador.</p>
  <label class="campo">Proveedor<select id="iaProv">${Object.entries(PROV).map(([k,v])=>`<option value="${k}"${k===c.prov?" selected":""}>${v.nombre}</option>`).join("")}</select></label>
- ${c.prov==="claude"?`<p class="nota">Solo funciona si abres el juego dentro de claude.ai con tu propia cuenta.</p>`:`
- <label class="campo">Clave de API${c.prov==="local"?" (opcional)":""}<input id="iaClave" type="password" autocomplete="off" value="${esc(c.clave)}" placeholder="Pega aquí tu clave"></label>
- ${p.web?`<p class="nota"><a href="${p.web}" target="_blank" rel="noopener">Conseguir una clave</a></p>`:""}
- <label class="campo">Modelo<input id="iaModelo" value="${esc(c.modelo||p.modelo)}"></label>
- ${c.prov==="local"?`<label class="campo">Dirección del servidor<input id="iaUrl" value="${esc(c.url||p.url)}"></label><p class="nota">En Ollama, permite esta página con la variable OLLAMA_ORIGINS.</p>`:""}`}
- <p id="iaEstado" class="nota"></p><div class="botones">${c.prov!=="claude"?`<button id="iaProbar" class="sec">Probar</button>`:""}<button id="iaOk">Guardar</button></div>`,true);
- const leer=()=>{const n={prov:$id("iaProv").value};["clave","modelo","url"].forEach(k=>{const e=$id("ia"+k[0].toUpperCase()+k.slice(1));if(e&&e.value.trim())n[k]=e.value.trim()});if(n.prov!==c.prov){delete n.modelo;delete n.url}return n},
-  guardar=n=>{try{localStorage.setItem(IA_K,JSON.stringify(n))}catch(e){}};
- $id("iaProv").onchange=()=>{const n=leer();if(n.prov!==c.prov)n.clave="";guardar(n);abrirConfigIA(volver)};
- $id("iaOk").onclick=()=>{guardar(leer());volver?volver():cerrarModal()};
- const pb=$id("iaProbar");if(pb)pb.onclick=async()=>{guardar(leer());const e=$id("iaEstado");e.textContent="Probando…";
-  try{const t=await MODELOS[iaCfg().prov]("Responde solo con el JSON {\"ok\":true}.","{}");e.textContent=leerJSON(t)?"Funciona.":"Respondió, pero no con el formato esperado."}catch(x){e.textContent=(SIN_IA[x&&x.code]||"No respondió.")+` (código: ${x&&x.code})`}}}
+ <p class="nota">${p.aviso}</p>
+ ${p.pasos?`<details class="guia"${c.clave?"":" open"}><summary>Cómo conseguir la clave</summary><ol>${p.pasos.map(x=>`<li>${x}</li>`).join("")}</ol></details>`:""}
+ ${c.prov==="claude"?"":`
+ <label class="campo">Clave de API${c.prov==="local"?" (no hace falta)":""}<input id="iaClave" type="password" autocomplete="off" value="${esc(c.clave)}" placeholder="Pega aquí tu clave"></label>
+ <details class="guia"><summary>Modelo: ${c.modelo?esc(c.modelo):p.auto?"automático"+(auto?` (${esc(auto)})`:""):esc(p.modelo)}</summary>
+ <p class="nota">${p.auto?"El juego elige solo el modelo gratis más liviano que funcione con tu clave. Escribe uno solo si sabes lo que haces.":"Modelo recomendado por su bajo consumo."}</p>
+ <label class="campo">Modelo (vacío = ${p.auto?"automático":esc(p.modelo)})<input id="iaModelo" value="${esc(c.modelo)}" placeholder="${p.auto?"automático":esc(p.modelo)}"></label>
+ ${c.prov==="local"?`<label class="campo">Dirección del servidor<input id="iaUrl" value="${esc(c.url||p.url)}"></label>`:""}</details>`}
+ <p id="iaEstado" class="nota" aria-live="polite"></p><div class="botones">${c.prov!=="claude"?`<button id="iaProbar" class="sec">Probar</button>`:""}<button id="iaOk">Guardar</button></div>`,true);
+ const leer=()=>{const n={...iaCfg(),prov:$id("iaProv").value};["clave","modelo","url"].forEach(k=>{const e=$id("ia"+k[0].toUpperCase()+k.slice(1));if(e)n[k]=e.value.trim();if(!n[k])delete n[k]});
+  if(n.prov!==c.prov){if(n.clave)n.claves={...(n.claves||{}),[c.prov]:n.clave};delete n.modelo;delete n.url;delete n.clave;if(n.claves&&n.claves[n.prov])n.clave=n.claves[n.prov]}if(n.clave!==c.clave&&n.prov===c.prov){n.auto={};n.fuera={}}return n};
+ $id("iaProv").onchange=()=>{iaGuardar(leer());abrirConfigIA(volver)};
+ $id("iaOk").onclick=()=>{iaGuardar(leer());volver?volver():cerrarModal()};
+ const pb=$id("iaProbar");if(pb)pb.onclick=async()=>{iaGuardar(leer());const e=$id("iaEstado");e.textContent="Probando…";pb.disabled=true;
+  try{const t=await MODELOS[iaCfg().prov]("Responde solo con el JSON {\"ok\":true}.","{}");const n=iaCfg(),m=n.modelo||(n.auto||{})[n.prov]||PROV[n.prov].modelo;e.textContent=(leerJSON(t)?"Funciona":"Respondió, pero no con el formato esperado")+(m?` (modelo: ${m}).`:".")}catch(x){e.textContent=(SIN_IA[x&&x.code]||"No respondió.")+` (código: ${x&&x.code})`}pb.disabled=false}}
 let IA_MODELO;
 // Mensajes para cada código de error de la IA (los usa también juego.js).
-const SIN_IA={sin_ia:"Esta vista no puede usar a Claude sin clave (pasa al abrir el juego fuera de claude.ai o desde otra cuenta). Elige una IA y pon tu clave en ⚙ Opciones › Elegir IA.",sin_clave:"Falta tu clave de API: ponla en ⚙ Opciones › Elegir IA.",clave_mala:"El proveedor rechazó la clave. Revísala en ⚙ Opciones › Elegir IA.",modelo_malo:"El proveedor no reconoce ese modelo. Cámbialo en ⚙ Opciones › Elegir IA.",sin_red:"No se pudo conectar con la IA (sin internet, o el servidor local no permite esta página).",not_granted:"No se dio permiso para usar a Claude en esta página. Recarga y acepta el permiso cuando lo pida.",
+const SIN_IA={sin_ia:"Esta vista no puede usar a Claude sin clave (pasa al abrir el juego fuera de claude.ai o desde otra cuenta). Elige una IA y pon tu clave en ⚙ Opciones › Elegir IA.",sin_clave:"Falta tu clave de API: ponla en ⚙ Opciones › Elegir IA.",clave_mala:"El proveedor rechazó la clave. Revísala en ⚙ Opciones › Elegir IA.",modelo_malo:"El proveedor no reconoce ese modelo. Cámbialo en ⚙ Opciones › Elegir IA.",sin_cupo:"Tu clave no tiene cupo gratis para ningún modelo de este proveedor ahora. Prueba con el otro proveedor gratis o espera a mañana.",sin_red:"No se pudo conectar con la IA (sin internet, o el servidor local no permite esta página).",not_granted:"No se dio permiso para usar a Claude en esta página. Recarga y acepta el permiso cuando lo pida.",
  sampling_disabled:"Esta cuenta de Claude no permite que las páginas usen la IA.",session_expired:"Tu sesión de Claude expiró: vuelve a iniciar sesión y recarga.",capability_disabled:"La IA no está disponible en esta vista (por ejemplo, en algunas apps). Prueba desde el navegador en claude.ai.",
- rate_limited:"Claude está ocupado o llegaste a tu límite de uso. Prueba en un rato.",upstream_error:"Claude no respondió (fallo pasajero). Prueba de nuevo.",refused:"Claude no quiso responder a eso. Prueba a decirlo de otra forma."};
+ rate_limited:"La IA está ocupada o llegaste a tu límite de uso por ahora. Prueba en un rato.",upstream_error:"La IA no respondió (fallo pasajero). Prueba de nuevo.",refused:"La IA no quiso responder a eso. Prueba a decirlo de otra forma."};
 const PARTES_MODO={turno:["base","interpretar"],resultado:["base","interpretar"],rito:["base","rito"],subclase:["base","rito"],combate:["base","combate"],cronica:["base","cronica"]};
 function leerJSON(t){try{const a=t.indexOf("{"),b=t.lastIndexOf("}");return JSON.parse(t.slice(a,b+1))}catch(e){return null}}
 // Tolerante: rellena lo que falte; solo reintenta si no hay JSON o falta la narración.
