@@ -22,7 +22,7 @@ const IA_K="vado_ia",PROV={
 function iaCfg(){let c={};try{c=JSON.parse(localStorage.getItem(IA_K))||{}}catch(e){}
  if(!PROV[c.prov])c.prov=window.claude&&window.claude.use?"claude":"anthropic";return c}
 async function pedirJSON(url,op){let r;try{r=await fetch(url,op)}catch(e){throw{code:"sin_red"}}
- if(r.status===401||r.status===403)throw{code:"clave_mala"};if(r.status===429)throw{code:"rate_limited"};if(r.status===404)throw{code:"modelo_malo"};if(!r.ok)throw{code:"upstream_error"};return r.json()}
+ if(r.status===401||r.status===403)throw{code:"clave_mala"};if(r.status===429)throw{code:"rate_limited"};if(r.status===404)throw{code:"modelo_malo"};if(!r.ok){const t=await r.text().catch(()=>"");throw{code:/api.?key/i.test(t)?"clave_mala":"upstream_error"}}return r.json()}
 const compatOpenAI=(url,clave,modelo)=>async(sistema,usuario)=>{const j=await pedirJSON(url.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json",...(clave?{authorization:"Bearer "+clave}:{})},
  body:JSON.stringify({model:modelo,messages:[{role:"system",content:sistema},{role:"user",content:usuario}]})});return j.choices?.[0]?.message?.content||""};
 function conClave(f){return async(sistema,usuario)=>{const c=iaCfg();if(!c.clave&&c.prov!=="local")throw{code:"sin_clave"};const m=c.modelo||PROV[c.prov].modelo;
