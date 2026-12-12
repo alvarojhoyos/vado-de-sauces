@@ -787,7 +787,7 @@ function invitarGremio(){const pip=ents.find(e=>e.id==="pip");if(pip){pip.x=juga
 const COLOR_DON={barbaro:"#e0503a",bardo:"#e070c0",brujo:"#9a5ae0",clerigo:"#f6d860",druida:"#6ad060",explorador:"#a0d070",guerrero:"#e0a040",hechicero:"#f08040",mago:"#5aa0f0",monje:"#70e0d0",paladin:"#fff0a0",picaro:"#a0a0c0",custodio:"#c0d8f0"};
 function rito(pj,fin){
  const C=CLASES[pj.clase],col=COLOR_DON[pj.clase]||"#f6d860";bloqueo={};
- const cap=document.createElement("div");cap.className="cine";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="sec cine-saltar">Saltar</button>`;document.body.append(cap);
+ const cap=document.createElement("div");cap.className="cine";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="sec cine-saltar">Saltar</button><button class="cine-sig">Siguiente ▸</button>`;document.body.append(cap);
  const cv2=cap.querySelector("canvas"),x=cv2.getContext("2d"),txt=cap.querySelector(".cine-txt");
  const comun=spritePJ(vestir({...pj.aspecto,clase:"ninguna"}),"arriba",0),don=spritePJ(aspectoPJ(pj),"abajo",0),ys=spritePJ(NPCS.ysolde.a,"izq",0),sauceA=objArte({tipo:"sauce"});
  const parts=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:.05+Math.random()*.12,s:1+Math.random()*3}));
@@ -795,16 +795,20 @@ function rito(pj,fin){
   [3,`<p>Al cumplir dieciséis años, cada joven del Valle se arrodilla bajo el sauce de la plaza.</p>`],
   [6.5,`<p>Madre Ysolde apoya la mano en la frente de <b>${esc(pj.nombre)}</b>.<br>"Que Aurel diga lo que llevas dentro."</p>`],
   [10,`<p>Un calor sube desde el pecho...</p>`],
-  [12.6,`<p class="cine-don" style="color:${col}">${esc(C.don)}</p>`],
+  [12.5,`<p class="cine-don" style="color:${col}">${esc(C.don)}</p>`],
   [14.6,`<p class="cine-don" style="color:${col}">${esc(C.don)}</p><h1 class="cine-clase">${esc(C.nombre)}</h1>`],
   [17,`<h1 class="cine-clase" style="font-size:44px">${esc(C.nombre)}</h1><p>Y algo más despierta en ti: <b style="color:${col}">${esc(pj.talento)}</b></p><p class="cine-desc">${esc(TALENTO_DESC[pj.talento]||"")}</p>${pj.ritoTexto?`<div class="cine-narr">${esc(pj.ritoTexto).replace(/\n+/g,"<br>")}</div>`:`<p class="cine-desc">Pip, Teo, Mirelle y Varo también recibieron su Don hoy.</p>`}<button class="cine-ok">Comenzar</button>`]];
- let t0=performance.now(),paso=-1,vivo=true;
- const cerrar=()=>{if(!vivo)return;vivo=false;cap.classList.add("fuera");setTimeout(()=>cap.remove(),600);bloqueo=null;fin&&fin()};
- cap.querySelector(".cine-saltar").onclick=()=>{t0=performance.now()-17000};
- cap.addEventListener("click",e=>{if(e.target.classList.contains("cine-ok"))cerrar()});
+ // El reloj corre hasta justo antes del siguiente texto y se detiene: el jugador avanza con Siguiente, clic, toque, flecha, Enter o espacio.
+ let t=0,antes=performance.now(),paso=-1,hasta=0,vivo=true;const ult=guion.length-1,sig=cap.querySelector(".cine-sig");
+ const avanzar=()=>{if(paso===hasta&&hasta<ult)hasta++};
+ const tecla=e=>{if(["ArrowRight","Enter"," "].includes(e.key)){e.preventDefault();e.stopPropagation();avanzar()}};addEventListener("keydown",tecla,true);
+ const cerrar=()=>{if(!vivo)return;vivo=false;removeEventListener("keydown",tecla,true);cap.classList.add("fuera");setTimeout(()=>cap.remove(),600);bloqueo=null;fin&&fin()};
+ cap.querySelector(".cine-saltar").onclick=e=>{e.stopPropagation();hasta=ult;t=Math.max(t,guion[ult][0])};
+ cap.addEventListener("click",e=>{if(e.target.classList.contains("cine-ok"))cerrar();else if(!e.target.closest(".cine-narr,.cine-saltar"))avanzar()});
  function cuadro(now){if(!vivo)return;requestAnimationFrame(cuadro);
-  const t=(now-t0)/1000,W=cv2.width=innerWidth,H=cv2.height=innerHeight;x.imageSmoothingEnabled=false;
-  while(paso+1<guion.length&&t>=guion[paso+1][0]){paso++;txt.innerHTML=guion[paso][1];txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")}
+  t=Math.min(t+Math.min(.1,(now-antes)/1000),hasta<ult?guion[hasta+1][0]-.001:Infinity);antes=now;sig.hidden=paso!==hasta||hasta>=ult;
+  const W=cv2.width=innerWidth,H=cv2.height=innerHeight;x.imageSmoothingEnabled=false;
+  while(paso<hasta&&t>=guion[paso+1][0]){paso++;txt.innerHTML=guion[paso][1];txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")}
   const esc_=Math.max(3,Math.min(6,Math.floor(H/150))),cx=W/2,suelo=H*.62;
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#05070d");g.addColorStop(1,"#141a24");x.fillStyle=g;x.fillRect(0,0,W,H);
   const vis=Math.min(1,Math.max(0,(t-3)/2));x.globalAlpha=vis;
