@@ -181,7 +181,7 @@ function dibujar(){
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  ctx.drawImage(mapa.fondos[frAgua],-cam.x,-cam.y);
- const lista=mapa.dibujables.map(({o,a})=>({y:o.y,z:0,d:()=>ctx.drawImage(a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
+ const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>ctx.drawImage(a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
  [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const k=(TAM[e.esp]||3)/3,w=img.width*k,h=img.height*k;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);
@@ -260,7 +260,7 @@ let charla=null; // conversación abierta: {id, ocupado, rechazos}
 const nuevaRel=()=>({confianza:0,recuerdos:[],promesas:[],favores:[]});
 function misionActiva(){const M=E.misiones||{activas:{}};const id=Object.keys(M.activas)[0];return id&&MISIONES.find(m=>m.id===id)}
 function misionLista(m){const pj=E.pj;return m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n>=m.n:(E.misiones.activas[m.id]||0)>=m.n}
-function saludoNPC(id){const m=id==="lia"&&E.gremio&&misionActiva();
+function saludoNPC(id){const lx=listosDe(id)[0];if(lx)return`—¡Ah, eres tú! ¿Ya está lo de «${lx.titulo}»?`;const m=id==="lia"&&E.gremio&&misionActiva();
  if(m)return misionLista(m)?`—¡Volviste! Por tu cara, diría que traes buenas noticias de «${m.titulo}». ¿Vienes a entregarlo?`:`—¿Qué tal va «${m.titulo}»? Cuando lo termines, ven a verme y te pago.`;
  if(id==="lia"&&E.gremio)return"—¡Hola de nuevo! ¿Vienes por trabajo? Los avisos están en el tablón; elige uno y me lo pides.";
  const t=NPCS[id].saludo;return E.pj.aspecto.genero==="femenino"?t.replace(/muchacho/g,"muchacha").replace(/Novato/g,"Novata").replace(/¡Bienvenido/g,"¡Bienvenida"):t}
@@ -315,7 +315,17 @@ function barraRel(c){const w=Math.abs(c)*5;return`<span class="rb"><i class="${c
 function relacionesHTML(){const l=Object.entries(E.relaciones||{}).filter(([id,R])=>NPCS[id]&&(R.confianza||(R.recuerdos||[]).length)).sort((a,b)=>b[1].confianza-a[1].confianza);
  return`<h3>Gente que conoces</h3>`+(l.length?`<ul class="rels">${l.map(([id,R])=>`<li><div class="rel"><b>${esc(NPCS[id].nombre)}</b> ${TRATO(R.confianza)}${barraRel(R.confianza)}</div>${R.recuerdos.length?`<small>${esc(R.recuerdos[R.recuerdos.length-1])}</small>`:""}</li>`).join("")}</ul>`:`<p class="nota">Habla con la gente del pueblo: lo que les digas y hagas cambia cómo te tratan.</p>`)}
 function pintarRel(id){const u=$("usoNPC");if(u)u.innerHTML=usoHTML();const el=$("relNPC");if(!el)return;const c=(E.relaciones[id]||{confianza:0}).confianza;el.innerHTML=`Relación: <b>${TRATO(c)}</b>${barraRel(c)}`}
-function opcionesBase(id){const m=id==="lia"&&E.gremio&&misionActiva();return m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]}
+function opcionesBase(id){const m=id==="lia"&&E.gremio&&misionActiva();
+ return[...(m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]),...listosDe(id).map(x=>[`Vengo a entregar «${x.titulo}»`,()=>entregarEncargo(x)])]}
+const listosDe=id=>encargosVivos().filter(x=>x.npc===id&&x.tipo!=="recado"&&encListo(x));
+const reqEncargo=x=>x.tipo==="cazar"?`cazar ${x.n} × ${ESPECIES[x.esp].nombre.toLowerCase()}`:x.tipo==="entregar"?`traer ${x.n} × ${(matsMision()[x.entrega]||x.entrega).toLowerCase()}`:"";
+// Entregar un encargo de la gente tampoco gasta IA: frase fija, paga el motor y queda en la memoria.
+function entregarEncargo(x){const id=x.npc,out={lineas:[]},err=accionMision({accion:"completar",id:x.id},id,out),N=NPCS[id];
+ if(err){linea(id,"—Mmm, todavía no está: "+err+".");return}
+ const texto=`Vengo a entregar «${x.titulo}».`,fijo="—¡Lo hiciste! Sabía que podía contar contigo. Toma, te lo has ganado.",R=E.relaciones[id];
+ if(R){R.confianza=clamp(R.confianza+1,-10,10);R.recuerdos=[...(R.recuerdos||[]),`Cumplió el encargo «${x.titulo}»`].slice(-8);out.lineas.push([`${N.nombre.split(" ")[0]} te aprecia más.`])}
+ linea("yo",texto);linea(id,fijo);notas(out);pasar(TIEMPO.charla);E.memoria.ultimos=[...E.memoria.ultimos,{jugador:`(a ${N.nombre}) ${texto}`,master:fijo}].slice(-4);
+ guardar();actualizarHUD();pintarRel(id);opciones(opcionesBase(id))}
 // Una línea del historial. quien: id de NPC, "yo" o "" (nota del juego).
 function linea(quien,texto,sello){const h=$("hist");if(!h)return;
  if(quien==="yo"){$("chYo").textContent=texto;$("hist").textContent="";$("chAcc").textContent="";return}
@@ -526,7 +536,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
  if(pestana==="misiones"){const M=E.misiones||{activas:{},hechas:[]},act=MISIONES.filter(m=>M.activas[m.id]!==undefined);
   el.innerHTML=`<div class="diario"><h2>Diario de encargos</h2>`+(E.guia==="gremio"?`<div class="encargo"><b>Inscríbete en el gremio</b><p>Pip quiere que se inscriban juntos. La Casa del Gremio es la de piedra con techo azul, al noroeste de la plaza. Sigue la flecha.</p></div>`:"")+
    (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=premioMision(m);return`<div class="encargo"><span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p><p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con Lía en el gremio.":""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}</p></div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con Lía en el gremio para tomar trabajos."}</p>`)+
-   (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=premioMision(x),n=x.tipo==="cazar"?x.prog:x.tipo==="entregar"?(pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n:0;return`<div class="encargo"><span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${x.tipo!=="recado"?`<p class="prog">Progreso: ${Math.min(n,x.n)}/${x.n}${n>=x.n?` · ¡Listo! Vuelve con ${esc(NPCS[x.npc].nombre)}.`:""}</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}</p></div>`}).join(""):"")+
+   (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=premioMision(x),n=x.tipo==="cazar"?x.prog:x.tipo==="entregar"?(pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n:0;return`<div class="encargo"><span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${x.tipo!=="recado"?`<p class="prog"><b>Qué hacer:</b> ${esc(reqEncargo(x))}</p>`:""}${x.tipo!=="recado"?`<p class="prog">Progreso: ${Math.min(n,x.n)}/${x.n}${n>=x.n?` · ¡Listo! Vuelve con ${esc(NPCS[x.npc].nombre)}.`:""}</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}</p></div>`}).join(""):"")+
    (M.hechas.length?`<h3>Cumplidos</h3><ul>${M.hechas.map(id=>`<li>${esc(MISIONES.find(m=>m.id===id).titulo)}</li>`).join("")}</ul>`:"")+`</div>`}
  if(pestana==="bestiario"){const ks=Object.keys(ESPECIES).filter(k=>E.bestiario[k]);
   if(!ks.length){el.innerHTML=`<div class="libro-b"><div class="pag"><h2>Bestiario</h2><p>Aún no has visto ningún monstruo. Lo que aprendas de cada especie se irá anotando en estas páginas.</p></div><div class="pag"></div></div>`;return}

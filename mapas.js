@@ -46,7 +46,7 @@ MAPAS.llanos=(()=>{const m=mapaVacio(48,36);m.nombre="Llanos de Trigoalto";m.zon
  rect(m,"trigo",4,24,12,8);rect(m,"trigo",28,20,12,9);rect(m,"arado",28,30,12,3);
  rect(m,"arena",29,13,7,5);rect(m,"agua",30,14,5,3);
  edificio(m,null,5,21,5,4,{techo:"paja",puerta:2,chimenea:1});edificio(m,null,12,21,5,4,{techo:"rojo",pared:"madera",puerta:2});
- obj(m,"ruina",38,9,{solido:[[35,8],[36,8],[37,8],[39,8],[40,8],[41,8],[35,7],[41,7],[35,6],[41,6],[36,5],[37,5],[38,5],[39,5],[40,5]]});
+ obj(m,"ruina",38,9,{orden:6.9,solido:[[35,8],[36,8],[37,8],[39,8],[40,8],[41,8],[35,7],[41,7],[35,6],[41,6],[36,5],[37,5],[38,5],[39,5],[40,5]]});
  obj(m,"espantapajaros",9,28);obj(m,"espantapajaros",34,24);obj(m,"heno",17,23);obj(m,"heno",18,25);obj(m,"heno",27,31);obj(m,"carro",19,21);
  for(let x=4;x<16;x++)obj(m,"valla_h",x,32);for(let x=28;x<40;x++)obj(m,"valla_h",x,19);
  [[6,5],[11,8],[15,3],[3,11],[17,10],[33,4],[44,12],[29,9]].forEach(([x,y])=>obj(m,"roca",x,y));
