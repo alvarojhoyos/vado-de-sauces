@@ -340,7 +340,11 @@ if(typeof module!=="undefined")module.exports={tamGrupo,regenVida,HAB,FICHA,crea
 
 // Tamaño del grupo al hacer contacto: el motor lo elige al azar dentro del rango de la especie.
 const GRUPO={rata:[2,4],chupasangre:[1,2],jabali:[1,1],lobo:[2,3],trasgo:[2,3],grukk:[1,1]};
-function tamGrupo(esp,rnd=Math.random){const[a,b]=GRUPO[esp]||[1,1];return a+Math.floor(rnd()*(b-a+1))}
+// Los grupos pequeños son más comunes: con rata [2,4] sale 2 el 58 %, 3 el 24 % y 4 el 18 %.
+function tamGrupo(esp,rnd=Math.random){const[a,b]=GRUPO[esp]||[1,1];return a+Math.floor(Math.pow(rnd(),2)*(b-a+1))}
+console.assert(tamGrupo("rata",()=>.75)===3&&tamGrupo("rata",()=>.5)===2&&tamGrupo("rata",()=>.99)===4,"tamGrupo");
+// Escala de cada especie en la escena de combate (el personaje va a 3): rata pequeña, lobo del tamaño del personaje, jefes grandes. En el mapa se usa TAM/3.
+const TAM={rata:1.5,chupasangre:1.5,jabali:2.5,lobo:3.5,trasgo:2.5,grukk:3.8};
 // Vida que se recupera por hora fuera de combate (depende de la Vitalidad).
 const regenVida=pj=>1+Math.floor(pj.atr.vit/5);
 // Para qué sirve cada atributo (ayuda al pasar el ratón).

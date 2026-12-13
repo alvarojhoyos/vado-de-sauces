@@ -184,7 +184,7 @@ function dibujar(){
  const lista=mapa.dibujables.map(({o,a})=>({y:o.y,z:0,d:()=>ctx.drawImage(a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
  [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+29-cam.y,11,3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-img.width/2-cam.x,y+32-img.height-cam.y+fly);
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const k=(TAM[e.esp]||3)/3,w=img.width*k,h=img.height*k;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0);
@@ -427,8 +427,9 @@ function pedirMision(m){if(!hablarCon("lia"))return;const out={lineas:[]},err=ac
  guardar();actualizarPanel();conLia(`Vengo a pedir el encargo «${m.titulo}».`,{mision_aceptada:m.id,titulo:m.titulo},`—¡«${m.titulo}»! Buena elección. Te lo apunto… listo, es tuyo. Ten cuidado ahí fuera y vuelve a contarme.`,out)}
 function entregarMision(m){const out={lineas:[]},err=completarMision(m.id,out);if(err){linea("lia","—Mmm, todavía no está: "+err+".");return}
  guardar();actualizarHUD();actualizarPanel();conLia("Vengo a entregar el encargo.",{mision_completada:m.id,titulo:m.titulo,pagado:true},`—¡Lo lograste! «${m.titulo}», cumplido. Aquí tienes lo tuyo, bien ganado.`,out)}
-function conLia(texto,motor,fijo,out){const fin=()=>notas(out);opciones([]);
- iaSample().then(s=>{if(!charla)return;if(s){enviar(texto,motor).then(fin)}else{linea("yo",texto);linea("lia",fijo);fin()}})}
+// Pedir y entregar encargos no gasta IA: Lía responde con frases fijas y queda en la memoria para las charlas siguientes.
+function conLia(texto,motor,fijo,out){if(!charla)return;linea("yo",texto);linea("lia",fijo);notas(out);pasar(TIEMPO.charla);
+ E.memoria.ultimos=[...E.memoria.ultimos,{jugador:`(a Lía) ${texto}`,master:fijo}].slice(-4);guardar();opciones(opcionesBase("lia"))}
 function pedirViaje(s){
  const min=s.horas*60,real=s.horas*7.5;const dest=MAPAS[s.destino].nombre;
  abrirModal(`<h2>Viajar a ${esc(dest)}</h2><p>El camino toma <b>${s.horas} hora${s.horas>1?"s":""}</b> de juego, que son <b>${real} minutos reales</b>. Mientras tanto no puedes jugar; al llegar verás lo que pasó en el camino.</p>
@@ -619,7 +620,7 @@ function iniciarCombate(e){const S=ESPECIES[e.esp];if(bloqueo)return;teclas={};r
   C.fx.push({t:"destello",v:1});await espera(700);d.classList.add("listo");C.ocupado=0;pintarMenu();
   $("cbLog").innerHTML=`<p>${S.jefe?"No se puede huir de un jefe.":"Elige tu acción. Haz clic en un enemigo para apuntarle."}</p>`})()}
 const _vacio={};function vacioArriba(img){const k=img.width+"x"+img.height+img.toDataURL().length;if(_vacio[k]!==undefined)return _vacio[k];const d=img.getContext("2d").getImageData(0,0,img.width,img.height).data;let y=0;for(;y<img.height;y++){let hay=0;for(let x=0;x<img.width;x++)if(d[(y*img.width+x)*4+3]){hay=1;break}if(hay)break}return _vacio[k]=y}
-function actorEnem(C,m,i,dx=0){const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1);return{c:m,img,x:pos[0],y:pos[1],s:m.jefe?2.6:3,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
+function actorEnem(C,m,i,dx=0){const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=TAM[m.esp]||3;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function anim(C,dur,fn){return new Promise(r=>C.tw.push({t0:performance.now(),dur,fn,r}))}
 function fondoEscena(noche){const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
