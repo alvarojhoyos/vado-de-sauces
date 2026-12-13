@@ -4,7 +4,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CLAVE="vado_partida_v1";
 let E=null; // estado guardado
-const lienzo=px=>lienzoDe(px.g);
+// Arte al doble: lo dibujado a 64 px (esc 2) va tal cual; lo viejo de 32 px se amplía x2.
+const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
+const dib=(c,img,x,y)=>c.drawImage(img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
 
 // ---------- preparar mapas (fondo pintado una vez, 3 cuadros de agua) ----------
 const CACHE={};
@@ -31,17 +33,17 @@ function prepararMapa(id){
  m.puertas.forEach(p=>m.solido[p.y][p.x]=1);
  const hayAgua=m.suelo.some(f=>f.includes("agua"));
  m.fondos=[0,1,2].map(fr=>{
-  const c=document.createElement("canvas");c.width=m.w*T;c.height=m.h*T;const x=c.getContext("2d");
+  const c=document.createElement("canvas");c.width=m.w*T*2;c.height=m.h*T*2;const x=c.getContext("2d");
   if(fr&&!hayAgua)return m.fondos0; // sin agua los tres cuadros son iguales
   if(fr){x.drawImage(m.fondos0,0,0)}
   for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){let k=m.suelo[j][i],t;if(fr&&k!=="agua")continue;
-   if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[7][6]==="alfombra"?"madera":(m.suelo[7][6]||"madera")](i,j);t.r(4,6,24,20,"#7a3a2a");t.r(6,8,20,16,"#a8562f")}else t=SUELO[k](i,j,k==="agua"?fr:0);
+   if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[7][6]==="alfombra"?"madera":(m.suelo[7][6]||"madera")](i,j);t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}else t=SUELO[k](i,j,k==="agua"?fr:0);
    const base=k==="flores"?"pasto":k;
    [["n",0,-1],["s",0,1],["o",-1,0],["e",1,0]].forEach(([l,dx,dy])=>{const v=(m.suelo[j+dy]||[])[i+dx];const vb=v==="flores"?"pasto":v;
     if(vb&&vb!==base&&base!=="pared"&&vb!=="pared"&&vb!=="felpudo"&&base!=="felpudo"){const prio={agua:0,arena:1,puente:5,tierra:2,adoquin:4,pasto:3,colina:3,trigo:3,arado:3,madera:1,piedra_int:1,alfombra:1};
-     if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,{pasto:"#5aa344",colina:"#5aa344",tierra:"#d4b07a",adoquin:"#8c8577",trigo:"#c9a83a",arado:"#7a5a3a",arena:"#e0c890"}[vb]||"#5aa344",i,j)}});
-   x.drawImage(lienzo(t),i*T,j*T)}
-  m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,o.x*T+a.ox,o.y*T+a.oy)}});
+     if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
+   x.drawImage(lienzo(t),i*T*2,j*T*2)}
+  m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
   if(!fr)m.fondos0=c;return c});
  m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:objArte(o)}));
  m.luces=[];m.objs.filter(o=>o.tipo!=="alfombra").forEach(o=>{const a=objArte(o);if(a.luz)m.luces.push([o.x*T+a.ox+a.luz[0],o.y*T+a.oy+a.luz[1],a.fuego?90:o.tipo==="ventana_int"?50:70])});
@@ -113,7 +115,7 @@ function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R
  E.visto[id]=v.join("")}
 function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
  const c=document.createElement("canvas");c.width=m.w*T;c.height=m.h*T;const x=c.getContext("2d");
- x.drawImage(m.fondos[0],0,0);m.dibujables.slice().sort((a,b)=>a.o.y-b.o.y).forEach(({o,a})=>x.drawImage(a.img,o.x*T+a.ox,o.y*T+a.oy));
+ x.imageSmoothingEnabled=true;x.drawImage(m.fondos[0],0,0,m.w*T,m.h*T);m.dibujables.slice().sort((a,b)=>a.o.y-b.o.y).forEach(({o,a})=>dib(x,a.img,o.x*T+a.ox,o.y*T+a.oy));
  x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
  x.font="bold 22px 'Alegreya Sans',sans-serif";x.textAlign="center";
  m.puertas.forEach(p=>{if(v[(p.y+1)*m.w+p.x]!=="1")return;const tw=x.measureText(p.nombre).width+12;x.fillStyle="rgba(14,19,16,.8)";x.fillRect(p.x*T+16-tw/2,p.y*T+34,tw,28);x.fillStyle="#f6e39a";x.fillText(p.nombre,p.x*T+16,p.y*T+55)});
@@ -171,24 +173,24 @@ const cv=$("mapa"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
 const luzCv=document.createElement("canvas"),lctx=luzCv.getContext("2d");
 // Escala del mapa: base según la pantalla (en pasos de 0,5) × zoom del jugador (botones + y −, o teclas + y −).
 function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;const k=Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
- cv.width=Math.ceil(caja.width/k);cv.height=Math.ceil(caja.height/k);cv.style.width=cv.width*k+"px";cv.style.height=cv.height*k+"px";luzCv.width=cv.width;luzCv.height=cv.height;ctx.imageSmoothingEnabled=false}
+ const vw=Math.ceil(caja.width/k),vh=Math.ceil(caja.height/k);cv.width=vw*2;cv.height=vh*2;cv.style.width=vw*k+"px";cv.style.height=vh*k+"px";luzCv.width=vw;luzCv.height=vh;ctx.imageSmoothingEnabled=false} // lienzo al doble: 1 px del arte = medio px del mundo
 addEventListener("resize",ajustarTamano);
 function posPix(e){if(e.mov){const t=Math.min(1,e.mov.t);return[(e.mov.x0+(e.x-e.mov.x0)*t)*T,(e.mov.y0+(e.y-e.mov.y0)*t)*T]}return[e.x*T,e.y*T]}
 function dibujar(){
- if(!mapa)return;const W=cv.width,H=cv.height;
+ if(!mapa)return;const W=cv.width/2,H=cv.height/2;ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
  const[jx,jy]=posPix(jugador);
  cam.x=Math.round(Math.max(0,Math.min(mapa.w*T-W,jx+16-W/2)));cam.y=Math.round(Math.max(0,Math.min(mapa.h*T-H,jy+16-H/2)));
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
- ctx.drawImage(mapa.fondos[frAgua],-cam.x,-cam.y);
- const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>ctx.drawImage(a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
+ dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);
+ const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>dib(ctx,a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
  [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const k=(TAM[e.esp]||3)/3,w=img.width*k,h=img.height*k;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const k=(TAM[e.esp]||3)/3,w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0);
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();ctx.drawImage(img,x-cam.x,y-8-cam.y)}})}});
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y)}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
  if(E.guia&&E.mapa==="pueblo"){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
@@ -202,7 +204,7 @@ function dibujar(){
   lctx.globalCompositeOperation="destination-out";
   const fl=1+Math.sin(reloj*9)*.04;
   [...mapa.luces,[jx+16,jy+12,46]].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
-  ctx.drawImage(luzCv,0,0);
+  ctx.drawImage(luzCv,0,0,W,H);
   ctx.globalCompositeOperation="lighter";mapa.luces.forEach(([x,y,r])=>{const g=ctx.createRadialGradient(x-cam.x,y-cam.y,1,x-cam.x,y-cam.y,r*.6);g.addColorStop(0,`rgba(255,170,60,${os*.35})`);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(x-cam.x-r,y-cam.y-r,r*2,r*2)});ctx.globalCompositeOperation="source-over"}
  // fuego animado
  mapa.dibujables.forEach(({o,a})=>{if(!a.fuego)return;const x=o.x*T+a.ox+a.fuego[0]-cam.x,y=o.y*T+a.oy+a.fuego[1]-cam.y;for(let i=0;i<6;i++){const h=4+((reloj*12+i*3)%6);ctx.fillStyle=i%2?"#f6b04a":"#e0602a";ctx.fillRect(x-9+i*3,y-h,2,h)}});
@@ -244,7 +246,7 @@ function abrirOpciones(){const b=(k,t)=>`<button data-mando="${k}"${opc.mando===
   <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Inteligencia artificial</h3><p>Usando: <b>${PROV[iaCfg().prov].nombre}</b></p><div class="botones"><button id="opcIA" class="sec">Elegir IA</button></div>${usoHTML()}<p class="nota">Cuenta las veces que el juego le pide algo a la IA (conversaciones, rito, crónica, momentos de combate). Es una estimación: el límite real depende de tu plan.</p><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcCambiar").onclick=abrirPartidas;$("opcIA").onclick=()=>abrirConfigIA(abrirOpciones);
  $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcOk").onclick=cerrarModal}
 $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
-cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/cv.width;const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
+cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
  const sal=mapa.salidas.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h);
  ruta=bfs(tx,ty);if(sal&&!mapa.interior){const d=sal.y===0?"arriba":sal.y>=mapa.h-1?"abajo":sal.x===0?"izq":"der";ruta.push(d)}
  if(mapa.interior&&sal)ruta.push("abajo");
@@ -267,7 +269,7 @@ function saludoNPC(id){const lx=listosDe(id)[0];if(lx)return`—¡Ah, eres tú! 
 function hablar(npc){const N=NPCS[npc.id];
  const dd={arriba:"abajo",abajo:"arriba",izq:"der",der:"izq"}[jugador.dir];npc.dir=dd;
  E.relaciones[npc.id]={...nuevaRel(),...(E.relaciones[npc.id]||{})};
- abrirModal(`<div class="ch-esc"><div class="ch-caja"><canvas id="chCv" width="${W_ESC}" height="${H_ESC}"></canvas><div class="esc-log" id="chLog" aria-live="polite"></div></div>
+ abrirModal(`<div class="ch-esc"><div class="ch-caja"><canvas id="chCv" width="${W_ESC*2}" height="${H_ESC*2}"></canvas><div class="esc-log" id="chLog" aria-live="polite"></div></div>
   <div class="ch-pie"><div class="ch-dialogo"><div class="ch-nom"><b>${esc(N.nombre)}</b> <small>${esc(N.papel)} · ${fecha(E.min).anio-N.nacido} años</small><span class="rel" id="relNPC"></span></div>
   <p class="ch-yo" id="chYo"></p><p class="ch-dice" id="hist" aria-live="polite"></p><p class="ch-acc" id="chAcc"></p></div>
   <div class="opc" id="opc"></div><div class="botones" id="serv"></div>
@@ -289,7 +291,7 @@ function escenaCharla(N){const cvC=$("chCv"),x=cvC.getContext("2d"),yo=charla;x.
  const g=f.createLinearGradient(0,H_ESC*.5,0,H_ESC);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.7)");f.fillStyle=g;f.fillRect(0,0,W_ESC,H_ESC);
  const npcImg=spritePJ(N.a,"abajo",0),pjImg=spritePJ(aspectoPJ(E.pj),"arriba",0),t0=performance.now();
  function cuadro(now){if(charla!==yo||!document.body.contains(cvC))return;requestAnimationFrame(cuadro);const t=(now-t0)/1000;
-  x.drawImage(fondo,0,0);
+  x.setTransform(2,0,0,2,0,0);x.imageSmoothingEnabled=false;x.drawImage(fondo,0,0);
   const G=yo.gesto||{g:"neutral",t0},[emo,mov]=GESTO[G.g]||GESTO.neutral,tg=(now-G.t0)/1000,hab=(now-(yo.habla||0))/1000;
   let dx=0,dy=Math.sin(t*2)*1.5,ang=0;
   if(hab<1.6)dy-=Math.abs(Math.sin(hab*9))*3;
@@ -297,12 +299,12 @@ function escenaCharla(N){const cvC=$("chCv"),x=cvC.getContext("2d"),yo=charla;x.
    if(mov==="salta")dy-=Math.abs(Math.sin(tg*12))*10*q;else if(mov==="tiembla")dx+=Math.sin(tg*60)*3*q;else if(mov==="brinco")dy-=Math.sin(Math.min(1,tg*3)*Math.PI)*16;
    else if(mov==="asiente")dy+=Math.abs(Math.sin(tg*8))*6*q;else if(mov==="niega")dx+=Math.sin(tg*14)*6*q}
   if(mov==="baja")dy+=4;if(mov==="ladea")ang=-.06;
-  const s=4.2,nx=440,ny=205;
+  const s=4,nx=440,ny=205;
   x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(nx,ny+2,48,10,0,0,7);x.fill();
   x.save();x.translate(nx+dx,ny+dy);x.rotate(ang);x.drawImage(npcImg,-16*s,-40*s,32*s,40*s);x.restore();
   if(emo&&tg<6){const a=Math.min(1,tg*4)*(tg>5?6-tg:1);x.globalAlpha=a;x.fillStyle="#fffbe8";x.beginPath();x.ellipse(nx+70,ny-40*s+8-Math.min(1,tg*4)*6,22,18,0,0,7);x.fill();
    x.font="22px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(emo,nx+70,ny-40*s+9-Math.min(1,tg*4)*6);x.globalAlpha=1}
-  const ps=5.4;x.drawImage(pjImg,120-16*ps,H_ESC-34*ps+Math.sin(t*2+1)*1.2,32*ps,40*ps)}
+  const ps=5;x.drawImage(pjImg,120-16*ps,H_ESC-34*ps+Math.sin(t*2+1)*1.2,32*ps,40*ps)}
  requestAnimationFrame(cuadro)}
 // Solo se ve el último mensaje: lo que dijiste, lo que dice el NPC y lo que hace. Las notas del juego salen como avisos.
 function partirNarr(t){const p=String(t||"").split("—");if(p.length<2)return["",t.trim()];
@@ -482,7 +484,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.innerHTML=`<div class="reg-p"><h2>Registro</h2><p class="nota">Lo último que te ha pasado, lo más reciente arriba.</p>${u&&u.lineas.length?`<h3>Último turno de combate · ${esc(u.f)}</h3><ul>${u.lineas.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
    <h3>Historia reciente</h3>${l.length?`<ul>${l.map(x=>`<li><small>${esc(x.f)}</small> ${esc(x.t)}</li>`).join("")}</ul>`:`<p class="nota">Aún no ha pasado nada que contar.</p>`}</div>`;return}
  if(pestana==="personaje"){const P=combatientePJ(pj);
-  el.innerHTML=`<div class="pj3"><section class="pj-retrato"><canvas id="mini" width="32" height="40"></canvas><h2>${esc(pj.nombre)}</h2><p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<5?`<p class="nota">Tu camino (subclase) se revela entre los niveles 3 y 5, según cómo juegues.</p>`:""}
+  el.innerHTML=`<div class="pj3"><section class="pj-retrato"><canvas id="mini" width="64" height="80"></canvas><h2>${esc(pj.nombre)}</h2><p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<5?`<p class="nota">Tu camino (subclase) se revela entre los niveles 3 y 5, según cómo juegues.</p>`:""}
    <p class="nivel">Nivel ${pj.nivel}</p><div class="xp"${tip(`Te faltan ${xpSubir(pj.nivel)-pj.xp} XP para el nivel ${pj.nivel+1}.`)}><i style="width:${100*pj.xp/xpSubir(pj.nivel)}%"></i><span>XP ${pj.xp}/${xpSubir(pj.nivel)}</span></div>
    <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p><button id="borrar" class="sec">Borrar personaje</button>${relacionesHTML()}</section>
   <section><h3>Atributos</h3>${pj.libres?`<p class="alerta">Tienes ${pj.libres} punto${pj.libres>1?"s":""} para repartir. Pasa el ratón por un atributo para ver para qué sirve.</p>`:`<p class="nota">Pasa el ratón por un atributo para ver para qué sirve. Al subir de nivel ganas 2 puntos para repartir.</p>`}
@@ -515,7 +517,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>hecho(gastarHab(pj,b.dataset.h)))}
  if(pestana==="inventario"){const eq=pj.equipo,pos={cabeza:"a2",cuello:"b3",arma:"b1",cuerpo:"c2",secundaria:"c3",manos:"c1",anillo1:"d1",pies:"d2",anillo2:"d3"};
   el.innerHTML=`<div class="inv3"><section class="muneco"><h3>Equipo</h3><div class="ranuras">${Object.entries(RANURAS).map(([rr,n])=>{const it=eq[rr]||(rr==="secundaria"&&eq.arma&&eq.arma.dosManos?{dos:1}:null);
-    return`<button class="ranura${it&&!it.dos?" llena":""}${selInv&&selInv.r===rr?" sel":""}" data-r="${rr}" style="grid-area:${pos[rr]}">${it&&!it.dos?ico(it.tipo):""}<small>${it&&it.dos?"Dos manos":n}</small></button>`}).join("")}<canvas id="mini" width="32" height="40" style="grid-area:b2"></canvas></div>
+    return`<button class="ranura${it&&!it.dos?" llena":""}${selInv&&selInv.r===rr?" sel":""}" data-r="${rr}" style="grid-area:${pos[rr]}">${it&&!it.dos?ico(it.tipo):""}<small>${it&&it.dos?"Dos manos":n}</small></button>`}).join("")}<canvas id="mini" width="64" height="80" style="grid-area:b2"></canvas></div>
     <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p></section>
    <section><h3>Bolsa <small class="nota">${pj.inventario.length}/${BOLSA_MAX}</small></h3><div class="bolsa">${Array.from({length:BOLSA_MAX},(_,i)=>{const it=pj.inventario[i];return`<button class="celda${selInv&&selInv.b===i?" sel":""}" data-b="${i}"${it?"":" disabled"}>${it?ico(it.tipo||it.id)+(it.n>1?`<i>${it.n}</i>`:""):""}</button>`}).join("")}</div></section>
    <section class="detalle" id="detalle"></section></div>`;
@@ -608,7 +610,7 @@ function iniciarCombate(e){const S=ESPECIES[e.esp];if(bloqueo)return;teclas={};r
  C.sauce=()=>{if(E.pj.talento!=="Suerte del Sauce")return false;const d=fecha(E.min).diaAbs;if(!E.sauce||E.sauce.dia!==d)E.sauce={dia:d,n:0};if(E.sauce.n>=3)return false;E.sauce.n++;return true};
  bestDe(e.esp);CB=C;bloqueo={};
  const nombreN=n>1?`${n} ${S.nombre.toLowerCase().replace(/^(\S+)/,m=>m.endsWith("o")||m.endsWith("e")?m+"s":m.endsWith("a")?m+"s":m+"es")}`:S.nombre.toLowerCase();
- const d=document.createElement("div");d.id="escena";d.innerHTML=`<div class="esc-caja"><canvas width="${W_ESC}" height="${H_ESC}"></canvas>
+ const d=document.createElement("div");d.id="escena";d.innerHTML=`<div class="esc-caja"><canvas width="${W_ESC*2}" height="${H_ESC*2}"></canvas>
   <div class="esc-banda arriba"></div><div class="esc-banda abajo"></div>
   <div class="esc-titulo">${S.jefe?"¡"+esc(S.nombre)+"!":"¡Te salen al paso "+esc(nombreN)+"!"}${C.lobunas?"<small>Horas Lobunas: están más fuertes</small>":""}</div>
   <div class="esc-log" id="cbLog" aria-live="polite"></div>
@@ -617,7 +619,7 @@ function iniciarCombate(e){const S=ESPECIES[e.esp];if(bloqueo)return;teclas={};r
  document.body.append(d);C.dom=d;C.cv=d.querySelector("canvas");C.cx=C.cv.getContext("2d");C.cx.imageSmoothingEnabled=false;
  // actores de la escena
  const noche=esNoche();C.fondo=fondoEscena(noche);
- C.act=[{c:C.pj,img:spritePJ(aspectoPJ(E.pj),"der",0),x:150,y:262,s:3,dx:-320,dy:0,a:1,fl:0}];
+ C.act=[{c:C.pj,img:spritePJ(aspectoPJ(E.pj),"der",0),x:150,y:262,s:1.5,dx:-320,dy:0,a:1,fl:0}];
  C.enem.forEach((m,i)=>C.act.push(actorEnem(C,m,i,320)));
  C.fx=[];C.tw=[];C.t0=performance.now();C.vivo=true;requestAnimationFrame(t=>cuadroEscena(C,t));
  C.cv.addEventListener("click",ev=>{if(C.ocupado)return;const r=C.cv.getBoundingClientRect(),x=(ev.clientX-r.left)*W_ESC/r.width,y=(ev.clientY-r.top)*H_ESC/r.height;
@@ -629,18 +631,18 @@ function iniciarCombate(e){const S=ESPECIES[e.esp];if(bloqueo)return;teclas={};r
   C.fx.push({t:"destello",v:1});await espera(700);d.classList.add("listo");C.ocupado=0;pintarMenu();
   $("cbLog").innerHTML=`<p>${S.jefe?"No se puede huir de un jefe.":"Elige tu acción. Haz clic en un enemigo para apuntarle."}</p>`})()}
 const _vacio={};function vacioArriba(img){const k=img.width+"x"+img.height+img.toDataURL().length;if(_vacio[k]!==undefined)return _vacio[k];const d=img.getContext("2d").getImageData(0,0,img.width,img.height).data;let y=0;for(;y<img.height;y++){let hay=0;for(let x=0;x<img.width;x++)if(d[(y*img.width+x)*4+3]){hay=1;break}if(hay)break}return _vacio[k]=y}
-function actorEnem(C,m,i,dx=0){const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=TAM[m.esp]||3;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
+function actorEnem(C,m,i,dx=0){const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=(TAM[m.esp]||3)/2;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function anim(C,dur,fn){return new Promise(r=>C.tw.push({t0:performance.now(),dur,fn,r}))}
 function fondoEscena(noche){const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
  const g=x.createLinearGradient(0,0,0,130);g.addColorStop(0,noche?"#0b1030":"#6fb2e6");g.addColorStop(1,noche?"#24305a":"#cfe8f0");x.fillStyle=g;x.fillRect(0,0,W_ESC,130);
  x.fillStyle=noche?"#2a3050":"#8aa6b8";for(let i=0;i<W_ESC;i+=2){const h=40+Math.sin(i/70)*18+Math.sin(i/23)*6;x.fillRect(i,110-h+20,2,h)}
  x.fillStyle=noche?"#1e3a2a":"#4f8a3c";for(let i=0;i<W_ESC;i+=2){const h=14+Math.sin(i/31)*6+Math.sin(i/9)*3;x.fillRect(i,124-h,2,h+6)}
- for(let j=0;j<8;j++)for(let i=0;i<20;i++)x.drawImage(lienzo(SUELO.pasto(i,j,ruido(i,j,5)<.1?1:0)),i*T,124+j*T);
- const pino=objArte({tipo:"pino"}).img,arb=objArte({tipo:"arbol",v:1}).img;[[10,70],[60,90],[560,60],[600,95]].forEach(([px,py],i)=>x.drawImage(i%2?arb:pino,px,py,(i%2?arb:pino).width*.7,(i%2?arb:pino).height*.7));
+ for(let j=0;j<8;j++)for(let i=0;i<20;i++)dib(x,lienzo(SUELO.pasto(i,j,ruido(i,j,5)<.1?1:0)),i*T,124+j*T);
+ const pino=objArte({tipo:"pino"}).img,arb=objArte({tipo:"arbol",v:1}).img;[[10,70],[60,90],[560,60],[600,95]].forEach(([px,py],i)=>x.drawImage(i%2?arb:pino,px,py,(i%2?arb:pino).width*.35,(i%2?arb:pino).height*.35));
  const vg=x.createRadialGradient(W_ESC/2,H_ESC/2,120,W_ESC/2,H_ESC/2,420);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,noche?"rgba(5,8,25,.75)":"rgba(0,0,0,.35)");x.fillStyle=vg;x.fillRect(0,0,W_ESC,H_ESC);
  if(noche){x.fillStyle="rgba(20,30,80,.35)";x.fillRect(0,0,W_ESC,H_ESC)}return c}
-function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEscena(C,t));const x=C.cx,t=(now-C.t0)/1000;
+function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEscena(C,t));const x=C.cx;x.setTransform(2,0,0,2,0,0);x.imageSmoothingEnabled=false;const t=(now-C.t0)/1000;
  C.tw=C.tw.filter(w=>{const p=Math.min(1,(now-w.t0)/w.dur);w.fn(p);if(p>=1){w.r();return false}return true});
  x.drawImage(C.fondo,0,0);
  const lista=C.act.filter(a=>a.a>0).sort((a,b)=>a.y-b.y);
@@ -842,7 +844,7 @@ window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("p
 // Tras el rito, Pip se acerca y te lleva al gremio (objetivo marcado con una flecha).
 function invitarGremio(){const pip=ents.find(e=>e.id==="pip");if(pip){pip.x=jugador.x-1;pip.y=jugador.y;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir="der"}jugador.dir="izq";
  const N=NPCS.pip,n=esc(E.pj.nombre),C=CLASES[E.pj.clase];
- abrirModal(`<div class="charla"><div class="retratos"><canvas id="rA" width="32" height="40"></canvas><canvas id="rB" width="32" height="40"></canvas></div>
+ abrirModal(`<div class="charla"><div class="retratos"><canvas id="rA" width="64" height="80"></canvas><canvas id="rB" width="64" height="80"></canvas></div>
   <h2>${esc(N.nombre)}</h2><p class="papel">${esc(N.papel)}</p>
   <div class="historial"><p><b>Pip:</b> —¡${n}! ¡¿Viste esa luz?! ¡${esc(C.nombre)}, nada menos! A mí casi se me caen las rodillas cuando Madre Ysolde me tocó la frente.</p>
   <p><b>Pip:</b> —Oye, ahora que tenemos el Don, podemos inscribirnos en el Gremio de Aventureros. Lía, la de la recepción, apunta a los nuevos y les da los primeros trabajos.</p>
@@ -882,7 +884,7 @@ function rito(pj,fin){
   const vis=Math.min(1,Math.max(0,(t-3)/2));x.globalAlpha=vis;
   for(let i=0;i<60;i++){x.fillStyle=`rgba(255,255,240,${.3+.3*Math.sin(t*2+i)})`;x.fillRect((i*137)%W,(i*71)%(H*.5),2,2)}
   x.fillStyle="#1a2418";x.fillRect(0,suelo,W,H-suelo);
-  x.globalAlpha=vis*.55;x.drawImage(sauceA.img,cx-sauceA.img.width*esc_/4,suelo-sauceA.img.height*esc_/2+20,sauceA.img.width*esc_/2,sauceA.img.height*esc_/2);x.globalAlpha=vis;
+  x.globalAlpha=vis*.55;x.drawImage(sauceA.img,cx-sauceA.img.width*esc_/8,suelo-sauceA.img.height*esc_/4+20,sauceA.img.width*esc_/4,sauceA.img.height*esc_/4);x.globalAlpha=vis;
   const luz=Math.min(1,Math.max(0,(t-9.5)/2.5)),post=t>=12.5;
   // haz de luz
   if(luz>0){const bw=(90+Math.sin(t*6)*6)*luz,gr=x.createLinearGradient(cx-bw,0,cx+bw,0);gr.addColorStop(0,"transparent");gr.addColorStop(.5,col);gr.addColorStop(1,"transparent");

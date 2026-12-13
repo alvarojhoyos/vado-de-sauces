@@ -290,7 +290,7 @@ body{height:100dvh}
 <section id="crear" hidden>
  <div class="crea">
   <div class="izq">
-   <div class="card"><canvas id="big" width="32" height="40"></canvas><div class="giro"><button class="sec" data-g="izq" aria-label="Girar a la izquierda">◀ Girar</button><button class="sec" data-g="der" aria-label="Girar a la derecha">Girar ▶</button></div></div>
+   <div class="card"><canvas id="big" width="64" height="80"></canvas><div class="giro"><button class="sec" data-g="izq" aria-label="Girar a la izquierda">◀ Girar</button><button class="sec" data-g="der" aria-label="Girar a la derecha">Girar ▶</button></div></div>
   </div>
   <div class="card">
    <h1>Crea tu personaje</h1>
@@ -337,7 +337,7 @@ window.iniciarCreador=()=>{$("crear").hidden=false;$("hayPartidas").hidden=!wind
  $("rasgos").innerHTML=RASGOS.map(r=>`<button aria-pressed="false" data-r="${r}">${r}</button>`).join("");
  sync();draw()};
 const sync=()=>{for(const k in OPC)$("v_"+k).textContent=bonito(k,a[k])};
-function draw(){const c=$("big").getContext("2d");c.clearRect(0,0,32,40);c.drawImage(spritePJ(a,DIRS[dir],0),0,0)}
+function draw(){const c=$("big").getContext("2d");c.clearRect(0,0,64,80);c.drawImage(spritePJ(a,DIRS[dir],0),0,0)}
 $("apa").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k,l=OPC[k];a[k]=l[(l.indexOf(a[k])+(+b.dataset.d)+l.length)%l.length];sync();draw()});
 document.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{dir=(dir+(b.dataset.g==="der"?1:3))%4;draw()}));
 $("rasgos").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=b.dataset.r;if(rasgos.includes(r))rasgos=rasgos.filter(x=>x!==r);else if(rasgos.length<3)rasgos.push(r);document.querySelectorAll("[data-r]").forEach(x=>x.setAttribute("aria-pressed",rasgos.includes(x.dataset.r)))});
