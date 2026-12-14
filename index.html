@@ -333,7 +333,7 @@ const NOM={genero:"Género",barba:"Barba",piernas:"Piernas",pantalon:"Color del 
 const bonito=(k,v)=>k==="raza"?RAZAS[v].nombre:({castano:"castaño",marron:"marrón",mono:"moño",pantalon:"pantalón",no:"sin barba"}[v]||v);
 let a={genero:"masculino",barba:"no",piernas:"pantalon",pantalon:"marron",raza:"humano",piel:"media",complexion:"mediano",altura:"media",rostro:"cuadrado",pelo:"corto",peloColor:"castano",ropa:"rojo",armadura:"tela",arma:"nada",escudo:"no"},dir=0,rasgos=[];
 const DIRS=["abajo","der","arriba","izq"];
-window.iniciarCreador=()=>{$("crear").hidden=false;$("hayPartidas").hidden=!window.listaPartidas().length;$("verPartidas").onclick=e=>{e.preventDefault();window.abrirPartidas()};
+window.iniciarCreador=()=>{$("crear").hidden=false;$("hayPartidas").hidden=false;$("verPartidas").textContent=window.listaPartidas().length?"Continuar o importar una partida guardada":"Importar una partida";$("verPartidas").onclick=e=>{e.preventDefault();window.abrirPartidas()};
  $("apa").innerHTML=Object.keys(OPC).map(k=>`<div class="fila"><b>${NOM[k]}</b><button data-k="${k}" data-d="-1" aria-label="${NOM[k]} anterior">◀</button><span id="v_${k}"></span><button data-k="${k}" data-d="1" aria-label="${NOM[k]} siguiente">▶</button></div>`).join("");
  $("rasgos").innerHTML=RASGOS.map(r=>`<button aria-pressed="false" data-r="${r}">${r}</button>`).join("");
  sync();draw()};
