@@ -14,14 +14,17 @@ function retratoExt(id,gesto){return ARTE[`retrato_${id}_34_${EXPR[gesto]||"neut
 const GRIS_TONO={230:4,191:3,153:2,115:1}; // #e6e6e6 luz, #bfbfbf base, #999999 sombra, #737373 sombra profunda → rampa(color)
 // Colores de código de la Tanda 2 v2 (piel, túnica, pantalón, pelo), de claro a oscuro → mismos tonos que los grises
 const COD_TONO={},COD_GRUPO={};[["f2c9a0","d9a477","b37a52","8a5a3a"],["d05050","b03838","882828","601c1c"],["6080d0","4860b0","344888","243260"],["f0d060","d0a838","a88020","785810"]].forEach((r,g)=>r.forEach((h,i)=>{COD_TONO[parseInt(h,16)]=4-i;COD_GRUPO[parseInt(h,16)]=g}));
+const COD_BASE=[[0xd9,0xa4,0x77],[0xb0,0x38,0x38],[0x48,0x60,0xb0],[0xd0,0xa8,0x38]];
 const _tinte={},_capas={};
 function tenir(n,hex){const k=n+hex;if(_tinte[k])return _tinte[k];const c=document.createElement("canvas"),src=ARTE[n];c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
  const im=x.getImageData(0,0,c.width,c.height),d=im.data,r=rampa(hex).map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const t=d[i]===d[i+1]&&d[i]===d[i+2]?GRIS_TONO[d[i]]:COD_TONO[(d[i]<<16)|(d[i+1]<<8)|d[i+2]];if(t!==undefined)[d[i],d[i+1],d[i+2]]=r[t]}
  x.putImageData(im,0,0);return _tinte[k]=c}
 function tenirVarios(n,cols){const k=n+cols.join("");if(_tinte[k])return _tinte[k];const c=document.createElement("canvas"),src=ARTE[n];c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
- const im=x.getImageData(0,0,c.width,c.height),d=im.data,R=cols.map(h=>rampa(h).map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))));
- for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2],g=COD_GRUPO[v];if(g!==undefined)[d[i],d[i+1],d[i+2]]=R[g][COD_TONO[v]]}
+ // Cada tono se pinta con el color elegido por el brillo relativo a su tono base del dibujo (el 2.º de su grupo): conserva el sombreado del artista.
+ const im=x.getImageData(0,0,c.width,c.height),d=im.data,C=cols.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2],g=COD_GRUPO[v];if(g===undefined)continue;const b=COD_BASE[g],k=(d[i]*3+d[i+1]*6+d[i+2])/(b[0]*3+b[1]*6+b[2]);
+  for(let j=0;j<3;j++)d[i+j]=Math.min(255,Math.round(C[g][j]*k))}
  x.putImageData(im,0,0);c._k=k;return _tinte[k]=c}
 function capasPJ(o,dir,paso){if(o.raza!=="humano"||(o.arma&&o.arma!=="nada")||(o.escudo&&o.escudo!=="no")||(o.barba&&o.barba!=="no"))return null;
  const g=o.genero==="femenino"?"f":"m",c=o.complexion||"mediano",d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
