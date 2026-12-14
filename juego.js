@@ -626,15 +626,16 @@ function leerImportacion(txt){if(txt.length>IMPORT_MAX)throw"El archivo es demas
  try{prepararPartida(g)}catch(e){throw"La partida no se pudo convertir al formato actual. No se importó nada."}
  if(typeof g.id!=="string"||!g.id){g.id=nuevoIdImportacion();if(!g.id)throw"No se pudo generar un identificador libre para la partida."}return{g,sinHuella}}
 // Un ID está ocupado si figura en el índice, si existe su clave (aunque esté dañada) o si es la partida activa.
-function estadoIdImportacion(id){const indexada=listaPartidas().some(p=>p&&p.id===id),activa=!!(E&&E.id===id);let existeClave=false;
+function estadoIdImportacion(id){let lista=[],indiceValido=false,indexada=false,existeClave=false;const activa=!!(E&&E.id===id);
+ try{const raw=localStorage.getItem(LISTA_K);lista=raw===null?[]:JSON.parse(raw);indiceValido=Array.isArray(lista);if(!indiceValido)lista=[];indexada=lista.some(p=>p&&p.id===id)}catch(e){lista=[]}
  try{existeClave=localStorage.getItem("vado_p_"+id)!==null}catch(e){existeClave=true}
- return{indexada,activa,existeClave,conflicto:indexada||activa||existeClave,inconsistente:indexada!==existeClave}}
+ return{indexada,activa,existeClave,indiceValido,conflicto:!indiceValido||indexada||activa||existeClave,inconsistente:!indiceValido||indexada!==existeClave}}
 function nuevoIdImportacion(){for(let i=0;i<100;i++){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);if(!estadoIdImportacion(id).conflicto)return id}return null}
 // Guarda solo si el ID sigue libre justo antes de escribir. Nunca reemplaza claves existentes.
 function guardarImportada(g){const estado=estadoIdImportacion(g.id);if(estado.conflicto)return{ok:false,conflicto:true,estado};
  const ks=["vado_p_"+g.id,LISTA_K],antes=ks.map(k=>localStorage.getItem(k));
  if(antes[0]!==null)return{ok:false,conflicto:true,estado:estadoIdImportacion(g.id)};
- const l=listaPartidas();if(l.some(p=>p&&p.id===g.id))return{ok:false,conflicto:true,estado:estadoIdImportacion(g.id)};
+ const l=listaPartidas();if(!Array.isArray(l)||l.some(p=>p&&p.id===g.id))return{ok:false,conflicto:true,estado:estadoIdImportacion(g.id)};
  l.unshift({id:g.id,nombre:g.pj.nombre,clase:(CLASES[g.pj.clase]||{}).nombre||"",nivel:g.pj.nivel,t:g.t||Date.now()});
  try{localStorage.setItem(ks[0],JSON.stringify(g));localStorage.setItem(LISTA_K,JSON.stringify(l));return{ok:true}}
  catch(e){ks.forEach((k,i)=>{try{antes[i]===null?localStorage.removeItem(k):localStorage.setItem(k,antes[i])}catch(e2){}});return{ok:false,conflicto:false}}}
@@ -651,14 +652,14 @@ function abrirImportar(){
   let r;try{r=leerImportacion(txt)}catch(e){return msg(typeof e==="string"?e:"No se pudo importar la partida.")}
   confirmarImportacion(r)}}
 function confirmarImportacion({g,sinHuella}){const pj=g.pj,estado=estadoIdImportacion(g.id);
- const mensajeConflicto=()=>estado.inconsistente?(estado.indexada?"El índice anuncia esta partida, pero falta su archivo guardado. No se ha reparado ni sobrescrito nada.":"Existe un archivo de partida sin entrada en el índice. Se conserva intacto."):estado.activa?"Es la partida que estás jugando ahora. No se modificará.":"Ya existe una partida con este identificador. No se modificará.";
+ const mensajeConflicto=()=>!estado.indiceValido?"El índice de partidas está dañado o no tiene el formato esperado. No se modificará ni reparará automáticamente; restaura el índice antes de importar.":estado.inconsistente?(estado.indexada?"El índice anuncia esta partida, pero falta su archivo guardado. No se ha reparado ni sobrescrito nada.":"Existe un archivo de partida sin entrada en el índice. Se conserva intacto."):estado.activa?"Es la partida que estás jugando ahora. No se modificará.":"Ya existe una partida con este identificador. No se modificará.";
  const fin=r=>{if(!r.ok){abrirModal(`<h2>No se importó</h2><p>${r.conflicto?"El identificador dejó de estar libre antes de guardar. No se sobrescribió ningún dato.": "No hay espacio en el navegador o no se pudo escribir. Tus partidas quedaron como estaban."}</p><div class="botones"><button id="impFin">Volver</button></div>`,true);$("impFin").onclick=abrirPartidas;return}
   abrirModal(`<h2>Partida importada</h2><p><b>${esc(pj.nombre)}</b> ya está en tus partidas guardadas. Pulsa «Continuar» en la lista para jugarla.</p><div class="botones"><button id="impFin">Ver partidas</button></div>`,true);$("impFin").onclick=abrirPartidas};
  const comoCopia=()=>{const id=nuevoIdImportacion();if(!id){abrirModal(`<h2>No se pudo crear la copia</h2><p>No se encontró un identificador libre. No se modificó ninguna partida.</p><div class="botones"><button id="impFin">Volver</button></div>`,true);$("impFin").onclick=abrirPartidas;return}g.id=id;fin(guardarImportada(g))};
  abrirModal(`<h2>Importar a ${esc(pj.nombre)}</h2><p>${esc((CLASES[pj.clase]||{}).nombre||"")} nivel ${pj.nivel}.</p>
   ${sinHuella?`<p class="nota">El archivo no trae huella, así que no se pudo comprobar si estaba dañado. Los datos mínimos sí están bien.</p>`:""}
   ${estado.conflicto?`<p class="nota">${mensajeConflicto()} Puedes guardar esta importación como una copia con otro identificador.</p>`:""}
-  <div class="botones">${estado.conflicto?`<button id="impCopia">Guardar como copia</button>`:`<button id="impSi">Importar</button>`}<button id="impNo" class="sec">Cancelar</button></div>`,true);
+  <div class="botones">${estado.conflicto?(estado.indiceValido?`<button id="impCopia">Guardar como copia</button>`:""):`<button id="impSi">Importar</button>`}<button id="impNo" class="sec">Cancelar</button></div>`,true);
  $("impNo").onclick=abrirPartidas;
  if($("impSi"))$("impSi").onclick=()=>fin(guardarImportada(g));
  if($("impCopia"))$("impCopia").onclick=comoCopia}
