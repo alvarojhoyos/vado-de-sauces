@@ -898,7 +898,7 @@ function rito(pj,fin){
  requestAnimationFrame(cuadro)}
 
 function cargar(){let g=null;try{g=JSON.parse(localStorage.getItem(CLAVE))}catch(e){}
- if(!g)return false;E=g;migrarEquipo(E.pj);migrarPJ(E.pj);E.bestiario=E.bestiario||{};E.relaciones=E.relaciones||{};E.memoria=E.memoria||{resumen:"",ultimos:[]};$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)mostrarViaje();
+ if(!g)return false;E=g;migrarEquipo(E.pj);migrarPJ(E.pj);E.pj.aspecto=normalizar(E.pj.aspecto);E.bestiario=E.bestiario||{};E.relaciones=E.relaciones||{};E.memoria=E.memoria||{resumen:"",ultimos:[]};$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)mostrarViaje();
  const aus=Date.now()-(E.t||Date.now());if(aus>3*3600e3)setTimeout(()=>cronica(Math.floor(aus/864e5)),1500);return true}
 requestAnimationFrame(bucle);
 if(!cargar())window.iniciarCreador();

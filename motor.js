@@ -15,7 +15,7 @@ function crearPersonaje(d){// d: {nombre, raza, clase, talento, aspecto, persona
  const[arm,arma,esc]=EQUIPO_CLASE[d.clase];
  const eq={arma:{nombre:ARMA_NOMBRE[arma],ranura:"arma",tipo:arma,dosManos:DOS_MANOS.includes(arma),rareza:"Común",nivel:1,atr:CLASES[d.clase].ataca},cuerpo:{nombre:ARMADURA_NOMBRE[arm],ranura:"cuerpo",tipo:arm,rareza:"Común",nivel:1,atr:"dff"},cuello:{nombre:"Amuleto de hueso",ranura:"cuello",tipo:"amuleto",rareza:"Común",nivel:1,atr:"dfm"}};
  if(esc!=="no")eq.secundaria={nombre:esc==="cometa"?"Escudo de cometa":"Escudo redondo",ranura:"secundaria",tipo:esc,rareza:"Común",nivel:1};
- const pj={nombre:d.nombre,raza:d.raza,clase:d.clase,talento:d.talento,nacido:396,aspecto:d.aspecto,personalidad:d.personalidad,rasgos:d.rasgos,
+ const pj={nombre:d.nombre,raza:d.raza,clase:d.clase,talento:d.talento,nacido:396,aspecto:normalizar(d.aspecto),personalidad:d.personalidad,rasgos:d.rasgos,
   nivel:1,xp:0,atr:a,azar,libres:0,puntosHab:0,cobre:20,equipo:eq,inventario:[{id:"racion",nombre:"Ración de viaje",n:2}]};
  const r=recursos(pj);pj.vida=r.vida;pj.mana=r.mana;pj.energia=r.energia;return pj}
 function recursos(pj){const a=pj.atr,N=pj.nivel;let vida=10+3*a.vit+3*N;if(pj.talento==="Piel de Roble")vida=Math.round(vida*1.1);return{vida,mana:2*a.mag+3*N,energia:2*a.agu+3*N}}
