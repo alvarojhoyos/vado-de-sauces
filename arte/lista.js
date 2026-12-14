@@ -1,3 +1,37 @@
 // Sprites externos que el juego intenta cargar (ruta dentro de arte/). Claude añade cada PNG al validarlo.
 // Si la lista está vacía o un archivo falta, el juego usa el dibujo por código.
-const ARTE_LISTA=[];
+const ARTE_LISTA=[
+ "npcs/hagen_espalda_0.png",
+ "npcs/hagen_espalda_1.png",
+ "npcs/hagen_frente_0.png",
+ "npcs/hagen_frente_1.png",
+ "npcs/hagen_lado_0.png",
+ "npcs/hagen_lado_1.png",
+ "npcs/lia_espalda_0.png",
+ "npcs/lia_espalda_1.png",
+ "npcs/lia_frente_0.png",
+ "npcs/lia_frente_1.png",
+ "npcs/lia_lado_0.png",
+ "npcs/lia_lado_1.png",
+ "npcs/remedios_espalda_0.png",
+ "npcs/remedios_espalda_1.png",
+ "npcs/remedios_frente_0.png",
+ "npcs/remedios_frente_1.png",
+ "npcs/remedios_lado_0.png",
+ "npcs/remedios_lado_1.png",
+ "retratos/retrato_hagen_34_enfadado.png",
+ "retratos/retrato_hagen_34_neutral.png",
+ "retratos/retrato_hagen_34_sonrie.png",
+ "retratos/retrato_hagen_34_sorprendido.png",
+ "retratos/retrato_hagen_34_triste.png",
+ "retratos/retrato_lia_34_enfadado.png",
+ "retratos/retrato_lia_34_neutral.png",
+ "retratos/retrato_lia_34_sonrie.png",
+ "retratos/retrato_lia_34_sorprendido.png",
+ "retratos/retrato_lia_34_triste.png",
+ "retratos/retrato_remedios_34_enfadado.png",
+ "retratos/retrato_remedios_34_neutral.png",
+ "retratos/retrato_remedios_34_sonrie.png",
+ "retratos/retrato_remedios_34_sorprendido.png",
+ "retratos/retrato_remedios_34_triste.png"
+];
