@@ -264,5 +264,5 @@ function lienzoDe(grid){const w=grid[0].length,h=grid.length,c=document.createEl
  x.putImageData(im,0,0);return c}
 // Amplía x2 sin suavizar (arte viejo de 32 px mientras se redibuja).
 function doble(src){const c=document.createElement("canvas");c.width=src.width*2;c.height=src.height*2;const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(src,0,0,c.width,c.height);return c}
-function spritePJ(o,dir,paso){const k=JSON.stringify(o)+dir+paso;let c=_cacheSpr.get(k);if(!c){c=lienzoDe(dibujarPJ64(o,dir,paso).g);_cacheSpr.set(k,c)}return c}
+function spritePJ(o,dir,paso){const ext=typeof spriteExt==="function"&&spriteExt(o,dir,paso);if(ext)return ext;const k=JSON.stringify(o)+dir+paso;let c=_cacheSpr.get(k);if(!c){c=lienzoDe(dibujarPJ64(o,dir,paso).g);_cacheSpr.set(k,c)}return c}
 if(typeof module!=="undefined")module.exports={dibujarPJ64,vestir,PIEL,PELO,ROPA,PANT,RAZAS_ASPECTO,EQUIPO_CLASE,oscurecer};

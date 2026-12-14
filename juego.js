@@ -304,6 +304,7 @@ function escenaCharla(N){const cvC=$("chCv"),x=cvC.getContext("2d"),yo=charla;x.
   x.save();x.translate(nx+dx,ny+dy);x.rotate(ang);x.drawImage(npcImg,-16*s,-40*s,32*s,40*s);x.restore();
   if(emo&&tg<6){const a=Math.min(1,tg*4)*(tg>5?6-tg:1);x.globalAlpha=a;x.fillStyle="#fffbe8";x.beginPath();x.ellipse(nx+70,ny-40*s+8-Math.min(1,tg*4)*6,22,18,0,0,7);x.fill();
    x.font="22px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(emo,nx+70,ny-40*s+9-Math.min(1,tg*4)*6);x.globalAlpha=1}
+  const ret=typeof retratoExt==="function"&&retratoExt(N.a.arte,G.g);if(ret){const rx=12,ry=12;x.fillStyle="rgba(0,0,0,.55)";x.fillRect(rx-4,ry-4,152,152);x.drawImage(ret,rx,ry,144,144)}
   const ps=5;x.drawImage(pjImg,120-16*ps,H_ESC-34*ps+Math.sin(t*2+1)*1.2,32*ps,40*ps)}
  requestAnimationFrame(cuadro)}
 // Solo se ve el último mensaje: lo que dijiste, lo que dice el NPC y lo que hace. Las notas del juego salen como avisos.

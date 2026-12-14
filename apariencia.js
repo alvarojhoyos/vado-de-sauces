@@ -21,4 +21,4 @@ function normalizar(a){
  for(const k of["anchoCara","altoOjos"])a.ajustes[k]=Math.max(-1,Math.min(1,+a.ajustes[k]||0));
  a.v=2;return a}
 // NPCs del mundo: mismo formato desde el arranque.
-for(const id in NPCS)NPCS[id].a=normalizar(NPCS[id].a);
+for(const id in NPCS){NPCS[id].a=normalizar(NPCS[id].a);NPCS[id].a.arte=id} // arte: nombre de sus PNG externos, si los hay

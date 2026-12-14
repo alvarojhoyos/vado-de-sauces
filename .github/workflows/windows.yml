@@ -1,9 +1,9 @@
 # Construye el ejecutable de Windows con Tauri 2 (gratis en repos públicos).
+# Se lanza a mano (Actions > Ejecutable de Windows > Run workflow), cuando haya arte nuevo que probar.
 # El .exe queda como descarga en la pestaña Actions de cada ejecución.
 name: Ejecutable de Windows
 
 on:
-  pull_request:
   workflow_dispatch:
 
 jobs:
