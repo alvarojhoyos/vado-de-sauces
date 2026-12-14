@@ -658,7 +658,7 @@ function confirmarImportacion({g,sinHuella}){const pj=g.pj,estado=estadoIdImport
  const comoCopia=()=>{const id=nuevoIdImportacion();if(!id){abrirModal(`<h2>No se pudo crear la copia</h2><p>No se encontró un identificador libre. No se modificó ninguna partida.</p><div class="botones"><button id="impFin">Volver</button></div>`,true);$("impFin").onclick=abrirPartidas;return}g.id=id;fin(guardarImportada(g))};
  abrirModal(`<h2>Importar a ${esc(pj.nombre)}</h2><p>${esc((CLASES[pj.clase]||{}).nombre||"")} nivel ${pj.nivel}.</p>
   ${sinHuella?`<p class="nota">El archivo no trae huella, así que no se pudo comprobar si estaba dañado. Los datos mínimos sí están bien.</p>`:""}
-  ${estado.conflicto?`<p class="nota">${mensajeConflicto()} Puedes guardar esta importación como una copia con otro identificador.</p>`:""}
+  ${estado.conflicto?`<p class="nota">${mensajeConflicto()}${estado.indiceValido?" Puedes guardar esta importación como una copia con otro identificador.":""}</p>`:""}
   <div class="botones">${estado.conflicto?(estado.indiceValido?`<button id="impCopia">Guardar como copia</button>`:""):`<button id="impSi">Importar</button>`}<button id="impNo" class="sec">Cancelar</button></div>`,true);
  $("impNo").onclick=abrirPartidas;
  if($("impSi"))$("impSi").onclick=()=>fin(guardarImportada(g));
