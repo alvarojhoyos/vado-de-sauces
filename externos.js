@@ -20,11 +20,17 @@ function tenir(n,hex){const k=n+hex;if(_tinte[k])return _tinte[k];const c=docume
  const im=x.getImageData(0,0,c.width,c.height),d=im.data,r=rampa(hex).map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const t=d[i]===d[i+1]&&d[i]===d[i+2]?GRIS_TONO[d[i]]:COD_TONO[(d[i]<<16)|(d[i+1]<<8)|d[i+2]];if(t!==undefined)[d[i],d[i+1],d[i+2]]=r[t]}
  x.putImageData(im,0,0);return _tinte[k]=c}
+// Figuras con colores de marcador (tanda 2, v4): piel natural, pelo verde, túnica azul, pantalón magenta, cuero gris.
+// Se clasifica cada píxel por matiz; el contorno (muy oscuro) y los blancos se quedan como están.
+const COD_FIJO=new Set([0x1a1410,0xfffef8,0x6b4226,0x8a4a3a,0x5e3e24,0x3b2716,0x6b4a2a,0x4a3220]);
+const MATIZ_BASE=[[0xd9,0xa4,0x77],[0x40,0x70,0xd0],[0xb0,0x40,0xa8],[0x40,0xb0,0x40],[0x80,0x80,0x80]],CUERO_PJ=[0x6b,0x4a,0x2a];
+function grupoMatiz(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;if(l<.1||l>.92)return;const d=mx-mn,s=d/255;if(s<.12)return 4;
+ let h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;return h<65||h>=345?0:h<175?3:h<268?1:2}
 function tenirVarios(n,cols){const k=n+cols.join("");if(_tinte[k])return _tinte[k];const c=document.createElement("canvas"),src=ARTE[n];c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
  // Cada tono se pinta con el color elegido por el brillo relativo a su tono base del dibujo (el 2.º de su grupo): conserva el sombreado del artista.
  const im=x.getImageData(0,0,c.width,c.height),d=im.data,C=cols.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
- for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2],g=COD_GRUPO[v];if(g===undefined)continue;const b=COD_BASE[g],k=(d[i]*3+d[i+1]*6+d[i+2])/(b[0]*3+b[1]*6+b[2]);
-  for(let j=0;j<3;j++)d[i+j]=Math.min(255,Math.round(C[g][j]*k))}
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2];if(COD_FIJO.has(v))continue;const g=COD_GRUPO[v]??grupoMatiz(d[i],d[i+1],d[i+2]);if(g===undefined)continue;const b=g<4?(COD_GRUPO[v]!==undefined?COD_BASE[g]:MATIZ_BASE[g]):MATIZ_BASE[4],k=(d[i]*3+d[i+1]*6+d[i+2])/(b[0]*3+b[1]*6+b[2]);
+  const t=g<4?C[g]:CUERO_PJ;for(let j=0;j<3;j++)d[i+j]=Math.min(255,Math.round(t[j]*k))}
  x.putImageData(im,0,0);c._k=k;return _tinte[k]=c}
 function capasPJ(o,dir,paso){if(o.raza!=="humano"||(o.arma&&o.arma!=="nada")||(o.escudo&&o.escudo!=="no")||(o.barba&&o.barba!=="no"))return null;
  const g=o.genero==="femenino"?"f":"m",c=o.complexion||"mediano",d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
