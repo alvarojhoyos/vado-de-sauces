@@ -5,7 +5,8 @@ import re, sys
 from pathlib import Path
 from PIL import Image
 
-TAM = {"retrato_": (96, 96), "icono_": (32, 32), "suelo_": (64, 64)}
+TAM = {"retrato_": (96, 96), "icono_": (32, 32), "suelo_": (64, 64),
+       "rata_": (64, 64), "chupasangre_": (64, 64), "jabali_": (80, 64), "lobo_": (80, 64), "trasgo_": (64, 80), "grukk_": (80, 96)}
 PERSONA = re.compile(r"^[a-z0-9]+_(frente|lado|espalda)_[01]\.png$")
 
 def revisar(p):
