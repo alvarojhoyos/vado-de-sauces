@@ -5,7 +5,24 @@ const _espejos={};
 function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.
 const DIR_EXT={abajo:"frente",arriba:"espalda",der:"lado",izq:"lado"};
-function spriteExt(o,dir,paso){if(!o||!o.arte)return null;const n=`${o.arte}_${DIR_EXT[dir]||"frente"}_${paso===1?1:0}`,im=ARTE[n];return im?(dir==="izq"?espejo(n,im):im):null}
+function spriteExt(o,dir,paso){if(!o)return null;if(!o.arte)return capasPJ(o,dir,paso);const n=`${o.arte}_${DIR_EXT[dir]||"frente"}_${paso===1?1:0}`,im=ARTE[n];return im?(dir==="izq"?espejo(n,im):im):null}
 // Retrato de charla 96×96: retrato_<id>_34_<expresion>, y si falta esa expresión, la neutral.
 const EXPR={sonrie:"sonrie",rie:"sonrie",enfadado:"enfadado",sorprendido:"sorprendido",triste:"triste"};
 function retratoExt(id,gesto){return ARTE[`retrato_${id}_34_${EXPR[gesto]||"neutral"}`]||ARTE[`retrato_${id}_34_neutral`]||null}
+// Jugador por capas en grises (piloto): cuerpo, piernas, torso, cabeza y pelo, pintadas con su color.
+// Solo si están todas las capas que tocan; si falta alguna (u opciones fuera del piloto, como arma o barba), dibujo por código.
+const GRIS_TONO={230:4,191:3,153:2,115:1}; // #e6e6e6 luz, #bfbfbf base, #999999 sombra, #737373 sombra profunda → rampa(color)
+const _tinte={},_capas={};
+function tenir(n,hex){const k=n+hex;if(_tinte[k])return _tinte[k];const c=document.createElement("canvas"),src=ARTE[n];c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
+ const im=x.getImageData(0,0,c.width,c.height),d=im.data,r=rampa(hex).map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+ for(let i=0;i<d.length;i+=4){if(!d[i+3]||d[i]!==d[i+1]||d[i]!==d[i+2])continue;const t=GRIS_TONO[d[i]];if(t!==undefined)[d[i],d[i+1],d[i+2]]=r[t]}
+ x.putImageData(im,0,0);return _tinte[k]=c}
+function capasPJ(o,dir,paso){if(o.raza!=="humano"||(o.arma&&o.arma!=="nada")||(o.escudo&&o.escudo!=="no")||(o.barba&&o.barba!=="no"))return null;
+ const g=o.genero==="femenino"?"f":"m",c=o.complexion||"mediano",d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
+ const L=[[`cuerpo_${g}_${c}_${d}_${f}`,piel],[`piernas_${g}_${c}_${o.piernas==="falda"?"falda":"pantalon"}_${d}_${f}`,PANT[o.pantalon]||PANT.marron],
+  [`torso_${g}_${c}_tunica_${d}_${f}`,ROPA[o.ropa]||ROPA.rojo],[`cabeza_${g}_${o.rostro}_${d}`,piel]];
+ if(o.pelo!=="rapado")L.push([`pelo_${o.pelo}_${d}`,PELO[o.peloColor]||PELO.castano]);
+ if(L.some(([n])=>!ARTE[n]))return null;
+ const k=L.join("|")+(dir==="izq");if(_capas[k])return _capas[k];
+ const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");if(dir==="izq"){x.translate(64,0);x.scale(-1,1)}
+ for(const[n,col]of L)x.drawImage(tenir(n,col),0,0);return _capas[k]=cv}
