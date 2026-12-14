@@ -51,9 +51,12 @@ El importador exige: `pj` (objeto) con `nombre` (texto), `clase` (una de `CLASES
 1. Se lee y valida todo sin escribir nada.
 2. Las migraciones se hacen sobre una copia.
 3. La partida importada entra en la lista de partidas guardadas (`vado_p_<id>` y `vado_lista`). Nunca reemplaza la partida activa.
-4. Si el `id` es el de la partida activa, solo se puede guardar como copia (nuevo `id`).
-5. Si el `id` ya existe entre las guardadas: "Reemplazar la guardada" (pide una segunda confirmación) o "Guardar como copia".
-6. Si el navegador no tiene espacio, se deshace lo escrito y no cambia nada.
+4. Antes de importar, se comprueba el identificador contra la partida activa, el índice `vado_lista` y la clave real `vado_p_<id>`. Una clave existente cuenta como ocupada aunque su contenido esté dañado o no se pueda interpretar.
+5. Si el identificador ya está ocupado, solo se permite "Guardar como copia", con un identificador nuevo que también se comprueba antes de usarlo. No existe reemplazo en esta etapa.
+6. Si el índice y el almacenamiento no coinciden, se informa de la inconsistencia y no se repara automáticamente.
+7. Se vuelve a comprobar que el identificador esté libre inmediatamente antes de escribir. Si el navegador no tiene espacio, se intenta revertir lo escrito y se informa del fallo.
+
+La comprobación reduce el riesgo de colisión, pero `localStorage` no ofrece una operación atómica entre pestañas: no puede garantizarse la exclusión mutua si dos pestañas escriben simultáneamente.
 
 ## 6. Uso futuro en la app de Windows
 

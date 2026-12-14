@@ -624,12 +624,20 @@ function leerImportacion(txt){if(txt.length>IMPORT_MAX)throw"El archivo es demas
   throw"El archivo no tiene los datos mínimos de una partida (personaje, nivel, inventario o lugar).";
  g=JSON.parse(JSON.stringify(g)); // copia: las migraciones nunca tocan el original
  try{prepararPartida(g)}catch(e){throw"La partida no se pudo convertir al formato actual. No se importó nada."}
- if(typeof g.id!=="string"||!g.id)g.id=Date.now().toString(36);return{g,sinHuella}}
-// Guarda la partida importada como partida guardada (nunca como la activa). Si falla, deja todo como estaba.
-function guardarImportada(g){const ks=["vado_p_"+g.id,LISTA_K],antes=ks.map(k=>localStorage.getItem(k));
- const l=listaPartidas().filter(p=>p.id!==g.id);l.unshift({id:g.id,nombre:g.pj.nombre,clase:(CLASES[g.pj.clase]||{}).nombre||"",nivel:g.pj.nivel,t:g.t||Date.now()});
- try{localStorage.setItem(ks[0],JSON.stringify(g));localStorage.setItem(LISTA_K,JSON.stringify(l));return true}
- catch(e){ks.forEach((k,i)=>{try{antes[i]===null?localStorage.removeItem(k):localStorage.setItem(k,antes[i])}catch(e2){}});return false}}
+ if(typeof g.id!=="string"||!g.id){g.id=nuevoIdImportacion();if(!g.id)throw"No se pudo generar un identificador libre para la partida."}return{g,sinHuella}}
+// Un ID está ocupado si figura en el índice, si existe su clave (aunque esté dañada) o si es la partida activa.
+function estadoIdImportacion(id){const indexada=listaPartidas().some(p=>p&&p.id===id),activa=!!(E&&E.id===id);let existeClave=false;
+ try{existeClave=localStorage.getItem("vado_p_"+id)!==null}catch(e){existeClave=true}
+ return{indexada,activa,existeClave,conflicto:indexada||activa||existeClave,inconsistente:indexada!==existeClave}}
+function nuevoIdImportacion(){for(let i=0;i<100;i++){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);if(!estadoIdImportacion(id).conflicto)return id}return null}
+// Guarda solo si el ID sigue libre justo antes de escribir. Nunca reemplaza claves existentes.
+function guardarImportada(g){const estado=estadoIdImportacion(g.id);if(estado.conflicto)return{ok:false,conflicto:true,estado};
+ const ks=["vado_p_"+g.id,LISTA_K],antes=ks.map(k=>localStorage.getItem(k));
+ if(antes[0]!==null)return{ok:false,conflicto:true,estado:estadoIdImportacion(g.id)};
+ const l=listaPartidas();if(l.some(p=>p&&p.id===g.id))return{ok:false,conflicto:true,estado:estadoIdImportacion(g.id)};
+ l.unshift({id:g.id,nombre:g.pj.nombre,clase:(CLASES[g.pj.clase]||{}).nombre||"",nivel:g.pj.nivel,t:g.t||Date.now()});
+ try{localStorage.setItem(ks[0],JSON.stringify(g));localStorage.setItem(LISTA_K,JSON.stringify(l));return{ok:true}}
+ catch(e){ks.forEach((k,i)=>{try{antes[i]===null?localStorage.removeItem(k):localStorage.setItem(k,antes[i])}catch(e2){}});return{ok:false,conflicto:false}}}
 function abrirImportar(){
  abrirModal(`<h2>Importar partida</h2><p>Elige un archivo <b>.json</b> exportado desde el juego, o pega su texto. La partida se añade a tus partidas guardadas: tu partida actual no se toca.</p>
   <label class="campo">Archivo<input type="file" id="impArch" accept=".json,application/json"></label>
@@ -642,18 +650,18 @@ function abrirImportar(){
   if(!txt)return msg("Elige un archivo o pega el texto de una partida.");
   let r;try{r=leerImportacion(txt)}catch(e){return msg(typeof e==="string"?e:"No se pudo importar la partida.")}
   confirmarImportacion(r)}}
-function confirmarImportacion({g,sinHuella}){const pj=g.pj,activa=E&&E.id===g.id,guardada=listaPartidas().some(p=>p.id===g.id);
- const fin=ok=>{if(!ok)return abrirModal(`<h2>No se importó</h2><p>No hay espacio en el navegador para otra partida. Tus partidas quedaron como estaban. Borra alguna guardada y vuelve a intentarlo.</p><div class="botones"><button id="impFin">Volver</button></div>`,true),$("impFin").onclick=abrirPartidas;
+function confirmarImportacion({g,sinHuella}){const pj=g.pj,estado=estadoIdImportacion(g.id);
+ const mensajeConflicto=()=>estado.inconsistente?(estado.indexada?"El índice anuncia esta partida, pero falta su archivo guardado. No se ha reparado ni sobrescrito nada.":"Existe un archivo de partida sin entrada en el índice. Se conserva intacto."):estado.activa?"Es la partida que estás jugando ahora. No se modificará.":"Ya existe una partida con este identificador. No se modificará.";
+ const fin=r=>{if(!r.ok){abrirModal(`<h2>No se importó</h2><p>${r.conflicto?"El identificador dejó de estar libre antes de guardar. No se sobrescribió ningún dato.": "No hay espacio en el navegador o no se pudo escribir. Tus partidas quedaron como estaban."}</p><div class="botones"><button id="impFin">Volver</button></div>`,true);$("impFin").onclick=abrirPartidas;return}
   abrirModal(`<h2>Partida importada</h2><p><b>${esc(pj.nombre)}</b> ya está en tus partidas guardadas. Pulsa «Continuar» en la lista para jugarla.</p><div class="botones"><button id="impFin">Ver partidas</button></div>`,true);$("impFin").onclick=abrirPartidas};
- const comoCopia=()=>{g.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);fin(guardarImportada(g))};
+ const comoCopia=()=>{const id=nuevoIdImportacion();if(!id){abrirModal(`<h2>No se pudo crear la copia</h2><p>No se encontró un identificador libre. No se modificó ninguna partida.</p><div class="botones"><button id="impFin">Volver</button></div>`,true);$("impFin").onclick=abrirPartidas;return}g.id=id;fin(guardarImportada(g))};
  abrirModal(`<h2>Importar a ${esc(pj.nombre)}</h2><p>${esc((CLASES[pj.clase]||{}).nombre||"")} nivel ${pj.nivel}.</p>
   ${sinHuella?`<p class="nota">El archivo no trae huella, así que no se pudo comprobar si estaba dañado. Los datos mínimos sí están bien.</p>`:""}
-  ${activa?`<p class="nota">Es la misma partida que estás jugando ahora. Para no tocarla, se guardará como una copia aparte.</p>`:guardada?`<p class="nota">Ya tienes guardada esta partida. Puedes reemplazar la guardada o guardar esta como una copia aparte.</p>`:""}
-  <div class="botones">${activa?`<button id="impCopia">Guardar como copia</button>`:guardada?`<button id="impReemp" class="sec">Reemplazar la guardada</button><button id="impCopia">Guardar como copia</button>`:`<button id="impSi">Importar</button>`}<button id="impNo" class="sec">Cancelar</button></div>`,true);
+  ${estado.conflicto?`<p class="nota">${mensajeConflicto()} Puedes guardar esta importación como una copia con otro identificador.</p>`:""}
+  <div class="botones">${estado.conflicto?`<button id="impCopia">Guardar como copia</button>`:`<button id="impSi">Importar</button>`}<button id="impNo" class="sec">Cancelar</button></div>`,true);
  $("impNo").onclick=abrirPartidas;
  if($("impSi"))$("impSi").onclick=()=>fin(guardarImportada(g));
- if($("impCopia"))$("impCopia").onclick=comoCopia;
- if($("impReemp"))$("impReemp").onclick=e=>{const b=e.target;if(!b.dataset.seguro){b.dataset.seguro=1;b.textContent="¿Seguro? Reemplazar para siempre";return}fin(guardarImportada(g))}}
+ if($("impCopia"))$("impCopia").onclick=comoCopia}
 function borrarPersonaje(){cerrarPanel();abrirModal(`<h2>¿Borrar personaje?</h2><p>Se pierde esta partida y el mundo vuelve a su estado original.</p><div class="botones"><button id="si">Borrar y crear otro</button><button id="no" class="sec">Cancelar</button></div>`,1);
  $("no").onclick=cerrarModal;$("si").onclick=async()=>{$("si").disabled=true;clearTimeout(nubeT);try{localStorage.removeItem(CLAVE)}catch(e){}try{const d=await nubeLista;if(d)await d.delete()}catch(e){}location.reload()}}
 
