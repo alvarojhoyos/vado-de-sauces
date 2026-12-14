@@ -115,5 +115,7 @@ const ARTE_LISTA=[
  "retratos/retrato_tobias_34_triste.png",
  "retratos/retrato_ysolde_34_enfadado.png",
  "retratos/retrato_ysolde_34_neutral.png",
+ "retratos/retrato_ysolde_34_sonrie.png",
+ "retratos/retrato_ysolde_34_sorprendido.png",
  "retratos/retrato_ysolde_34_triste.png"
 ];
