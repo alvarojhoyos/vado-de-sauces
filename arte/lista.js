@@ -19,6 +19,12 @@ const ARTE_LISTA=[
  "npcs/remedios_frente_1.png",
  "npcs/remedios_lado_0.png",
  "npcs/remedios_lado_1.png",
+ "npcs/tobias_espalda_0.png",
+ "npcs/tobias_espalda_1.png",
+ "npcs/tobias_frente_0.png",
+ "npcs/tobias_frente_1.png",
+ "npcs/tobias_lado_0.png",
+ "npcs/tobias_lado_1.png",
  "personajes/cabeza_m_cuadrado_espalda.png",
  "personajes/cabeza_m_cuadrado_frente.png",
  "personajes/cabeza_m_cuadrado_lado.png",
@@ -63,5 +69,10 @@ const ARTE_LISTA=[
  "retratos/retrato_remedios_34_neutral.png",
  "retratos/retrato_remedios_34_sonrie.png",
  "retratos/retrato_remedios_34_sorprendido.png",
- "retratos/retrato_remedios_34_triste.png"
+ "retratos/retrato_remedios_34_triste.png",
+ "retratos/retrato_tobias_34_enfadado.png",
+ "retratos/retrato_tobias_34_neutral.png",
+ "retratos/retrato_tobias_34_sonrie.png",
+ "retratos/retrato_tobias_34_sorprendido.png",
+ "retratos/retrato_tobias_34_triste.png"
 ];
