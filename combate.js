@@ -512,12 +512,18 @@ function histProximos(H,S,vivos){const r=[];if(S.dia-(H.ult===undefined?-99:H.ul
   let ok=false;try{ok=!!b.c(S)}catch(e){}if(ok)r.push(b)}
  return r}
 
+// Caja de cada tienda (C6, doc 05): capital total por tienda, sin tope por objeto. Referencias en cobre: aldea 5 oro, pueblo 20, ciudad 300, lujo 3.000.
+const CAPITAL={aldea:500,pueblo:2000,ciudad:30000,lujo:300000};
 const TIENDAS={
  almacen:{npc:"corvin",nombre:"Almacén Merlán",vende:pj=>["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion"].map(id=>consumible(id)).concat([1,3].flatMap(n=>["arco","baculo","amuleto"].map(t=>pieza(t,n,"Común",CLASES[pj.clase].ataca))))},
  herreria:{npc:"brokk",nombre:"Herrería Yunquehondo",vende:pj=>{const a=CLASES[pj.clase].ataca,l=[];
   [1,3,5].forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo"].forEach(t=>l.push(pieza(t,n,"Común",a))));
   [3,5,...(histMundo("herreria_7")?[7]:[])].forEach(n=>["espada","hacha","maza","malla","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}},
  horno:{npc:"fenna",nombre:"Horno y Despensa Trigal",vende:()=>[consumible("racion"),...(histMundo("empanadas")?[consumible("empanada")]:[])]}};
+// cajas = lo que guarda la partida ({id:{c,dia}}). Lo que compras entra en la caja y lo que vendes sale de ella.
+// Cada día la caja se acerca 1/5 de su capital a ese capital (repone o gasta en surtido). Sin caja guardada, empieza llena.
+function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=cajas[id]||(cajas[id]={c:base,dia}),d=dia-c.dia;
+ if(d>0){const paso=Math.ceil(base/5)*d;c.c=c.c<base?Math.min(base,c.c+paso):Math.max(base,c.c-paso);c.dia=dia}return c}
 function descuento(pj){return(pj.talento==="Ojo de Mercader"?.1:0)+(pj.talento==="Labia de Feria"?.1:0)}
 const precioCompra=(pj,it)=>Math.max(1,Math.round(valor(it)*(1-descuento(pj))));
 const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))));
@@ -564,7 +570,7 @@ function diaTablon(M,dia,listo){const r=rngDia(dia,2),nuevos=[],vencidas=[];M.pl
 function avanzarTablon(M,dia,listo){if(!M.tablon){iniciarTablon(M,dia);return{nuevos:[],vencidas:[]}}
  if(M.dia>=dia)return{nuevos:[],vencidas:[]};const nuevos=[],vencidas=[];for(let d=Math.max(M.dia+1,dia-40);d<=dia;d++){const r=diaTablon(M,d,listo);nuevos.push(...r.nuevos);vencidas.push(...r.vencidas)}M.dia=dia;
  return{nuevos:nuevos.filter(id=>M.tablon.some(p=>p.id===id)),vencidas}}
-if(typeof module!=="undefined")module.exports={tamGrupo,regenVida,HAB,FICHA,crearMonstruo,combatientePJ,ronda,botin,ganarXP,morir,migrarPJ,gastarHab,precioEquipo,premioMision,MISIONES,TABLON,plazoMision,urgencia,pesoRel,iniciarTablon,diaTablon,avanzarTablon,xpEspecie,rangoDanio,probAcierto,vivos,pieza,ponerLibre};
+if(typeof module!=="undefined")module.exports={CAPITAL,caja,tamGrupo,regenVida,HAB,FICHA,crearMonstruo,combatientePJ,ronda,botin,ganarXP,morir,migrarPJ,gastarHab,precioEquipo,premioMision,MISIONES,TABLON,plazoMision,urgencia,pesoRel,iniciarTablon,diaTablon,avanzarTablon,xpEspecie,rangoDanio,probAcierto,vivos,pieza,ponerLibre};
 
 // Tamaño del grupo al hacer contacto: el motor lo elige al azar dentro del rango de la especie.
 const GRUPO={rata:[2,3],chupasangre:[1,2],jabali:[1,1],lobo:[2,3],trasgo:[2,3],grukk:[1,1]};

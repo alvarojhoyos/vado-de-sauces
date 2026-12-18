@@ -63,3 +63,5 @@ La comprobación reduce el riesgo de colisión, pero `localStorage` no ofrece un
 ## 6. Uso futuro en la app de Windows
 
 La app leerá y escribirá este mismo archivo. Las partidas del navegador pasan a la app exportándolas aquí e importándolas allá, porque la app no puede leer el `localStorage` de un sitio web.
+
+Desde el 18-12-2026 (T38) la partida puede llevar `cajas`: el dinero de cada tienda, `{ "<tienda>": { "c": cobre, "dia": día absoluto de la última cuenta } }`. Si falta (partida anterior), cada tienda empieza con su capital lleno. No sube `v`.
