@@ -1,7 +1,8 @@
-import sys
+import sys,os
+# uso: python3 aplicar.py index_del_prototipo.html salida.html
 src,dst=sys.argv[1],sys.argv[2]
 s=open(src,encoding='utf8').read()
-z=open('/home/user/w/zonas.js',encoding='utf8').read()
+z=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'zonas.js'),encoding='utf8').read()
 anchor='<script>\nwindow.ARTE_PRONTO.then(()=>{'
 assert s.count(anchor)==1 and 'Fase 2 del prototipo' not in s
 s=s.replace(anchor,'<script>\n'+z+'</script>\n'+anchor)
@@ -19,7 +20,4 @@ for a,b in reps:
   assert s.count(a)==1,a[:60]
   s=s.replace(a,b)
 open(dst,'w',encoding='utf8').write(s)
-a='\n// ---------- tiempo ----------'
-t=s.replace(a,'\nwindow.__t={entrarMapa:(...q)=>entrarMapa(...q),get mapa(){return mapa},get ents(){return ents},usarSalida:x=>usarSalida(x),iniciarCombate:e=>iniciarCombate(e),get E(){return E},prepararMapa:id=>prepararMapa(id)};'+a,1)
-open(dst.replace('index.html','test.html'),'w',encoding='utf8').write(t)
 print('ok')
