@@ -597,7 +597,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ponerLibre(pj,b.dataset.l);hecho()});
   $("borrar").onclick=borrarPersonaje}
- if(pestana==="habilidades")pintarArbol(el,pj,hecho,{esc,iconoHab,objArte});
+ if(pestana==="habilidades")pintarArbol(el,pj,hecho,{esc,iconoHab,objArte,aviso});
  if(pestana==="inventario"){const eq=pj.equipo,pos={cabeza:"a2",cuello:"b3",arma:"b1",cuerpo:"c2",secundaria:"c3",manos:"c1",anillo1:"d1",pies:"d2",anillo2:"d3"};
   el.innerHTML=`<div class="inv3"><section class="muneco"><h3>Equipo</h3><div class="ranuras">${Object.entries(RANURAS).map(([rr,n])=>{const it=eq[rr]||(rr==="secundaria"&&eq.arma&&eq.arma.dosManos?{dos:1}:null);
     return`<button class="ranura${it&&!it.dos?" llena":""}${selInv&&selInv.r===rr?" sel":""}" data-r="${rr}" style="grid-area:${pos[rr]}">${it&&!it.dos?ico(it.tipo):""}<small>${it&&it.dos?"Dos manos":n}</small></button>`}).join("")}<canvas id="mini" width="64" height="80" style="grid-area:b2"></canvas></div>
@@ -964,24 +964,24 @@ function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anil
   (filas.length?`<table>${filas.map(([k,a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const d=b-a;return`<tr><td>${ATR_NOMBRE[k]}</td><td>${a.toFixed(1)} → ${b.toFixed(1)}</td><td style="color:${d>0?"#7de07a":"#ff7a6a"};font-weight:700">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</td></tr>`}).join("")}</table>`:`<p class="nota">No cambia ninguna estadística.</p>`)+arma+`</div>`}
 const resumenPieza=(pj,it)=>it.ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
 const fmtPeso=p=>(Math.round(p*10)/10).toString().replace(".",",");
-function abrirTienda(id){const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];const lista=T.vende(pj);
+function abrirTienda(id){const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];const lista=T.vende(pj),C=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);
  const ico=k=>`<canvas class="ico" width="32" height="32" data-i="${k}"></canvas>`;
- abrirModal(`<h2>${esc(T.nombre)}</h2><p class="papel">${esc(N.nombre)} · Llevas <b>${dinero(pj.cobre)}</b> · Bolsa ${pj.inventario.length}/${BOLSA_MAX}</p>
+ abrirModal(`<h2>${esc(T.nombre)}</h2><p class="papel">${esc(N.nombre)} · Llevas <b>${dinero(pj.cobre)}</b> · Bolsa ${pj.inventario.length}/${BOLSA_MAX} · Caja de la tienda <b>${dinero(C.c)}</b></p>
   <div class="tienda"><div><h3>Comprar</h3><div class="lista-t">${lista.map((it,i)=>`<div class="art">${ico(it.tipo||it.id)}<div><b>${esc(it.nombre)}</b><small>${esc(resumenPieza(pj,it))}</small></div><button data-c="${i}"${it.nivel>pj.nivel?' class="sec" title="Aún no tienes el nivel para usarlo"':""}>${dinero(precioCompra(pj,it))}</button></div>`).join("")}</div></div>
-  <div><h3>Vender</h3><div class="lista-t">${pj.inventario.length?pj.inventario.map((it,i)=>`<div class="art">${ico(it.tipo||it.id)}<div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div>${it.n>1?`<input type="number" class="cant" data-q="${i}" min="1" max="${it.n}" value="1" title="Cuántos vender" style="width:46px">`:""}<button class="sec" data-v="${i}" title="Mantén pulsado para vender seguido">${dinero(precioVentaPJ(pj,it))}</button>${it.n>1?`<button class="sec" data-vt="${i}" title="Vender todas">Todo</button>`:""}</div>`).join(""):'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="vMat" class="sec">Vender todos los materiales</button></div>':""}<p class="nota">Lo que llevas puesto no se vende: quítatelo primero. Mantén pulsado el precio para vender seguido.</p></div></div>
+  <div><h3>Vender</h3><div class="lista-t">${pj.inventario.length?pj.inventario.map((it,i)=>`<div class="art">${ico(it.tipo||it.id)}<div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div>${it.n>1?`<input type="number" class="cant" data-q="${i}" min="1" max="${it.n}" value="1" title="Cuántos vender" style="width:46px">`:""}<button class="sec" data-v="${i}"${precioVentaPJ(pj,it)>C.c?' title="La tienda no tiene dinero para pagarlo" style="opacity:.45"':' title="Mantén pulsado para vender seguido"'}>${dinero(precioVentaPJ(pj,it))}</button>${it.n>1?`<button class="sec" data-vt="${i}" title="Vender todas">Todo</button>`:""}</div>`).join(""):'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="vMat" class="sec">Vender todos los materiales</button></div>':""}<p class="nota">Lo que llevas puesto no se vende: quítatelo primero. Mantén pulsado el precio para vender seguido. La tienda solo paga con lo que tiene en caja: lo que le compras la llena y cada día se repone un poco.</p></div></div>
   <div class="botones"><button id="ok" class="sec">Salir</button></div>`,1);
  $("modal").classList.add("ancho");$("modal").querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
  const hecho=t=>{registrar(t);guardar();actualizarHUD();actualizarPanel();const M=$("modal"),sc=[M.scrollTop,...[...M.querySelectorAll(".lista-t")].map(e=>e.scrollTop)];abrirTienda(id);M.scrollTop=sc[0];M.querySelectorAll(".lista-t").forEach((e,k)=>e.scrollTop=sc[k+1]||0);aviso(t)}; // al comprar o vender se conserva el desplazamiento de la tienda (antes volvía al inicio)
- $("modal").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const it=lista[+b.dataset.c],p=precioCompra(pj,it);if(pj.cobre<p)return aviso("No te alcanza el dinero.");if(!aBolsa(pj,{...it}))return aviso("La bolsa está llena.");pj.cobre-=p;hecho(`Compras ${it.nombre} por ${dinero(p)}.`)});
- const vende=(it,k)=>{k=Math.max(1,Math.min(k|0,it.n||1));const p=precioVentaPJ(pj,it)*k;pj.cobre+=p;if((it.n||1)>k)it.n-=k;else pj.inventario.splice(pj.inventario.indexOf(it),1);return[k,p]};
- const msgV=(it,k,p)=>`Vendes ${k>1?k+" × ":""}${it.nombre} por ${dinero(p)}.`;
+ $("modal").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const it=lista[+b.dataset.c],p=precioCompra(pj,it);if(pj.cobre<p)return aviso("No te alcanza el dinero.");if(!aBolsa(pj,{...it}))return aviso("La bolsa está llena.");pj.cobre-=p;C.c+=p;hecho(`Compras ${it.nombre} por ${dinero(p)}.`)});
+ const vende=(it,k)=>{const u=precioVentaPJ(pj,it);k=Math.min(Math.max(1,Math.min(k|0,it.n||1)),Math.floor(C.c/u));if(k<1)return[0,0];const p=u*k;pj.cobre+=p;C.c-=p;if((it.n||1)>k)it.n-=k;else pj.inventario.splice(pj.inventario.indexOf(it),1);return[k,p]};
+ const msgV=(it,k,p)=>k?`Vendes ${k>1?k+" × ":""}${it.nombre} por ${dinero(p)}.`:`${N.nombre} no tiene dinero en caja para pagarte eso.`;
  if(!window._ventaParar){window._ventaParar=()=>{clearTimeout(window._ventaT);window._ventaT=null};document.addEventListener("pointerup",window._ventaParar);document.addEventListener("pointercancel",window._ventaParar)}
  $("modal").querySelectorAll("[data-v]").forEach(b=>{const i=+b.dataset.v,it=pj.inventario[i];const cant=()=>{const q=$("modal").querySelector(`[data-q="${i}"]`);return q?Math.max(1,+q.value||1):1};
   b.onpointerdown=e=>{if(e.button)return;e.preventDefault();const k=cant(),[kk,p]=vende(it,k);hecho(msgV(it,kk,p));
-   const rep=()=>{if(pj.inventario.indexOf(it)<0){window._ventaParar();return}const[k2,p2]=vende(it,k);hecho(msgV(it,k2,p2));window._ventaT=setTimeout(rep,110)};window._ventaT=setTimeout(rep,450)};
+   const rep=()=>{if(pj.inventario.indexOf(it)<0){window._ventaParar();return}const[k2,p2]=vende(it,k);if(!k2){window._ventaParar();return}hecho(msgV(it,k2,p2));window._ventaT=setTimeout(rep,110)};window._ventaT=setTimeout(rep,450)};
   b.onclick=e=>{if(e.detail===0){const[k,p]=vende(it,cant());hecho(msgV(it,k,p))}}});
  $("modal").querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>{const it=pj.inventario[+b.dataset.vt],[k,p]=vende(it,it.n||1);hecho(msgV(it,k,p))});
- if($("vMat"))$("vMat").onclick=()=>{let n=0,t=0;pj.inventario.filter(x=>x.material).forEach(it=>{const[k,p]=vende(it,it.n||1);n+=k;t+=p});hecho(`Vendes ${n} materiales por ${dinero(t)}.`)};
+ if($("vMat"))$("vMat").onclick=()=>{let n=0,t=0;pj.inventario.filter(x=>x.material).forEach(it=>{const[k,p]=vende(it,it.n||1);n+=k;t+=p});hecho(n?`Vendes ${n} materiales por ${dinero(t)}.${pj.inventario.some(x=>x.material)?" La caja no da para más.":""}`:`${N.nombre} no tiene dinero en caja para tus materiales.`)};
  $("ok").onclick=cerrarModal}
 function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.min).diaAbs;
  if(!E.gremio){abrirModal(`<h2>Tablón del gremio</h2><p>Los avisos tienen el sello del gremio: solo los miembros pueden aceptarlos. Habla con Lía en el mostrador para inscribirte.</p><div class="botones"><button id="ok">Entendido</button></div>`,1);$("ok").onclick=cerrarModal;return}
@@ -1009,6 +1009,7 @@ const usarMesa=m=>()=>abrirMesa(m,{E,abrirModal,cerrarModal,aviso,guardar,pasar,
 // ---------- arranque ----------
 // ---------- zonas de la fase 2: misiones, historias y objetos (sin IA) ----------
 window.pjTablon=()=>E&&E.pj?{nivel:E.pj.nivel,vencidos:E.vencidos||[]}:null;
+window.vivo=()=>E&&E.pj?{pj:E.pj,f:fecha(E.min)}:null; // T39: los códices miran tu personaje y la hora (botín, Faro en la noche)
 const cuantos=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n;
 {const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp);S.tiene=cuantos;return S}}
 {const hf=histEfectos;histEfectos=function(ef,b,out){if(!ef)return;
@@ -1116,7 +1117,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={usarZona,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,entrarMapa,get E(){return E}}; // solo para pruebas
+window._dbg={usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,entrarMapa,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:"pueblo",bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa("pueblo",...MAPAS.pueblo.inicio,"abajo");actualizarPanel();

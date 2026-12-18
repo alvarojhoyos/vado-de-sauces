@@ -1,0 +1,68 @@
+"""Junta los PNG de arte/lista.js en pocas hojas grandes (arte/hojas/) para que el juego abra con ~6 descargas y no 400.
+Uso (desde la raíz del repo): python3 herramientas/hacer_atlas.py
+Volver a ejecutarlo cada vez que se añade o cambia un PNG. Si se olvida, el juego carga ese PNG suelto (sigue funcionando).
+Las hojas "tarde" (retratos, monstruos, fondos de combate) se descargan después de abrir el juego: solo se usan en charla y combate."""
+import json, re
+from pathlib import Path
+from PIL import Image
+
+RAIZ = Path(__file__).resolve().parent.parent
+ARTE = RAIZ / "arte"
+HOJAS = ARTE / "hojas"
+TARDE = {"retratos", "monstruos", "fondos"}  # se buscan al dibujar, así que pueden llegar después
+ANCHO, ALTO = 2048, 2048  # tamaño máximo de hoja (seguro en cualquier navegador)
+HUECO = 1  # 1 px transparente entre dibujos
+
+
+def empaquetar(rutas):
+    """Estantes: de más alto a más bajo, de izquierda a derecha. Devuelve [(lienzo, {ruta: [x, y, w, h]})]."""
+    ims = sorted(((r, Image.open(ARTE / r).convert("RGBA")) for r in rutas), key=lambda t: (-t[1].height, -t[1].width, t[0]))
+    hojas, sitio = [], {}
+    x = y = alto_estante = 0
+    def nueva():
+        hojas.append({})
+        return 0, 0, 0
+    x, y, alto_estante = nueva()
+    for r, im in ims:
+        w, h = im.size
+        if x + w > ANCHO:
+            x, y, alto_estante = 0, y + alto_estante + HUECO, 0
+        if y + h > ALTO:
+            x, y, alto_estante = nueva()
+        hojas[-1][r] = (im, x, y)
+        x += w + HUECO
+        alto_estante = max(alto_estante, h)
+    salida = []
+    for h in hojas:
+        W = max(x + im.width for im, x, y in h.values())
+        H = max(y + im.height for im, x, y in h.values())
+        lienzo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        for im, x, y in h.values():
+            lienzo.paste(im, (x, y))
+        salida.append((lienzo, {r: [x, y, im.width, im.height] for r, (im, x, y) in h.items()}))
+    return salida
+
+
+def main():
+    lista = re.findall(r'"([^"]+\.png)"', (ARTE / "lista.js").read_text(encoding="utf-8"))
+    faltan = [r for r in lista if not (ARTE / r).exists()]
+    lista = [r for r in lista if (ARTE / r).exists()]
+    HOJAS.mkdir(exist_ok=True)
+    for viejo in HOJAS.glob("*.png"):
+        viejo.unlink()
+    grupos = {"base": [r for r in lista if r.split("/")[0] not in TARDE], "tarde": [r for r in lista if r.split("/")[0] in TARDE]}
+    datos = []
+    for grupo, rutas in grupos.items():
+        for i, (lienzo, partes) in enumerate(empaquetar(rutas)):
+            nombre = f"hojas/{grupo}_{i}.png"
+            lienzo.save(ARTE / nombre)
+            datos.append({"f": nombre, "tarde": grupo == "tarde", "p": partes})
+            print(f"{nombre}: {lienzo.width}×{lienzo.height}, {len(partes)} dibujos, {(ARTE / nombre).stat().st_size // 1024} KB")
+    js = ("// HECHO POR herramientas/hacer_atlas.py: no editar a mano. Hojas con los PNG de lista.js (ruta: [x, y, ancho, alto]).\n"
+          "const ARTE_HOJAS=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace('{"f"', '\n{"f"') + ";\n")
+    (HOJAS / "atlas.js").write_text(js, encoding="utf-8")
+    print(f"{len(lista)} dibujos en {len(datos)} hojas.", f"Faltan en arte/: {faltan}" if faltan else "")
+
+
+if __name__ == "__main__":
+    main()

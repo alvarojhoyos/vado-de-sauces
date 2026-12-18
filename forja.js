@@ -68,7 +68,7 @@ for(const[id,r]of Object.entries(BIB.recetas))if(!r.retirado&&!BIB_ERRORES.some(
 
 // ---------- oficio y prueba ----------
 const oficioDe=(pj,mesa)=>{const M=MESAS[mesa],o=(pj.oficios||{})[M.oficio];return o!==undefined?o:(M.talento&&pj.talento===M.talento?10:0)};
-const extraPrueba=(pj,mesa)=>oficioDe(pj,mesa)/3+MESAS[mesa].atr.reduce((s,k)=>s+(pj.atr[k]||0),0)/10;
+const extraPrueba=(pj,mesa)=>oficioDe(pj,mesa)/3+MESAS[mesa].atr.reduce((s,k)=>s+(pj.atr[k]||0),0)/10+(typeof forjaCodice==="function"?forjaCodice(pj,mesa):0); // + Notas de la Forja Negra (T39)
 function prueba(pj,mesa,rnd=Math.random){const d=1+Math.floor(rnd()*100),t=d+extraPrueba(pj,mesa);return{d,t:Math.round(t),calidad:t<25?"defectuoso":t>=110?"logrado":"normal"}}
 // Probabilidades de la prueba (para mostrarlas al jugador).
 function chances(pj,mesa){const x=extraPrueba(pj,mesa),cnt=f=>Array.from({length:100},(_,i)=>f(i+1+x)).filter(Boolean).length;return{def:cnt(t=>t<25),log:cnt(t=>t>=110)}}
