@@ -55,6 +55,9 @@ function prepararMapa(id){
 // ---------- entidades ----------
 let mapa,cam={x:0,y:0},ents=[],jugador,ruta=[],teclas={},bloqueo=null,ultimoT=0,reloj=0,frAgua=0;
 const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n)return izq?espejo(n,ARTE[n]):ARTE[n];const k=esp+f+izq;if(!SPR[k]){let px=MONSTRUO[esp](f);if(izq)px={...px,g:px.g.map(r=>r.slice().reverse())};SPR[k]=lienzo(px)}return SPR[k]}
+// Animación en su sitio (jefes quietos): si hay <esp>_quieto_0, _1, ... en el arte, los pasa en bucle a 6 cuadros por segundo.
+const QUIETO={};function sprQuieto(e){if(typeof ARTE==="undefined"||!ARTE[e.esp+"_quieto_0"])return null;let n=QUIETO[e.esp];if(!n){n=0;while(ARTE[`${e.esp}_quieto_${n}`])n++;QUIETO[e.esp]=n}
+ const k=`${e.esp}_quieto_${Math.floor((e.q||0)*6)%n}`;return e.izq?espejo(k,ARTE[k]):ARTE[k]}
 function crearEntidades(){
  ents=[];const m=mapa;
  m.npcs.forEach(n=>ents.push({tipo:"npc",id:n.id,x:n.x,y:n.y,px:n.x*T,py:n.y*T,dir:n.dir,paso:0,sol:1}));
@@ -190,6 +193,7 @@ const esMostrador=(x,y)=>mapa.objs.some(o=>o.tipo==="mostrador"&&solidosDe(o).so
 function interactuar(){
  const[dx,dy]=DIRS[jugador.dir],tx=jugador.x+dx,ty=jugador.y+dy;
  const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return hablar(npc);
+ const mon=ents.find(e=>e.tipo==="monstruo"&&!e.oculto&&e.x===tx&&e.y===ty);if(mon)return encuentro(mon);
  const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"?abrirMisiones():o.usar?usarZona(o):aviso(o.texto,1);
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu)return entrarEdificio(pu);
 }
@@ -205,15 +209,15 @@ function bfs(tx,ty){if(tx<0||ty<0||tx>=mapa.w||ty>=mapa.h)return[];
 
 // ---------- monstruos ----------
 function moverMonstruos(dt){
- if(mapa.interior)return;const noche=esNoche(),lobunas=horaAhora()<4;
- ents.forEach(e=>{if(e.tipo!=="monstruo")return;const S=ESPECIES[e.esp];
+ const noche=esNoche(),lobunas=horaAhora()<4;
+ ents.forEach(e=>{if(e.tipo!=="monstruo")return;const S=ESPECIES[e.esp];e.q=(e.q||0)+dt; // e.q: reloj de la animación en su sitio
   e.oculto=e.spawn.noche&&!noche;if(e.oculto)return;
   if(e.mov){e.mov.t+=dt/(S.lenta?.45:.32);if(e.mov.t>=1)e.mov=null}
   e.f=(e.f+dt*(S.vuela?6:3))%2;
   if(e.calma>0){e.calma-=dt;}
   const dist=Math.abs(e.x-jugador.x)+Math.abs(e.y-jugador.y);
   if(dist===0||(dist===1&&!e.mov&&e.calma<=0&&!jugador.mov)){if(e.calma<=0)return encuentro(e)}
-  if(e.mov||S.jefe)return;
+  if(e.mov||S.jefe||mapa.interior)return; // en interiores (Torre) no deambulan, pero sí se animan y atacan
   e.t-=dt;if(e.t>0)return;
   const vista=S.vista+(lobunas?2:0);let d;
   if(e.calma<=0&&dist<=vista){d=Math.abs(jugador.x-e.x)>Math.abs(jugador.y-e.y)?(jugador.x>e.x?"der":"izq"):(jugador.y>e.y?"abajo":"arriba");e.t=S.lenta?.5:.38}
@@ -242,7 +246,7 @@ function dibujar(){
  dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
  const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>dib(ctx,a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
  [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
-  if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
+  if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const k=(TAM[e.esp]||3)/3,w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
