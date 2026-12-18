@@ -66,7 +66,7 @@ Texto de raza:
 
 Una carpeta por figura con nombre `<m|f>_<raza>_ovalado_<pelo>` (por ejemplo `f_orco_ovalado_largo`). Dentro, el ZIP del personaje y, solo en las bases, los 6 GIF sin cambiarles el nombre. Se le pasan a Alvaro.
 
-## Barbas y accesorios (T87, primero una prueba)
+## Barbas (T87, primero una prueba) y equipo
 
 - **Barba** (corta y larga, solo hombres): se generan dos versiones del hombre humano base con barba `short GREEN beard` / `long GREEN beard`, mejor con la herramienta de editar o inpaint de PixelLab sobre el mismo personaje para que lo demás no cambie. Claude recorta la barba (los píxeles verdes bajo los ojos) y la pega sobre cualquier cabeza de hombre en cada cuadro. Así sirve para todas las caras, peinados y razas con barba, sin generar una figura por combinación.
 - **Casco, capucha, sombrero, armaduras, botas, guantes** (Alvaro, 18-12): NO son accesorios del creador, son **equipo** del juego. Mientras no haya sprites de equipo, equipar o quitar una pieza **no cambia** la figura (así no vuelve al dibujo por código). El arma y el escudo sí se dibujan sobre la figura; pendiente que parezcan agarrados al caminar, correr y quieto (tarea T88).
