@@ -1,7 +1,18 @@
 // Sprites externos (PNG de Alvaro). Si un nombre de ARTE_LISTA carga, se usa (pasado a lienzo); si no, sigue el dibujo por código.
 const ARTE={};
-// ARTE_PRONTO avisa cuando han cargado (o fallado) todos; el bucle del juego espera a esa promesa (máx. 20 s).
-window.ARTE_PRONTO=Promise.race([Promise.all((typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).map(r=>new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);ARTE[r.split("/").pop().replace(/\.png$/,"")]=c;ok()};i.onerror=ok;i.src="arte/"+r}))),new Promise(ok=>setTimeout(ok,20000))]);
+// Los PNG llegan juntos en pocas hojas (arte/hojas/, hechas con herramientas/hacer_atlas.py); cada dibujo se recorta a su lienzo.
+// Un PNG de la lista que no esté en ninguna hoja (arte nuevo sin rehacer las hojas) se carga suelto, como antes.
+const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>{hecho(i);ok()};i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
+const _recorte=(i,x,y,w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,x,y,w,h,0,0,w,h);return c};
+const _nombre=r=>r.split("/").pop().replace(/\.png$/,"");
+const _suelto=r=>_img(r,i=>{ARTE[_nombre(r)]=_recorte(i,0,0,i.width,i.height)});
+// Si una hoja no llega, se piden sus PNG sueltos.
+function _hoja(h){return _img(h.f,i=>{for(const r in h.p)ARTE[_nombre(r)]=_recorte(i,...h.p[r])},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
+const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_enHoja=new Set(_hojas.flatMap(h=>Object.keys(h.p)));
+const _sueltos=(typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).filter(r=>!_enHoja.has(r)).map(_suelto);
+// ARTE_PRONTO: lo que se ve en el mapa (máx. 20 s). Retratos, monstruos y fondos de combate (hojas "tarde") bajan luego, mientras se juega.
+window.ARTE_PRONTO=Promise.race([Promise.all([..._hojas.filter(h=>!h.tarde).map(_hoja),..._sueltos]),new Promise(ok=>setTimeout(ok,20000))]);
+window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.tarde).map(_hoja)));
 const _espejos={};
 function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.
