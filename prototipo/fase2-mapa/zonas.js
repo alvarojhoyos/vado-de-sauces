@@ -4,25 +4,25 @@
 {
 // ---------- monstruos ----------
 Object.assign(ESPECIES,{
- sapo:{nombre:"Sapo gigante",nivel:2,rango:"normal",vista:2,lenta:1},
- cangrejo:{nombre:"Cangrejo acorazado",nivel:3,rango:"normal",vista:2,lenta:1},
- serpiente:{nombre:"Serpiente de junco",nivel:3,rango:"normal",vista:3},
- cieno:{nombre:"Cieno verde",nivel:3,rango:"normal",vista:2,lenta:1},
- contrabandista:{nombre:"Contrabandista",nivel:3,rango:"normal",vista:4},
- ahogado:{nombre:"Ahogado",nivel:4,rango:"normal",vista:3,lenta:1},
- juncia:{nombre:"Madre Juncia",nivel:5,rango:"jefe",vista:0,jefe:1},
- arana:{nombre:"Araña tejedora",nivel:4,rango:"normal",vista:4},
- huargo:{nombre:"Huargo",nivel:5,rango:"elite",vista:5},
- osobuho:{nombre:"Osobúho",nivel:5,rango:"elite",vista:3},
- driade:{nombre:"Dríade marchita",nivel:6,rango:"normal",vista:3},
- corteza:{nombre:"Viejo Corteza",nivel:7,rango:"jefe",vista:0,jefe:1},
- arpia:{nombre:"Arpía",nivel:5,rango:"normal",vista:5,vuela:1},
- gnoll:{nombre:"Gnoll",nivel:6,rango:"esbirro",vista:4},
- gargola:{nombre:"Gárgola",nivel:7,rango:"elite",vista:2},
- ogro:{nombre:"Ogro",nivel:7,rango:"elite",vista:3,lenta:1},
- escarbador:{nombre:"Escarbador",nivel:8,rango:"elite",vista:3},
- catorce:{nombre:"Sombra de minero (Los Catorce)",nivel:8,rango:"esbirro",vista:4},
- engendro:{nombre:"Engendro de la Veta",nivel:10,rango:"jefe",vista:0,jefe:1}});
+ sapo:{nombre:"Sapo gigante",nivel:4,rango:"normal",vista:2,lenta:1},
+ cangrejo:{nombre:"Cangrejo acorazado",nivel:5,rango:"normal",vista:2,lenta:1},
+ serpiente:{nombre:"Serpiente de junco",nivel:5,rango:"normal",vista:3},
+ cieno:{nombre:"Cieno verde",nivel:6,rango:"normal",vista:2,lenta:1},
+ contrabandista:{nombre:"Contrabandista",nivel:6,rango:"normal",vista:4},
+ ahogado:{nombre:"Ahogado",nivel:7,rango:"normal",vista:3,lenta:1},
+ juncia:{nombre:"Madre Juncia",nivel:9,rango:"jefe",vista:0,jefe:1},
+ arana:{nombre:"Araña tejedora",nivel:8,rango:"normal",vista:4},
+ huargo:{nombre:"Huargo",nivel:10,rango:"elite",vista:5},
+ osobuho:{nombre:"Osobúho",nivel:10,rango:"elite",vista:3},
+ driade:{nombre:"Dríade marchita",nivel:11,rango:"normal",vista:3},
+ corteza:{nombre:"Viejo Corteza",nivel:13,rango:"jefe",vista:0,jefe:1},
+ arpia:{nombre:"Arpía",nivel:12,rango:"normal",vista:5,vuela:1},
+ gnoll:{nombre:"Gnoll",nivel:13,rango:"esbirro",vista:4},
+ gargola:{nombre:"Gárgola",nivel:14,rango:"elite",vista:2},
+ ogro:{nombre:"Ogro",nivel:15,rango:"elite",vista:3,lenta:1},
+ escarbador:{nombre:"Escarbador",nivel:17,rango:"elite",vista:3},
+ catorce:{nombre:"Sombra de minero (Los Catorce)",nivel:17,rango:"esbirro",vista:4},
+ engendro:{nombre:"Engendro de la Veta",nivel:20,rango:"jefe",vista:0,jefe:1}});
 // Habilidades con apoyo:1 o info:1 no las elige el turno normal: las de apoyo (cura o protección) las usa a veces; las info solo explican algo en el bestiario.
 Object.assign(FICHA,{
  sapo:{altos:["vit"],ataca:"fue",base:"Contundente",debil:{Fuego:1.5,Hielo:1.5,Agua:0},animal:1,
@@ -68,8 +68,15 @@ Object.assign(FICHA,{
 Object.assign(GRUPO,{sapo:[1,2],cangrejo:[1,2],serpiente:[1,2],cieno:[1,3],contrabandista:[2,3],ahogado:[1,2],juncia:[1,1],arana:[1,2],huargo:[1,1],osobuho:[1,1],driade:[1,1],corteza:[1,1],arpia:[1,2],gnoll:[2,4],gargola:[1,1],ogro:[1,1],escarbador:[1,1],catorce:[2,4],engendro:[1,1]});
 Object.assign(TAM,{sapo:2,cangrejo:2,serpiente:2.2,cieno:2,contrabandista:3,ahogado:3,juncia:3.8,arana:2.5,huargo:3.8,osobuho:3.6,driade:3.2,corteza:4.5,arpia:3,gnoll:3.2,gargola:3.4,ogro:4.2,escarbador:3.4,catorce:3,engendro:4.6});
 // Inmunidades a estados y gárgola petrificada al empezar el combate.
+// Ajuste de dificultad (18-12-2026, todo lo abierto para niveles 1-20; el Engendro es el tope y pide nivel 20 bien entrenado): [vida, daño] sobre lo normal de su rango.
+const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.6,.45],engendro:[.45,.55]};
+// Equipo hasta nivel 20: la herrería y el almacén venden piezas Poco común de nivel 8, 11, 14, 17 y 20 cuando te acercas a ese nivel (2 niveles antes).
+{const tramos=pj=>[8,11,14,17,20].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
+ const h0=TIENDAS.herreria.vende;TIENDAS.herreria.vende=pj=>{const a=CLASES[pj.clase].ataca,l=h0(pj);tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l};
+ const a0=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>{const a=CLASES[pj.clase].ataca,l=a0(pj);tramos(pj).forEach(n=>["arco","baculo","amuleto",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}}
 const _crear=crearMonstruo;
-crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{};
+crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp];
+ if(aj){m.vida=m.vidaMax=Math.round(m.vida*aj[0]);m.dm*=aj[1]}
  if(F.inmuneEst){m.inmuneA=m.inmuneA||{};F.inmuneEst.forEach(k=>m.inmuneA[k]=1e9)}
  if(F.petrificada)m.mods.push({id:"Petrificada",t:99,recibe:-50});
  return m};
@@ -109,7 +116,7 @@ const zonaN=(m,zona,fondo)=>{m.zona=zona;m.fondo=fondo;return m};
 const arboleda=(m,sem,libre)=>{for(let y=2;y<m.h-2;y+=3)for(let x=2;x<m.w-2;x+=3){const r=ruido(x,y,sem),tx=x+(r*3|0)%2,ty=y+(r*7|0)%2;if(libre(tx,ty)||r<.15)continue;obj(m,r<.35?"roble":r<.7?"pino":"arbol",tx,ty,{v:(r*10|0)%3,solido:[[tx,ty]]})}};
 const salpica=(m,suelo,semilla,umbral,base)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if((!base||m.suelo[y][x]===base)&&ruido(x,y,semilla)<umbral)m.suelo[y][x]=suelo};
 
-// Ribera del Serena (niveles 2-5): Puente de Piedra → Cañaveral → Remanso de la Bruja.
+// Ribera del Serena (niveles 4-9): Puente de Piedra → Cañaveral → Remanso de la Bruja.
 MAPAS.ribera_1=(()=>{const m=zonaN(mapaVacio(40,30),"ribera","ribera");m.nombre="Ribera del Serena · Puente de Piedra";
  salpica(m,"flores",41,.05);rect(m,"arena",12,0,1,30);rect(m,"arena",19,0,1,30);rect(m,"agua",13,0,6,30);
  rect(m,"barro",8,2,4,9);rect(m,"barro",20,19,6,8);rect(m,"barro",6,20,6,6);
@@ -148,7 +155,7 @@ MAPAS.ribera_3=(()=>{const m=zonaN(mapaVacio(40,30,"barro"),"ribera","ribera");m
  m.spawns=[{especie:"ahogado",area:[2,9,15,27],n:2},{especie:"ahogado",area:[24,10,37,17],n:2},{especie:"cieno",area:[2,2,14,8],n:1},{especie:"juncia",area:[21,10,21,10],n:1,jefe:1}];
  m.inicio=[20,28];return m})();
 
-// Bosque Hondaverde (niveles 3-7): Linde → Espesura → Corazón del bosque.
+// Bosque Hondaverde (niveles 8-13): Linde → Espesura → Corazón del bosque.
 MAPAS.bosque_1=(()=>{const m=zonaN(mapaVacio(40,30),"bosque","bosque");m.nombre="Bosque Hondaverde · Linde";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(x<26||ruido(x,y,51)<.5)m.suelo[y][x]="bosque";
  salpica(m,"hojarasca",53,.3,"bosque");rect(m,"sendero_bosque",20,15,20,1);rect(m,"sendero_bosque",20,0,2,16);
@@ -179,7 +186,7 @@ MAPAS.bosque_3=(()=>{const m=zonaN(mapaVacio(40,30,"bosque"),"bosque","bosque");
  m.spawns=[{especie:"driade",area:[24,2,37,10],n:2},{especie:"osobuho",area:[24,15,37,27],n:1},{especie:"arana",area:[2,22,14,27],n:2},{especie:"corteza",area:[16,12,16,12],n:1,jefe:1}];
  m.inicio=[38,12];return m})();
 
-// Faldas de los Dientes Grises (niveles 5-8): Sendero → Pedregal de la Mina.
+// Faldas de los Dientes Grises (niveles 12-16): Sendero → Pedregal de la Mina.
 MAPAS.faldas_1=(()=>{const m=zonaN(mapaVacio(40,30,"hierba_seca"),"faldas","faldas");m.nombre="Faldas de los Dientes Grises · Sendero";
  salpica(m,"roca",77,.3);salpica(m,"grava",79,.08);
  rect(m,"tierra",23,22,2,8);rect(m,"tierra",17,22,8,1);rect(m,"tierra",17,13,1,10);rect(m,"tierra",17,13,10,1);rect(m,"tierra",26,6,1,8);rect(m,"tierra",18,6,9,1);rect(m,"tierra",18,0,2,7);
@@ -202,7 +209,7 @@ MAPAS.faldas_2=(()=>{const m=zonaN(mapaVacio(40,30,"roca"),"faldas","faldas");m.
  m.spawns=[{especie:"gargola",area:[3,4,14,12],n:1},{especie:"gargola",area:[27,4,37,12],n:1},{especie:"ogro",area:[23,14,37,27],n:1},{especie:"gnoll",area:[2,14,15,27],n:2},{especie:"escarbador",area:[24,4,37,13],n:1},{especie:"arpia",area:[2,4,37,27],n:1}];
  m.inicio=[18,28];return m})();
 
-// Mina Honda (niveles 7-10): Galerías → La Veta.
+// Mina Honda (niveles 16-20): Galerías → La Veta.
 MAPAS.mina_1=(()=>{const m=zonaN(mapaVacio(40,30,"pared_mina"),"mina","mina");m.nombre="Mina Honda · Galerías";
  rect(m,"mina",19,22,4,8);rect(m,"mina",6,20,30,3);rect(m,"mina",6,6,3,17);rect(m,"mina",33,6,3,17);rect(m,"mina",6,5,30,3);rect(m,"mina",18,0,4,6);
  rect(m,"mina",12,10,16,7);rect(m,"mina",14,8,2,13);rect(m,"mina",25,8,2,13);
@@ -225,8 +232,8 @@ for(const[m,x,y,destino,llegada,dir]of[["pueblo",39,15,"ribera_1",[1,15],"der"],
  const s=MAPAS[m].salidas.find(s=>s.x===x&&s.y===y);if(s){delete s.cerrada;Object.assign(s,{destino,horas:0,llegada,dir})}}
 
 // Mapa del valle: las zonas nuevas se abren y la Mina Honda se suma junto a las Faldas.
-ZONAS_VALLE.forEach(z=>{delete z.cerrada;Object.assign(z,{ribera:{nivel:"2–5"},bosque:{nivel:"3–7"},faldas:{nivel:"5–8"}}[z.id]||{})});
-ZONAS_VALLE.push({id:"mina",nombre:"Mina Honda",nivel:"7–10",x:62,y:12});
+ZONAS_VALLE.forEach(z=>{delete z.cerrada;Object.assign(z,{ribera:{nivel:"4–9"},bosque:{nivel:"8–13"},faldas:{nivel:"12–16"}}[z.id]||{})});
+ZONAS_VALLE.push({id:"mina",nombre:"Mina Honda",nivel:"16–20",x:62,y:12});
 for(const par of[["ribera","bosque"],["bosque","faldas"]]){const i=CAMINOS.findIndex(c=>c[0]===par[0]&&c[1]===par[1]);if(i>=0)CAMINOS.splice(i,1)} // no hay camino directo entre ellas en este prototipo
 CAMINOS.push(["faldas","mina",0]);
 // Partes de una zona y qué parte se abre al pulsar la zona en el mapa del valle.
