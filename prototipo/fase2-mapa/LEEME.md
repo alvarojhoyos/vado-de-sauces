@@ -9,3 +9,5 @@ El prototipo del artefacto de Claude va por delante de este repo desde el 14-12.
 Dificultad (18-12, pedido de Alvaro): todo lo abierto va de nivel 1 a 20. Llanos 1-4, Ribera 4-9 (Juncia 9), Bosque 8-13 (Corteza 13), Faldas 12-16, Mina 16-20 (Engendro 20, tope). `AJUSTE_FASE2` corrige vida y daño de jefes, Escarbador y Los Catorce. La herrería y el almacén venden piezas Poco común de nivel 8, 11, 14, 17 y 20.
 
 Faltan Espinoso y Hongo andante (sin arte).
+
+Arreglos tras la prueba de Alvaro (T61-T63, 18-12): `arreglos_mapa.py` + `arreglos_mapa.js`. Vías en vertical (`vias_v`, el mismo suelo girado), torre del Vigía con `arte/objetos/ruina.png` y camino hasta su puerta, y bloqueos calculados con el dibujo (`huellaObj`: casas, casillas cubiertas al 50 %; objetos, su fila de apoyo al 40 %; setas y juncos se pisan).
