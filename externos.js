@@ -17,7 +17,7 @@ const _espejos={};
 function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.
 const DIR_EXT={abajo:"frente",arriba:"espalda",der:"lado",izq:"lado"};
-function spriteExt(o,dir,paso){if(!o)return null;if(!o.arte)return capasPJ(o,dir,paso);const n=`${o.arte}_${DIR_EXT[dir]||"frente"}_${paso===1?1:0}`,im=ARTE[n];return im?(dir==="izq"?espejo(n,im):im):null}
+function spriteExt(o,dir,paso,anim){if(!o)return null;if(!o.arte)return capasPJ(o,dir,paso,anim);const n=`${o.arte}_${DIR_EXT[dir]||"frente"}_${paso===1?1:0}`,im=ARTE[n];return im?(dir==="izq"?espejo(n,im):im):null}
 // Retrato de charla 96×96: retrato_<id>_34_<expresion>, y si falta esa expresión, la neutral.
 const EXPR={sonrie:"sonrie",rie:"sonrie",enfadado:"enfadado",sorprendido:"sorprendido",triste:"triste"};
 function retratoExt(id,gesto){return ARTE[`retrato_${id}_34_${EXPR[gesto]||"neutral"}`]||ARTE[`retrato_${id}_34_neutral`]||null}
@@ -36,19 +36,30 @@ function tenir(n,hex){const k=n+hex;if(_tinte[k])return _tinte[k];const c=docume
 // Se clasifica cada píxel por matiz; el contorno (muy oscuro) y los blancos se quedan como están.
 const COD_FIJO=new Set([0x1a1410,0xfffef8,0x6b4226,0x8a4a3a,0x5e3e24,0x3b2716,0x6b4a2a,0x4a3220]);
 const MATIZ_BASE=[[0xd9,0xa4,0x77],[0x40,0x70,0xd0],[0xb0,0x40,0xa8],[0x40,0xb0,0x40],[0x80,0x80,0x80]],CUERO_PJ=[0x6b,0x4a,0x2a];
-function grupoMatiz(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;if(l<.06||l>.92)return;const d=mx-mn;if(d/mx<.15||d<8)return 4;
- let h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;return h<65||h>=345?0:h<175?3:h<268?1:2}
+function grupoMatiz(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;if(l<.06||l>.92)return;const d=mx-mn;if(d/mx<.15||d<8||(d<30&&d/mx<.35))return 4;
+ let h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;return h<65||h>=335?0:h<175||(h<205&&l<.3)?3:h<268?1:2}
 function tenirVarios(n,cols){const k=n+cols.join("");if(_tinte[k])return _tinte[k];const c=document.createElement("canvas"),src=ARTE[n];c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
  // Cada tono se pinta con el color elegido por el brillo relativo a su tono base del dibujo (el 2.º de su grupo): conserva el sombreado del artista.
  const im=x.getImageData(0,0,c.width,c.height),d=im.data,C=cols.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2];if(COD_FIJO.has(v))continue;const g=COD_GRUPO[v]??grupoMatiz(d[i],d[i+1],d[i+2]);if(g===undefined)continue;const b=g<4?(COD_GRUPO[v]!==undefined?COD_BASE[g]:MATIZ_BASE[g]):MATIZ_BASE[4],k=(d[i]*3+d[i+1]*6+d[i+2])/(b[0]*3+b[1]*6+b[2]);
   const t=g<4?C[g]:CUERO_PJ;for(let j=0;j<3;j++)d[i+j]=Math.min(255,Math.round(t[j]*k))}
  x.putImageData(im,0,0);c._k=k;return _tinte[k]=c}
-function capasPJ(o,dir,paso){if(o.raza!=="humano"||(o.arma&&o.arma!=="nada")||(o.escudo&&o.escudo!=="no")||(o.barba&&o.barba!=="no"))return null;
+// Arma y escudo dibujados por código sobre una figura externa, junto a las manos de la figura quieta (64x80, pies en y=76).
+const nadaEq=v=>!v||v==="nada"||v==="no",_equipo={};
+function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo;if(_equipo[key])return _equipo[key];
+ const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo;
+ if(d==="frente"){escudo64(tf,e,13,44,20);if(a)arma64(tf,a,47,52,19)}
+ else if(d==="lado"){escudo64(tb,e,22,42,1,true);if(a)arma64(tf,a,28,54,9)}
+ else{if(a)arma64(tb,a,14,55,1);escudo64(tf,e,49,46,20)}
+ const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");
+ x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);c._k=key;return _equipo[key]=c}
+// anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
+function capasPJ(o,dir,paso,anim){if(o.raza!=="humano"||(o.barba&&o.barba!=="no"))return null;const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);
  const g=o.genero==="femenino"?"f":"m",c=o.complexion||"mediano",d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
  // Figura entera (estilo tanda 1): pj_<g>_<complexion>_<rostro>_<pelo>_<dir>_<cuadro>, con piel, túnica, pantalón y pelo en colores de código.
- const pj=`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${f}`;
- if(ARTE[pj]){const im=tenirVarios(pj,[piel,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]);return dir==="izq"?espejo(pj+im._k,im):im}
+ let pj=`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${f}`;const pa=anim&&`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${anim}`;if(pa&&ARTE[pa])pj=pa;
+ if(ARTE[pj]){let im=tenirVarios(pj,[piel,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]);if(armado)im=equipoSobrePJ(pj,im,o,d);return dir==="izq"?espejo(pj+im._k,im):im}
+ if(armado)return null;
  const L=[[`cuerpo_${g}_${c}_${d}_${f}`,piel],[`piernas_${g}_${c}_${o.piernas==="falda"?"falda":"pantalon"}_${d}_${f}`,PANT[o.pantalon]||PANT.marron],
   [`torso_${g}_${c}_tunica_${d}_${f}`,ROPA[o.ropa]||ROPA.rojo],[`cabeza_${g}_${o.rostro}_${d}`,piel]];
  if(o.pelo!=="rapado")L.push([`pelo_${o.pelo}_${d}`,PELO[o.peloColor]||PELO.castano]);
