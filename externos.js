@@ -54,13 +54,14 @@ function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo;if(_equipo[ke
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");
  x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
-function capasPJ(o,dir,paso,anim){if(o.raza!=="humano"||(o.barba&&o.barba!=="no"))return null;const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);
-// Un solo cuerpo (Alvaro, 18-12): la complexión ya no cambia la figura; partidas viejas con delgado/robusto usan la mediana.
- const g=o.genero==="femenino"?"f":"m",c="mediano",d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
+function capasPJ(o,dir,paso,anim){if(o.barba&&o.barba!=="no")return null;const hum=o.raza==="humano";const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);
+// Un solo cuerpo (Alvaro, 18-12): la complexión ya no cambia la figura. El hueco del nombre es "mediano" en humanos y la raza en las demás
+// (pj_m_elfo_…, pj_f_enano_…; la raza "mediano" usa "halfling" para no chocar con los humanos). Sin su figura, otra raza se dibuja por código.
+ const g=o.genero==="femenino"?"f":"m",c=hum?"mediano":o.raza==="mediano"?"halfling":o.raza,d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
  // Figura entera (estilo tanda 1): pj_<g>_<complexion>_<rostro>_<pelo>_<dir>_<cuadro>, con piel, túnica, pantalón y pelo en colores de código.
  let pj=`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${f}`;const pa=anim&&`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${anim}`;if(pa&&ARTE[pa])pj=pa;
  if(ARTE[pj]){let im=tenirVarios(pj,[piel,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]);if(armado)im=equipoSobrePJ(pj,im,o,d);return dir==="izq"?espejo(pj+im._k,im):im}
- if(armado)return null;
+ if(armado||!hum)return null;
  const L=[[`cuerpo_${g}_${c}_${d}_${f}`,piel],[`piernas_${g}_${c}_${o.piernas==="falda"?"falda":"pantalon"}_${d}_${f}`,PANT[o.pantalon]||PANT.marron],
   [`torso_${g}_${c}_tunica_${d}_${f}`,ROPA[o.ropa]||ROPA.rojo],[`cabeza_${g}_${o.rostro}_${d}`,piel]];
  if(o.pelo!=="rapado")L.push([`pelo_${o.pelo}_${d}`,PELO[o.peloColor]||PELO.castano]);
