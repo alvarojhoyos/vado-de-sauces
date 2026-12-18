@@ -1,6 +1,7 @@
 // Sprites externos (PNG de Alvaro). Si un nombre de ARTE_LISTA carga, se usa (pasado a lienzo); si no, sigue el dibujo por código.
 const ARTE={};
-for(const r of(typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[])){const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);ARTE[r.split("/").pop().replace(/\.png$/,"")]=c};i.src="arte/"+r}
+// ARTE_PRONTO avisa cuando han cargado (o fallado) todos; el bucle del juego espera a esa promesa (máx. 20 s).
+window.ARTE_PRONTO=Promise.race([Promise.all((typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).map(r=>new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);ARTE[r.split("/").pop().replace(/\.png$/,"")]=c;ok()};i.onerror=ok;i.src="arte/"+r}))),new Promise(ok=>setTimeout(ok,20000))]);
 const _espejos={};
 function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.

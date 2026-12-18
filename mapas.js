@@ -46,6 +46,7 @@ MAPAS.llanos=(()=>{const m=mapaVacio(48,36);m.nombre="Llanos de Trigoalto";m.zon
  rect(m,"trigo",4,24,12,8);rect(m,"trigo",28,20,12,9);rect(m,"arado",28,30,12,3);
  rect(m,"arena",29,13,7,5);rect(m,"agua",30,14,5,3);
  edificio(m,null,5,21,5,4,{techo:"paja",puerta:2,chimenea:1});edificio(m,null,12,21,5,4,{techo:"rojo",pared:"madera",puerta:2});
+ m.puertas.push({x:38,y:9,destino:"torre",nombre:"Torre del Vigía"});
  obj(m,"ruina",38,9,{orden:6.9,solido:[[35,8],[36,8],[37,8],[39,8],[40,8],[41,8],[35,7],[41,7],[35,6],[41,6],[36,5],[37,5],[38,5],[39,5],[40,5]]});
  obj(m,"espantapajaros",9,28);obj(m,"espantapajaros",34,24);obj(m,"heno",17,23);obj(m,"heno",18,25);obj(m,"heno",27,31);obj(m,"carro",19,21);
  for(let x=4;x<16;x++)obj(m,"valla_h",x,32);for(let x=28;x<40;x++)obj(m,"valla_h",x,19);
@@ -65,8 +66,7 @@ MAPAS.llanos=(()=>{const m=mapaVacio(48,36);m.nombre="Llanos de Trigoalto";m.zon
   {especie:"jabali",area:[36,12,46,33],n:3},{especie:"jabali",area:[8,12,22,19],n:1},
   {especie:"lobo",area:[2,2,21,13],n:3},{especie:"lobo",area:[2,2,46,20],n:2,noche:1},
   {especie:"trasgo",area:[25,4,36,18],n:3},
-  {especie:"chupasangre",area:[3,3,45,33],n:6,noche:1},
-  {especie:"grukk",area:[38,7,38,7],n:1,jefe:1}];
+  {especie:"chupasangre",area:[3,3,45,33],n:6,noche:1}];
  m.inicio=[23,34];
  return m})();
 
@@ -81,4 +81,8 @@ MAPAS.herreria=interior("herreria","Herrería Yunquehondo","piedra_int","piedra"
 MAPAS.templo=interior("templo","Templo de Aurel","piedra_int","piedra",[["altar",5,2],["banco_igl",2,5],["banco_igl",8,5],["banco_igl",2,6],["banco_igl",8,6],["ventana_int",2,1],["ventana_int",9,1],["alfombra",6,3,{w:1,h:5}]],[{id:"ysolde",x:6,y:3,dir:"abajo"},{id:"varo",x:10,y:3,dir:"izq"}]);
 MAPAS.horno=interior("horno","Horno y Despensa Trigal","madera","yeso",[["horno_pan",0,2],["mostrador",5,3,{w:4}],["sacos",10,2],["sacos",10,6],["cajas",3,6],["ventana_int",6,1]],[{id:"fenna",x:6,y:2,dir:"abajo"}]);
 MAPAS.almacen=interior("almacen","Almacén Merlán","madera","yeso",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["cajas",1,6],["cajas",10,6],["sacos",2,4],["barril",11,4]],[{id:"corvin",x:5,y:2,dir:"abajo"},{id:"mirelle",x:9,y:5,dir:"izq"}]);
+// Torre del Vigía: se entra por la puerta de la ruina de los Llanos; Grukk espera dentro, al fondo.
+MAPAS.torre=interior("torre","Torre del Vigía","piedra_int","piedra",[["ventana_int",3,1],["ventana_int",9,1],["alfombra",5,3,{w:2,h:5}],["barril",0,2],["barril",11,2],["cajas",1,6],["cajas",10,6],["heno",0,4],["heno",11,4]],[]);
+MAPAS.torre.fuera="llanos";MAPAS.torre.salidas[0].afuera="torre";
+MAPAS.torre.spawns=[{especie:"grukk",area:[6,2,6,2],n:1,jefe:1}];
 if(typeof module!=="undefined")module.exports={MAPAS};
