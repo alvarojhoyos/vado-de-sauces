@@ -33,6 +33,8 @@ El importador exige: `pj` (objeto) con `nombre` (texto), `clase` (una de `CLASES
 
 `id` identifica la partida. Si falta, se crea uno al importar.
 
+Desde el 18-12-2026 (T41) la partida guarda además `aldea` (aldea de origen; hoy siempre `"vado_de_sauces"`) y `v` (versión de los datos de la partida, hoy `1`). Una partida sin estos campos es anterior: al cargarla o importarla pasa a `aldea: "vado_de_sauces"` y `v: 1`. `v` es distinta de `version`: `version` es la del archivo de intercambio; `v`, la de la partida que guarda el juego.
+
 ## 3. Huella (integridad, no autenticación)
 
 - Algoritmo: FNV-1a de 32 bits sobre el texto `JSON.stringify(partida)`, calculado por unidades UTF-16 (`charCodeAt`). Implementado en `juego.js` (`huella`), sin bibliotecas.
@@ -43,7 +45,7 @@ El importador exige: `pj` (objeto) con `nombre` (texto), `clase` (una de `CLASES
 
 - `version` mayor que la que conoce el juego: se rechaza con el aviso de actualizar el juego.
 - Partida sin envoltorio (el objeto de partida "pelado", como en partidas antiguas o copiadas a mano): se acepta si cumple el contenido mínimo; el juego avisa de que no pudo comprobar la huella.
-- Todas las partidas pasan por `prepararPartida()` en `juego.js`, la misma función que usa `cargar()`: `migrarEquipo` (ranuras antiguas arma/armadura/escudo/accesorio), `migrarPJ` (habilidades y puntos), `normalizar` (apariencia v2) y campos `bestiario`, `relaciones` y `memoria` vacíos si faltan.
+- Todas las partidas pasan por `prepararPartida()` en `juego.js`, la misma función que usa `cargar()`: `migrarEquipo` (ranuras antiguas arma/armadura/escudo/accesorio), `migrarPJ` (habilidades y puntos), `normalizar` (apariencia v2) y campos `bestiario`, `relaciones` y `memoria` vacíos si faltan; además pone `aldea` y `v` si faltan (T41). Las migraciones que dependan del formato deben mirar `g.v` antes de que `prepararPartida` lo suba a `PARTIDA_V`.
 - Si en el futuro cambia la estructura de la partida de forma incompatible, se sube `version` a 2 y el importador convierte la 1 antes de las migraciones.
 
 ## 5. Reglas al importar (protección de partidas)

@@ -1,0 +1,28 @@
+# Construye el ejecutable de Windows con Tauri 2 (gratis en repos públicos).
+# Se lanza a mano (Actions > Ejecutable de Windows > Run workflow), cuando haya arte nuevo que probar.
+# El .exe queda como descarga en la pestaña Actions de cada ejecución.
+name: Ejecutable de Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Construir
+        working-directory: escritorio
+        run: |
+          npm install --no-audit --no-fund
+          npx tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vado-de-sauces-windows
+          path: |
+            escritorio/src-tauri/target/release/vado-de-sauces.exe
+            escritorio/src-tauri/target/release/bundle/nsis/*.exe

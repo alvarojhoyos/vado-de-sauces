@@ -334,4 +334,21 @@ const ICONO=(()=>{const ac="#c9ced6",acO="#7d8592",acB="#eef1f5",ma="#8a5a32",ma
  libro(t){t.r(2,2,12,12,"#7a3a2a");t.r(3,3,10,10,"#9a4a32");t.r(12,2,2,12,"#e8d6a8");t.r(5,5,5,4,"#d8b45a");t.p(7,6,"#7a3a2a")},
  mapa(t){t.r(1,3,14,10,"#e8d6a8");t.r(5,3,1,10,"#c9b07a");t.r(10,3,1,10,"#c9b07a");for(let i=0;i<8;i++)t.p(3+i,10-Math.round(i/2),"#b84a3a");t.p(12,5,"#b84a3a");t.p(11,6,"#b84a3a");t.p(13,6,"#b84a3a")},
  moneda(t){t.el(8,8,6,6,oro);t.el(8,8,4,4,"#f0d27a");t.r(7,5,2,6,"#b8902e")}};
- const cache={};return k=>{if(!f[k])k="racion";if(!cache[k]){const t=new Px(16,16);f[k](t);t.borde();cache[k]=lienzoDe(t.g)}return cache[k]}})();
+ const cache={};return k=>{const e=typeof ARTE!=="undefined"&&ARTE["icono_"+k];if(e)return e;if(!f[k])k="racion";if(!cache[k]){const t=new Px(16,16);f[k](t);t.borde();cache[k]=doble(lienzoDe(t.g))}return cache[k]}})(); // iconos de 32 px: los PNG tal cual y los de código ampliados x2
+
+// ---------- Arte externo (lote 2): objetos y suelos PNG sobre el dibujo por código ----------
+// Si el PNG existe y mide lo mismo que el objeto de código, se usa; si no, sigue el dibujo por código.
+const _pxPNG=new Map();
+function pxDePNG(c){let t=_pxPNG.get(c);if(!t){t=new Px(c.width,c.height);t.esc=2;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const o=(y*c.width+x)*4;if(d[o+3]>127)t.g[y][x]="#"+((1<<24)+(d[o]<<16)+(d[o+1]<<8)+d[o+2]).toString(16).slice(1)}_pxPNG.set(c,t)}
+ const u=new Px(t.w,t.h);u.esc=2;u.g=t.g.map(f=>f.slice());return u}
+for(const k of ["cartel", "espantapajaros", "farol", "pozo", "arbusto", "banco", "barril", "cajas", "flores", "heno", "roca", "valla_v", "carro", "tablon", "valla_h", "mesa", "mostrador_centro", "mostrador_der", "mostrador_izq", "taburete", "cama", "estante", "ventana_int", "chimenea", "horno_pan", "forja", "sacos", "yunque", "altar", "banco_igl"]){const f=PROP[k];if(!f)continue;
+ PROP[k]=(...q)=>{const r=f(...q),c=ARTE["obj_"+k];if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r}}
+{const f=PROP.mostrador;PROP.mostrador=(w=3)=>{const r=f(w),I=ARTE.obj_mostrador_izq,C=ARTE.obj_mostrador_centro,D=ARTE.obj_mostrador_der;
+ if(!(I&&C&&D)||r.px.w!==w*64||r.px.h!==80)return r;
+ const t=new Px(w*64,80);t.esc=2;
+ for(let i=0;i<w;i++){const s=pxDePNG(w===1?C:i===0?I:i===w-1?D:C);for(let y=0;y<80;y++)for(let x=0;x<64;x++)t.g[y][i*64+x]=s.g[y][x]}
+ r.px=t;return r}}
+for(const k of ["barro","bosque","grava","hojarasca","pared_piedra","sendero_bosque","ceniza","hierba_seca","mina","pared_mina","roca","vias"])
+ SUELO[k]=(x0,y0)=>{const c=ARTE["suelo_"+k];return c&&c.width===64&&c.height===64?pxDePNG(c):SUELO.tierra(x0,y0)};
+

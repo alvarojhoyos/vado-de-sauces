@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -51,6 +52,13 @@ header .t{display:grid;line-height:1.2}header .t b{font-family:"Pixelify Sans";f
 .cuerpo{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
 #vista{position:relative;overflow:hidden;background:#0d1310;display:grid;place-items:center}
 #mapa{display:block;cursor:pointer}
+#tiron{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+#tirBan{position:fixed;left:50%;top:28%;transform:translateX(-50%);text-align:center;color:#d6ecff;z-index:41;pointer-events:none;text-shadow:0 2px 10px #000;animation:tirBan 3.4s both}
+#tirBan b{display:block;font:700 clamp(24px,4vw,44px) "Pixelify Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase}
+#tirBan span{font:18px "Alegreya Sans",sans-serif;color:#a9c4de}
+@keyframes tirBanQ{0%{opacity:0}16%,72%{opacity:1}100%{opacity:0}}
+@keyframes tirBan{0%{opacity:0;transform:translate(-50%,8px)}16%,72%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.tiron .barra i{transition:width 2.4s ease-out}
 #aviso{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(18,26,22,.94);border:2px solid var(--line);border-radius:8px;padding:10px 16px;max-width:min(640px,90%);font-weight:700}
 aside{background:var(--pan);border-left:2px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
 .tabs{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--line)}
@@ -101,6 +109,10 @@ canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixela
 .cine-narr{max-width:680px;max-height:32vh;overflow:auto;margin:10px auto;font-size:16px;line-height:1.5;color:#e8e2cf;text-align:left;background:#0008;padding:12px 16px;border-radius:8px}
 .escribir{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1px 5px;background:#1a120a}
+@media(max-width:999px),(pointer:coarse){body.lateral #dock{padding:6px 4px;gap:4px;justify-content:flex-start;overflow-y:auto}body.lateral #dock button{flex:none;min-width:58px;padding:6px 2px;font-size:10px}body.lateral #dock canvas{width:28px;height:28px}body.lateral #dock kbd{display:block;top:2px;right:3px;font-size:10px;padding:0 3px}body.lateral .cruz{bottom:20px}}
+#libro[data-tema=relaciones] #contenido{background:#2a1e14 radial-gradient(circle at 50% 0,#3e2c1c,transparent 70%);color:#f3e2b8}#libro[data-tema=relaciones] #libroTabs [data-p=relaciones]{background:#2a1e14;color:#f6e39a}#libro[data-tema=relaciones] #contenido h2,#libro[data-tema=relaciones] #contenido h3{color:#f6d860}#libro[data-tema=relaciones] .nota{color:#b8a47c}
+.rel-l{border:2px solid #5a4028;border-radius:10px;background:rgba(0,0,0,.22);margin:10px 0;padding:0 12px}.rel-l summary{cursor:pointer;font:700 18px "Pixelify Sans",sans-serif;color:#f6d860;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.rel-l summary::-webkit-details-marker{display:none}.rel-l summary::before{content:"▸";transition:transform .15s}.rel-l[open] summary::before{transform:rotate(90deg)}.rel-l summary small{margin-left:auto;font:13px sans-serif;color:#b8a47c}.rel-l .rels{margin:0 0 10px}.rel-l .rels li{padding:8px 0;border-top:1px solid #5a402866}.rel-l .rels .papel{display:block;color:#b8a47c;font-size:13px}
 .cine{position:fixed;inset:0;z-index:20;background:#05070d;transition:opacity .6s}.cine.fuera{opacity:0}.cine canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .cine-txt{position:absolute;left:0;right:0;bottom:6vh;text-align:center;padding:0 10vw;font-size:22px;text-shadow:0 2px 8px #000;opacity:0}.cine-txt.ver{animation:cineIn 1.2s forwards}
 @keyframes cineIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -115,9 +127,10 @@ canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixela
 .ch-yo{margin:6px 0 0;color:#a8c8f0;font-style:italic;font-size:15px}.ch-yo:not(:empty)::before{content:"Tú: "}
 .ch-dice{margin:6px 0 0;font-size:clamp(16px,1.5vw,20px);line-height:1.4;white-space:pre-line}.ch-dice:not(:empty)::before{content:"«"}.ch-dice:not(:empty)::after{content:"»"}
 .ch-acc{margin:4px 0 0;color:#cdb88a;font-style:italic;font-size:14px}
+.ch-dialogo{background:#fbf8f0;border-color:#3a2a1a;color:#2a1e12;box-shadow:0 4px 0 rgba(0,0,0,.35)}.ch-nom b{color:#7a3e10}.ch-nom small,.ch-acc{color:#6a5a48}.ch-yo{color:#2a5a9a}.ch-dialogo .rel,.ch-dialogo .rel b{color:#2a1e12}
 .ch-pie .opc{margin:0}.ch-pie .opc .chip{background:#1a120acc;color:#f3e2b8}.ch-pie .botones{margin:0}.ch-pie .escribir{margin:0}
 .ch-fin{display:flex;gap:10px;align-items:center;justify-content:space-between}.ch-fin #usoNPC{flex:1;font-size:12px}
-#chLog{top:3%;left:2%;transform:none;width:min(42%,420px)}.ch-pie .escribir{grid-template-columns:1fr auto auto}
+#chLog{top:3%;left:2%;transform:none;width:min(42%,420px)}.ch-pie .escribir{display:flex;justify-content:flex-end}
 .reg-p ul{list-style:none;padding:0;margin:6px 0}.reg-p li{padding:5px 0;border-bottom:1px solid #0002}.reg-p li small{display:block;opacity:.7}.fila-partida{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.fila-partida span{flex:1;min-width:160px}.fila-partida button{min-height:44px}.cine-sig{position:absolute;right:16px;bottom:16px;min-height:44px}
 .ranuras{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
 .ranura{background:#0e1310;border:1px dashed var(--line);color:var(--mut);min-height:62px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:400}
@@ -138,6 +151,8 @@ canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixela
 .enem canvas{height:72px;width:auto}.enem small,.yo small{color:var(--mut);font-size:13px}
 .mini{width:100%;min-width:120px;height:13px;background:#0d1310;border-radius:3px;position:relative;overflow:hidden}.mini i{position:absolute;inset:0 auto 0 0;background:var(--vida)}.mini.m i{background:var(--mana)}.mini.e i{background:var(--ene)}
 .mini span{position:absolute;inset:0;font-size:10px;line-height:13px;font-weight:700;color:#fff;text-shadow:0 1px 0 #000}
+.est-grande{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:6;font:700 clamp(20px,2.8vw,36px) "Pixelify Sans",sans-serif;padding:6px 20px;border:3px solid #1a120a;border-radius:10px;box-shadow:0 4px 0 rgba(0,0,0,.4);pointer-events:none;animation:estPop 1.5s forwards}@keyframes estPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+.esc-yo .chips em,.carta .chips em{font-size:13px;padding:1px 6px}
 .chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;min-height:4px}.chips em{font-style:normal;font-size:11px;background:#5a3a6a;border-radius:3px;padding:0 4px}
 .registro{background:var(--bg);border-radius:8px;padding:8px 12px;height:120px;overflow:auto;font-size:15px}.registro p{margin:2px 0!important}.registro .crit{color:#f6b04a;font-weight:700}
 .menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.menu .lista-h{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:210px;overflow:auto}.menu #cbVolver{grid-column:1/-1}
@@ -302,7 +317,7 @@ body{height:100dvh}
    <div class="rasgos" id="rasgos"></div>
    <label class="campo">Describe tu personalidad o tu historia (opcional)<textarea id="perso" rows="3" maxlength="400" placeholder="Por ejemplo: hija del molinero, sueña con ver el mar y no soporta las injusticias."></textarea></label>
    <div class="botones"><button id="azar" class="sec">Apariencia al azar</button><button id="rito">Recibir el Don</button></div>
-   <p class="nota">El rito y las conversaciones usan IA. <a href="#" id="crearIA">Elegir IA</a></p><p class="nota" id="hayPartidas" hidden><a href="#" id="verPartidas">Continuar una partida guardada</a></p>
+   <p class="nota">El rito elige tu Don; tus rasgos inclinan la balanza hacia las clases que encajan contigo.</p><p class="nota" id="hayPartidas" hidden><a href="#" id="verPartidas">Continuar una partida guardada</a></p>
    <p id="err" class="alerta" hidden></p>
   </div>
  </div>
@@ -319,55 +334,31 @@ body{height:100dvh}
 </section>
 <div id="libro" hidden><div class="hoja"><nav id="libroTabs"></nav><div id="contenido"></div></div></div>
 <div id="capa" hidden><div id="modal" role="dialog" aria-modal="true"></div></div>
+<script src="arte/lista.js"></script>
+<script src="externos.js"></script>
+
 <script src="sprite.js"></script>
+<script src="laud-dibujo.js"></script>
+
 <script src="arte.js"></script>
+
+
+<script src="arte-png.js"></script>
+
 <script src="datos.js"></script>
 <script src="apariencia.js"></script>
 <script src="motor.js"></script>
 <script src="mapas.js"></script>
-<script>
-{
-const $=id=>document.getElementById(id);
-const OPC={genero:["masculino","femenino"],raza:Object.keys(RAZAS),piel:Object.keys(PIEL),complexion:["delgado","mediano","robusto"],altura:["baja","media","alta"],rostro:["cuadrado","redondo","ovalado","alargado"],pelo:["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"],barba:["no","corta","larga"],peloColor:Object.keys(PELO),ropa:["azul","rojo","verde","morado","ocre","negro"],piernas:["pantalon","falda"],pantalon:Object.keys(PANT)};
-const NOM={genero:"Género",barba:"Barba",piernas:"Piernas",pantalon:"Color del pantalón",raza:"Raza",piel:"Piel",complexion:"Complexión",altura:"Altura",rostro:"Rostro",pelo:"Peinado",peloColor:"Color de pelo",ropa:"Color de la ropa"};
-const bonito=(k,v)=>k==="raza"?RAZAS[v].nombre:({castano:"castaño",marron:"marrón",mono:"moño",pantalon:"pantalón",no:"sin barba"}[v]||v);
-let a={genero:"masculino",barba:"no",piernas:"pantalon",pantalon:"marron",raza:"humano",piel:"media",complexion:"mediano",altura:"media",rostro:"cuadrado",pelo:"corto",peloColor:"castano",ropa:"rojo",armadura:"tela",arma:"nada",escudo:"no"},dir=0,rasgos=[];
-const DIRS=["abajo","der","arriba","izq"];
-window.iniciarCreador=()=>{$("crear").hidden=false;$("hayPartidas").hidden=false;$("verPartidas").textContent=window.listaPartidas().length?"Continuar o importar una partida guardada":"Importar una partida";$("verPartidas").onclick=e=>{e.preventDefault();window.abrirPartidas()};
- $("apa").innerHTML=Object.keys(OPC).map(k=>`<div class="fila"><b>${NOM[k]}</b><button data-k="${k}" data-d="-1" aria-label="${NOM[k]} anterior">◀</button><span id="v_${k}"></span><button data-k="${k}" data-d="1" aria-label="${NOM[k]} siguiente">▶</button></div>`).join("");
- $("rasgos").innerHTML=RASGOS.map(r=>`<button aria-pressed="false" data-r="${r}">${r}</button>`).join("");
- sync();draw()};
-const sync=()=>{for(const k in OPC)$("v_"+k).textContent=bonito(k,a[k])};
-function draw(){const c=$("big").getContext("2d");c.clearRect(0,0,64,80);c.drawImage(spritePJ(a,DIRS[dir],0),0,0)}
-$("apa").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k,l=OPC[k];a[k]=l[(l.indexOf(a[k])+(+b.dataset.d)+l.length)%l.length];sync();draw()});
-document.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{dir=(dir+(b.dataset.g==="der"?1:3))%4;draw()}));
-$("rasgos").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=b.dataset.r;if(rasgos.includes(r))rasgos=rasgos.filter(x=>x!==r);else if(rasgos.length<3)rasgos.push(r);document.querySelectorAll("[data-r]").forEach(x=>x.setAttribute("aria-pressed",rasgos.includes(x.dataset.r)))});
-$("azar").addEventListener("click",()=>{for(const k in OPC)a[k]=OPC[k][Math.random()*OPC[k].length|0];if(a.genero==="femenino")a.barba="no";sync();draw()});
-const AFIN={valiente:["guerrero","paladin","barbaro","custodio"],cauto:["custodio","explorador","mago"],impulsivo:["barbaro","hechicero","picaro"],paciente:["druida","monje","clerigo"],curioso:["mago","bardo","explorador"],compasivo:["clerigo","paladin","druida"],orgulloso:["paladin","hechicero","brujo"],astuto:["picaro","bardo","brujo"],leal:["custodio","paladin","guerrero"],agresivo:["barbaro","guerrero","brujo"],inteligente:["mago","brujo","clerigo"],alegre:["bardo","monje","explorador"]};
-const ROL={barbaro:"daño cuerpo a cuerpo, furia",bardo:"apoyo y control con la voz y la música",brujo:"magia oscura por un pacto",clerigo:"curación y fe en Aurel",druida:"magia de la naturaleza",explorador:"distancia y rastreo, arco",guerrero:"daño y aguante con armas",hechicero:"magia explosiva que nace de la sangre",mago:"magia versátil por el estudio",monje:"golpes rápidos sin armas, disciplina",paladin:"tanque sagrado, juramento",picaro:"sigilo y golpes críticos",custodio:"tanque que protege a los demás"};
-const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
-function donAzar(){const peso={};Object.keys(CLASES).forEach(c=>peso[c]=1);rasgos.forEach(r=>AFIN[r].forEach(c=>peso[c]+=2));
- let t=Math.random()*Object.values(peso).reduce((x,y)=>x+y),clase="guerrero";for(const c in peso){t-=peso[c];if(t<=0){clase=c;break}}return{clase,talento:TALENTOS[Math.random()*TALENTOS.length|0]}}
-// Rito con la IA: elige clase y talento de la lista cerrada. Si no hay IA o falla, el Don se sortea (con peso por rasgos).
-async function donIA(n,perso){const ent={fecha:{dia:1,mes:"Siembra",anio:412,hora:"09:30",fase:"mañana"},lugar:{id:"plaza",nombre:"Plaza del Sauce, Vado de Sauces",descripcion:"El rito se hace bajo el sauce de casi 300 años de la plaza, ante todo el pueblo.",salidas:[],presentes:["ysolde","pip","teo","mirelle","varo"]},
-  pj:{nombre:n,genero:a.genero,raza:RAZAS[a.raza].nombre,edad:16,rasgos,personalidad:perso||"(no contó nada de sí)"},npcs:[],trama:{etapa:1,visible:""},memoria:{resumen:"",ultimos:[]},
-  catalogo:{clases:Object.entries(CLASES).map(([k,c])=>`${c.nombre} (${c.don}): ${ROL[k]}`),talentos:TALENTOS.map(t=>`${t}: ${TALENTO_DESC[t]}`)},entrada:{texto:perso||""},resultado_motor:null};
- try{const r=await Promise.race([llamarMaster("rito",ent),new Promise(ok=>setTimeout(()=>ok(null),90000))]);const d=r&&r.acciones.find(x=>x.tipo==="asignar_don");if(!d)return null;
-  const clase=Object.keys(CLASES).find(k=>norm(k)===norm(d.clase)||norm(CLASES[k].nombre)===norm(d.clase)),talento=TALENTOS.find(t=>norm(t)===norm(d.talento));
-  return clase&&talento?{clase,talento,texto:r.narracion,porque:String(r.memoria.anotar||"")}:null}catch(e){return null}}
-$("crearIA").onclick=e=>{e.preventDefault();abrirConfigIA()};
-$("rito").addEventListener("click",async()=>{const n=$("nombre").value.trim();if(!n){$("err").hidden=false;$("err").textContent="Escribe un nombre para tu personaje.";$("nombre").focus();return}
- const b=$("rito"),perso=$("perso").value.trim();b.disabled=true;b.textContent="Madre Ysolde te observa…";
- const don=(await donIA(n,perso))||donAzar();
- const asp={...a,clase:don.clase};delete asp.armadura;delete asp.arma;delete asp.escudo;
- const pj=crearPersonaje({nombre:n,raza:a.raza,clase:don.clase,talento:don.talento,aspecto:asp,personalidad:perso,rasgos});
- if(don.texto){pj.ritoTexto=don.texto;pj.ritoPorque=don.porque}
- window.empezarPartida(pj)});
-}
-</script>
-<script src="master.js"></script>
-<script src="ia.js"></script>
+<script src="creador.js"></script>
+<script src="canon.js"></script>
 <script src="combate.js"></script>
+<script src="laud.js"></script>
+<script src="zonas.js"></script>
+<script src="misiones.js"></script>
+<script src="charlas.js"></script>
+<script src="biblioteca.js"></script>
 <script src="juego.js"></script>
 </body>
 </html>
+
+</body></html>

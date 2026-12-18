@@ -13,8 +13,8 @@ function crearPersonaje(d){// d: {nombre, raza, clase, talento, aspecto, persona
  const azar=d.azar||[0,1,2].map(()=>ATR[Math.random()*ATR.length|0]);azar.forEach(k=>a[k]+=1);
  const tb={"Pies Ligeros":["des",2],"Lengua de Plata":["car",3],"Observador":["per",5]}[d.talento];if(tb)a[tb[0]]+=tb[1];
  const[arm,arma,esc]=EQUIPO_CLASE[d.clase];
- const eq={arma:{nombre:ARMA_NOMBRE[arma],ranura:"arma",tipo:arma,dosManos:DOS_MANOS.includes(arma),rareza:"Común",nivel:1,atr:CLASES[d.clase].ataca},cuerpo:{nombre:ARMADURA_NOMBRE[arm],ranura:"cuerpo",tipo:arm,rareza:"Común",nivel:1,atr:"dff"},cuello:{nombre:"Amuleto de hueso",ranura:"cuello",tipo:"amuleto",rareza:"Común",nivel:1,atr:"dfm"}};
- if(esc!=="no")eq.secundaria={nombre:esc==="cometa"?"Escudo de cometa":"Escudo redondo",ranura:"secundaria",tipo:esc,rareza:"Común",nivel:1};
+ const eq={arma:{nombre:ARMA_NOMBRE[arma],ranura:"arma",tipo:arma,dosManos:DOS_MANOS.includes(arma),rareza:"Común",nivel:1,inicial:1,atr:CLASES[d.clase].ataca},cuerpo:{nombre:ARMADURA_NOMBRE[arm],ranura:"cuerpo",tipo:arm,rareza:"Común",nivel:1,inicial:1,atr:"dff"},cuello:{nombre:"Amuleto de hueso",ranura:"cuello",tipo:"amuleto",rareza:"Común",nivel:1,atr:"dfm"}};
+ if(esc!=="no")eq.secundaria={nombre:esc==="cometa"?"Escudo de cometa":"Escudo redondo",ranura:"secundaria",tipo:esc,rareza:"Común",nivel:1,inicial:1};
  const pj={nombre:d.nombre,raza:d.raza,clase:d.clase,talento:d.talento,nacido:396,aspecto:normalizar(d.aspecto),personalidad:d.personalidad,rasgos:d.rasgos,
   nivel:1,xp:0,atr:a,azar,libres:0,puntosHab:0,cobre:20,equipo:eq,inventario:[{id:"racion",nombre:"Ración de viaje",n:2}]};
  const r=recursos(pj);pj.vida=r.vida;pj.mana=r.mana;pj.energia=r.energia;return pj}
@@ -22,7 +22,7 @@ function recursos(pj){const a=pj.atr,N=pj.nivel;let vida=10+3*a.vit+3*N;if(pj.ta
 // Bono de equipo (Parte 1): atributo final = (atributo + fijo) × (1 + %)
 const RAREZA={"Común":[.3,.05],"Poco común":[.45,.10],"Raro":[.6,.15],"Épico":[.8,.22],"Legendario":[1,.30]};
 function conEquipo(valor,pieza){if(!pieza)return valor;const[f,p]=RAREZA[pieza.rareza];return(valor+f*(2*pieza.nivel+4))*(1+p)}
-function dinero(c){const o=Math.floor(c/100),p=Math.floor(c%100/10),k=c%10;return[o&&o+" o",p&&p+" p",(k||!(o||p))&&k+" c"].filter(Boolean).join(" ")}
+function dinero(c){const o=Math.floor(c/100),p=Math.floor(c%100/10),k=c%10;return[o&&o+" oro",p&&p+" plata",(k||!(o||p))&&k+" cobre"].filter(Boolean).join(" · ")}
 function edad(pj,min){return fecha(min).anio-pj.nacido}
 if(typeof module!=="undefined")module.exports={fecha,fase,oscuridad,crearPersonaje,recursos,conEquipo,dinero,xpSubir};
 
@@ -30,10 +30,33 @@ if(typeof module!=="undefined")module.exports={fecha,fase,oscuridad,crearPersona
 const DOS_MANOS=["lanza","arco","baculo"];
 const RANURAS={anillo1:"Anillo",cabeza:"Cabeza",cuello:"Collar",arma:"Arma principal",cuerpo:"Armadura",secundaria:"Mano secundaria",manos:"Guantes",pies:"Botas",anillo2:"Anillo"};
 const BOLSA_MAX=20; // espacios; los objetos iguales se apilan en uno
+// ---- Requisitos, peso y maestría con arma ----
+// Requisito de atributo por tipo de pieza (nivel 1); sube +3 cada 4 niveles de la pieza. No bloquea: penaliza.
+const REQ_TIPO={espada:["fue",11],hacha:["fue",12],maza:["fue",13],lanza:["fue",12],arco:["des",12],daga:["des",10],baculo:["mag",13],malla:["fue",12],cometa:["fue",12],redondo:["fue",10]};
+const PESO_TIPO={espada:3,hacha:4,maza:5,lanza:4,arco:2,baculo:3,daga:1,no:0,tela:2,cuero:5,malla:12,redondo:3,cometa:5,amuleto:.3,anillo:.1};
+function reqDe(it){const r=it&&!it.inicial&&REQ_TIPO[it.tipo];return r?{atr:r[0],n:r[1]+Math.floor(((it.nivel||1)-1)*.75)}:null}
+function deficit(pj,it){const q=reqDe(it);return q?Math.max(0,q.n-pj.atr[q.atr]):0}
+const pesoUni=it=>it.peso!==undefined?it.peso:it.ranura?(PESO_TIPO[it.tipo]!==undefined?PESO_TIPO[it.tipo]:2):it.material?.8:.4;
+function cargaDe(pj){let t=0;pj.inventario.forEach(i=>t+=pesoUni(i)*(i.n||1));Object.values(pj.equipo).forEach(i=>t+=pesoUni(i));return Math.round(t*10)/10}
+const capacidad=pj=>Math.round(15+2*pj.atr.fue);
+// Fracción de velocidad y agilidad que se pierde por ir pasado de peso (1 % por cada 1 % de exceso, máximo 60 %).
+const sobrecarga=pj=>Math.max(0,Math.min(.6,cargaDe(pj)/capacidad(pj)-1));
+// Maestría con arma: 50–150 % del daño del arma. Empieza según la afinidad de la clase.
+const AFIN={barbaro:{hacha:100,maza:100,espada:80,lanza:70,daga:60,no:80},bardo:{daga:100,espada:100,arco:80,baculo:70,lanza:60},brujo:{baculo:100,daga:100,espada:70,maza:60},
+ clerigo:{maza:100,baculo:100,lanza:70,espada:60},druida:{baculo:100,lanza:100,daga:70,arco:70,maza:60},explorador:{arco:100,daga:100,espada:80,lanza:80,hacha:60},
+ guerrero:{espada:100,hacha:100,lanza:100,maza:90,daga:70,arco:60},hechicero:{baculo:100,daga:100,arco:60},mago:{baculo:100,daga:80,arco:60},
+ monje:{no:100,baculo:100,lanza:80,daga:80,espada:60,maza:60},paladin:{espada:100,maza:100,lanza:90,hacha:80,baculo:60},
+ picaro:{daga:100,espada:90,arco:90,lanza:60},custodio:{maza:100,hacha:80,espada:100,lanza:100,daga:60}};
+const MAESTRIA_TIPOS=["espada","hacha","maza","lanza","daga","arco","baculo","no"];
+const maestriaBase=(clase,t)=>(AFIN[clase]||{})[t]||(t==="no"?60:50);
+const maestriaDe=(pj,t)=>{const x=(pj.maestria||{})[t];return x?x.m:maestriaBase(pj.clase,t)};
+// Una vez por golpe con el arma: lento (4 golpes por 1 % al principio, hasta ~10 cerca del 150 %).
+function ganarMaestria(pj,t){const M=pj.maestria=pj.maestria||{},x=M[t]=M[t]||{m:maestriaBase(pj.clase,t),p:0};if(x.m>=150)return null;
+ x.p++;const need=4+.08*(x.m-50);if(x.p>=need){x.p-=need;x.m++;return x}return null}
 // Partidas guardadas antes de las ranuras usaban arma/armadura/escudo/accesorio.
 function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secundaria",accesorio:"cuello"};
  for(const[v,n]of Object.entries(m))if(e[v]){e[n]=e[v];delete e[v]}
- for(const[k,it]of Object.entries(e)){it.ranura=it.ranura||(k.startsWith("anillo")?"anillo":k);if(k==="arma")it.dosManos=DOS_MANOS.includes(it.tipo);if(k==="cuello"&&!it.tipo)it.tipo="amuleto"}}
+ for(const[k,it]of Object.entries(e)){it.ranura=it.ranura||(k.startsWith("anillo")?"anillo":k);if(it.inicial===undefined&&it.nivel===1&&it.rareza==="Común"&&["arma","cuerpo","secundaria"].includes(k))it.inicial=1;if(k==="arma")it.dosManos=DOS_MANOS.includes(it.tipo);if(k==="cuello"&&!it.tipo)it.tipo="amuleto"}}
 function aBolsa(pj,it){const ig=it.id&&pj.inventario.find(i=>i.id===it.id);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
 // Devuelve un texto de error o null si se pudo.
 function quitar(pj,r){const it=pj.equipo[r];if(!it)return null;if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];return null}
