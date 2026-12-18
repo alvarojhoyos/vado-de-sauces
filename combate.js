@@ -150,7 +150,7 @@ function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nive
 function atrFinal(pj,k){let v=pj.atr[k];Object.values(pj.equipo).forEach(it=>{if(it.atr===k)v=conEquipo(v,it)});return v}
 function combatientePJ(pj,flojera){const a={};ATR.forEach(k=>a[k]=atrFinal(pj,k));if(flojera)["des","dff","dfm"].forEach(k=>a[k]*=.8);const r=recursos(pj);
  return{pj:1,nombre:pj.nombre,N:pj.nivel,a,vida:pj.vida,vidaMax:r.vida,mana:pj.mana,manaMax:r.mana,ene:pj.energia,eneMax:r.energia,ataca:CLASES[pj.clase].ataca,
-  base:TIPO_ARMA[pj.equipo.arma?pj.equipo.arma.tipo:"no"],debil:pj.raza==="tiflin"?{Fuego:.5}:{},estados:{},mods:[],dm:1,raza:pj.raza,talento:pj.talento,usado:{},rz:SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
+  base:TIPO_ARMA[pj.equipo.arma?pj.equipo.arma.tipo:"no"],debil:pj.raza==="tiflin"?{Fuego:.5}:{},estados:{},mods:[],dm:1,raza:pj.raza,talento:pj.talento,usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
 
 // ---------- reglas de combate (Doc Parte 1 y 2a) ----------
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
