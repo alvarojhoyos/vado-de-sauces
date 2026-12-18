@@ -1,4 +1,4 @@
-# Creador de personaje con PixelLab: plan completo (razas, barbas y accesorios)
+# Creador de personaje con PixelLab: plan completo (razas y barbas)
 
 Estado al 18-12-2026. Fase 1 (humanos) está en `docs/pixellab-creador.md` (tarea T82, A).
 
@@ -29,7 +29,7 @@ Cara ovalada y 3 peinados (corto, largo, rapado), hombre y mujer. Las otras cara
 | Orco | propio | 6 | 24 | T86 |
 | Tiflin | propio | 6 | 24 | T86 |
 | Dracónido | propio | 2 (sin pelo) | 16 | T86 |
-| Barbas y accesorios | prueba | — | unas 4-8 | T87 |
+| Barbas | prueba | — | unas 4-8 | T87 |
 
 El plan gratis da 40 generaciones al empezar y luego 5 al día (cada colaborador con su propia cuenta). No se paga ningún plan.
 
@@ -69,8 +69,7 @@ Una carpeta por figura con nombre `<m|f>_<raza>_ovalado_<pelo>` (por ejemplo `f_
 ## Barbas y accesorios (T87, primero una prueba)
 
 - **Barba** (corta y larga, solo hombres): se generan dos versiones del hombre humano base con barba `short GREEN beard` / `long GREEN beard`, mejor con la herramienta de editar o inpaint de PixelLab sobre el mismo personaje para que lo demás no cambie. Claude recorta la barba (los píxeles verdes bajo los ojos) y la pega sobre cualquier cabeza de hombre en cada cuadro. Así sirve para todas las caras, peinados y razas con barba, sin generar una figura por combinación.
-- **Accesorios de cabeza** (PROPUESTO, lo decide Alvaro): casco, capucha, sombrero, cinta o diadema. Igual que la barba: una edición sobre el personaje base y Claude la pega como capa sobre la cabeza.
-- **Accesorios de cuerpo** (capa, armaduras): se mueven con el cuerpo, así que cada uno necesitaría sus animaciones (8 generaciones por género). Se dejan para más adelante; mientras, el arma y el escudo se dibujan por código sobre la figura.
+- **Casco, capucha, sombrero, armaduras, botas, guantes** (Alvaro, 18-12): NO son accesorios del creador, son **equipo** del juego. Mientras no haya sprites de equipo, equipar o quitar una pieza **no cambia** la figura (así no vuelve al dibujo por código). El arma y el escudo sí se dibujan sobre la figura; pendiente que parezcan agarrados al caminar, correr y quieto (tarea T88).
 
 ## Para Claude: integración
 
