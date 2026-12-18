@@ -49,6 +49,7 @@ Mira las direcciones South, East y North. Si algo de esto falla, genera el perso
 - Pelo verde, túnica azul, pantalón magenta, cinturón y botas grises, piel de color piel.
 - Sin otras piezas grandes de otro color (bolsas, capas, correas rojas o marrones).
 - De lado (East) se ve un solo ojo.
+- El cuerpo y la ropa se parecen al personaje base de su género (misma túnica, cinturón y botas, misma postura), porque se usarán sus animaciones.
 - Cara y peinado como pide la fila (ovalada o cuadrada; corto, largo o rapado).
 
 ## Paso 3: animar (6 generaciones), SOLO en la carpeta 6 (f_ovalado_corto)
