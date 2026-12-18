@@ -669,8 +669,10 @@ function archivar(){guardar();const l=listaPartidas().filter(p=>p.id!==E.id);l.u
  try{localStorage.setItem("vado_p_"+E.id,JSON.stringify(E));localStorage.setItem(LISTA_K,JSON.stringify(l));localStorage.removeItem(CLAVE)}catch(e){return false}clearTimeout(nubeT);E=null;return true}
 function abrirPartidas(){const l=listaPartidas();
  abrirModal(`<h2>${E?"Cambiar de personaje":"Partidas guardadas"}</h2>${E?`<p>Tu partida con <b>${esc(E.pj.nombre)}</b> se guarda y puedes volver a ella cuando quieras.</p>`:""}
-  ${l.length?l.map(p=>`<div class="fila-partida"><span><b>${esc(p.nombre)}</b> · ${esc(p.clase)} nivel ${p.nivel}</span><button data-jugar="${esc(p.id)}">Continuar</button><button class="sec" data-exportar="${esc(p.id)}">Exportar</button><button class="sec" data-quitar="${esc(p.id)}">Borrar</button></div>`).join(""):`<p class="nota">No hay otras partidas guardadas.</p>`}
+  ${l.length?l.map(p=>`<div class="fila-partida"><canvas data-sp="${esc(p.id)}" width="64" height="80" style="width:48px;height:60px;background:var(--pan2);border-radius:6px" aria-hidden="true"></canvas><span><b>${esc(p.nombre)}</b> · ${esc(p.clase)} nivel ${p.nivel}</span><button data-jugar="${esc(p.id)}">Continuar</button><button class="sec" data-exportar="${esc(p.id)}">Exportar</button><button class="sec" data-quitar="${esc(p.id)}">Borrar</button></div>`).join(""):`<p class="nota">No hay otras partidas guardadas.</p>`}
   <div class="botones">${E?`<button id="pNuevo">Crear otro personaje</button>`:""}<button id="pImportar" class="sec">Importar partida</button><button id="pVolver" class="sec">Volver</button></div>`,true);
+ // Sprite de cada personaje guardado, para reconocerlo de un vistazo
+ $("modal").querySelectorAll("[data-sp]").forEach(c=>{try{const g=JSON.parse(localStorage.getItem("vado_p_"+c.dataset.sp)||"null");if(g&&g.pj)c.getContext("2d").drawImage(spritePJ(aspectoPJ(g.pj),"abajo",0),0,0)}catch(e){c.remove()}});
  $("pImportar").onclick=abrirImportar;
  $("modal").querySelectorAll("[data-exportar]").forEach(b=>b.onclick=()=>{const g=localStorage.getItem("vado_p_"+b.dataset.exportar);if(g)exportarPartida(JSON.parse(g),abrirPartidas)});
  $("pVolver").onclick=()=>E?abrirOpciones():cerrarModal();
@@ -1221,13 +1223,14 @@ function mostrarTitulo(){
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
  const pintar=()=>{const u=ultima();
   d.innerHTML=`<div class="tt-caja"><h1>Vado de Sauces</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
-   <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${esc(u.nombre)} · ${esc(u.clase)} nivel ${u.nivel}</small>`:""}</button>
+   <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button>
    <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button></div>
    <p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.</p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();
   $("ttCont").onclick=()=>{if(E)return cerrar();
+   if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar
    const l=listaPartidas()[0],g=l&&localStorage.getItem("vado_p_"+l.id);if(!g)return abrirPartidas();
    try{localStorage.setItem(CLAVE,g);localStorage.removeItem("vado_p_"+l.id);localStorage.setItem(LISTA_K,JSON.stringify(listaPartidas().filter(p=>p.id!==l.id)))}catch(e){$("ttErr").textContent="No se pudo abrir la partida guardada.";return}
    saltarTitulo();location.reload()};

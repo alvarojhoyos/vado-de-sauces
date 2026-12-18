@@ -304,4 +304,33 @@ window.spawnsZona=z=>partesZona(z).flatMap(k=>MAPAS[k].spawns||[]);
 window.mapaDeZona=(z,actual,visto)=>{const p=partesZona(z);return p.includes(actual)?actual:p.find(k=>(visto||{})[k])||p[0]||z};
 window.navPartes=(id,visto)=>{const z=(MAPAS[id]||{}).zona,p=z?partesZona(z).filter(k=>(visto||{})[k]):[];
  return p.length>1?`<p class="partes">${p.map(k=>`<button class="sec" data-parte="${k}"${k===id?' aria-pressed="true"':""}>${MAPAS[k].nombre.split(" · ").pop()}</button>`).join(" ")}</p>`:""};
+
+// ---------- Objetos nuevos, lote 2 (PNG de Alvaro: arte/objetos/obj_<tipo>.png; si falta, dibujo por código parecido) ----------
+// Tipos nuevos: nada existente cambia de id. Con PNG ausente cada uno cae a un dibujo ya conocido.
+Object.assign(PROP,{
+ fogata:pngProp("fogata",PROP.cajas,{luz:[16,12]}),cofre:pngProp("cofre",PROP.cajas),cofre_abierto:pngProp("cofre_abierto",PROP.cajas),
+ caldero:pngProp("caldero",PROP.barril),mesa_alquimia:pngProp("mesa_alquimia",PROP.mesa),armero:pngProp("armero",PROP.estante),
+ maniqui:pngProp("maniqui",PROP.barril),libreria:pngProp("libreria",PROP.estante),telar:pngProp("telar",PROP.mesa),
+ hongos:pngProp("hongos",PROP.arbusto),lena:pngProp("lena",PROP.cajas),cepo:pngProp("cepo",PROP.roca),lapida:pngProp("lapida",PROP.roca),
+ monolito:pngProp("monolito",PROP.roca_grande),bote:pngProp("bote",PROP.carro),puesto_mercado:pngProp("puesto_mercado",()=>PROP.mostrador(3)),
+ molino:pngProp("molino",PROP.cajas),tienda_campana:pngProp("tienda_campana",PROP.cajas),cueva_mina:pngProp("cueva_mina",vacio,{dy:2})});
+SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
+
+// Colocación: cada pieza va en la casilla libre más cercana al punto pedido (sin pisar casas, objetos, puertas, salidas, agua ni paredes).
+{const OK=new Set(["pasto","flores","tierra","hierba_seca","roca","grava","arena","barro","bosque","hojarasca","ceniza","madera","piedra_int","colina"]);
+ const caja=o=>o.tipo==="casa"?[o.x,o.y-o.h+1,o.x+o.w-1,o.y]:[o.x,o.y,o.x,o.y];
+ const libre=(m,x,y,w)=>{const hw=w>1?(w-1)>>1:0;for(let i=x-hw;i<=x+hw;i++){if(i<2||i>=m.w-2||y<2||y>=m.h-(m.interior?3:2)||!OK.has(m.suelo[y][i]))return false;
+   for(const o of m.objs){const[a,b,c,d]=caja(o);if(i>=a-1&&i<=c+1&&y>=b-1&&y<=d+1)return false}
+   for(const p of m.puertas)if(Math.abs(p.x-i)<=1&&Math.abs(p.y-y)<=1)return false;
+   for(const s of m.salidas)if(i>=s.x-2&&i<=s.x+s.w+1&&y>=s.y-2&&y<=s.y+s.h+1)return false;
+   for(const n of m.npcs||[])if(n.x===i&&n.y===y)return false}return true};
+ const pon=(id,tipo,x,y,w=1)=>{const m=MAPAS[id];if(!m)return;for(let r=0;r<=8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+   if(libre(m,x+dx,y+dy,w)){obj(m,tipo,x+dx,y+dy);return}}};
+ pon("pueblo","puesto_mercado",20,17,3);
+ pon("llanos_2","molino",16,12,3);
+ pon("llanos_1","tienda_campana",24,14,3);pon("llanos_1","fogata",28,15);pon("llanos_1","lena",30,16);
+ pon("bosque_1","cepo",18,17);pon("bosque_2","hongos",14,12);pon("bosque_2","lapida",26,18);pon("bosque_3","monolito",20,14);
+ pon("ribera_2","bote",24,20,3);pon("faldas_1","fogata",20,18);
+ pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);
+ pon("templo","mesa_alquimia",9,3,3);pon("templo","caldero",1,3);pon("torre","cofre",10,3)}
 }
