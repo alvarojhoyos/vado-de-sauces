@@ -1,6 +1,6 @@
 # Creador de personaje con PixelLab (fase 1: humanos)
 
-Estado al 18-12-2026: hecha 1 de 12 combinaciones (hombre, cara ovalada, pelo corto). Se puede ver en el creador del prototipo.
+Estado al 18-12-2026: hecha 1 de 12 combinaciones (hombre, cara ovalada, pelo corto), ya animada. Se puede ver en el creador del prototipo.
 
 ## Qué hay que hacer
 
@@ -20,7 +20,7 @@ Crear en PixelLab (plan gratis, sin pagar) un personaje por combinación y entre
 | 10 | f_cuadrado_largo | mujer | cuadrada | largo |
 | 11 | f_cuadrado_rapado | mujer | cuadrada | rapado |
 
-Haz primero los hombres (1-5) y después las mujeres.
+Haz primero los hombres (1-5), luego la carpeta 6 (la mujer base, con animaciones) y después el resto de mujeres.
 
 ## Paso 1: crear el personaje (2 generaciones)
 
@@ -51,9 +51,11 @@ Mira las direcciones South, East y North. Si algo de esto falla, genera el perso
 - De lado (East) se ve un solo ojo.
 - Cara y peinado como pide la fila (ovalada o cuadrada; corto, largo o rapado).
 
-## Paso 3: animar (6 generaciones)
+## Paso 3: animar (6 generaciones), SOLO en la carpeta 6 (f_ovalado_corto)
 
-En el personaje, Free motion:
+Las animaciones se hacen una sola vez por cuerpo. El hombre ya está animado, y la mujer de la carpeta 6 será la base de todas las mujeres. Claude pone la cabeza de cada personaje nuevo sobre las animaciones de su base, así que en las demás carpetas te saltas este paso y no gastas esas 6 generaciones.
+
+En el personaje de la carpeta 6, Free motion:
 
 1. Busca **Walking** y pulsa Generate en **South**, luego en **East** y luego en **North**.
 2. Busca **Running** y haz lo mismo en **South**, **East** y **North**.
@@ -63,14 +65,14 @@ West no hace falta: el juego lo saca en espejo de East.
 ## Paso 4: exportar y entregar
 
 1. Descarga el **ZIP** del personaje (trae las rotaciones).
-2. Descarga los **6 GIF**: walking south, east y north, y running south, east y north. No les cambies el nombre, porque el nombre dice qué animación y qué dirección es.
-3. Pon el ZIP y los 6 GIF en una carpeta con el nombre de la tabla, por ejemplo `m_cuadrado_largo`, y pásasela a Alvaro.
+2. Solo en la carpeta 6: descarga también los **6 GIF** (walking south, east y north, y running south, east y north). No les cambies el nombre, porque el nombre dice qué animación y qué dirección es.
+3. Pon el ZIP (y en la carpeta 6, los GIF) en una carpeta con el nombre de la tabla, por ejemplo `m_cuadrado_largo`, y pásasela a Alvaro.
 
 Puedes entregar cada combinación cuando la termines, sin esperar a las demás.
 
 ## Generaciones
 
-Cada combinación cuesta unas 8: 2 del personaje y 6 de las animaciones, más lo que repitas. El plan gratis da 40 al empezar y luego 5 al día (se guardan hasta 20). Las 11 combinaciones llevan unas 2 o 3 semanas. No pagues ningún plan.
+Cada combinación cuesta 2 (solo el personaje). La carpeta 6 cuesta 8, porque lleva también las animaciones. En total son unas 28, más lo que repitas, así que caben casi enteras en las 40 que da el plan gratis al empezar (luego da 5 al día). No pagues ningún plan.
 
 ## Cómo se comprueba
 
@@ -82,6 +84,7 @@ Cuando Claude lo integre, en el prototipo:
 
 ## Para Claude: integración
 
+- Combinaciones sin GIF: `python3 -I herramientas/cambiar_cabeza.py` con las rotaciones de la base (hombre: ovalado_corto; mujer: f_ovalado_corto) y los GIF de la base. Sale un PNG animado por GIF con la cabeza nueva. Revisar a ojo las melenas, porque el pelo que baja de la fila 21 no se copia.
 - Descomprimir el ZIP. Escribir un config.json con prefijo `pj_<m|f>_mediano_<cara>_<pelo>`, salida `arte/personajes`, alto 71 y los GIF de walking (clave "a") y running (clave "c") por dirección: frente = south, lado = east, espalda = north.
 - Ejecutar `python3 -I herramientas/pixellab.py config.json` y añadir los PNG nuevos a `arte/lista.js`.
 - Si el juego carga el arte desde hojas (`arte/hojas/`), rehacerlas con `herramientas/hacer_atlas.py`.
