@@ -356,7 +356,7 @@ function hablar(npc){const N=NPCS[npc.id];
   <div class="opc" id="opc"></div><div class="botones" id="serv"></div>
   <div class="escribir"><button id="cerrar" class="sec">Despedirse</button></div></div></div>`,1);
  $("modal").className="m-charla";
- charla={id:npc.id,saludo:saludoNPC(npc.id)};escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:"sonrie",t0:performance.now()};
+ charla={id:npc.id,saludo:saludoNPC(npc.id)};contar("charlas");escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:"sonrie",t0:performance.now()};
  serviciosNPC(npc.id).forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;$("serv").append(b)});
  opciones(opcionesBase(npc.id));pintarRel(npc.id);
  $("cerrar").onclick=()=>{charla=null;cerrarModal()};
@@ -576,7 +576,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.innerHTML=`<div class="reg-p"><h2>Registro</h2><p class="nota">Lo último que te ha pasado, lo más reciente arriba.</p>${u&&u.lineas.length?`<h3>Último turno de combate · ${esc(u.f)}</h3><ul>${u.lineas.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
    <h3>Historia reciente</h3>${l.length?`<ul>${l.map(x=>`<li><small>${esc(x.f)}</small> ${esc(x.t)}</li>`).join("")}</ul>`:`<p class="nota">Aún no ha pasado nada que contar.</p>`}</div>`;return}
  if(pestana==="personaje"){const P=combatientePJ(pj);
-  el.innerHTML=`<div class="pj3"><section class="pj-retrato"><canvas id="mini" width="64" height="80"></canvas><h2>${esc(pj.nombre)}</h2><p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<5?`<p class="nota">Tu camino (subclase) se revela entre los niveles 3 y 5, según cómo juegues.</p>`:""}
+  el.innerHTML=`<div class="pj3"><section class="pj-retrato"><canvas id="mini" width="64" height="80"></canvas><h2>${esc(pj.nombre)}</h2><p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<20?`<p class="nota">Tu camino (subclase) puede revelarse desde el nivel 10 y seguro en el 20, según cómo juegues.</p>`:""}
    <p class="nivel">Nivel ${pj.nivel}</p><div class="xp"${tip(`Te faltan ${xpSubir(pj.nivel)-pj.xp} XP para el nivel ${pj.nivel+1}.`)}><i style="width:${100*pj.xp/xpSubir(pj.nivel)}%"></i><span>XP ${pj.xp}/${xpSubir(pj.nivel)}</span></div>
    <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p><button id="borrar" class="sec">Borrar personaje</button></section>
   <section><h3>Atributos</h3>${pj.libres?`<p class="alerta">Tienes ${pj.libres} punto${pj.libres>1?"s":""} para repartir. Pasa el ratón por un atributo para ver para qué sirve.</p>`:`<p class="nota">Pasa el ratón por un atributo para ver para qué sirve. Al subir de nivel ganas 2 puntos para repartir.</p>`}
@@ -596,17 +596,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ponerLibre(pj,b.dataset.l);hecho()});
   $("borrar").onclick=borrarPersonaje}
- if(pestana==="habilidades"){
-  const nuevas=Object.keys(HAB).filter(id=>HAB[id].c===pj.clase&&!HAB[id].sub&&!pj.hab[id]&&pj.nivel>=HAB[id].n),tuyas=habilidadesDe(pj);
-  const carta=(id,btn)=>{const h=HAB[id],rg=pj.hab[id];return`<div class="hab"><canvas class="ico grande" width="16" height="16" data-hab="${id}"></canvas><div><b>${esc(h.nombre)}${rg?" "+["","I","II","III"][rg]:""}</b>
-   <small>${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</small><p>${esc(habDesc(h))}${rg>1&&h.p?` (Poder ${h.p+3*(rg-1)} con su rango)`:""}.</p></div>${btn}</div>`};
-  el.innerHTML=`<div class="puntos"><b>${pj.puntosHab}</b><span>punto${pj.puntosHab===1?"":"s"} de habilidad<br><small>Ganas 2 por cada nivel</small></span></div>
-   ${nuevas.length?`<h3>¡Nuevas para aprender!</h3><div class="habs">${nuevas.map(id=>carta(id,`<button data-h="${id}"${pj.puntosHab<1?" disabled":""}>Aprender · 1 punto</button>`)).join("")}</div>`:""}
-   <h3>Tus habilidades</h3><div class="habs">${tuyas.map(id=>{const pr=precioRango(pj,id),rg=pj.hab[id];if(!pr)return carta(id,`<span class="max">Rango máximo</span>`);
-    const nv=pr.nivel&&pj.nivel<pr.nivel;return carta(id,`<button class="sec" data-h="${id}"${nv||pj.puntosHab<pr.pts?" disabled":""}>Subir a rango ${["","","II","III"][rg+1]} · ${pr.pts} punto${pr.pts>1?"s":""}${nv?`<small>desde nivel ${pr.nivel}</small>`:""}</button>`)}).join("")}</div>
-   <p class="nota">Cada rango suma +3 de Poder (o +10 a la probabilidad de su efecto). Al subir de nivel aparecen aquí las habilidades nuevas de tu clase: tú decides si las aprendes.</p>`;
-  el.querySelectorAll("canvas[data-hab]").forEach(c=>c.getContext("2d").drawImage(iconoHab(HAB[c.dataset.hab]),0,0));
-  el.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>hecho(gastarHab(pj,b.dataset.h)))}
+ if(pestana==="habilidades")pintarArbol(el,pj,hecho,{esc,iconoHab,objArte});
  if(pestana==="inventario"){const eq=pj.equipo,pos={cabeza:"a2",cuello:"b3",arma:"b1",cuerpo:"c2",secundaria:"c3",manos:"c1",anillo1:"d1",pies:"d2",anillo2:"d3"};
   el.innerHTML=`<div class="inv3"><section class="muneco"><h3>Equipo</h3><div class="ranuras">${Object.entries(RANURAS).map(([rr,n])=>{const it=eq[rr]||(rr==="secundaria"&&eq.arma&&eq.arma.dosManos?{dos:1}:null);
     return`<button class="ranura${it&&!it.dos?" llena":""}${selInv&&selInv.r===rr?" sel":""}" data-r="${rr}" style="grid-area:${pos[rr]}">${it&&!it.dos?ico(it.tipo):""}<small>${it&&it.dos?"Dos manos":n}</small></button>`}).join("")}<canvas id="mini" width="64" height="80" style="grid-area:b2"></canvas></div>
@@ -900,7 +890,7 @@ addEventListener("keydown",e=>{const C=CB;if(!C||C.ocupado||C.fin)return;
  if(e.code==="Escape"&&C.menu!=="principal"){C.menu="principal";pintarMenu();return}
  const n=+e.key;if(n>=1&&n<=9){const b=$("cbMenu").querySelectorAll("button:not(.volver)")[n-1];if(b&&!b.disabled){b.click();e.preventDefault()}}
  if(e.code==="Tab"&&C.menu==="principal"){const v=C.enem.map((m,i)=>i).filter(i=>C.enem[i].vida>0&&!C.enem[i].fuera);if(v.length){C.sel=v[(v.indexOf(C.sel)+1)%v.length];pintarCartas();pintarMenu();e.preventDefault()}}});
-async function turno(acc){const C=CB;if(acc&&acc.tipo==="hab")contar("hab",acc.id);C.menu="principal";C.ocupado=1;C.nTurno=(C.nTurno||0)+1;pintarMenu();info("");$("cbLog").innerHTML="";
+async function turno(acc){const C=CB;if(acc&&acc.tipo==="hab")contar("hab",acc.id);contar("acc",acc&&acc.tipo||"atacar");C.menu="principal";C.ocupado=1;C.nTurno=(C.nTurno||0)+1;pintarMenu();info("");$("cbLog").innerHTML="";
  const ev=ronda(C,acc);for(const x of ev){if(CB!==C)return;await reproducir(C,x)}
  C.ocupado=0;C.foto=null;pintarYo();pintarCartas();
  if(!C.fin&&!C.narroBaja&&C.pj.vida>0&&C.pj.vida<C.pj.vidaMax*.2){C.narroBaja=1;narrarCombate(C,"vida_baja").then(t=>bandaNarr(C,t))}
@@ -930,7 +920,7 @@ function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;cerrarEscena(C);
  caidos.forEach(m=>{xp+=xpEspecie(m.esp);bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con Lía al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
- if((SUBRASGO[pj.subclase]||{}).oro)cobre=Math.round(cobre*1.25);pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const sube=ganarXP(pj,xp);
+ {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const sube=ganarXP(pj,xp);
  morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length;if(jefe){(E.vencidos=E.vencidos||[]).push(C.ent.esp);evento(`${pj.nombre} derrotó a ${ESPECIES[C.ent.esp].nombre}.`);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
  if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(TIEMPO.combate);
  registrar(`Vences a ${caidos.length>1?caidos.length+" × ":""}${ESPECIES[C.ent.esp].nombre.toLowerCase()}: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+Object.entries(items.reduce((o,i)=>(o[i.nombre]=(o[i.nombre]||0)+(i.n||1),o),{})).map(([n,k])=>n+(k>1?" ×"+k:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);avisos.forEach(registrar);
@@ -946,10 +936,10 @@ function bandaNarr(C,t){if(!t||!C.vivo)return;const b=document.createElement("di
 
 // ---------- crónica: al despertar o al volver tras una ausencia. T06: un texto armado con los eventos del motor (E.eventos desde E.cronIdx); hoy no muestra nada ----------
 function cronica(diasAus){}
-// ---------- subclase: hoy se sortea al llegar al nivel 5. T05 la cambia por reglas fijas desde el nivel 10 ----------
-async function revisarSubclase(){const pj=E.pj;if(pj.nivel<3||pj.subclase||(E.subIntento||0)>=pj.nivel||bloqueo)return;E.subIntento=pj.nivel;guardar();
- const lista=SUBCLASES[pj.clase]||[];if(!lista.length)return;let nom=null,narr="";
- if(!nom&&pj.nivel>=5)nom=lista[Math.random()*lista.length|0][0];
+// ---------- subclase (T05): sin IA, desde el nivel 10 con la probabilidad de probSubclase y la regla de estilo de arbol.js ----------
+async function revisarSubclase(){const pj=E.pj;if(pj.subclase||pj.nivel<10||(E.subIntento||0)>=pj.nivel||bloqueo)return;E.subIntento=pj.nivel;guardar();
+ const lista=SUBCLASES[pj.clase]||[];if(!lista.length||Math.random()>=probSubclase(pj.nivel))return;
+ const enc=(E.misiones||{hechas:[]}).hechas.length+(E.encargos||[]).filter(x=>x.hecho==="cumplido").length,nom=elegirSubclase(pj.clase,metricasEstilo(E.estilo||{},pj.nivel,enc)),narr="";
  if(!nom||!asignarSubclase(pj,nom))return;const s=lista.find(l=>l[0]===nom),h=HAB[SUBRASGO[nom].hab];evento(`${pj.nombre} descubrió su camino: ${nom}.`);guardar();actualizarPanel();
  abrirModal(`<div class="cronica"><h2>${esc(nom)}</h2><p class="nota">Tu camino como ${esc(CLASES[pj.clase].nombre)}</p><p class="cr-t"></p><p><b>Rasgo:</b> ${esc(s[2])}</p><p><b>Nueva habilidad:</b> ${esc(h.nombre)}: ${esc(habDesc(h))}</p><div class="botones"><button id="ok">Seguir</button></div></div>`,1);
  $("modal").querySelector(".cr-t").textContent=narr||`Algo cambia en tu forma de pelear. Lo notas en el cuerpo antes que en la cabeza: tu camino es el de ${nom}.`;$("ok").onclick=cerrarModal}
@@ -1024,21 +1014,21 @@ const cuantos=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n;
 // Usos de los objetos de las zonas: una vez al día (diario) o una sola vez (unico). Clave: mapa:x,y.
 const zonaUsos=()=>(E.zona=E.zona||{dia:{},hecho:{}});
 const clavObj=o=>E.mapa+":"+o.x+","+o.y;
-function contar(lineas){lineas.forEach(t=>registrar(t));aviso(lineas.join(" "),1);guardar();actualizarHUD();actualizarPanel()}
+function contarZona(lineas){lineas.forEach(t=>registrar(t));aviso(lineas.join(" "),1);guardar();actualizarHUD();actualizarPanel()}
 function darZona(it){if(aBolsa(E.pj,it))return`Recoges ${it.nombre}${it.n>1?" ×"+it.n:""}.`;return"Tu bolsa está llena."}
 function usarZona(o){const Z=zonaUsos(),k=clavObj(o),hoy=fecha(E.min).diaAbs,H=histH(),diario=()=>{if(Z.dia[k]===hoy)return false;Z.dia[k]=hoy;return true},unico=()=>{if(Z.hecho[k])return false;Z.hecho[k]=1;return true};
  switch(o.usar){
-  case"redes":if(!diario())return aviso(o.texto+" Hoy ya miraste las redes.",1);pasar(TIEMPO.charla);return contar([`${o.texto} Sacas algo de lo que cayó.`,darZona(material("cangrejo","extra",1))]);
-  case"setas":if(!diario())return aviso(o.texto+" Ya recogiste las buenas; mañana habrá más.",1);pasar(TIEMPO.charla);return contar([darZona(consumible("seta_bosque",2))]);
-  case"tronco":if(!unico())return aviso(o.texto+" Ya no queda nada dentro.",1);E.pj.cobre+=18;return contar(["Dentro del tronco hueco alguien escondió un hatillo: vendas y unas monedas.",darZona(consumible("vendas",2)),`Recibes ${dinero(18)}.`]);
-  case"perla":if(Z.hecho["ribera_3:perla"])return aviso("Juncos espesos junto al agua negra. Ya no brilla nada.",1);Z.hecho["ribera_3:perla"]=1;return contar(["Apartas los juncos y sacas del lodo una perla de río.",darZona(material("cangrejo",2,1))]);
+  case"redes":if(!diario())return aviso(o.texto+" Hoy ya miraste las redes.",1);pasar(TIEMPO.charla);return contarZona([`${o.texto} Sacas algo de lo que cayó.`,darZona(material("cangrejo","extra",1))]);
+  case"setas":if(!diario())return aviso(o.texto+" Ya recogiste las buenas; mañana habrá más.",1);pasar(TIEMPO.charla);return contarZona([darZona(consumible("seta_bosque",2))]);
+  case"tronco":if(!unico())return aviso(o.texto+" Ya no queda nada dentro.",1);E.pj.cobre+=18;return contarZona(["Dentro del tronco hueco alguien escondió un hatillo: vendas y unas monedas.",darZona(consumible("vendas",2)),`Recibes ${dinero(18)}.`]);
+  case"perla":if(Z.hecho["ribera_3:perla"])return aviso("Juncos espesos junto al agua negra. Ya no brilla nada.",1);Z.hecho["ribera_3:perla"]=1;return contarZona(["Apartas los juncos y sacas del lodo una perla de río.",darZona(material("cangrejo",2,1))]);
   case"cajas_contra":if(!unico())return aviso(o.texto+" Ya las abriste.",1);H.flags.cajas_sello=1;E.pj.cobre+=30;
-   return contar(["Abres una caja: especias, pólvora y un sello de lacre igual al de la casa Merlán. Te guardas el sello y lo que hay suelto.",`Recibes ${dinero(30)}.`]);
-  case"vagoneta_faldas":if(!unico())return aviso(o.texto,1);H.flags.mineros_noche=1;return contar(["En la vagoneta hay un pico con la marca de la casa Merlán y un jornal sin cobrar a nombre de «J. Brenn». Alguien trabaja aquí de noche."]);
+   return contarZona(["Abres una caja: especias, pólvora y un sello de lacre igual al de la casa Merlán. Te guardas el sello y lo que hay suelto.",`Recibes ${dinero(30)}.`]);
+  case"vagoneta_faldas":if(!unico())return aviso(o.texto,1);H.flags.mineros_noche=1;return contarZona(["En la vagoneta hay un pico con la marca de la casa Merlán y un jornal sin cobrar a nombre de «J. Brenn». Alguien trabaja aquí de noche."]);
   case"vagoneta_mina":if(!unico())return aviso(o.texto+" Ya la revisaste.",1);H.flags.jonas_pista=1;
-   return contar(["Bajo la vagoneta volcada hay un casco de minero y una nota rayada en la madera: «Jonás Brenn. Subo por la galería este. No dejéis que Corvin baje a nadie más.» Quizá siga vivo."]);
+   return contarZona(["Bajo la vagoneta volcada hay un casco de minero y una nota rayada en la madera: «Jonás Brenn. Subo por la galería este. No dejéis que Corvin baje a nadie más.» Quizá siga vivo."]);
   case"cristal":if(!diario())return aviso("El cristal late. Ya le diste bastante hoy.",1);{const r=recursos(E.pj),q=Math.max(1,Math.round(r.vida*.15));E.pj.vida=Math.max(1,E.pj.vida-q);
-   return contar([`Arrancas una esquirla. El cristal te bebe ${q} de Vida.`,darZona(material("engendro",0,1))])}
+   return contarZona([`Arrancas una esquirla. El cristal te bebe ${q} de Vida.`,darZona(material("engendro",0,1))])}
   case"veta":return veta(o)}}
 // La piedra sed: tres finales. Solo cuando el Engendro ha caído y Hagen te lo ha pedido.
 function veta(o){const H=histH();
@@ -1122,7 +1112,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={usarZona,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,entrarMapa,get E(){return E}}; // solo para pruebas
+window._dbg={usarZona,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,entrarMapa,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:"pueblo",bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa("pueblo",...MAPAS.pueblo.inicio,"abajo");actualizarPanel();
