@@ -55,7 +55,8 @@ function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo;if(_equipo[ke
  x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
 function capasPJ(o,dir,paso,anim){if(o.raza!=="humano"||(o.barba&&o.barba!=="no"))return null;const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);
- const g=o.genero==="femenino"?"f":"m",c=o.complexion||"mediano",d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
+// Un solo cuerpo (Alvaro, 18-12): la complexión ya no cambia la figura; partidas viejas con delgado/robusto usan la mediana.
+ const g=o.genero==="femenino"?"f":"m",c="mediano",d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=PIEL[o.piel]||PIEL.media;
  // Figura entera (estilo tanda 1): pj_<g>_<complexion>_<rostro>_<pelo>_<dir>_<cuadro>, con piel, túnica, pantalón y pelo en colores de código.
  let pj=`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${f}`;const pa=anim&&`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${anim}`;if(pa&&ARTE[pa])pj=pa;
  if(ARTE[pj]){let im=tenirVarios(pj,[piel,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]);if(armado)im=equipoSobrePJ(pj,im,o,d);return dir==="izq"?espejo(pj+im._k,im):im}

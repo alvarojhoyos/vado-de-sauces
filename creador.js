@@ -1,7 +1,7 @@
 {
 const $=id=>document.getElementById(id);
-const OPC={genero:["masculino","femenino"],raza:Object.keys(RAZAS),piel:Object.keys(PIEL),complexion:["delgado","mediano","robusto"],altura:["baja","media","alta"],rostro:["cuadrado","redondo","ovalado","alargado"],pelo:["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"],barba:["no","corta","larga"],peloColor:Object.keys(PELO),ropa:["azul","rojo","verde","morado","ocre","negro"],piernas:["pantalon","falda"],pantalon:Object.keys(PANT)};
-const NOM={genero:"Género",barba:"Barba",piernas:"Piernas",pantalon:"Color del pantalón",raza:"Raza",piel:"Piel",complexion:"Complexión",altura:"Altura",rostro:"Rostro",pelo:"Peinado",peloColor:"Color de pelo",ropa:"Color de la ropa"};
+const OPC={genero:["masculino","femenino"],raza:Object.keys(RAZAS),piel:Object.keys(PIEL),altura:["baja","media","alta"],rostro:["cuadrado","redondo","ovalado","alargado"],pelo:["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"],barba:["no","corta","larga"],peloColor:Object.keys(PELO),ropa:["azul","rojo","verde","morado","ocre","negro"],piernas:["pantalon","falda"],pantalon:Object.keys(PANT)};
+const NOM={genero:"Género",barba:"Barba",piernas:"Piernas",pantalon:"Color del pantalón",raza:"Raza",piel:"Piel",altura:"Altura",rostro:"Rostro",pelo:"Peinado",peloColor:"Color de pelo",ropa:"Color de la ropa"};
 const bonito=(k,v)=>k==="raza"?RAZAS[v].nombre:({castano:"castaño",marron:"marrón",mono:"moño",pantalon:"pantalón",no:"sin barba"}[v]||v);
 let a={genero:"masculino",barba:"no",piernas:"pantalon",pantalon:"marron",raza:"humano",piel:"media",complexion:"mediano",altura:"media",rostro:"cuadrado",pelo:"corto",peloColor:"castano",ropa:"rojo",armadura:"tela",arma:"nada",escudo:"no"},dir=0,rasgos=[];
 const DIRS=["abajo","der","arriba","izq"];
