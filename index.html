@@ -381,6 +381,63 @@ body{height:100dvh}
 <script src="arbol.js"></script>
 <script src="codice.js"></script>
 <script src="juego.js"></script>
+<script>
+// Sonido del juego (bloque propio, independiente de juego.js): ambiente por código, música opcional por área, volumen/silencio en ⚙ y el drone del Tirón.
+// Lee el estado desde fuera (window._dbg, la hora con fecha(), el DOM) y no cambia nada de la lógica. La música se activa sola si existe window.AUDIO_PISTAS = {titulo,pueblo,llanos,ribera,bosque,faldas,mina,noche,gremio,taberna,herreria,templo,combate} (data: URI).
+{
+const AUD={ctx:null,vol:.7,mute:false,capas:{},clave:"",musica:null,pistaAct:"",buf:{}};
+try{const v=localStorage.getItem("audVol");if(v!==null&&!isNaN(+v))AUD.vol=Math.min(1,Math.max(0,+v));AUD.mute=localStorage.getItem("audMute")==="1"}catch(e){}
+window.AUD=AUD;
+function audInit(){if(AUD.ctx){if(AUD.ctx.state==="suspended")AUD.ctx.resume();return}
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const x=AUD.ctx=new C();
+ AUD.master=x.createGain();AUD.master.connect(x.destination);AUD.amb=x.createGain();AUD.amb.connect(AUD.master);AUD.mus=x.createGain();AUD.mus.gain.value=.7;AUD.mus.connect(AUD.master);
+ const b=x.createBuffer(1,x.sampleRate*3,x.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AUD.ruido=b;audAplicar();audActualizar()}
+function audAplicar(){if(AUD.master)AUD.master.gain.setTargetAtTime(AUD.mute?0:AUD.vol*AUD.vol,AUD.ctx.currentTime,.08)}
+function audVolumen(v){AUD.vol=v;try{localStorage.setItem("audVol",String(v))}catch(e){}audAplicar()}
+function audMudo(m){AUD.mute=m;try{localStorage.setItem("audMute",m?"1":"0")}catch(e){}audAplicar()}
+const audRuido=()=>{const s=AUD.ctx.createBufferSource();s.buffer=AUD.ruido;s.loop=true;s.start(0,Math.random()*2);return s};
+const NIVEL={viento:2.2,pajaros:1.8,grillos:2.6,fuego:2.2,sala:2.2,agua:2,goteo:2};
+const CAPAS={
+ viento(x){const s=audRuido(),f=x.createBiquadFilter(),g=x.createGain(),l=x.createOscillator(),lg=x.createGain();f.type="bandpass";f.frequency.value=420;f.Q.value=.5;g.gain.value=.22;l.frequency.value=.13;lg.gain.value=.12;l.connect(lg);lg.connect(g.gain);l.start();s.connect(f);f.connect(g);return{out:g,fin(){s.stop();l.stop()}}},
+ agua(x){const s=audRuido(),f=x.createBiquadFilter(),g=x.createGain(),l=x.createOscillator(),lg=x.createGain();f.type="bandpass";f.frequency.value=900;f.Q.value=.8;g.gain.value=.16;l.frequency.value=.4;lg.gain.value=.06;l.connect(lg);lg.connect(g.gain);l.start();s.connect(f);f.connect(g);return{out:g,fin(){s.stop();l.stop()}}},
+ goteo(x){const g=x.createGain(),gota=()=>{if(!AUD.capas.goteo)return;const t=x.currentTime,o=x.createOscillator(),e=x.createGain(),f0=900+Math.random()*700;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.55,t+.07);e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(.08,t+.006);e.gain.exponentialRampToValueAtTime(.0003,t+.18);o.connect(e);e.connect(g);o.start(t);o.stop(t+.2)},iv=setInterval(()=>{if(Math.random()<.6)gota()},900);return{out:g,fin(){clearInterval(iv)}}},
+ pajaros(x){const g=x.createGain(),piar=()=>{if(!AUD.capas.pajaros)return;const n=2+(Math.random()*3|0);for(let i=0;i<n;i++){const t=x.currentTime+i*.13,o=x.createOscillator(),e=x.createGain(),f0=2400+Math.random()*1800;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*(.7+Math.random()*.7),t+.09);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.07,t+.015);e.gain.exponentialRampToValueAtTime(.0005,t+.11);o.connect(e);e.connect(g);o.start(t);o.stop(t+.13)}},iv=setInterval(piar,2200+Math.random()*1500);return{out:g,fin(){clearInterval(iv)}}},
+ grillos(x){const g=x.createGain(),v=[[4300,21],[4700,17],[3900,25]].map(([fr,lf])=>{const o=x.createOscillator(),a=x.createGain(),l=x.createOscillator(),lg=x.createGain();o.frequency.value=fr;a.gain.value=.012;l.type="square";l.frequency.value=lf;lg.gain.value=.012;l.connect(lg);lg.connect(a.gain);o.connect(a);a.connect(g);o.start();l.start();return[o,l]});return{out:g,fin(){v.forEach(p=>p.forEach(n=>n.stop()))}}},
+ fuego(x){const g=x.createGain(),s=audRuido(),f=x.createBiquadFilter(),b=x.createGain();f.type="lowpass";f.frequency.value=180;b.gain.value=.12;s.connect(f);f.connect(b);b.connect(g);
+  const cr=()=>{const t=x.currentTime,r=x.createBufferSource(),hp=x.createBiquadFilter(),e=x.createGain();r.buffer=AUD.ruido;hp.type="highpass";hp.frequency.value=1200+Math.random()*2500;e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(.05+Math.random()*.08,t+.004);e.gain.exponentialRampToValueAtTime(.0001,t+.03+Math.random()*.05);r.connect(hp);hp.connect(e);e.connect(g);r.start(t,Math.random()*2,.1)},iv=setInterval(()=>{if(Math.random()<.7)cr()},110);return{out:g,fin(){clearInterval(iv);s.stop()}}},
+ sala(x){const s=audRuido(),f=x.createBiquadFilter(),g=x.createGain();f.type="lowpass";f.frequency.value=260;g.gain.value=.05;s.connect(f);f.connect(g);return{out:g,fin(){s.stop()}}}};
+function audCapas(lista){const x=AUD.ctx;if(!x)return;
+ for(const n of Object.keys(AUD.capas))if(!lista.includes(n)){const c=AUD.capas[n];delete AUD.capas[n];c.w.gain.setTargetAtTime(0,x.currentTime,.5);setTimeout(()=>{try{c.fin();c.w.disconnect()}catch(e){}},2600)}
+ for(const n of lista)if(!AUD.capas[n]){const c=CAPAS[n](x);c.w=x.createGain();c.w.gain.value=0;c.out.connect(c.w);c.w.connect(AUD.amb);c.w.gain.setTargetAtTime(NIVEL[n],x.currentTime,.7);AUD.capas[n]=c}}
+function audPista(claves){const x=AUD.ctx;if(!x)return;const P=window.AUDIO_PISTAS||{},clave=claves.find(k=>P[k])||"";if(AUD.pistaAct===clave)return;AUD.pistaAct=clave;
+ if(AUD.musica){const m=AUD.musica;AUD.musica=null;m.g.gain.setTargetAtTime(0,x.currentTime,.8);setTimeout(()=>{try{m.s.stop();m.g.disconnect()}catch(e){}},4000)}
+ if(!clave)return;const src=P[clave];
+ const pr=AUD.buf[clave]||(AUD.buf[clave]=(()=>{const bin=atob(src.slice(src.indexOf(",")+1)),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return x.decodeAudioData(u.buffer)})());
+ pr.then(b=>{if(AUD.pistaAct!==clave)return;const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(AUD.mus);s.start();g.gain.setTargetAtTime(1,x.currentTime,1);AUD.musica={s,g}}).catch(e=>console.warn("audio",e))}
+function audEstado(){const t=document.getElementById("titulo");if(t&&t.offsetParent)return{k:"titulo",capas:[],pista:["titulo"]};
+ const D=window._dbg;if(!D||!D.E||!D.mapa)return{k:"",capas:[],pista:[]};if(D.CB)return{k:"combate",capas:[],pista:["combate"]};
+ const id=D.E.mapa,z=String(id).split("_")[0];
+ if(D.mapa.interior){const fu=["taberna","posada","herreria","horno"].includes(id);return{k:"i|"+id,capas:fu?["sala","fuego"]:["sala"],pista:[["taberna","posada"].includes(id)?"taberna":id==="herreria"?"herreria":id==="templo"?"templo":"gremio","gremio"]}}
+ const hh=fecha(D.E.min).h,n=hh>=20||hh<5;
+ if(z==="mina")return{k:"m|"+id,capas:["sala","goteo"],pista:["mina","noche"]};
+ const base={ribera:["viento","agua"],faldas:["viento"],bosque:["viento"]}[z]||["viento"];
+ return{k:(n?"n|":"d|")+id,capas:[...base,n?"grillos":(z==="faldas"?[]:"pajaros")].flat(),pista:n?["noche",z,"pueblo"]:[z,z==="torre"?"llanos":"pueblo","pueblo"]}}
+function audActualizar(){if(!AUD.ctx)return;const e=audEstado();if(e.k===AUD.clave)return;AUD.clave=e.k;audCapas(e.capas);audPista(e.pista)}
+function audClic(){const x=AUD.ctx;if(!x||AUD.mute)return;const t=x.currentTime,o=x.createOscillator(),g=x.createGain();o.type="triangle";o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(500,t+.06);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.0005,t+.08);o.connect(g);g.connect(AUD.master);o.start(t);o.stop(t+.09)}
+function audTiron(techo){const x=AUD.ctx;if(!x||AUD.mute)return;const t=x.currentTime,d=techo?2.4:4,v=techo?.2:.45;
+ const o=x.createOscillator(),f=x.createBiquadFilter(),g=x.createGain();o.type="sawtooth";o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+d);f.type="lowpass";f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(120,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(f);f.connect(g);g.connect(AUD.master);o.start(t);o.stop(t+d+.1);
+ const s=x.createBufferSource(),b=x.createBiquadFilter(),q=x.createGain();s.buffer=AUD.ruido;s.loop=true;b.type="bandpass";b.Q.value=2;b.frequency.setValueAtTime(1800,t);b.frequency.exponentialRampToValueAtTime(160,t+d);q.gain.setValueAtTime(.0001,t);q.gain.exponentialRampToValueAtTime(v*.6,t+d*.25);q.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(q);q.connect(AUD.master);s.start(t);s.stop(t+d+.1)}
+function audMenu(){const ot=document.getElementById("opcTiron");if(!ot||document.getElementById("opcMute"))return;const caja=ot.closest(".botones"),h3=caja&&caja.previousElementSibling;if(!caja||!h3)return;
+ const T=document.createElement("h3");T.textContent="Sonido";const B=document.createElement("div");B.className="botones";const m=document.createElement("button");m.id="opcMute";m.className="sec";m.textContent=AUD.mute?"Sonido: apagado":"Sonido: encendido";m.onclick=()=>{audMudo(!AUD.mute);m.textContent=AUD.mute?"Sonido: apagado":"Sonido: encendido"};B.append(m);
+ const P=document.createElement("p"),L=document.createElement("label");L.htmlFor="opcVol";L.textContent="Volumen";const R=document.createElement("input");R.id="opcVol";R.type="range";R.min=0;R.max=100;R.value=Math.round(AUD.vol*100);R.style.cssText="width:100%;min-height:44px";R.oninput=()=>audVolumen(+R.value/100);P.append(L,R);
+ h3.before(T,B,P)}
+["pointerdown","keydown"].forEach(ev=>addEventListener(ev,audInit,{passive:true}));
+document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("button"))audClic()},true);
+document.addEventListener("visibilitychange",()=>{if(AUD.ctx)document.hidden?AUD.ctx.suspend():AUD.ctx.resume()});
+new MutationObserver(ms=>{audMenu();for(const m of ms)for(const n of m.addedNodes)if(n.id==="tirBan")audTiron(/Bajo techo/.test(n.textContent))}).observe(document.body,{childList:true,subtree:true});
+setInterval(audActualizar,1200);
+}
+</script>
 </body>
 </html>
 
