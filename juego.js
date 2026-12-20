@@ -83,7 +83,7 @@ function entrarMapa(id,x,y,dir="abajo"){
  mapa=prepararMapa(id);E.mapa=id;
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;
- const z=mapa.zona||"pueblo";E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
+ const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
  $("lugar").textContent=mapa.nombre;setTimeout(histEntrada,700);
 }
 
@@ -176,8 +176,8 @@ function intentarPaso(d){
  return true}
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
- if(s.afuera){const mf=mapa.fuera||"pueblo",pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:"pueblo",(MAPAS[mf]||MAPAS.pueblo).inicio[0],(MAPAS[mf]||MAPAS.pueblo).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
- if(s.destino&&!s.horas){pasar(s.parte?TIEMPO.paso*4:TIEMPO.zona);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino==="pueblo"?"abajo":"arriba")));return}
+ if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS.pueblo).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
+ if(s.destino&&!s.horas){pasar(s.parte?TIEMPO.paso*4:TIEMPO.zona);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
  if(s.destino)pedirViaje(s)}
 // niebla: cada mapa exterior guarda qué casillas ya viste (cadena de 0/1)
 function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R=6;
@@ -190,7 +190,7 @@ function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
  x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
  x.font="bold 22px 'Alegreya Sans',sans-serif";x.textAlign="center";
  m.puertas.forEach(p=>{if(v[(p.y+1)*m.w+p.x]!=="1")return;const tw=x.measureText(p.nombre).width+12;x.fillStyle="rgba(14,19,16,.8)";x.fillRect(p.x*T+16-tw/2,p.y*T+34,tw,28);x.fillStyle="#f6e39a";x.fillText(p.nombre,p.x*T+16,p.y*T+55)});
- const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||"pueblo"):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
+ const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||ALDEA.centro):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
  if(aqui){const[px,py]=MAPAS[E.mapa].interior?(pfu?[pfu.x,pfu.y+1]:[0,0]):[jugador.x,jugador.y];
   x.fillStyle="#d9572b";x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.arc(px*T+16,py*T+16,13,0,7);x.fill();x.stroke()}
  $("contenido").innerHTML=`<div class="pergamino"><h2>${esc(m.nombre)}</h2>${navPartes(id,E.visto)}<canvas id="mloc" class="mloc"></canvas><p>Lo que aún no has recorrido sigue en sombra.${aqui?" El punto naranja eres tú.":""}</p><button id="ok" class="sec">◀ Volver al valle <kbd>Esc</kbd></button></div>`;
@@ -268,7 +268,7 @@ function dibujar(){
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y);if(e.tipo==="npc"&&histPend(e.id))marcaHist(x-cam.x,y-cam.y)}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
- if(E.guia&&E.mapa==="pueblo"){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
+ if(E.guia&&E.mapa===ALDEA.centro){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
   if(ax<M||ax>W-M||ay<M||ay>H-M){const cx=W/2,cy=H/2,dx=ax-cx,dy=ay-cy,k=Math.min((W/2-M)/Math.abs(dx||1),(H/2-M)/Math.abs(dy||1));ax=cx+dx*k;ay=cy+dy*k;ang=Math.atan2(dy,dx)-Math.PI/2}
   ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);
@@ -552,7 +552,7 @@ function mostrarViaje(){const v=E.viaje;const dest=MAPAS[v.destino].nombre;
   <p class="nota">Puedes cerrar el juego: el viaje sigue y al volver llegas.</p><div class="botones"><button id="saltar">Saltar tiempo (prototipo)</button></div>`);
  const tick=()=>{if(!E.viaje)return;const resta=Math.max(0,v.fin-Date.now());$("vt")&&($("vt").textContent=`Faltan ${Math.floor(resta/60000)} min ${Math.floor(resta%60000/1000)} s reales.`);$("vb")&&($("vb").style.width=(100*(1-resta/(v.fin-v.inicio)))+"%");if(resta<=0)llegar();else setTimeout(tick,500)};
  $("saltar").onclick=llegar;tick()}
-function llegar(){const v=E.viaje;if(!v)return;E.viaje=null;cerrarModal();E.bajoTecho=false;pasar(v.min);entrarMapa(v.destino,v.llegada[0],v.llegada[1],v.destino==="pueblo"?"abajo":"arriba");
+function llegar(){const v=E.viaje;if(!v)return;E.viaje=null;cerrarModal();E.bajoTecho=false;pasar(v.min);entrarMapa(v.destino,v.llegada[0],v.llegada[1],v.destino===ALDEA.centro?"abajo":"arriba");
  abrirModal(`<h2>Llegas a ${esc(MAPAS[v.destino].nombre)}</h2><p>El viaje fue tranquilo. Son las ${fecha(E.min).hora}.</p><p class="nota">En la parte 2 el camino podrá traer encuentros que tendrás que resolver al llegar.</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal}
 
 // ---------- HUD y panel ----------
@@ -657,7 +657,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <button class="hoja-ant" id="bAnt" aria-label="Página anterior">◀</button><button class="hoja-sig" id="bSig" aria-label="Página siguiente">▶</button><p class="folio">${pagBest+1} / ${ks.length} · ← → para pasar página</p></div>`;
   const img=sprMonstruo(k,0,0),c=$("bspr");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);
   $("bAnt").onclick=()=>{pagBest--;actualizarPanel()};$("bSig").onclick=()=>{pagBest++;actualizarPanel()}}
- if(pestana==="mapa"){if(mapaAbierto)return mapaLocal(mapaAbierto);const zs=E.zonas||["pueblo"],aqui=MAPAS[E.mapa].interior?"pueblo":(MAPAS[E.mapa].zona||"pueblo");
+ if(pestana==="mapa"){if(mapaAbierto)return mapaLocal(mapaAbierto);const zs=E.zonas||[ALDEA.centro],aqui=MAPAS[E.mapa].interior?ALDEA.centro:(MAPAS[E.mapa].zona||ALDEA.centro);
   const nivelDe=id=>{const n=[...new Set(spawnsZona(id).filter(sp=>E.bestiario[sp.especie]&&E.bestiario[sp.especie].derrotados).map(sp=>ESPECIES[sp.especie].nivel))];return n.length?`nivel ${Math.min(...n)}${n.length>1?"–"+Math.max(...n):""}`:""};
   el.innerHTML=`<div class="pergamino"><h2>Valle del Serena</h2><svg viewBox="0 0 100 80" class="valle">${CAMINOS.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const A=ZONAS_VALLE.find(z=>z.id===a),B=ZONAS_VALLE.find(z=>z.id===b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>${h?`<text x="${(A.x+B.x)/2+1}" y="${(A.y+B.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
    ${ZONAS_VALLE.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
@@ -705,7 +705,7 @@ function abrirPartidas(){const l=listaPartidas();
 window.abrirPartidas=abrirPartidas;window.listaPartidas=listaPartidas;
 // Misma preparación al cargar y al importar: migraciones existentes y campos que faltan.
 // Versión de los datos de la partida (sube cuando cambie el formato) y aldea inicial. Las partidas sin aldea son de Vado de Sauces.
-const PARTIDA_V=1,ALDEA_INICIAL="vado_de_sauces";
+const PARTIDA_V=1,ALDEA_INICIAL=ALDEA_ID; // la aldea sale de datos.js (ficha en aldeas/)
 function prepararPartida(g){g.aldea=g.aldea||ALDEA_INICIAL;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
 // ---------- exportar e importar partidas (formato en docs/formato-partida.md) ----------
 // La huella (FNV-1a de 32 bits) solo detecta archivos dañados o editados por accidente; no autentica nada.
@@ -1166,8 +1166,8 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
 window._dbg={usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,entrarMapa,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
- E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:"pueblo",bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
- $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa("pueblo",...MAPAS.pueblo.inicio,"abajo");actualizarPanel();
+ E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
+ $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
  rito(pj,invitarGremio)};
 // Tras el rito, Pip se acerca y te lleva al gremio (objetivo marcado con una flecha).
 function invitarGremio(){const pip=ents.find(e=>e.id==="pip");if(pip){pip.x=jugador.x-1;pip.y=jugador.y;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir="der"}jugador.dir="izq";

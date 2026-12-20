@@ -293,11 +293,7 @@ delete MAPAS.llanos;MAPAS.torre.fuera="llanos_3"; // el mapa único de mapas.js 
 for(const[m,x,y,destino,llegada,dir]of[["pueblo",39,15,"ribera_1",[1,15],"der"],["pueblo",0,15,"bosque_1",[38,15],"izq"]]){
  const s=MAPAS[m].salidas.find(s=>s.x===x&&s.y===y);if(s){delete s.cerrada;Object.assign(s,{destino,horas:0,llegada,dir})}}
 
-// Mapa del valle: las zonas nuevas se abren y la Mina Honda se suma junto a las Faldas.
-ZONAS_VALLE.forEach(z=>{delete z.cerrada;Object.assign(z,{ribera:{nivel:"4–9"},bosque:{nivel:"8–13"},faldas:{nivel:"12–16"}}[z.id]||{})});
-ZONAS_VALLE.push({id:"mina",nombre:"Mina Honda",nivel:"16–20",x:62,y:12});
-for(const par of[["ribera","bosque"],["bosque","faldas"]]){const i=CAMINOS.findIndex(c=>c[0]===par[0]&&c[1]===par[1]);if(i>=0)CAMINOS.splice(i,1)} // no hay camino directo entre ellas en este prototipo
-CAMINOS.push(["faldas","mina",0]);
+// Mapa del valle: las zonas (abiertas, con sus niveles y la Mina Honda) y sus caminos están en la ficha de la aldea (T40).
 // Partes de una zona y qué parte se abre al pulsar la zona en el mapa del valle.
 window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||"pueblo")===z);
 window.spawnsZona=z=>partesZona(z).flatMap(k=>MAPAS[k].spawns||[]);

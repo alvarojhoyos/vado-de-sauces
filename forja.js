@@ -6,10 +6,7 @@
 // Las piezas no tienen números inventados: su fuerza sale de rareza y nivel (conEquipo) y su precio de precioEquipo.
 // Guardado: solo añade pj.oficios {herreria,alquimia,cocina} y pj.recetas [ids]. Las partidas viejas cargan igual.
 
-const MESAS={
- forja:{nombre:"Forja de Yunquehondo",npc:"brokk",oficio:"herreria",oficioN:"Herrería",atr:["fue","des"],talento:"Manos de Forja",min:60,verbo:"Forjar"},
- alquimia:{nombre:"Mesa de remedios del templo",npc:"ysolde",oficio:"alquimia",oficioN:"Alquimia",atr:["int","per"],talento:"Nariz de Alquimista",min:30,verbo:"Preparar"},
- cocina:{nombre:"Cocina del Sauce Torcido",npc:"tobias",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar"}};
+const MESAS=ALDEA.mesas; // de la ficha de la aldea (T40)
 const MESA_ALQUILER=5; // cobre por usar una mesa ajena; gratis con el talento de la mesa o confianza 3 con su dueño
 
 // Materiales que se compran (lingote en la herrería, frasco en el almacén).

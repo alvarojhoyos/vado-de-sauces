@@ -514,12 +514,10 @@ function histProximos(H,S,vivos){const r=[];if(S.dia-(H.ult===undefined?-99:H.ul
 
 // Caja de cada tienda (C6): capital total por tienda, sin tope por objeto. Aldea 10 oro (Alvaro, 18-12; el doc 05 decía 5); pueblo 20, ciudad 300, lujo 3.000.
 const CAPITAL={aldea:1000,pueblo:2000,ciudad:30000,lujo:300000};
-const TIENDAS={
- almacen:{npc:"corvin",nombre:"Almacén Merlán",vende:pj=>["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion"].map(id=>consumible(id)).concat([1,3].flatMap(n=>["arco","baculo","amuleto"].map(t=>pieza(t,n,"Común",CLASES[pj.clase].ataca))))},
- herreria:{npc:"brokk",nombre:"Herrería Yunquehondo",vende:pj=>{const a=CLASES[pj.clase].ataca,l=[];
-  [1,3,5].forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo"].forEach(t=>l.push(pieza(t,n,"Común",a))));
-  [3,5,...(histMundo("herreria_7")?[7]:[])].forEach(n=>["espada","hacha","maza","malla","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}},
- horno:{npc:"fenna",nombre:"Horno y Despensa Trigal",vende:()=>[consumible("racion"),...(histMundo("empanadas")?[consumible("empanada")]:[])]}};
+// Tiendas de la ficha de la aldea (T40): su surtido se arma con los grupos de «vende» (objetos, piezas × niveles, si = historia del pueblo).
+function surtido(grupos,pj){const a=CLASES[pj.clase].ataca,l=[];
+ grupos.forEach(g=>{if(g.si&&!histMundo(g.si))return;(g.objetos||[]).forEach(id=>l.push(consumible(id)));(g.niveles||[]).forEach(n=>(g.piezas||[]).forEach(t=>l.push(pieza(t,n,g.rareza,a))))});return l}
+const TIENDAS=Object.fromEntries(Object.entries(ALDEA.tiendas).map(([id,t])=>[id,{...t,vende:pj=>surtido(t.vende,pj)}]));
 // cajas = lo que guarda la partida ({id:{c,dia}}). Lo que compras entra en la caja y lo que vendes sale de ella.
 // Cada día la caja se acerca 1/5 de su capital a ese capital (aldea: 2 plata) (repone o gasta en surtido). Sin caja guardada, empieza llena.
 function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=cajas[id]||(cajas[id]={c:base,dia}),d=dia-c.dia;

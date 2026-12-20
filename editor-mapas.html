@@ -1,0 +1,122 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Editor de mapas</title>
+<meta name="claude:search" content="Editor visual de mapas para el RPG Vado de Sauces: se ve cada mapa del juego, se pinta el suelo, se ponen, mueven y quitan objetos y decoraciones, y se exporta un parche en un archivo propio. Herramienta para colaboradores.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Concepto: mesa de cartógrafo. Barra de herramientas a la izquierda, el mapa en el centro, cambios y exportación a la derecha. */
+:root{--bg:#f1efe6;--panel:#fbfaf4;--fg:#25291f;--muted:#5d6354;--line:#d2cfbd;--accent:#a3541d;--accent-fg:#fff;--ok:#3d7a3a;--mesa:#c9c5ae;--code:#ece9da;
+--display:"Pixelify Sans","Courier New",monospace;--body:"Alegreya Sans","Segoe UI",system-ui,sans-serif;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15180f;--panel:#1f241a;--fg:#e8e5d4;--muted:#a3a893;--line:#383e30;--accent:#e0924f;--accent-fg:#1a1208;--ok:#7fc27b;--mesa:#0f120b;--code:#12150f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15180f;--panel:#1f241a;--fg:#e8e5d4;--muted:#a3a893;--line:#383e30;--accent:#e0924f;--accent-fg:#1a1208;--ok:#7fc27b;--mesa:#0f120b;--code:#12150f;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 var(--body);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+h1{font:700 20px var(--display);margin:0;margin-right:auto}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer;min-height:32px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.on,button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+select,input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 6px;min-height:32px}
+.barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.barra label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr) 290px;gap:10px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;min-width:0}
+h2{font:700 14px var(--display);margin:0;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.herr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ayuda{margin:0;color:var(--muted);font-size:14px}
+.paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:5px}
+.ficha{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;font-size:11px;min-height:0;overflow:hidden;word-break:break-all;line-height:1.1}
+.ficha canvas{image-rendering:pixelated;max-width:100%}
+.ficha.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.sinarte{min-height:44px}
+#mesa{background:var(--mesa);border:1px solid var(--line);border-radius:6px;overflow:auto;min-width:0;min-height:0;position:relative}
+#lienzo{display:block;image-rendering:pixelated;touch-action:none;margin:0}
+#estado{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+#aviso{position:absolute;left:10px;bottom:10px;background:var(--fg);color:var(--bg);padding:6px 10px;border-radius:4px;z-index:3}
+#carga{position:absolute;inset:0;display:grid;place-items:center;background:var(--mesa);z-index:4;color:var(--muted)}
+ol,ul{margin:0}
+#lista{padding-left:18px;font-size:13px;color:var(--muted);max-height:150px;overflow:auto}
+textarea{width:100%;min-height:90px;resize:vertical;background:var(--code);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px;font:12px/1.35 ui-monospace,Consolas,monospace}
+.fila{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nota{font-size:13px;color:var(--muted);margin:0}
+.peque{width:64px}
+aside>*{flex-shrink:0}
+.elementos{list-style:none;padding:0;display:grid;gap:3px;max-height:170px;overflow:auto}
+.elementos button{width:100%;text-align:left;font-size:13px;min-height:26px;padding:2px 8px}
+#props label{display:flex;gap:4px;align-items:center;font-size:14px}
+input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 6px;min-height:32px;width:130px}
+@media (max-width:980px){body{height:auto}main{grid-template-columns:1fr;grid-auto-rows:auto}#mesa{height:60vh;order:-1}aside{overflow:visible}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Pixelify+Sans:wght@700&display=swap">
+<header>
+ <h1>Editor de mapas</h1>
+ <div class="barra"><label>Mapa <select id="mapa"></select></label>
+ <label>Zoom <select id="zoom"><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="3">300 %</option></select></label>
+ <button id="btnDeshacer" disabled title="Ctrl+Z">Deshacer</button></div>
+ <div class="barra" aria-label="Qué ver">
+  <button data-v="rejilla">Rejilla</button><button data-v="pisable">Dónde no se pisa</button><button data-v="puertas">Puertas y salidas</button><button data-v="npcs">NPC y monstruos</button></div>
+</header>
+<main>
+ <aside aria-label="Herramientas">
+  <h2>Herramienta</h2>
+  <div class="herr">
+   <button data-h="mover">Mover</button><button data-h="pincel">Pincel</button><button data-h="rect">Rectángulo</button><button data-h="cuentagotas">Copiar suelo</button><button data-h="poner">Poner objeto</button><button data-h="casa">Poner casa</button><button data-h="anadir">Añadir NPC, puerta…</button><button data-h="borrar">Quitar</button></div>
+  <p class="ayuda" id="ayuda"></p>
+  <div id="grosorCaja" class="fila"><label>Grosor <select id="grosor"><option>1</option><option>2</option><option>3</option><option>5</option></select></label></div>
+  <div id="casaCaja" hidden><h2>Casa</h2><div class="fila">
+   <label>Ancho <input class="peque" type="number" id="c_w" min="2" max="12" value="5"></label><label>Alto <input class="peque" type="number" id="c_h" min="2" max="8" value="4"></label>
+   <label>Techo <select id="c_techo"><option>rojo</option><option>azul</option><option>paja</option><option>gris</option><option>verde</option></select></label>
+   <label>Pared <select id="c_pared"><option>yeso</option><option>piedra</option><option>madera</option></select></label>
+   <label>Puerta en <input class="peque" type="number" id="c_puerta" min="0" max="11" value="2"></label>
+   <label>Chimenea en <input class="peque" type="number" id="c_chimenea" min="0" max="11" placeholder="sin"></label>
+   <label>Letrero <select id="c_letrero"><option value="">(ninguno)</option><option>espada</option><option>sol</option><option>jarra</option><option>yunque</option><option>cama</option><option>saco</option><option>pan</option></select></label>
+   <label>Puerta lleva a <select id="c_destino"></select></label>
+   <label>Nombre <input type="text" id="c_nombre" placeholder="opcional"></label></div></div>
+  <div id="anadirCaja" hidden><h2>Añadir</h2><div class="fila">
+   <label>Qué <select id="a_tipo"><option value="npc">NPC</option><option value="puerta">Puerta</option><option value="salida">Salida</option><option value="spawn">Zona de monstruos</option></select></label>
+   <label id="a_f_npc">NPC <select id="a_npc"></select></label><label id="a_f_dest" hidden>Destino <select id="a_destino"></select></label><label id="a_f_esp" hidden>Especie <select id="a_esp"></select></label></div>
+   <p class="nota">Una salida de un interior vuelve afuera sola. Las de un exterior piden destino y su casilla de llegada se ajusta después.</p></div>
+  <div id="pSueloCaja"><h2>Suelo: <span id="sueloAct"></span></h2><div class="paleta" id="pSuelo"></div></div>
+  <div id="pObjCaja"><h2>Objeto: <span id="objAct"></span></h2>
+   <div id="extra" class="fila" hidden><label id="f_w">Ancho <input class="peque" type="number" id="o_w" min="1" max="12"></label><label id="f_h">Alto <input class="peque" type="number" id="o_h" min="1" max="12"></label><label id="f_v">Variante <input class="peque" type="number" id="o_v" min="0" max="2"></label></div>
+   <div class="paleta" id="pObj"></div></div>
+ </aside>
+ <section style="display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0">
+  <div id="mesa"><div id="carga">Cargando el arte del juego…</div><canvas id="lienzo" width="10" height="10"></canvas><div id="aviso" hidden role="status"></div></div>
+  <div id="estado"><span id="pos"></span><span>Supr quita lo elegido · Esc suelta</span></div>
+ </section>
+ <aside aria-label="Datos y cambios">
+  <h2 id="propsTit">Lo elegido</h2><div id="props"></div>
+  <h2>Elementos del mapa</h2><ul id="elementos" class="elementos"></ul>
+  <h2>Mapa</h2>
+  <div class="fila"><label>Ancho <input class="peque" type="number" id="tamW" min="4" max="120"></label><label>Alto <input class="peque" type="number" id="tamH" min="4" max="120"></label><button id="btnTam">Cambiar tamaño</button></div>
+  <div class="fila"><label>Inicio x <input class="peque" type="number" id="iniX"></label><label>y <input class="peque" type="number" id="iniY"></label><button id="btnIni">Mover inicio</button></div>
+  <p class="nota">Al agrandar, las casillas nuevas copian el borde. Al achicar, lo que queda fuera se pierde de la vista.</p>
+  <h2>Cambios</h2>
+  <div><b id="cuentaOps"></b><ol id="lista" reversed></ol></div>
+  <h2>Exportar</h2>
+  <label class="fila">Qué exportar <select id="modo"><option value="mapa">Mapa completo de esta zona</option><option value="parche">Parche de todos los cambios</option></select></label>
+  <p class="nota" id="notaModo"></p>
+  <p class="nota">Archivo: <b id="nombreArchivo"></b></p>
+  <textarea id="salida" readonly placeholder="Aquí aparece el archivo."></textarea>
+  <div class="fila"><button id="btnCopiar" disabled>Copiar archivo</button></div>
+  <h2>Importar</h2>
+  <p class="nota">Pega un mapa_&lt;zona&gt;.js o un mapas_editados.js anterior para seguir editándolo.</p>
+  <textarea id="entrada" placeholder="Pega aquí el contenido del archivo"></textarea>
+  <div class="fila"><button id="btnImportar">Importar</button><button id="btnVaciar">Empezar de cero</button></div>
+ </aside>
+</main>
+<p class="nota" style="margin:0">Copia de los archivos del juego, versión 1797667456-ae0d (19-12). Los mapas y el arte coinciden con esa versión; si el juego cambia, pide que actualicen el editor.</p>
+<script>window.EDITOR_MAPAS=true</script>
+<script src="arte/lista.js"></script><script src="arte/hojas/atlas.js"></script>
+<script>/* Solo la hoja base: las de combate y retratos no hacen falta para ver mapas */ARTE_HOJAS.splice(0,ARTE_HOJAS.length,...ARTE_HOJAS.filter(h=>!h.tarde));{const e=new Set(ARTE_HOJAS.flatMap(h=>Object.keys(h.p)));ARTE_LISTA.splice(0,ARTE_LISTA.length,...ARTE_LISTA.filter(r=>e.has(r)))}</script>
+<script src="externos.js"></script><script src="sprite.js"></script><script src="laud-dibujo.js"></script><script src="arte.js"></script><script src="arte-png.js"></script><script src="aldeas/vado_de_sauces.js"></script><script src="datos.js"></script><script src="apariencia.js"></script><script src="motor.js"></script><script src="mapas.js"></script><script src="canon.js"></script><script src="combate.js"></script><script src="laud.js"></script><script src="zonas.js"></script>
+
+<script src="editor-mapas.js"></script>
+
+</body></html>
