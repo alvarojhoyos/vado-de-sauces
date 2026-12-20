@@ -336,3 +336,10 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
 // así que todo el juego ve ya el mapa nuevo. Si un archivo no existe, no pasa nada.
 window.ZONAS_EDITADAS=[];
 window.ZONAS_EDITADAS.forEach(id=>document.write('<script src="mapas/mapa_'+id+'.js"><\/script>'));
+
+// Mapas guardados desde el Editor de mapas con «Guardar en el juego» (T92): viven en la base de datos del prototipo (mapas/<id>),
+// los escriben solo los editores y los lee todo el que juega. Mismo formato que mapas/mapa_<id>.js. Sin base de datos (en local), no hay ninguno.
+window.aplicarMapaGuardado=(id,c)=>{if(!MAPAS[id]||!c||!c.datos||!c.suelo||!c.leyenda)return false;const d=c.datos;d.suelo=c.suelo.map(r=>Array.from(r,ch=>c.leyenda[ch]));MAPAS[id]=d;return true};
+window.MAPAS_NUBE=(async()=>{try{if(!window.claude||!window.claude.use)return{};const db=await Promise.race([window.claude.use("db"),new Promise(r=>setTimeout(()=>r(null),8000))]);if(!db)return{};
+ const s=await Promise.race([db.collection("mapas").get(),new Promise((_,no)=>setTimeout(()=>no("tarde"),8000))]),r={};
+ s.docs.forEach(d=>{try{const v=d.data();if(v&&v.texto)r[d.id]=JSON.parse(v.texto)}catch(e){}});return r}catch(e){return{}}})();

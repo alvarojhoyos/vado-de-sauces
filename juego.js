@@ -1,4 +1,6 @@
-window.ARTE_PRONTO.then(()=>{
+// Espera al arte y a los mapas guardados desde el editor (T92), y aplica estos antes de empezar.
+Promise.all([window.ARTE_PRONTO,window.MAPAS_NUBE||{}]).then(([,nube])=>{
+{const n=Object.keys(nube||{}).filter(id=>aplicarMapaGuardado(id,nube[id]));if(n.length&&window.decorarMapas)decorarMapas()}
 // Bucle del juego: mapas, movimiento, cámara, luz, paneles y ventanas. Parte 1 (sin combate ni IA todavía).
 {
 const $=id=>document.getElementById(id);
@@ -80,6 +82,7 @@ function reaparecer(){if(!mapa)return;const l=(E.muertos||{})[E.mapa];if(!l||!l.
  E.muertos[E.mapa]=l.filter(d=>{if(d.t>E.min)return true;return!nacer(mapa.spawns[d.si],d.si,9)})}
 function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&e.tipo!=="monstruo"&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
 function entrarMapa(id,x,y,dir="abajo"){
+ {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  mapa=prepararMapa(id);E.mapa=id;
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;

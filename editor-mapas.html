@@ -122,6 +122,31 @@ input[type=text]{background:var(--panel);border:1px solid var(--line);border-rad
 <script>/* Solo la hoja base: las de combate y retratos no hacen falta para ver mapas */ARTE_HOJAS.splice(0,ARTE_HOJAS.length,...ARTE_HOJAS.filter(h=>!h.tarde));{const e=new Set(ARTE_HOJAS.flatMap(h=>Object.keys(h.p)));ARTE_LISTA.splice(0,ARTE_LISTA.length,...ARTE_LISTA.filter(r=>e.has(r)))}</script>
 <script src="externos.js"></script><script src="sprite.js"></script><script src="laud-dibujo.js"></script><script src="arte.js"></script><script src="arte-png.js"></script><script src="aldeas/vado_de_sauces.js"></script><script src="datos.js"></script><script src="apariencia.js"></script><script src="motor.js"></script><script src="mapas.js"></script><script src="canon.js"></script><script src="combate.js"></script><script src="laud.js"></script><script src="zonas.js"></script>
 
-<script src="editor-mapas.js"></script>
+<script>/* T92 · Guardar en el juego. Antes de abrir el editor se aplican los mapas ya guardados en el juego (base de datos del prototipo),
+   para seguir editando desde ellos. Luego el botón «Guardar esta zona en el juego» la guarda ahí y el juego la usa para todos al cargar. */
+(async()=>{let nube={};try{nube=await(window.MAPAS_NUBE||{})}catch(e){}
+ const guardados=Object.keys(nube).filter(id=>aplicarMapaGuardado(id,nube[id]));
+ const s=document.createElement("script");s.src="editor-mapas.js";s.onload=()=>ponerGuardar(guardados);document.body.append(s)})();
+function ponerGuardar(guardados){const $=id=>document.getElementById(id),sal=$("salida");if(!sal||!window.claude)return; // en local no hay juego donde guardar
+ const caja=document.createElement("div");caja.style.cssText="margin:8px 0;display:flex;flex-direction:column;gap:6px";
+ const b=document.createElement("button"),q=document.createElement("button"),nota=document.createElement("p");
+ b.textContent="Guardar esta zona en el juego";q.textContent="Volver esta zona al mapa original";nota.className="nota";nota.setAttribute("role","status");
+ caja.append(b,q,nota);sal.after(caja);
+ const zona=()=>$("mapa").value,pintar=()=>{q.hidden=!guardados.includes(zona());nota.textContent=guardados.includes(zona())?"Esta zona ya está guardada en el juego: lo que ves es lo que juegan todos.":""};
+ $("mapa").addEventListener("change",()=>setTimeout(pintar));pintar();
+ const limpiar=id=>{try{const k="vado_editor_v2",g=JSON.parse(localStorage.getItem(k)||"{}");g.ops=(g.ops||[]).filter(p=>p.m!==id);if(g.comp)delete g.comp[id];localStorage.setItem(k,JSON.stringify(g))}catch(e){}};
+ const db=()=>window.claude.use("db");
+ b.onclick=async()=>{const id=zona();$("modo").value="mapa";$("modo").dispatchEvent(new Event("change"));
+  const r=/window\.MAPA_COMPLETO\[("[^"]+")\]=(\{[\s\S]*?\n\});\/\/fin/.exec(sal.value);
+  if(!r||JSON.parse(r[1])!==id){nota.textContent="No pude preparar el mapa de esta zona.";return}
+  try{JSON.parse(r[2])}catch(e){nota.textContent="El mapa de esta zona no se pudo leer.";return}
+  b.disabled=true;nota.textContent="Guardando…";
+  try{const d=await db();if(!d)throw 0;await d.doc("mapas/"+id).set({texto:r[2],t:Date.now()});
+   limpiar(id);nota.textContent="Guardado. Quien abra el juego ya juega esta zona así.";setTimeout(()=>location.reload(),1500)}
+  catch(e){b.disabled=false;nota.textContent="No se pudo guardar. Solo los colaboradores con permiso de edición pueden cambiar el juego."}};
+ q.onclick=async()=>{const id=zona();if(q.dataset.seguro!=="1"){q.dataset.seguro="1";q.textContent="Pulsa otra vez: se pierde lo guardado de esta zona";setTimeout(()=>{q.dataset.seguro="";q.textContent="Volver esta zona al mapa original"},3500);return}
+  q.disabled=true;try{const d=await db();if(!d)throw 0;await d.doc("mapas/"+id).delete();limpiar(id);nota.textContent="Listo: la zona vuelve a ser la original.";setTimeout(()=>location.reload(),1500)}
+  catch(e){q.disabled=false;nota.textContent="No se pudo. Solo los colaboradores con permiso de edición pueden cambiar el juego."}}}
+</script>
 
 </body></html>

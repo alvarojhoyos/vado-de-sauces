@@ -176,7 +176,7 @@ const TOCAR={
  faldas_2:{vagoneta:{texto:"Una vagoneta con ruedas nuevas sobre vías viejas. Alguien ha sacado piedra hace poco.",u:"vagoneta_faldas"},entrada_mina:{texto:"La boca de la Mina Honda. Huele a hierro y a algo dulce, como fruta pasada."}},
  mina_1:{cristal_sed:{texto:"Un cristal gris que late despacio. Al acercar la mano notas sed.",u:"cristal"},vagoneta:{texto:"Una vagoneta volcada.",u:"vagoneta_mina"}},
  mina_2:{cristal_sed:{texto:"Un cristal grande de piedra sed. Late al ritmo de tu corazón.",u:"veta"}}};
-for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEach(o=>{const t=TOCAR[k][o.tipo];if(t&&!o.texto){o.texto=t.texto;if(t.u)o.usar=t.u}});
+const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEach(o=>{const t=TOCAR[k][o.tipo];if(t&&!o.texto){o.texto=t.texto;if(t.u)o.usar=t.u}})};decorarTocar();
 
 // ---------- T80: cosas para recoger en el mapa y tesoros escondidos (Llanos de Trigoalto) ----------
 // Recogibles: algunas zarzas de cada Llanos dan moras o ruda silvestre, una vez al día cada una (vuelven a crecer). Sirven para comer, curarse y para los encargos de entrega sin pelear.
@@ -188,9 +188,12 @@ for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEach(o=>{const t=TOCAR[k][
   "llanos_2:33,4":{txt:"La tierra bajo la roca está removida. Dentro de un frasco hay un caldo todavía tibio.",cobre:20,items:[["tonico_ene_menor",1]]},
   "llanos_3:30,25":{txt:"Entre la roca y el suelo asoma una bolsita: alguien guardó aquí su paga y un antídoto, por si acaso.",cobre:60,items:[["antidoto",1]]}};
  const ZARZAS=[["moras","Zarzas con moras maduras."],["moras","Zarzas con moras maduras."],["moras","Zarzas con moras maduras."],["ruda","Entre las zarzas crece ruda silvestre."],["ruda","Entre las zarzas crece ruda silvestre."]];
- ["llanos_1","llanos_2","llanos_3"].forEach(id=>{const M=MAPAS[id];if(!M)return;
+ const decorarLlanos=()=>["llanos_1","llanos_2","llanos_3"].forEach(id=>{const M=MAPAS[id];if(!M)return;
   M.objs.filter(o=>o.tipo==="arbusto"&&!o.texto).slice(0,ZARZAS.length).forEach((o,i)=>{o.texto=ZARZAS[i][1];o.usar="rec_"+ZARZAS[i][0]});
   M.objs.filter(o=>o.tipo==="roca").forEach(o=>{const h=HALLAZGOS[id+":"+o.x+","+o.y];if(h&&!o.texto){o.texto="Una roca cubierta de liquen.";o.usar="hallazgo"}})});
+ decorarLlanos();
+ // Se repite sobre los mapas guardados desde el editor (T92), que llegan sin estos textos y usos.
+ window.decorarMapas=()=>{decorarTocar();decorarLlanos()};
  // Lo llama usarZona (juego.js) cuando el uso no es uno de los fijos. c: utilidades del juego (E, diario, unico, darZona, contarZona, aviso, pasar, TIEMPO, k).
  window.usarExtra=(o,c)=>{const r=RECOGER[(o.usar||"").replace("rec_","")];
   if(r&&/^rec_/.test(o.usar)){if(!c.diario())return c.aviso(o.texto+" "+r.vacio,1);c.pasar(c.TIEMPO.charla);return c.contarZona([`${o.texto} Recoges lo que hay.`,c.darZona(consumible(r.id,r.n))])}

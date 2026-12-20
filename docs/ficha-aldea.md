@@ -41,3 +41,12 @@ No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mi
 ## Editor de mapas en el repositorio
 
 `editor-mapas.html` + `editor-mapas.js` son el editor de A (T91) sin cambios en su código, con una sola línea añadida (la ficha antes de `datos.js`). Usa los archivos vivos del juego, así que no se queda desfasado.
+
+## Guardar en el juego desde el editor (T92)
+
+- En `editor-mapas.html`, el botón **«Guardar esta zona en el juego»** guarda el mapa completo de la zona en la base de datos del prototipo (`mapas/<id>`, campo `texto` = el mismo contenido que `mapa_<id>.js`). Al abrir el juego, `zonas.js` lee esos mapas y `juego.js` los aplica antes de empezar, así que todos juegan la zona nueva.
+- **«Volver esta zona al mapa original»** borra lo guardado (pide pulsar dos veces).
+- Solo escriben quienes tienen permiso de edición (regla de la base de datos: `mapas` lee `view`, escribe `admin`). El editor se abre ya con lo guardado, para seguir desde ahí.
+- `misiones.js` vuelve a poner textos y usos (zarzas, rocas, barcas…) sobre los mapas guardados, porque el editor no los conoce.
+- Si un mapa encoge y una partida estaba fuera, el jugador aparece en el inicio de ese mapa.
+- Los archivos `mapas/mapa_<id>.js` con `ZONAS_EDITADAS` siguen funcionando; lo guardado en el juego va encima.
