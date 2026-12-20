@@ -137,6 +137,17 @@ function efectoTironX(techo){
   requestAnimationFrame(paso)};
  requestAnimationFrame(paso)}
 addEventListener("keydown",e=>{if(e.ctrlKey&&e.altKey&&e.code==="KeyT"&&E&&mapa)efectoTiron(!!E.bajoTecho)},true); // vista previa del efecto, sin gastar Maná ni Energía
+// N06: Descanso corto (tecla Z o menú). Solo si no hay monstruos cerca; deja pasar 2 horas y recupera lo mismo que dejar pasar ese tiempo normal.
+const DESCANSO_DIST=8,DESCANSO_MIN=120; // casillas mínimas a cualquier monstruo; minutos de juego
+function descansoCorto(){
+ if(!E||!mapa||CB||bloqueo||TITULO)return;
+ const cerca=ents.filter(e=>e.tipo==="monstruo"&&!e.oculto&&Math.max(Math.abs(e.x-jugador.x),Math.abs(e.y-jugador.y))<DESCANSO_DIST);
+ if(cerca.length)return aviso(`No puedes descansar: hay ${cerca.length>1?"monstruos":"un monstruo"} a menos de ${DESCANSO_DIST} pasos.`,1);
+ const v0=E.pj.vida,m0=E.pj.mana,e0=E.pj.energia;
+ cargando("Descansas un rato…",()=>{pasar(DESCANSO_MIN);actualizarHUD();guardar();
+  const dv=Math.round(E.pj.vida-v0),dm=Math.round(E.pj.mana-m0),de=Math.round(E.pj.energia-e0);
+  aviso(`Descansas 2 horas. Recuperas ${dv} de Vida, ${dm} de Maná y ${de} de Energía.`,1)})}
+addEventListener("keydown",e=>{if(e.code==="KeyZ"&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!(e.target.closest&&e.target.closest("input,textarea")))descansoCorto()});
 function pasar(min){const antes=E.min;E.min+=min;
  {const r=recursos(E.pj);E.regen=(E.regen||0)+min/60*regenVida(E.pj);const k=Math.floor(E.regen);if(k){E.regen-=k;E.pj.vida=Math.min(r.vida,E.pj.vida+k)}} // la Vida vuelve sola, despacio
  {const r=recursos(E.pj),a=E.pj.atr;E.regenM=(E.regenM||0)+min/60*(1+Math.floor(a.vol/5)+r.mana*.05);E.regenE=(E.regenE||0)+min/60*(1+Math.floor(a.agu/5)+r.energia*.05); // Maná (Voluntad) y Energía (Aguante) también vuelven con el tiempo, por hora de juego
@@ -244,10 +255,13 @@ function dibujar(){
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
- const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>dib(ctx,a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
+ const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{dib(ctx,a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y);
+  if(o.usar&&o.usar.startsWith("rec_")&&((E.zona||{}).dia||{})[E.mapa+":"+o.x+","+o.y]!==fecha(E.min).diaAbs){ // T80: brillo en las zarzas que aún tienen algo que recoger hoy
+   const bx=o.x*T-cam.x,by=o.y*T-cam.y;ctx.save();ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(bx+16,by+16,2,bx+16,by+16,20),p=.35+.2*Math.sin(reloj*3+o.x);g.addColorStop(0,`rgba(255,240,150,${p})`);g.addColorStop(1,"rgba(255,240,150,0)");ctx.fillStyle=g;ctx.fillRect(bx-6,by-6,44,44);ctx.restore();
+   for(let i=0;i<3;i++){const t=(reloj*.8+i/3+o.x*.37)%1;ctx.fillStyle=`rgba(255,250,200,${1-t})`;const sx=bx+6+((i*11+o.y*5)%20),sy=by+24-t*20;ctx.fillRect(Math.round(sx),Math.round(sy),2,2)}}}}));
  [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const k=(TAM[e.esp]||3)/3,w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=e.tipo==="pj"&&e.mov?(teclas.correr||opc.correr?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
@@ -309,7 +323,7 @@ addEventListener("keydown",e=>{if(!E||bloqueo||e.target.closest("input,textarea"
 $("tCorrer").onclick=()=>{opc.correr=opc.correr?0:1;aplicarOpc()};
 function abrirOpciones(){const b=(k,t)=>`<button data-mando="${k}"${opc.mando===k?' aria-pressed="true"':' class="sec" aria-pressed="false"'}>${t}</button>`;
  abrirModal(`<h2>Menú</h2><h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
-  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>El Tirón</h3><div class="botones"><button id="opcTiron" class="sec">Ver el Tirón de medianoche</button><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcTiron").onclick=()=>{cerrarModal();efectoTiron(!!E.bajoTecho)};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
+  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Descanso</h3><div class="botones"><button id="opcDescanso" class="sec">Descanso corto · 2 horas (tecla Z)</button></div><p class="nota">Solo si no hay monstruos cerca. Recuperas Vida, Maná y Energía como si dejaras pasar esas dos horas.</p><h3>El Tirón</h3><div class="botones"><button id="opcTiron" class="sec">Ver el Tirón de medianoche</button><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcTiron").onclick=()=>{cerrarModal();efectoTiron(!!E.bajoTecho)};$("opcDescanso").onclick=()=>{cerrarModal();descansoCorto()};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
  $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcOk").onclick=cerrarModal}
 $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
 cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
@@ -616,8 +630,13 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    $("detalle").innerHTML=`<div class="det-cab">${ico(it.tipo||it.id,"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:"Consumible"}</p></div></div>
     ${stat}${!selInv.r&&it.ranura?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
     ${it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
-    <div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`<button id="accion">Equipar</button>`:usable?`<button id="accion">Usar</button>`:""}</div>`;
-   const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}}}
+    ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`<button id="accion">Equipar</button>`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
+   const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}};
+    // N08: tirar objetos de la bolsa, con confirmación dentro de la propia ventana
+    {const bT=$("tirar");if(bT)bT.onclick=()=>{selInv.tirar=true;actualizarPanel()};
+     const bN=$("tirarNo");if(bN)bN.onclick=()=>{delete selInv.tirar;actualizarPanel()};
+     const b1=$("tirar1");if(b1)b1.onclick=()=>{it.n--;delete selInv.tirar;hecho("Tiras uno: "+it.nombre+".")};
+     const bA=$("tirarT");if(bA)bA.onclick=()=>{const nom=it.nombre,c=it.n||1;pj.inventario.splice(selInv.b,1);selInv=null;hecho("Tiras "+nom+(c>1?" ×"+c:"")+".")}}}
   el.querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
   el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(!eq[b.dataset.r])return;selInv={r:b.dataset.r};actualizarPanel()});
   el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{selInv={b:+b.dataset.b};actualizarPanel()})}
@@ -795,7 +814,7 @@ const _vacio={};function vacioArriba(img){const k=img.width+"x"+img.height+img.t
 function actorEnem(C,m,i,dx=0){const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=(TAM[m.esp]||3)/2;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function anim(C,dur,fn){return new Promise(r=>C.tw.push({t0:performance.now(),dur,fn,r}))}
-function fondoEscena(noche){const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
+function fondoEscena(noche){noche=noche&&!(typeof mapa!=="undefined"&&mapa&&mapa.interior); /* T89: dentro de la Torre no hay cielo nocturno */const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
  const fz=typeof mapa!=="undefined"&&mapa&&mapa.fondo&&ARTE["fondo_"+mapa.fondo]; // zonas nuevas: fondo de combate propio (PNG de Alvaro)
  const conPNG=fz||ARTE.fondo_pueblo&&(typeof mapa==="undefined"||!mapa||["llanos","pueblo"].includes(mapa.zona));
  if(conPNG){x.drawImage(fz||ARTE.fondo_pueblo,0,0,W_ESC,H_ESC);if(noche){x.fillStyle="rgba(8,14,50,.45)";x.fillRect(0,0,W_ESC,H_ESC)}}else{
@@ -924,7 +943,7 @@ function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;cerrarEscena(C);
  contar("combates");if(esNoche())contar("noche");if(C.fin==="huida"){contar("huidas");registrar(`Huyes de ${ESPECIES[C.ent.esp].nombre.toLowerCase()} en ${mapa.nombre}.`);C.ent.calma=6;pasar(TIEMPO.huida);actualizarPanel();return}
  // victoria
  let xp=0,cobre=0;const items=[],avisos=[];
- caidos.forEach(m=>{xp+=xpEspecie(m.esp);bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
+ caidos.forEach(m=>{xp+=Math.round(3*(ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con Lía al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
  {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const sube=ganarXP(pj,xp);
@@ -938,7 +957,11 @@ function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;cerrarEscena(C);
   ${avisos.map(a=>`<p class="alerta">${esc(a)}</p>`).join("")}<div class="botones"><button id="ok">Continuar</button></div>`,1);
  $("ok").onclick=()=>{cerrarModal();revisarSubclase()};guardar();actualizarHUD();actualizarPanel()}
 // Momentos clave del combate (inicio contra jefe, Vida baja, derrota, victoria contra jefe). T07: aquí irán frases fijas variadas; hoy no dice nada.
-async function narrarCombate(C,momento){return""}
+// T07: frases fijas de BIB.combate (biblioteca.js). Mezcla las del jefe concreto con las generales y evita repetir la última.
+const _ultFrase={};
+async function narrarCombate(C,momento){const B=(typeof BIB!=="undefined"&&BIB.combate)||{},esp=C&&C.ent&&C.ent.esp,l=[...(B[momento+":"+esp]||[]),...(B[momento]||[])];if(!l.length)return"";
+ let t=l[Math.floor(Math.random()*l.length)];if(l.length>1&&t===_ultFrase[momento])t=l[(l.indexOf(t)+1)%l.length];_ultFrase[momento]=t;
+ return t.replace(/\{pj\}/g,E&&E.pj?E.pj.nombre:"").replace(/\{enemigo\}/g,(ESPECIES[esp]||{}).nombre||"el enemigo")}
 function bandaNarr(C,t){if(!t||!C.vivo)return;const b=document.createElement("div");b.className="esc-narr";b.textContent=t;C.dom.querySelector(".esc-caja").append(b);setTimeout(()=>b.remove(),9000)}
 
 // ---------- crónica: al despertar o al volver tras una ausencia. T06: un texto armado con los eventos del motor (E.eventos desde E.cronIdx); hoy no muestra nada ----------
@@ -993,7 +1016,7 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  if(!E.gremio){abrirModal(`<h2>Tablón del gremio</h2><p>Los avisos tienen el sello del gremio: solo los miembros pueden aceptarlos. Habla con Lía en el mostrador para inscribirte.</p><div class="botones"><button id="ok">Entendido</button></div>`,1);$("ok").onclick=cerrarModal;return}
  const listo=m=>m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n>=m.n:M.activas[m.id]>=m.n;
  const quien=m=>{const N=NPCS[m.pide];return N?`${esc(N.nombre)} · ${esc(N.papel)}`:"El pueblo"};
- const cad=p=>{const d=p.hasta-dia;return d<=0?"caduca hoy":d===1?"caduca mañana":`caduca en ${d} días`};
+ const cad=p=>{const d=p.hasta-dia;if(d>1e6)return"sin fecha límite";return d<=0?"caduca hoy":d===1?"caduca mañana":`caduca en ${d} días`};
  const fila=m=>{const pr=premioMision(m),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1;
   return`<div class="mision">${m.esp&&ESPECIES[m.esp]?`<canvas class="mon-mis" data-mon="${m.esp}" width="64" height="64" title="${esc(ESPECIES[m.esp].nombre)}"></canvas>`:""}<b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small>${nuevo?' <span class="sello">Nuevo</span>':""}<p>${esc(m.desc)}</p><p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}${act?(!listo(m)?` · Plazo: ${textoPlazo(diasPlazo(m.id))}`:""):` · ${urgencia(m)}: ${plazoMision(m)} días para cumplirlo`}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
    ${act?(listo(m)?`<span class="nota">¡Cumplido! Ve a entregárselo a Lía en el mostrador.</span>`:`<button class="sec" data-x="${m.id}">Abandonar</button><span class="nota"> Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</span>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a Lía</button><span class="nota"> Solo puedes llevar un encargo a la vez.</span>`:`<button data-a="${m.id}">Pedírselo a Lía</button>`}</div>`};
@@ -1040,7 +1063,7 @@ function usarZona(o){const Z=zonaUsos(),k=clavObj(o),hoy=fecha(E.min).diaAbs,H=h
    return contarZona(["Bajo la vagoneta volcada hay un casco de minero y una nota rayada en la madera: «Jonás Brenn. Subo por la galería este. No dejéis que Corvin baje a nadie más.» Quizá siga vivo."]);
   case"cristal":if(!diario())return aviso("El cristal late. Ya le diste bastante hoy.",1);{const r=recursos(E.pj),q=Math.max(1,Math.round(r.vida*.15));E.pj.vida=Math.max(1,E.pj.vida-q);
    return contarZona([`Arrancas una esquirla. El cristal te bebe ${q} de Vida.`,darZona(material("engendro",0,1))])}
-  case"veta":return veta(o)}}
+  case"veta":return veta(o);default:if(window.usarExtra)return window.usarExtra(o,{E,k,diario,unico,darZona,contarZona,aviso,pasar,TIEMPO})}}
 // La piedra sed: tres finales. Solo cuando el Engendro ha caído y Hagen te lo ha pedido.
 function veta(o){const H=histH();
  if(H.flags.veta_sellada||H.flags.veta_explotada||H.flags.veta_destruida)return aviso(H.flags.veta_sellada?"Piedra y cera del gremio cubren la Veta. Ya no late.":H.flags.veta_destruida?"Cristal roto y gris. La Veta está muerta.":"Marcas de pico por todas partes: los hombres de Corvin trabajan aquí.",1);
@@ -1077,11 +1100,12 @@ function rumoresDe(id){const pj=E.pj,l=[],H=histH(),v=E.vencidos||[];
   ["corteza","Cuentan que el roble que andaba en el Corazón del bosque ya no anda.","Urga jura que en el Corazón del bosque hay un roble viejo que se mueve y bebe de la tierra."],
   ["engendro","Desde que cayó lo que había en la Veta, la campana del templo ya no vibra sola.","En la Mina Honda algo respira. Los que pasan cerca de la boca dicen que huele a fruta pasada."]].forEach(([e,si,no])=>l.push(v.includes(e)?si:no));
  Object.keys(H.mundo||{}).forEach(k=>{if(MUNDO[k])l.push("¿Te has enterado? "+MUNDO[k])});
+ if(pj.nivel>=1)l.push("PISTA_ROCAS");
  if(pj.nivel<8)l.push("Al este del pueblo está la Ribera del Serena. Para empezar está bien: sapos, cangrejos y serpientes.");
  else if(pj.nivel<13)l.push("Al oeste, el Bosque Hondaverde. Arañas, dríades y, de noche, huargos. No vayas sin antídoto.");
  else l.push("Al norte de los Llanos suben las Faldas de los Dientes Grises, camino de la vieja Mina Honda.");
  return l}
-function sigRumor(id){const l=rumoresDe(id),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{};r.rum=((r.rum===undefined?fecha(E.min).diaAbs:r.rum)+1)%l.length;return l[r.rum]}
+function sigRumor(id){const l=rumoresDe(id),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{};r.rum=((r.rum===undefined?fecha(E.min).diaAbs:r.rum)+1)%l.length;if(l[r.rum]==="PISTA_ROCAS"){histH().flags.pista_rocas=1;return"Revisa lo que queda oculto entre las rocas de los Llanos. Dicen que algunos trabajadores escondían ahí lo que no querían perder."}return l[r.rum]}
 function decirN(id,t,g){decir({dice:t,gesto:g||"neutral"})}
 function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(id));const c=confDe(id);
  const zonas=Object.keys(D.zona||{});
@@ -1093,6 +1117,7 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
   ["Háblame de ti",()=>{linea("yo","Háblame de ti.");pasar(TIEMPO.charla);
    if(c<=-2)decirN(id,"No te conozco tanto.","serio");else if(D.sec&&c>=D.sec[0]){decirN(id,D.sec[1],"triste");const R=E.relaciones[id];if(R&&!(R.recuerdos||[]).includes("Le confió un secreto")){R.recuerdos=[...(R.recuerdos||[]),"Le confió un secreto"].slice(-8)}}
    else decirN(id,D.ti+(D.sec?" …Algún día, quizá, te cuente más.":""),"neutral");guardar();charlaMenu(id)}],
+  ...(((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]?[["Hablar de un tema…",()=>temasMenu(id)]]:[]),
   ...(zonas.length?[["Pedir consejo sobre los alrededores",()=>{opciones([...zonas.map(z=>[{ribera:"La Ribera",bosque:"El Bosque",faldas:"Las Faldas",mina:"La Mina Honda"}[z],()=>{linea("yo",`¿Qué sabes de ${{ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"}[z]}?`);pasar(TIEMPO.charla);decirN(id,c<=-2?"Pregúntale a otro.":D.zona[z],"pensativo");charlaMenu(id)}]),["◀ Volver",()=>charlaMenu(id)]])}]]:[]),
   ["Decirle algo amable",()=>{linea("yo","Me alegra verte. Se nota que aquí haces falta.");pasar(TIEMPO.charla);
    if(!charlaHoy(id,"halago")){decirN(id,"Ya me lo dijiste hoy. No lo gastes.","sonrie");return charlaMenu(id)}
@@ -1100,6 +1125,22 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
   ["Ofrecerle un regalo",()=>regaloMenu(id)],
   ["¿Necesitas ayuda con algo?",()=>pedirFavor(id)],
   ["◀ Volver",()=>opciones(opcionesBase(id))]])}
+// T02: temas repetibles por NPC (BIB.charlas en biblioteca.js). La respuesta depende de la confianza y, si hay palabra clave, de lo que el NPC recuerda de ti.
+function temasMenu(id){const l=((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]||[],c=confDe(id),ver=l.filter(t=>!t.retirado&&c>=(t.min===undefined?-1:t.min)),ocultos=l.filter(t=>!t.retirado).length-ver.length;
+ opciones([...ver.map(t=>[t.tema,()=>hablarTema(id,t)]),["¿Recuerdas lo que he hecho?",()=>recordarNPC(id)],["◀ Volver",()=>charlaMenu(id)]]);
+ if(ocultos>0)linea("",`Hay temas de los que ${primerNombre(id)} aún no te habla.`)}
+function hablarTema(id,t){linea("yo",t.pregunta||`Cuéntame sobre ${t.tema.toLowerCase()}.`);pasar(TIEMPO.charla);
+ const c=confDe(id),tr=tramoConf(c),R=E.relaciones[id]||{},rec=R.recuerdos||[];
+ let txt=Array.isArray(t.t)?t.t[tr]:t.t;const m=(t.mem||[]).find(([k])=>rec.some(r=>r.includes(k)));if(m)txt=m[1]+txt;
+ decirN(id,txt,t.g?t.g[tr]:["serio","neutral","sonrie","sonrie"][tr]);
+ const C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},T=r.temas=r.temas||{};
+ if(!T[t.id]){T[t.id]=1;if(tr>=2){const d=cambiarRel(id,1,"Le escuchó hablar de "+t.tema.toLowerCase());if(d)linea("",`${primerNombre(id)} te aprecia más.`)}}
+ guardar();pintarRel(id);temasMenu(id)}
+function recordarNPC(id){linea("yo","¿Recuerdas lo que he hecho por aquí?");pasar(TIEMPO.charla);
+ const R=E.relaciones[id]||{},rec=(R.recuerdos||[]).slice(-3),tr=tramoConf(confDe(id));
+ if(!rec.length)decirN(id,"Poco, todavía. Dame motivos para recordarte.","neutral");
+ else{decirN(id,["Lo recuerdo todo, aunque preferiría olvidarlo.","Algo recuerdo.","Claro que me acuerdo. Cosas que se agradecen.","Cómo olvidarlo. Contigo no hace falta apuntar nada."][tr],["serio","neutral","sonrie","sonrie"][tr]);linea("",`${primerNombre(id)} recuerda: ${rec.join(" · ")}.`)}
+ temasMenu(id)}
 function regaloMenu(id){const pj=E.pj,l=pj.inventario.map((it,i)=>[it,i]).filter(([it])=>it.id&&(it.material||OBJ[it.id])).slice(0,10);
  if(!l.length){decirN(id,"No llevas nada que regalar. No pasa nada.","neutral");return charlaMenu(id)}
  opciones([...l.map(([it])=>[`${it.nombre}${it.n>1?" (×"+it.n+")":""}`,()=>darRegalo(id,it)]),["◀ Volver",()=>charlaMenu(id)]])}
@@ -1242,4 +1283,5 @@ mostrarTitulo();
 }
 
 });
+
 

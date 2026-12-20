@@ -6,6 +6,13 @@
 {
 // ---------- 1) tablón: XP = K × 3N, oro = K × 2V(N), igual que los demás avisos ----------
 MISIONES.push(
+ // Encargos de entrega sin combate (T30): llegan al tablón con el tiempo, como los demás.
+ {id:"e_guiso",titulo:"Guiso de jabalí",nivel:2,K:1,plazo:6,entrega:"carne_jabali",n:3,pide:"tobias",desc:"Tobías quiere preparar un guiso de jabalí para el sábado. Trae 3 piezas de carne al gremio."},
+ {id:"e_mangos",titulo:"Colmillos para mangos",nivel:2,K:2,plazo:8,entrega:"colmillo_cornudo",n:2,pide:"brokk",desc:"Brokk necesita 2 colmillos de jabalí cornudo para unos mangos de herramienta. Trae 2 al gremio."},
+ {id:"e_trofeos",titulo:"Para la colección de Pip",nivel:1,K:1,plazo:9,entrega:"cola_rata",n:3,pide:"pip",desc:"Pip colecciona trofeos y quiere 3 colas de rata. No preguntes para qué."},
+ // T30 + T80: encargos de entrega sin pelear. Se cumplen recogiendo cosas del mapa (zarzas de los Llanos), no con botín de monstruos.
+ {id:"e_moras",titulo:"Moras para la tarta",nivel:1,K:1,plazo:6,entrega:"moras",n:4,pide:"fenna",desc:"Fenna quiere hornear una tarta de moras y no tiene tiempo de ir a por ellas. Cógelas de las zarzas de los Llanos de Trigoalto (una vez al día cada zarza). Trae 4."},
+ {id:"e_ruda",titulo:"Ruda para Madre Ysolde",nivel:2,K:1,plazo:8,entrega:"ruda_silvestre",n:3,pide:"ysolde",desc:"A Madre Ysolde se le acabó la ruda para sus cataplasmas. Crece silvestre entre las zarzas de los Llanos. Trae 3."},
  {id:"z_sapos",titulo:"Sapos en el Puente de Piedra",nivel:4,K:1,plazo:6,esp:"sapo",n:4,pide:"corvin",zona:"ribera",desc:"Los sapos gigantes del Puente de Piedra (Ribera del Serena, al este del pueblo) asustan a las mulas de los carros. Corvin pide abatir 4."},
  {id:"z_cangrejo",titulo:"Cangrejo para el guiso",nivel:5,K:1,plazo:7,entrega:"carne_cangrejo",n:3,pide:"tobias",zona:"ribera",desc:"Tobías quiere un guiso de río para llenar el Sauce Torcido. Trae 3 piezas de carne de cangrejo de la Ribera."},
  {id:"z_contra",titulo:"El campamento del Cañaveral",nivel:6,K:2,plazo:8,esp:"contrabandista",n:4,pide:"hagen",zona:"ribera",desc:"Contrabandistas acampan en el Cañaveral, al noreste de la Ribera. Hagen quiere que el camino vuelva a ser seguro: abate 4."},
@@ -28,7 +35,9 @@ tablonApto=m=>{const p=window.pjTablon&&window.pjTablon();if(!p)return true;
  if(ESPECIES[m.esp]&&ESPECIES[m.esp].jefe&&(p.vencidos||[]).includes(m.esp))return false;return m.nivel<=p.nivel+2&&m.nivel>=p.nivel-8};
 
 // ---------- objetos nuevos ----------
-Object.assign(OBJ,{seta_bosque:{nombre:"Seta de Hondaverde",icono:"racion",precio:3,vida:12,d:"Cura 12 de Vida"}});
+Object.assign(OBJ,{seta_bosque:{nombre:"Seta de Hondaverde",icono:"racion",precio:3,vida:12,d:"Cura 12 de Vida"},
+ moras:{nombre:"Moras de los Llanos",icono:"racion",precio:2,vida:8,d:"Cura 8 de Vida"},
+ ruda_silvestre:{nombre:"Ruda silvestre",icono:"antidoto",precio:4,quita:["Veneno"],d:"Quita Veneno"}}); // T80: cosas que se recogen en el mapa
 
 // ---------- lo que cambia en el pueblo ----------
 Object.assign(MUNDO,{
@@ -168,4 +177,23 @@ const TOCAR={
  mina_1:{cristal_sed:{texto:"Un cristal gris que late despacio. Al acercar la mano notas sed.",u:"cristal"},vagoneta:{texto:"Una vagoneta volcada.",u:"vagoneta_mina"}},
  mina_2:{cristal_sed:{texto:"Un cristal grande de piedra sed. Late al ritmo de tu corazón.",u:"veta"}}};
 for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEach(o=>{const t=TOCAR[k][o.tipo];if(t&&!o.texto){o.texto=t.texto;if(t.u)o.usar=t.u}});
+
+// ---------- T80: cosas para recoger en el mapa y tesoros escondidos (Llanos de Trigoalto) ----------
+// Recogibles: algunas zarzas de cada Llanos dan moras o ruda silvestre, una vez al día cada una (vuelven a crecer). Sirven para comer, curarse y para los encargos de entrega sin pelear.
+// Hallazgos: algunas rocas esconden algo, una sola vez. Sin pista visible: solo se revelan tras el rumor de un aldeano.
+{const RECOGER={moras:{id:"moras",n:2,vacio:"Ya cogiste las moras maduras; mañana habrá más."},ruda:{id:"ruda_silvestre",n:1,vacio:"Ya cortaste la ruda de aquí; volverá a brotar."}};
+ const HALLAZGOS={
+  "llanos_1:3,9":{txt:"Bajo la piedra, envuelto en un trapo, alguien escondió unas monedas y vendas.",cobre:30,items:[["vendas",2]]},
+  "llanos_2:4,26":{txt:"Detrás de la roca hay un hatillo de cuero seco: un trabajador lo dejó aquí y no volvió a por él.",cobre:45,items:[["pocion_menor",1]]},
+  "llanos_2:33,4":{txt:"La tierra bajo la roca está removida. Dentro de un frasco hay un caldo todavía tibio.",cobre:20,items:[["tonico_ene_menor",1]]},
+  "llanos_3:30,25":{txt:"Entre la roca y el suelo asoma una bolsita: alguien guardó aquí su paga y un antídoto, por si acaso.",cobre:60,items:[["antidoto",1]]}};
+ const ZARZAS=[["moras","Zarzas con moras maduras."],["moras","Zarzas con moras maduras."],["moras","Zarzas con moras maduras."],["ruda","Entre las zarzas crece ruda silvestre."],["ruda","Entre las zarzas crece ruda silvestre."]];
+ ["llanos_1","llanos_2","llanos_3"].forEach(id=>{const M=MAPAS[id];if(!M)return;
+  M.objs.filter(o=>o.tipo==="arbusto"&&!o.texto).slice(0,ZARZAS.length).forEach((o,i)=>{o.texto=ZARZAS[i][1];o.usar="rec_"+ZARZAS[i][0]});
+  M.objs.filter(o=>o.tipo==="roca").forEach(o=>{const h=HALLAZGOS[id+":"+o.x+","+o.y];if(h&&!o.texto){o.texto="Una roca cubierta de liquen.";o.usar="hallazgo"}})});
+ // Lo llama usarZona (juego.js) cuando el uso no es uno de los fijos. c: utilidades del juego (E, diario, unico, darZona, contarZona, aviso, pasar, TIEMPO, k).
+ window.usarExtra=(o,c)=>{const r=RECOGER[(o.usar||"").replace("rec_","")];
+  if(r&&/^rec_/.test(o.usar)){if(!c.diario())return c.aviso(o.texto+" "+r.vacio,1);c.pasar(c.TIEMPO.charla);return c.contarZona([`${o.texto} Recoges lo que hay.`,c.darZona(consumible(r.id,r.n))])}
+  if(o.usar==="hallazgo"){const h=HALLAZGOS[c.k];if(!h||!(c.E.hist&&c.E.hist.flags&&c.E.hist.flags.pista_rocas))return c.aviso("Una roca cubierta de liquen.",1);if(!c.unico())return c.aviso("Ya miraste debajo de esta piedra.",1);
+   c.E.pj.cobre+=h.cobre;return c.contarZona([h.txt,`Recibes ${dinero(h.cobre)}.`,...h.items.map(([id,n])=>c.darZona(consumible(id,n)))])}}}
 }

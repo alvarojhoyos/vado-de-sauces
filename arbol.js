@@ -110,6 +110,9 @@ function detalleDormida(pj){const ls=typeof CODICES!=="undefined"?[...new Set(co
  return`<h4>Rama dormida</h4><p>Cuando vincules un códice, aquí brotarán sus habilidades: 3 ramas de 3 hojas. Solo puedes vincular uno, y es para siempre.</p>`+
   (ls.length?ls.map(cid=>{const c=CODICES[cid];return`<div class="talento"><b>${U.esc(c.nombre)}</b> <small>${RAR_LARGO[c.r]}</small><p>${U.esc(c.forma)}. Ramas: ${c.ramas.map(r=>U.esc(r[0])).join(", ")}. Combina bien con: ${U.esc(c.afin)}.</p><button data-vinc="${cid}">Vincular para siempre</button></div>`}).join("")
   :`<p class="nota">El Valle esconde 8 códices: algunos los guardan los jefes, otros te los confían vecinos que te aprecian, y alguno anda en malas manos.</p>`)}
+// N04: cifras reales de una habilidad en cada rango (con las estadísticas del personaje), para mostrar el efecto actual y la vista previa del siguiente rango.
+const efRango=(h,rg,pj)=>{const n=3*(rg-1),o=[];if(h.p)o.push(`Poder ${h.p+n}`);if(h.cura)o.push(`cura de Poder ${h.cura+n}`);
+ if(h.escudo){const k=h.atr||"mag";o.push(`escudo de ${Math.round((h.escudo+n)*atrFinal(pj,k)/20)} puntos con tu ${ATR_NOMBRE[k]}`)}if(h.regen)o.push(`regeneración de Poder ${h.regen+n}`);if(h.est){const t=RH.turnos(h,rg);o.push(`${h.est[0]} ${RH.prob(h,rg)} % · ${t} ${t===1?"turno":"turnos"}`)}if(h.mej){const m=RH.mej(h,rg),t=[];if(m.evade)t.push(`−${m.evade} % de acierto contra ti`);if(m.recibe)t.push(`${m.recibe} % de daño recibido`);t.push(`${m.t} turnos`);o.push(t.join(" · "))}if(h.anima||h.protege)o.push(`refuerzo ×${RH.apoyo(rg).toFixed(1).replace(".",",")} · ${rg>=3?4:3} turnos`);return o.join(" · ")};
 function detalleHoja(pj,x){
  if(x.estado==="dormida")return detalleDormida(pj);
  if(x.cod)return detalleCodice(pj,x);
@@ -120,7 +123,8 @@ function detalleHoja(pj,x){
  if(x.tipo==="pas")return`<h4>${U.esc(x.nombre)} · pasiva</h4><p>${x.id===AFIANZA.id?"Tu rasgo de subclase rinde un 50 % más: ":""}${U.esc(pasDesc(x.id===AFIANZA.id?Object.fromEntries(Object.entries(x.rz).map(([k,v])=>[k,typeof v==="number"?v*AFIANZA.f:v])):x.rz))}.</p>
   ${x.estado==="tiene"?`<p class="max">Aprendida · siempre activa</p>`:btn("Aprender",x.pr,x.k)}`;
  const h=HAB[x.id],rg=pj.hab[x.id];
- return`<h4>${U.esc(h.nombre)}${rg?" "+ROM[rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h))}${rg>1&&h.p?` (Poder ${h.p+3*(rg-1)} con su rango)`:""}.</p>
+ return`<h4>${U.esc(h.nombre)}${rg?" "+ROM[rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h))}.</p>${(()=>{const a=rg?efRango(h,rg,pj):"",b=x.pr?efRango(h,(rg||0)+1,pj):"";
+   return(rg&&a?`<p class="nota">Ahora (rango ${ROM[rg]}): ${U.esc(a)}.</p>`:"")+(x.pr&&b?`<p><b>${rg?`Al subir a rango ${ROM[rg+1]}`:"Al aprenderla (rango I)"}:</b> ${U.esc(b)}.${rg&&a===b?" Este rango no cambia las cifras.":""}</p>`:x.pr&&rg?`<p class="nota">Al subir de rango sus cifras no cambian por ahora.</p>`:"")})()}
   ${!x.pr?`<p class="max">Rango máximo</p>`:rg?btn(`Subir a rango ${ROM[rg+1]}`,x.pr,x.k):btn("Aprender",x.pr,x.k)}`}
 const lv=pj=>pj.nivel;
 function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=ramas.flatMap(r=>r.hojas);
@@ -140,3 +144,4 @@ function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=rama
  el.querySelectorAll("[data-arb]").forEach(b=>b.onclick=()=>{const k=b.dataset.arb,id=k.slice(2);hecho(k[0]==="p"?gastarPasiva(pj,id):k[0]==="c"?gastarCodice(pj,id):gastarHab(pj,id))});
  el.querySelectorAll("[data-vinc]").forEach(b=>b.onclick=()=>{if(!b.dataset.seguro){b.dataset.seguro=1;b.textContent="¿Seguro? No se puede deshacer";return}
   const v=window.vivo&&window.vivo(),e=vincularCodice(pj,b.dataset.vinc,v?v.f.diaAbs:0);selArbol=null;hecho(e);if(!e&&U.aviso)U.aviso(`Has vinculado ${pj.codice.nombre}. Su rama ya brota en tu sauce.`)})}
+

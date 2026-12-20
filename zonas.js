@@ -334,3 +334,9 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
  pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);
  pon("templo","mesa_alquimia",9,3,3);pon("templo","caldero",1,3);pon("torre","cofre",10,3)}
 }
+
+// Zonas hechas con el Editor de mapas: cada archivo mapas/mapa_<id>.js reemplaza esa zona entera (mismo id, nada se borra).
+// Para sumar una zona: sube su archivo a mapas/ y añade su id a esta lista. Se cargan aquí mismo, antes de los scripts que siguen,
+// así que todo el juego ve ya el mapa nuevo. Si un archivo no existe, no pasa nada.
+window.ZONAS_EDITADAS=[];
+window.ZONAS_EDITADAS.forEach(id=>document.write('<script src="mapas/mapa_'+id+'.js"><\/script>'));
