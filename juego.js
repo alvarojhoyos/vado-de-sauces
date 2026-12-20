@@ -702,9 +702,9 @@ function exportarPartida(g,volver){const json=JSON.stringify(g),fecha=new Date()
 // Lee y valida sin tocar nada guardado. Devuelve {g, sinHuella} o lanza un mensaje para el jugador.
 function leerImportacion(txt){if(txt.length>IMPORT_MAX)throw"El archivo es demasiado grande para ser una partida.";
  let o;try{o=JSON.parse(txt)}catch(e){throw"El archivo está dañado o no es una partida (no es JSON válido)."}
- if(!o||typeof o!=="object")throw"El archivo no es una partida de Vado de Sauces.";
+ if(!o||typeof o!=="object")throw"El archivo no es una partida de Los Sauces de Eredia.";
  let g=o,sinHuella=true;
- if(o.formato!==undefined){if(o.formato!==FORMATO)throw"El archivo no es una partida de Vado de Sauces.";
+ if(o.formato!==undefined){if(o.formato!==FORMATO)throw"El archivo no es una partida de Los Sauces de Eredia.";
   if(!Number.isInteger(o.version)||o.version<1)throw"La versión del archivo no es válida.";
   if(o.version>FORMATO_V)throw"Esta partida se exportó con una versión más nueva del juego. Actualiza el juego para importarla.";
   if(!o.partida||typeof o.partida!=="object")throw"Al archivo le falta la partida.";
@@ -1222,7 +1222,7 @@ function mostrarTitulo(){
   <h3>En combate</h3><ul><li><b>Acciones:</b> teclas 1 a 6, o clic en el botón.</li><li><b>Cambiar de objetivo:</b> Tab, o clic en el enemigo.</li><li><b>Volver atrás:</b> Esc.</li></ul>
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
  const pintar=()=>{const u=ultima();
-  d.innerHTML=`<div class="tt-caja"><h1>Vado de Sauces</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
+  d.innerHTML=`<div class="tt-caja"><h1>Los Sauces de Eredia</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button>
    <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button></div>

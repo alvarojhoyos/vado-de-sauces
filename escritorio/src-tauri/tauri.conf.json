@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Vado de Sauces",
+  "productName": "Los Sauces de Eredia",
   "version": "0.1.0",
   "identifier": "io.github.alvarojhoyos.vadodesauces",
   "build": {
@@ -9,7 +9,7 @@
   },
   "app": {
     "windows": [
-      { "title": "Vado de Sauces", "width": 1280, "height": 800, "resizable": true }
+      { "title": "Los Sauces de Eredia", "width": 1280, "height": 800, "resizable": true }
     ],
     "security": { "csp": null }
   },
