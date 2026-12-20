@@ -135,7 +135,10 @@ function aviso(t){const e=$("aviso");e.textContent=t;e.hidden=!t;clearTimeout(av
 function quitarSel(s){if(!s)return;if(s.k==="obj")nuevoOp({t:"quitar",m:mid,tipo:s.o.tipo,x:s.o.x,y:s.o.y});else nuevoOp({t:"e_quitar",m:mid,k:s.t,i:s.i});sel=null;panel()}
 
 const lienzoEl=$("lienzo");
+let vista=null;const mesaEl=$("mesa");lienzoEl.addEventListener("contextmenu",e=>e.preventDefault());
 lienzoEl.addEventListener("pointerdown",e=>{if(!m)return;e.preventDefault();lienzoEl.setPointerCapture(e.pointerId);const{i,j,px,py}=casilla(e);mouse=[i,j];
+ // Arrastrar la vista: rueda o botón derecho con cualquier herramienta; botón izquierdo con «mover» sobre un hueco vacío.
+ if(e.button===1||e.button===2||(e.button===0&&herr==="mover"&&!elegirEn(i,j,px,py))){if(e.button===0){sel=null;panel()}vista={x:e.clientX,y:e.clientY,l:mesaEl.scrollLeft,t:mesaEl.scrollTop};lienzoEl.style.cursor="grabbing";dirty=1;return}
  if(herr==="pincel"){pintando={k:suelo,c:[],ver:new Set()};paso(i,j)}
  else if(herr==="rect"){rectIni=[i,j]}
  else if(herr==="cuentagotas"){if(dentro(i,j))elegirSuelo(m.suelo[j][i])}
@@ -147,12 +150,12 @@ lienzoEl.addEventListener("pointerdown",e=>{if(!m)return;e.preventDefault();lien
  dirty=1});
 function paso(i,j){celdasPincel(i,j).forEach(([a,b])=>{const k=a+","+b;if(dentro(a,b)&&!pintando.ver.has(k)){pintando.ver.add(k);if(m.suelo[b][a]!==pintando.k)pintando.c.push([a,b])}});
  pintarCeldas(celdasPincel(i,j))}
-lienzoEl.addEventListener("pointermove",e=>{if(!m)return;const{i,j,px,py}=casilla(e);if(!mouse||mouse[0]!==i||mouse[1]!==j){mouse=[i,j];dirty=1;
+lienzoEl.addEventListener("pointermove",e=>{if(!m)return;if(vista){mesaEl.scrollLeft=vista.l-(e.clientX-vista.x);mesaEl.scrollTop=vista.t-(e.clientY-vista.y);return}const{i,j,px,py}=casilla(e);if(!mouse||mouse[0]!==i||mouse[1]!==j){mouse=[i,j];dirty=1;
   $("pos").textContent=dentro(i,j)?`casilla ${i}, ${j} · suelo: ${m.suelo[j][i]}`:""}
  if(pintando)paso(i,j);
  if(arrastre){arrastre.moviendo=1;dirty=1}
- const o=!pintando&&!arrastre&&(herr==="mover"||herr==="borrar")?elegirEn(i,j,px,py):null;lienzoEl.style.cursor=o?"pointer":herr==="mover"?"default":"crosshair"});
-lienzoEl.addEventListener("pointerup",e=>{if(!m)return;const{i,j}=casilla(e);
+ const o=!pintando&&!arrastre&&(herr==="mover"||herr==="borrar")?elegirEn(i,j,px,py):null;lienzoEl.style.cursor=o?"pointer":herr==="mover"?"grab":"crosshair"});
+lienzoEl.addEventListener("pointerup",e=>{if(!m)return;if(vista){vista=null;lienzoEl.style.cursor=herr==="mover"?"grab":"crosshair";return}const{i,j}=casilla(e);
  if(pintando){const c=pintando.c;pintando=null;if(c.length){ops.push({t:"suelo",m:mid,k:suelo,c});guardarLocal();panel()}return}
  if(herr==="rect"&&rectIni){const[a,b,c2,d]=rectDe(rectIni,[i,j]);rectIni=null;const c=[];for(let y=b;y<=d;y++)for(let x=a;x<=c2;x++)if(dentro(x,y)&&m.suelo[y][x]!==suelo)c.push([x,y]);
   if(c.length){ops.push({t:"suelo",m:mid,k:suelo,c});pintarCeldas(c);guardarLocal();panel()}dirty=1;return}
@@ -201,7 +204,7 @@ $("a_tipo").onchange=()=>{const k=$("a_tipo").value;$("a_f_npc").hidden=k!=="npc
 function usar(h){herr=h;rectIni=null;document.querySelectorAll("[data-h]").forEach(b=>b.classList.toggle("on",b.dataset.h===h));
  $("pSueloCaja").hidden=!["pincel","rect","cuentagotas"].includes(h);$("pObjCaja").hidden=h!=="poner";$("grosorCaja").hidden=h!=="pincel";$("casaCaja").hidden=h!=="casa";$("anadirCaja").hidden=h!=="anadir";
  if(h==="casa")actCasaGhost();if(h==="anadir")$("a_tipo").onchange();
- const ayuda={mover:"Pulsa un objeto, NPC, puerta o salida para elegirlo y arrástralo. Los datos salen a la derecha.",pincel:"Elige un suelo y pinta arrastrando.",rect:"Arrastra para rellenar un rectángulo con el suelo elegido.",cuentagotas:"Pulsa una casilla para copiar su suelo.",poner:"Elige un objeto y pulsa en el mapa. Se coloca en la casilla de su base (abajo a la izquierda).",casa:"Pon el tamaño y el estilo y pulsa en el mapa. La casilla es la esquina de abajo a la izquierda; la puerta se crea sola si eliges destino.",anadir:"Elige qué añadir y pulsa en el mapa. Después ajusta sus datos a la derecha.",borrar:"Pulsa un objeto, NPC, puerta o salida para quitarlo."}[h];$("ayuda").textContent=ayuda;dirty=1}
+ const ayuda={mover:"Pulsa un objeto, NPC, puerta o salida para elegirlo y arrástralo. Arrastra en un hueco vacío para mover la vista. Los datos salen a la derecha.",pincel:"Elige un suelo y pinta arrastrando.",rect:"Arrastra para rellenar un rectángulo con el suelo elegido.",cuentagotas:"Pulsa una casilla para copiar su suelo.",poner:"Elige un objeto y pulsa en el mapa. Se coloca en la casilla de su base (abajo a la izquierda).",casa:"Pon el tamaño y el estilo y pulsa en el mapa. La casilla es la esquina de abajo a la izquierda; la puerta se crea sola si eliges destino.",anadir:"Elige qué añadir y pulsa en el mapa. Después ajusta sus datos a la derecha.",borrar:"Pulsa un objeto, NPC, puerta o salida para quitarlo."}[h];$("ayuda").textContent=ayuda;dirty=1}
 document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>usar(b.dataset.h));
 document.querySelectorAll("[data-v]").forEach(b=>{b.onclick=()=>{ver[b.dataset.v]=b.getAttribute("aria-pressed")==="true"?0:1;b.setAttribute("aria-pressed",ver[b.dataset.v]?"true":"false");dirty=1};b.setAttribute("aria-pressed",ver[b.dataset.v]?"true":"false")});
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;
