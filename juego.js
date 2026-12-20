@@ -1262,13 +1262,16 @@ function mostrarTitulo(){
   <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto).</li></ul>
   <h3>En combate</h3><ul><li><b>Acciones:</b> teclas 1 a 6, o clic en el botón.</li><li><b>Cambiar de objetivo:</b> Tab, o clic en el enemigo.</li><li><b>Volver atrás:</b> Esc.</li></ul>
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
+ // El Editor de mapas solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan).
+ const esEditor=(async()=>{try{const u=window.claude&&await window.claude.use("user");return!!(u&&await u.canEdit())}catch(e){return false}})();
  const pintar=()=>{const u=ultima();
   d.innerHTML=`<div class="tt-caja"><h1>Vado de Sauces</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button>
-   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button></div>
+   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button><button id="ttEditor" class="sec" hidden>Editor de mapas</button></div>
    <p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.</p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
+  esEditor.then(ok=>{const b=$("ttEditor");if(ok&&b){b.hidden=false;b.onclick=()=>{location.href="editor-mapas.html"}}}); // solo quien puede editar el prototipo
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();
   $("ttCont").onclick=()=>{if(E)return cerrar();
    if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar

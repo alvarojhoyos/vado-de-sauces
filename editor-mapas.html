@@ -112,6 +112,11 @@ input[type=text]{background:var(--panel);border:1px solid var(--line);border-rad
  </aside>
 </main>
 <p class="nota" style="margin:0">Copia de los archivos del juego, versión 1797667456-ae0d (19-12). Los mapas y el arte coinciden con esa versión; si el juego cambia, pide que actualicen el editor.</p>
+<div id="soloEditores" style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:var(--bg,#f1efe6);color:var(--fg,#25291f);font:18px system-ui;text-align:center;padding:2em">Comprobando permiso…</div>
+<script>/* Solo quien puede editar el prototipo usa el editor. Fuera del artefacto (en local) no hay permisos que mirar. */
+(async()=>{const c=document.getElementById("soloEditores");if(!window.claude){c.remove();return}
+ let ok=false;try{const u=await window.claude.use("user");ok=!!(u&&await u.canEdit())}catch(e){}
+ if(ok)c.remove();else c.textContent="El editor de mapas es solo para los colaboradores con permiso de edición del juego."})();</script>
 <script>window.EDITOR_MAPAS=true</script>
 <script src="arte/lista.js"></script><script src="arte/hojas/atlas.js"></script>
 <script>/* Solo la hoja base: las de combate y retratos no hacen falta para ver mapas */ARTE_HOJAS.splice(0,ARTE_HOJAS.length,...ARTE_HOJAS.filter(h=>!h.tarde));{const e=new Set(ARTE_HOJAS.flatMap(h=>Object.keys(h.p)));ARTE_LISTA.splice(0,ARTE_LISTA.length,...ARTE_LISTA.filter(r=>e.has(r)))}</script>
