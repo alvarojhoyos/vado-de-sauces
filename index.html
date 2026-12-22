@@ -978,10 +978,11 @@ const CONF_COMPANERO=id=>(E.relaciones[id]||{confianza:0}).confianza;
 const FAVOR_HECHO=id=>{const R=E.relaciones[id]||{};return R.favor||(R.recuerdos||[]).some(t=>/Cumpli/.test(t))||(R.favores||[]).length>0};
 // ---------- Grupos: hasta 4 contando al líder; el tamaño crece con el nivel (5→2, 10→3, 15→4) ----------
 const TAM_GRUPO_MAX=4,COMPANERO_HISTORIA="pip"; // los compañeros de historia los decide Alvaro
-// Por cada compañero los enemigos ganan [Vida, daño]. El daño sube porque los golpes se reparten entre todos. Medido con simulaciones (22-12-2026): en grupo se pierde algo menos de Vida que en solitario, no la mitad.
-const ESCALA_GRUPO=[.7,.4],ESCALA_GRUPO_ESP={juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]};
-// Multiplica Vida y daño del enemigo al pasar de «antes» a «ahora» compañeros.
-function escalarGrupo(m,antes,ahora){const[v,d]=ESCALA_GRUPO_ESP[m.esp]||ESCALA_GRUPO,f=(1+v*ahora)/(1+v*antes);m.vidaMax=Math.round(m.vidaMax*f);m.vida=Math.round(m.vida*f);m.dm=(m.dm||1)*(1+d*ahora)/(1+d*antes)}
+// Lo que ganan los enemigos, [Vida, daño], por cada compañero: un jugador pesa más que un vecino, que pega y aguanta menos. Medido con herramientas/simular_grupo.js (niveles 1 a 20).
+const ESCALA_NPC={todos:[.7,.4],juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]},ESCALA_JUG={todos:[1,.6],juncia:[1,1],engendro:[1,.8]};
+// Ajusta Vida y daño del enemigo a los compañeros que hay ahora. m.esc = lo ya aplicado, así que se puede repetir cuando entra alguien o llegan refuerzos.
+function escalarGrupo(m,alis){const e=[1,1],x=m.esc||e;m.esc=alis.reduce((s,a)=>{const T=a.hum?ESCALA_JUG:ESCALA_NPC,[v,d]=T[m.esp]||T.todos;return[s[0]+v,s[1]+d]},e);
+ const f=m.esc[0]/x[0];m.vidaMax=Math.round(m.vidaMax*f);m.vida=Math.round(m.vida*f);m.dm=(m.dm||1)*m.esc[1]/x[1]}
 const tamGrupoNivel=N=>N>=15?4:N>=10?3:N>=5?2:1;
 function grupoIds(){if(E.companero){E.grupo=[...(E.grupo||[]),E.companero.id];E.companero=null} // migra partidas con un único compañero (T08)
  return E.grupo=(E.grupo||[]).filter((id,i,a)=>COMPANEROS[id]&&NPCS[id]&&a.indexOf(id)===i)}
@@ -1100,9 +1101,10 @@ const opcionesEscolta=id=>E.escolta&&E.escolta.id===id?[["Aquí te dejo",()=>dej
 // Combate en grupo: los aliados son una lista aparte (C.alis); C.act sigue siendo [jugador, ...enemigos].
 const fotoC=c=>({v:c.vida,m:c.mana,e:c.ene,f:c.fuera||(c.vida<=0?1:0),ch:Object.keys(c.estados).concat(c.mods.map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[])});
 const fotosAli=C=>(C.alis||[]).map(fotoC);
-const esApoyo=h=>!!(h&&!h.grupo&&(h.cura||h.escudo||h.regen||h.anima||h.protege));
-const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&((acc.tipo==="hab"&&esApoyo(HAB[acc.id]))||(acc.tipo==="objeto"&&OBJ[acc.id]&&(OBJ[acc.id].vida||OBJ[acc.id].quita))));
-{const ronda0=ronda,am0=accionMonstruo,ap0=accionPJ,K=["vida","vidaMax","estados","mods","escudo"];
+const esApoyo=h=>!!(h&&!h.grupo&&(h.cura||h.escudo||h.regen||h.anima||h.protege||h.y&&h.y.limpia&&!h.mej));
+const objApoyo=o=>!!(o&&(o.vida||o.quita||o.mana||o.ene||o.eneP)),accApoyo=a=>a.tipo==="hab"?esApoyo(HAB[a.id]):a.tipo==="objeto"&&objApoyo(OBJ[a.id]);
+const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&accApoyo(acc));
+{const ronda0=ronda,am0=accionMonstruo,ap0=accionPJ,KS=["vida","vidaMax","estados","mods","escudo"],KO=[...KS,"mana","manaMax","ene","eneMax"]; // un objeto también puede dar Maná o Energía; con una habilidad, el coste es de quien la usa
  // 1) Cada aliado vivo actúa tras la ronda normal: efectos de turno, ataque y fin de turno.
  ronda=function(C,acc,rnd=Math.random){if(C.multi)return rondaMulti(C,acc,rnd);const ev=ronda0(C,acc,rnd);if(!C.alis||!C.alis.length||C.fin)return ev;
   const P=C.pj,log=(txt,x={})=>ev.push({txt,...x,snap:{p:fotoC(P),e:C.enem.map(fotoC)},al:fotosAli(C)});
@@ -1115,12 +1117,12 @@ const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&((acc.tipo==="ha
   return ev};
  // 2) Los enemigos reparten sus golpes entre el jugador y los aliados vivos.
  accionMonstruo=function(C,m,log,rnd){const al=(C.alis||[]).filter(a=>a.vida>0);if(!al.length)return am0(C,m,log,rnd);
-  const log2=(t,x={})=>log(t,{...x,al:fotosAli(C)}),cand=(C.pj.vida>0?[null]:[]).concat(al),g=cand.find(c=>(c||C.pj).mods.some(m=>m.id==="Interponerse")),k=g!==undefined?g:cand[rnd()*cand.length|0]; // Interponerse: quien lo usa recibe los ataques de todos
+  const log2=(t,x={})=>log(t,{...x,al:fotosAli(C)}),cand=(C.pj.vida>0?[null]:[]).concat(al),por=(m.estados.Provocado||{}).por,i=cand.findIndex(c=>(c||C.pj).mods.some(x=>x.id==="Interponerse")),j=i<0&&por?cand.findIndex(c=>(c||C.pj)===por):i,k=cand[j<0?rnd()*cand.length|0:j]; // Interponerse: quien lo usa recibe los ataques de todos. Provocado: va a por quien lo provocó
   if(!k)return am0(C,m,log2,rnd);
   const P=C.pj;C.pj=k;try{am0(C,m,log2,rnd)}finally{C.pj=P}};
  // 3) Habilidades de apoyo y objetos de curación pueden dirigirse a un aliado (acc.aliado = índice en C.alis).
  accionPJ=function(C,acc,log,rnd){const A=acc.aliado!==undefined?(C.alis||[])[acc.aliado]:null,P=C.pj;
-  if(!A||A.vida<=0||P.estados.Confusión||!((acc.tipo==="hab"&&esApoyo(HAB[acc.id]))||(acc.tipo==="objeto"&&OBJ[acc.id]&&(OBJ[acc.id].vida||OBJ[acc.id].quita))))return ap0(C,acc,log,rnd);
+  if(!A||A.vida<=0||P.estados.Confusión||!accApoyo(acc))return ap0(C,acc,log,rnd);const K=acc.tipo==="objeto"?KO:KS;
   const sp=K.map(k=>P[k]),nomP=P.nombre;K.forEach(k=>P[k]=A[k]);P.nombre=A.nombre;
   const log2=(t,x={})=>{const cur=K.map(k=>P[k]);K.forEach((k,i)=>P[k]=sp[i]);P.nombre=nomP;
    const fa=fotoC({...A,...Object.fromEntries(K.map((k,i)=>[k,cur[i]]))}),r={...x,al:C.alis.map(o=>o===A?fa:fotoC(o))};if(r.a===P)r.a=A;if(r.obj===P)r.obj=A;
@@ -1129,9 +1131,9 @@ const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&((acc.tipo==="ha
 //>>COMBATE-GRUPO
 //<<COMBATE-MULTI (varios jugadores humanos en un mismo combate; el anfitrión del encuentro resuelve la ronda)
 // Un jugador remoto es un aliado más (C.alis) con hum:1, jid y su propio contexto: rangos, clase, atributos base e inventario.
-function conCtx(C,H,fn){const s=[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best];C.pj=H;C.pjBase=H.pjBase;C.rangos=H.rangos;C.clase=H.clase;C.inv=H.inv;C.sauce=null;C.best=null;
+function conCtx(C,H,fn){const s=[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best];C.pj=H;C.pjBase=H.pjBase;C.rangos=H.rangos;C.clase=H.clase;C.inv=H.inv;C.sauce=()=>H.talento==="Suerte del Sauce"&&H.sauceQ>0&&!!H.sauceQ--;C.best=()=>{}; // sus descubrimientos los apunta reproducir() en su propio juego
  try{return fn()}finally{[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best]=s}}
-function crearHumano(pj,jid,lobunas){const H=combatientePJ(pj,!!lobunas);H.hum=1;H.jid=jid;H.rangos=pj.hab||{};H.clase=pj.clase;H.pjBase=pj.atr;H.habs=habilidadesDe(pj);
+function crearHumano(pj,jid,lobunas){const H=combatientePJ(pj,!!lobunas);H.hum=1;H.jid=jid;H.sauceQ=clamp(pj.sauceQ|0,0,3);H.rangos=pj.hab||{};H.clase=pj.clase;H.pjBase=pj.atr;H.habs=habilidadesDe(pj);
  H.inv=(pj.inventario||[]).filter(i=>i&&i.id).map(i=>({id:i.id,nombre:i.nombre,n:i.n||1}));H.inv0=H.inv.map(i=>({id:i.id,n:i.n}));return H}
 const finMulti=C=>{const hv=[C.pj,...C.alis.filter(a=>a.hum)];if(hv.every(x=>x.vida<=0))C.fin="derrota";else if(!vivos(C.enem).length)C.fin="victoria"};
 // acción recibida de la red -> acción válida para ese jugador
@@ -1159,14 +1161,14 @@ function rondaMulti(C,acc,rnd=Math.random){
   if(!run(c,()=>inicioTurno(C,c,log))){run(c,()=>finTurno(C,c,log));finMulti(C);continue}
   if(c===P){if(acc.tipo!=="huir")accionPJ(C,acc,log,rnd)}
   else if(c.hum){const a=accDe(c);run(c,()=>{
-    if(a.dest!==undefined&&((a.tipo==="hab"&&esApoyo(HAB[a.id]))||(a.tipo==="objeto"&&OBJ[a.id]&&(OBJ[a.id].vida||OBJ[a.id].quita)))){
+    if(a.dest!==undefined&&accApoyo(a)){
      const T=a.dest==="h"?P:C.alis[a.dest];if(T&&T!==c&&T.vida>0){const real=C.alis;C.alis=[P,...real];C.alisOff=1;const a2={...a,aliado:C.alis.indexOf(T)};delete a2.dest;
       try{accionPJ(C,a2,log,rnd)}finally{C.alis=real;C.alisOff=0}return}}
     accionPJ(C,{...a,aliado:undefined},log,rnd)})}
   else if(C.alis.includes(c))ataqueAliadoNPC(C,c,log,rnd);
   else accionMonstruo(C,c,log,rnd);
   run(c,()=>finTurno(C,c,log));finMulti(C)}
- (C.diferido||[]).filter(d=>d.ronda===C.ronda).forEach(d=>{if(d.obj.vida>0&&!C.fin){golpe(C,P,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},P.ataca,d.t,log,rnd);finMulti(C)}});
+ (C.diferido||[]).filter(d=>d.ronda===C.ronda).forEach(d=>{if(d.obj.vida>0&&!C.fin){run(d.de,()=>golpe(C,d.de,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},d.de.ataca,d.t,log,rnd));finMulti(C)}});
  C.accsH={};return ev}
 //>>COMBATE-MULTI
 // Talento «Guardia del Vado»: una vez por turno y sin gastar la acción, golpe de Poder 10 al enemigo que ataca a un aliado (después de su ataque) o que intenta huir (antes de que se vaya).
@@ -1179,8 +1181,10 @@ function rondaMulti(C,acc,rnd=Math.random){
  const log2=(t,x={})=>{if(m.fuera==="huyó"){m.fuera=undefined;guardia(()=>true);if(m.vida<=0)return;m.fuera="huyó"}
   if(x.obj&&todos.includes(x.obj))atacados.add(x.obj);log(t,x)};
  am(C,m,log2,rnd);if(!m.fuera)guardia(G=>[...atacados].some(c=>c!==G))}}
+// Los refuerzos que llegan a mitad de la pelea también se ajustan al tamaño del grupo.
+{const am=accionMonstruo;accionMonstruo=function(C,m,log,rnd){const n=C.enem.length;am(C,m,log,rnd);if((C.alis||[]).length)C.enem.slice(n).forEach(x=>escalarGrupo(x,C.alis))}}
 
-
+addEventListener("load",()=>Object.assign(window._dbg||{},{escalarGrupo,ESCALA_JUG})); // solo para pruebas
 // Tablón vivo: se pone al día con la fecha del juego cada vez que se mira o pasa el tiempo.
 const primerNombre=id=>NPCS[id].nombre.split(" ")[id==="ysolde"||id==="remedios"?1:0];
 // Las relaciones se tejen poco a poco. d = peso del gesto (1-5). Lo cotidiano (comun: charlar, halagar, regalar, dormir en la posada) suma décimas, y menos cuanto más cerca estáis;
@@ -1654,7 +1658,7 @@ function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].
  if(du){C.duelo=du;C.alis=[];C.ali=null;C.inv=C.pj.inv;C.invR=C.inv.map(i=>({...i}))}
  else if(rem){C.remoto=1;C.alis=rem.alis;C.ali=C.alis[0]||null;C.invR=E.pj.inventario.map(i=>({...i}))}
  else{const ids=grupoIds();C.alis=ids.map(id=>({...combatienteCompanero(id,C.pj.vidaMax),id}));C.ali=C.alis[0]||null; // grupo: los enemigos ganan Vida según cuántos sois
-  C.enem.forEach(m=>escalarGrupo(m,0,C.alis.length))}
+  C.enem.forEach(m=>escalarGrupo(m,C.alis))}
   C.best=(m,k,v,ok)=>{const b=bestDe(m.esp);if(k==="tipo")b.tipos[v]=ETIQ(relacion(m,v));else b.estados[v]=ok||b.estados[v]===true};
  C.bestVisto=(m,hb)=>{const b=bestDe(m.esp);if(!b.ataques.includes(hb.nombre))b.ataques.push(hb.nombre)};
  C.sauce=()=>{if(E.pj.talento!=="Suerte del Sauce")return false;const d=fecha(E.min).diaAbs;if(!E.sauce||E.sauce.dia!==d)E.sauce={dia:d,n:0};if(E.sauce.n>=3)return false;E.sauce.n++;return true};
@@ -1721,7 +1725,11 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
 const chispas=(x,y,col,n=16,g=0)=>({t:"chispas",col,g,vel:.03,v:1,p:Array.from({length:n},()=>{const a=Math.random()*6.3,s=1+Math.random()*3;return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(g?2:0),s:2+Math.random()*3}})});
 function actorDe(C,c){return C.act.find(a=>a.c===c)||(C.actAli||[]).find(a=>a.c===c)}
 function centro(a){return[a.x+a.dx,a.y-(a.img.height-(a.vacio||0))*a.s*.55]}
-async function reproducir(C,x){const log=$("cbLog");if(x.txt){const p=document.createElement("p");p.textContent=x.txt;if(x.crit)p.className="crit";log.append(p);while(log.children.length>12)log.firstChild.remove();if($("cbInfo").dataset.reg==="1")info("");const f=fecha(E.min);if(!E.ultTurno||E.ultTurno.n!==C.nTurno)E.ultTurno={n:C.nTurno,f:`${f.dia} de ${f.mes}, ${f.hora}`,lineas:[]};E.ultTurno.lineas.push(x.txt)}
+// En grupo, cada jugador apunta en su bestiario lo que ve en el combate, lo haga quien lo haga.
+function aprenderDe(C,x){if(C.duelo||!(C.alis||[]).length)return;const m=C.enem.includes(x.obj)&&x.obj,q=!m&&C.enem.includes(x.a)&&x.a;
+ if(m){const b=bestDe(m.esp),t=x.debil||(x.golpe?x.tipo:"");if(t&&x.a!==m)b.tipos[t]=ETIQ(relacion(m,t));const e=x.estado||x.resiste;if(e)b.estados[e]=!!x.estado||b.estados[e]===true}
+ else if(q&&x.hab&&x.obj){const b=bestDe(q.esp);if(!b.ataques.includes(x.hab))b.ataques.push(x.hab)}}
+async function reproducir(C,x){aprenderDe(C,x);const log=$("cbLog");if(x.txt){const p=document.createElement("p");p.textContent=x.txt;if(x.crit)p.className="crit";log.append(p);while(log.children.length>12)log.firstChild.remove();if($("cbInfo").dataset.reg==="1")info("");const f=fecha(E.min);if(!E.ultTurno||E.ultTurno.n!==C.nTurno)E.ultTurno={n:C.nTurno,f:`${f.dia} de ${f.mes}, ${f.hora}`,lineas:[]};E.ultTurno.lineas.push(x.txt)}
  if(x.al)C.alFoto=x.al;
  // aparecen enemigos nuevos (grito de banda)
  if(C.act.length-1<C.enem.length){for(let i=C.act.length-1;i<C.enem.length;i++){const a=actorEnem(C,C.enem[i],i,320);C.act.push(a);await anim(C,400,p=>a.dx=320*(1-p))}C.act.slice(1).forEach((a,i)=>{const pos=(POS_ENEM[Math.min(C.enem.length,6)-1])[i%6];a.x=pos[0];a.y=pos[1]})}
@@ -2253,9 +2261,9 @@ function mjGremioOtro(){if(!E||!E.multi)return null;for(const m of E.multi.miemb
 {const ce0=crearEncargo,am0=aceptarMision;
  crearEncargo=function(a,id,out){if(id==="lia"||id==="hagen"){const o=mjGremioOtro();if(o)return o}return ce0(a,id,out)};
  aceptarMision=function(mid,out){const M=E.misiones;if(!(M&&M.activas&&M.activas[mid]!==undefined)){const o=mjGremioOtro();if(o)return o}return am0(mid,out)}}
-// ---- misiones del grupo: la que acepta uno en el gremio es de todos, las bajas de cualquiera cuentan, el dinero se reparte y todos ganan la experiencia ----
+// ---- misiones del grupo: la que acepta uno en el gremio es de todos, las bajas de cualquiera cuentan, cada uno cobra la paga entera y la experiencia ----
 // M.inst[misión]={i: número único, de: quién la aceptó, c: bajas aportadas por cada jugador}; M.cerr[i] recuerda las ya cerradas para que no vuelvan.
-const mjParte=pr=>E.multi?{xp:xpGrupo(pr.xp,E.multi.miembros.length),cobre:Math.max(1,Math.round(pr.cobre/E.multi.miembros.length))}:pr;
+const mjParte=pr=>E.multi?{xp:xpGrupo(pr.xp,E.multi.miembros.length),cobre:pr.cobre}:pr;
 const mjNotaPago=()=>E.multi?" para cada uno del grupo":"";
 const encargosAjenosHTML=()=>{if(!mjActivo())return"";const t=(s,n)=>esc(String(s||"").slice(0,n)),l=E.multi.miembros.flatMap(m=>m.jid===E.multi.jid?[]:((MJ.rem[m.jid]||{}).en||[]).filter(x=>x&&typeof x==="object"&&NPCS[x.npc]).map(x=>`<div class="encargo"><b>${t(x.t,60)}</b> <small>de ${esc(NPCS[x.npc].nombre)}, lo lleva ${esc(mjNombre(m.jid))}</small><p>${t(x.o,200)}</p>${x.p?`<p class="prog">Progreso: ${t(x.p,9)}</p>`:""}</div>`));return l.length?`<h3>Encargos de tus compañeros</h3><p class="nota">Los entrega quien los lleva; la recompensa es para todos.</p>${l.join("")}`:""};
 const misionDeQuien=id=>{const I=E.multi&&((E.misiones||{}).inst||{})[id];return I?`<p class="nota">Misión de todo el grupo${I.de===E.multi.jid?"":`: la aceptó ${esc(mjNombre(I.de))}`}. Cualquiera puede avanzarla y entregarla.</p>`:""};
@@ -2280,7 +2288,7 @@ function misionesUnir(){const M=misionesMias(),nuevos=[];let cambia=0;
   if(c&&typeof c==="object")for(const j in c)if(mjMiembro(j))I.c[j]=Math.max(I.c[j]||0,mjNum(c[j],0,99));
   const t=m.entrega?0:instTotal(I,m);if(t>M.activas[mid]){M.activas[mid]=t;cambia=1;if(t>=m.n)nuevos.push(`Misión cumplida: ${m.titulo}. Volved con Lía al gremio a cobrar.`)}}
  if(cambia){nuevos.forEach(registrar);if(nuevos.length)aviso(nuevos.join(" "),1);guardar();actualizarPanel()}}
-function misionPago(jid,titulo,x){const xp=mjNum(x&&x.xp,0,1e6),cobre=mjNum(x&&x.cobre,0,1e7),pj=E.pj;pj.cobre+=cobre;const sube=ganarXP(pj,xp),t=`${mjNombre(jid)} ha cobrado «${titulo}». Tu parte: +${xp} XP y ${dinero(cobre)}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`;
+function misionPago(jid,titulo,x){const xp=mjNum(x&&x.xp,0,1e6),cobre=mjNum(x&&x.cobre,0,1e7),pj=E.pj;pj.cobre+=cobre;const sube=ganarXP(pj,xp),t=`${mjNombre(jid)} ha cobrado «${titulo}». Tú también cobras: +${xp} XP y ${dinero(cobre)}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`;
  registrar(t);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);aviso(t,1);guardar();actualizarHUD();actualizarPanel()}
 function misionFin(m){const M=misionesMias(),i=m.i,mi=MISIONES.find(x=>x.id===m.mid);if(!mi||typeof i!=="string"||!/^[a-z0-9]{6,24}$/.test(i)||M.cerr[i])return;
  const x=m.x&&typeof m.x==="object"?{xp:m.x.xp,cobre:m.x.cobre}:null,mia=(M.inst[mi.id]||{}).i===i;misionCerrar(i,{mid:mi.id,...(x?{x}:{})});
@@ -2539,9 +2547,8 @@ function cbEntran(C){if(C.fin||!C.pendHum.length||C.ocupado&&!C.esperandoH)retur
 function cbMeter(C,p){if(!C.alis.some(a=>a.jid===p.jid)&&!cbAgregar(C,p.jid,p,0))mjEnviar("cb_x",{a:p.jid,id:C.multi.id,motivo:"No queda sitio en ese combate."})}
 function cbAgregar(C,jid,d,inicial){if(C.alis.length>=3||!d||typeof d.pj!=="object"||!d.pj)return false;let Hm;
  try{const pj=JSON.parse(JSON.stringify(d.pj));if(!CLASES[pj.clase]||!pj.atr||!pj.equipo||!Number.isFinite(+pj.nivel))return false;Hm=crearHumano(pj,jid,C.lobunas);Hm.nombre=mjNombre(jid)||Hm.nombre;Hm.ap=d.ap}catch(e){return false}
- const c=C.alis.length;C.enem.forEach(m=>escalarGrupo(m,c,c+1));
  let img;try{img=spritePJ(d.ap,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}
- const i=C.actAli.length,p=POS_ALI[i]||POS_ALI[0];C.alis.push(Hm);C.actAli.push({c:Hm,img,x:p[0],y:p[1],s:1.3,dx:inicial?-320:0,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C);return true}
+ const i=C.actAli.length,p=POS_ALI[i]||POS_ALI[0];C.alis.push(Hm);C.enem.forEach(m=>escalarGrupo(m,C.alis));C.actAli.push({c:Hm,img,x:p[0],y:p[1],s:1.3,dx:inicial?-320:0,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C);return true}
 function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm:c.vidaMax,m:Math.round(c.mana||0),mm:c.manaMax||0,e:Math.round(c.ene||0),em:c.eneMax||0,f:c.fuera||c.vida<=0?1:0,ch:chVivo(c)});
  return{en:C.enem.map(m=>({...f(m),esp:m.esp})),al:C.alis.map(a=>({...f(a),jid:a.jid||"",npc:a.id||""})),ho:f(C.pj)}}
 // Cada ronda viaja con lo que pasó (los mismos eventos que anima la escena del anfitrión), con los combatientes por índice: "h" anfitrión, "e0" enemigo, "a0" aliado.
@@ -2555,15 +2562,16 @@ function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.som
  const hum=C.alis.filter(a=>a.hum),n=1+hum.length,P=C.pj,rep={};hum.forEach(h=>rep[h.jid]={cobre:0,items:[]});
  const caidos=C.enem.filter(m=>m.vida<=0&&!m.fuera);let xp=0;const b0=botin;
  if(C.fin==="victoria"){caidos.forEach(m=>{xp+=Math.round(3*(ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2])});xp=xpGrupo(xp,n,C.alis.length-hum.length);
-  let rr=0;const ex=.1*(n-1); // botín total +10 % por cada jugador extra, repartido entre todos
-  botin=function(m,rnd){const b=b0(m,rnd),todo=[...b.items];b.items.forEach(it=>{if(Math.random()<ex)todo.push({...it})});
-   const cobre=Math.round(b.cobre*(1+ex)),share=Math.floor(cobre/n),mine=[];
-   todo.forEach(it=>{const d=rr++%n;if(d===0)mine.push(it);else rep[hum[d-1].jid].items.push(it)});hum.forEach(h=>rep[h.jid].cobre+=share);
-   return{...b,cobre:cobre-share*hum.length,items:mine}};
+  // Cada jugador saca su propio botín, como si peleara solo. Lo único (códices y trofeos de jefe) sale una vez y le toca a uno al azar.
+  const unico=it=>!!it.prueba||/^codice_/.test(it.id||"");
+  botin=function(m,rnd){const b=b0(m,rnd),mine=b.items.filter(it=>!unico(it));
+   hum.forEach(h=>{const x=b0(m,rnd);rep[h.jid].cobre+=x.cobre;rep[h.jid].items.push(...x.items.filter(it=>!unico(it)))});
+   b.items.filter(unico).forEach(it=>{const d=Math.random()*n|0;(d?rep[hum[d-1].jid].items:mine).push(it)});
+   return{...b,items:mine}};
   if(P.vida<=0)P.vida=Math.max(1,Math.ceil(P.vidaMax*.1))}
  try{tc0(C)}finally{botin=b0}
  hum.forEach(h=>{const usados={};h.inv0.forEach(i=>{const x=h.inv.find(z=>z.id===i.id),k=i.n-(x?x.n:0);if(k>0)usados[i.id]=k});
-  const fin={a:h.jid,todos:n===E.multi.miembros.length,id:C.multi.id,res:C.fin,vida:h.vida>0?Math.round(h.vida):C.fin==="victoria"?Math.max(1,Math.ceil(h.vidaMax*.1)):0,mana:Math.round(h.mana),ene:Math.round(h.ene),usados,xp,cobre:rep[h.jid].cobre,items:rep[h.jid].items,caidos:caidos.map(m=>m.esp),lobunas:!!C.lobunas};MJ.fines[h.jid]=fin;mjEnviar("cb_fin",fin)});
+  const fin={a:h.jid,todos:n===E.multi.miembros.length,id:C.multi.id,res:C.fin,vida:h.vida>0?Math.round(h.vida):C.fin==="victoria"?Math.max(1,Math.ceil(h.vidaMax*.1)):0,mana:Math.round(h.mana),ene:Math.round(h.ene),sauce:h.sauceQ,usados,xp,cobre:rep[h.jid].cobre,items:rep[h.jid].items,caidos:caidos.map(m=>m.esp),lobunas:!!C.lobunas};MJ.fines[h.jid]=fin;mjEnviar("cb_fin",fin)});
  if(caidos.length)mjEnviar("mk",{esp:caidos.map(m=>m.esp),en:[E.multi.jid,...hum.map(h=>h.jid)]});
  mjEnviar("cb_x",{id:C.multi.id,motivo:"Ese combate ya ha terminado."});MJ.cbHost=null}}
 // ---- barra de abajo: aliados en combate y entrar al próximo turno (nunca te saca de un menú) ----
@@ -2614,24 +2622,26 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
   const ev=l(m.ev,80).map(x=>{const o={};for(const c in x)if(["number","boolean"].includes(typeof x[c]))o[c]=x[c];else if(typeof x[c]==="string")o[c]=t(x[c]);const s=x.snap||{};return{...o,snap:{p:ft(s.p),e:l(s.e,8).map(ft)},al:l(x.al,3).map(ft)}});
   const q={esp:m.esp,ev,pide:l(m.pide,4).map(t),st:{en:l(st.en,8).map(fc),al:l(st.al,3).map(fc),ho:fc(st.ho)}};R.sig=nn(m.sig);remCola(R,()=>entra&&R.C?remEstado(R,q.st):remRonda(R,q));return}
  if(k==="cb_fin"&&m.a===yo&&!R.fin){R.fin=1;remCola(R,()=>remFinal(R,m))}}
-function cbEnviarPJ(host,id){try{mjEnviar("cb_pj",{a:host,id,pj:JSON.parse(JSON.stringify(E.pj)),ap:aspectoPJ(E.pj)})}catch(e){}}
+function cbEnviarPJ(host,id){try{mjEnviar("cb_pj",{a:host,id,pj:{...JSON.parse(JSON.stringify(E.pj)),sauceQ:sauceHoy()},ap:aspectoPJ(E.pj)})}catch(e){}}
+// Cuántas veces le queda hoy a «Suerte del Sauce» (3 al día); con n, las que quedan tras un combate ajeno.
+function sauceHoy(n){if(E.pj.talento!=="Suerte del Sauce")return 0;const dia=fecha(E.min).diaAbs;if(!E.sauce||E.sauce.dia!==dia)E.sauce={dia,n:0};if(n!==undefined)E.sauce.n=Math.max(E.sauce.n,3-n);return Math.max(0,3-E.sauce.n)}
 function cbRemCerrar(msg){const R=MJ.cbRem;if(R)MJ.noAuto=R.id; // de ese combate ya salió: la opción automática no vuelve a meterlo
  if(R&&R.C){if(CB===R.C)CB=null;cerrarEscena(R.C)}else if(R&&!$("capa").hidden)cerrarModal();MJ.cbRem=null;bloqueo=null;teclas={};if(msg)aviso(msg,1)}
 function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
- pj.vida=num(m.vida,0,r.vida);pj.mana=num(m.mana,0,r.mana);pj.energia=num(m.ene,0,r.energia);
+ pj.vida=num(m.vida,0,r.vida);pj.mana=num(m.mana,0,r.mana);pj.energia=num(m.ene,0,r.energia);if(m.sauce!==undefined)sauceHoy(num(m.sauce,0,3));
  const us=m.usados&&typeof m.usados==="object"?m.usados:{};for(const id in us){const it=pj.inventario.find(i=>i.id===id);if(it){it.n=(it.n||1)-num(us[id],0,99);if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}}
  cbRemCerrar("");const res=m.res;
  if(res==="derrota"){try{evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`)}catch(e){}const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);E.bajoTecho=true;(m.todos?pasar:recuperar)(8*60);
   abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en la Posada de la Vela.</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:""}. Te queda un cuarto de tu Vida.</p><div class="botones"><button id="ok">Levantarse</button></div>`);
   bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa("posada",6,7,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
- if(res!=="victoria"){registrar("El grupo huye del combate.");guardar();actualizarPanel();aviso("Escapáis del combate.",1);return}
- const cobre=num(m.cobre,0,1e7),xp=num(m.xp,0,1e6),items=(Array.isArray(m.items)?m.items:[]).slice(0,40).map(trLimpia).filter(Boolean);
+ if(esNoche())contar("noche");if(res!=="victoria"){contar("combates");contar("huidas");registrar("El grupo huye del combate.");guardar();actualizarPanel();aviso("Escapáis del combate.",1);return}
+ const cobre=Math.round(num(m.cobre,0,1e7)*(1+(rzPJ(pj).oro||0))),xp=num(m.xp,0,1e6),items=(Array.isArray(m.items)?m.items:[]).slice(0,40).map(trLimpia).filter(Boolean);
  pj.cobre+=cobre;const sin=items.filter(it=>!aBolsa(pj,it)),sube=ganarXP(pj,xp);
  (Array.isArray(m.caidos)?m.caidos:[]).slice(0,12).forEach(esp=>{if(!ESPECIES[esp])return;bestDe(esp).derrotados++;if(ESPECIES[esp].jefe&&!(E.vencidos||[]).includes(esp)){(E.vencidos=E.vencidos||[]).push(esp);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.esp===esp));evento(`${pj.nombre} derrotó a ${ESPECIES[esp].nombre}.`)}const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n&&!(E.misiones.inst||{})[mi.id])act[mi.id]++});encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===esp&&x.prog<x.n)x.prog++})});
- try{contar("combates")}catch(e){}if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(TIEMPO.combate);
+ try{contar("combates");if((Array.isArray(m.caidos)?m.caidos:[]).some(e=>["jefe","elite"].includes((ESPECIES[e]||{}).rango)))contar("jefes")}catch(e){}if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(TIEMPO.combate);
  registrar(`Vences en grupo: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+items.map(i=>i.nombre+((i.n||1)>1?" ×"+i.n:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);{const n=practicarArma(pj,(Array.isArray(m.caidos)?m.caidos:[]).filter(e=>ESPECIES[e]).map(e=>ESPECIES[e].nivel));if(n)registrar(n)}
- abrirModal(`<h2>¡Victoria!</h2><p>Ganas <b>${xp} XP</b>${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>${items.length?`<p>Tu parte del botín: ${items.map(i=>esc(i.nombre)+((i.n||1)>1?" ×"+i.n:"")).join(", ")}.</p>`:'<p class="nota">No os dejó nada útil.</p>'}${sin.length?`<p class="alerta">La bolsa está llena: dejas ${sin.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}${sube?`<p>¡Subes al nivel ${pj.nivel}!</p>`:""}<div class="botones"><button id="ok">Seguir</button></div>`);
- $("ok").onclick=()=>{cerrarModal();actualizarPanel()};guardar();actualizarHUD();actualizarPanel()}
+ abrirModal(`<h2>¡Victoria!</h2><p>Ganas <b>${xp} XP</b>${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+((i.n||1)>1?" ×"+i.n:"")).join(", ")}.</p>`:'<p class="nota">No os dejó nada útil.</p>'}${sin.length?`<p class="alerta">La bolsa está llena: dejas ${sin.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}${sube?`<p>¡Subes al nivel ${pj.nivel}!</p>`:""}<div class="botones"><button id="ok">Seguir</button></div>`);
+ $("ok").onclick=()=>{cerrarModal();actualizarPanel();revisarSubclase()};guardar();actualizarHUD();actualizarPanel()}
 // ---- escena de quien se une: la misma del anfitrión, contada desde tu personaje ----
 // Todo pasa en orden: cada ronda espera a que termine de verse la anterior.
 function remCola(R,fn){R.cola=(R.cola||Promise.resolve()).then(()=>MJ.cbRem===R?fn():0).catch(e=>console.error(e))}

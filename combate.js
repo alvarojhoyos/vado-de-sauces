@@ -35,11 +35,11 @@ const HAB={
  embate_de_escudo:{c:"custodio",n:7,nombre:"Embate de escudo",r:"P",g:"ene",p:12,t:"Contundente",atr:"dff",todos:1},
  bastion:{c:"custodio",n:10,nombre:"Bastión",r:"R",g:"ene",grupo:1,mej:{id:"Bastión",t:3,recibe:-30}},
  burla_hiriente:{c:"bardo",n:1,nombre:"Pulla afilada",r:"C",g:"mana",p:13,t:"Psíquico",est:["Debilitado",30]},
- cancion_de_animo:{c:"bardo",n:1,nombre:"Copla de ánimo",r:"C",g:"mana",anima:1},
+ cancion_de_animo:{c:"bardo",n:1,nombre:"Copla de ánimo",r:"C",g:"mana",anima:1,grupo:1},
  nana:{c:"bardo",n:3,nombre:"Arrullo",r:"C",g:"mana",est:["Sueño",60]},
  acorde_atronador:{c:"bardo",n:5,nombre:"Acorde de tormenta",r:"P",g:"mana",p:12,t:"Rayo",todos:1},
  cancion_de_descanso:{c:"bardo",n:7,nombre:"Copla de hogar",r:"P",g:"mana",cura:12},
- himno_heroico:{c:"bardo",n:10,nombre:"Himno del Vado",r:"R",g:"mana",anima:1,protege:1},
+ himno_heroico:{c:"bardo",n:10,nombre:"Himno del Vado",r:"R",g:"mana",anima:1,protege:1,grupo:1},
  descarga_sobrenatural:{c:"brujo",n:1,nombre:"Saeta de sombra",r:"C",g:"mana",p:15,t:"Sombra"},
  maleficio:{c:"brujo",n:1,nombre:"Mal de ojo",r:"C",g:"mana",est:["Marcado",100]},
  brazo_de_las_sombras:{c:"brujo",n:3,nombre:"Zarpa de la sombra",r:"C",g:"mana",p:10,t:"Sombra",est:["Debilitado",30]},
@@ -74,7 +74,7 @@ const HAB={
  imposicion_de_manos:{c:"paladin",n:1,nombre:"Palma sanadora",r:"C",g:"mana",cura:15},
  escudo_de_fe:{c:"paladin",n:3,nombre:"Escudo de la Llama",r:"C",g:"mana",escudo:15},
  castigo_atronador:{c:"paladin",n:5,nombre:"Juramento tronante",r:"P",g:"ene",p:15,t:"Rayo",atr:"fue",est:["Aturdido",30]},
- aura_de_proteccion:{c:"paladin",n:7,nombre:"Cobijo del juramento",r:"P",g:"mana",protege:1},
+ aura_de_proteccion:{c:"paladin",n:7,nombre:"Cobijo del juramento",r:"P",g:"mana",protege:1,grupo:1},
  castigo_luminoso:{c:"paladin",n:10,nombre:"Golpe de alba",r:"R",g:"ene",p:20,t:"Luz",atr:"fue",est:["Ceguera",30]},
  disparo_certero:{c:"explorador",n:1,nombre:"Saeta certera",r:"C",g:"ene",p:12,nofalla:1},
  marca_del_cazador:{c:"explorador",n:1,nombre:"Rastro fresco",r:"C",g:"mana",est:["Marcado",100]},
@@ -134,7 +134,7 @@ const mejTxt=m=>`${turnosTxt(m.t)}: `+[m.atk&&`${signo(m.atk)} % de ataque`,m.de
  m.huida&&(m.huida>=100?"huida segura (salvo de jefes o si estás enredado)":`+${m.huida} % a tu huida`),m.potencia&&`tu siguiente hechizo hace ×${coma(m.potencia)} de daño`,m.critSeguro&&"tu siguiente ataque es crítico seguro",m.inmune&&"eres inmune a los estados alterados"].filter(Boolean).join(" y ");
 // Partes de la explicación de una habilidad (ya pasada por habRango). Con pj, las curas y escudos dicen también los puntos reales de ese personaje.
 function habPartes(h,base,pj){const r=pj&&recursos(pj),pts=(n,atr,cura)=>pj?` (${Math.round(n*atrFinal(pj,atr)/20*(cura?1+(rzPJ(pj).cura||0):1))} puntos)`:"",de=(n,q)=>pj?` (${Math.round(r[q]*n/100)} puntos)`:"",
-  ap=(n,q)=>`${n} (${pj?`+${Math.round(Math.min(50,10+atrFinal(pj,"car")/4)*h.apoyo)} % de ${q}`:`+${q}${h.apoyo>1?` ×${coma(h.apoyo.toFixed(1))}`:""}`}, ${turnosTxt(h.apoyoT||3)})`,y=h.y||{},gr=h.grupo?" a todo tu grupo":"";
+  ap=(n,q)=>`${n} (${pj?`+${Math.round(Math.min(50,10+atrFinal(pj,"car")/4)*h.apoyo)} % de ${q}`:`+${q}${h.apoyo>1?` ×${coma(h.apoyo.toFixed(1))}`:""}`}, ${turnosTxt(h.apoyoT||3)})${gr}`,y=h.y||{},gr=h.grupo?" a todo tu grupo":"";
  return[h.d,h.vidaCosto&&`paga un ${Math.round(h.vidaCosto*100)} % de tu Vida máxima`,h.p&&`Poder ${h.p}${tipoTxt(h.t,base)}${h.golpes?` ×${h.golpes} golpes`:""}${h.todos?" a todos los enemigos":""}`,h.esp==="palma"&&`otro golpe de Poder ${h.p} al final del turno siguiente`,
   h.est&&`${!h.p&&h.todos?"A todos los enemigos: ":""}${estTxt(h.est)}`,h.cura&&`Cura Poder ${h.cura}${pts(h.cura,"mag",1)}${gr}`,h.escudo&&`Escudo de Poder ${h.escudo}${pts(h.escudo,h.atr||"mag")}${gr}`,h.regen&&`Regeneración: cura Poder ${coma(h.regen)}${pts(h.regen,"mag")} al final de cada turno durante 3 turnos`,
   h.esp==="aliento"&&`Recuperas un ${h.v} % de tu Vida máxima${de(h.v,"vida")}, una vez por combate`,h.esp==="pacto"&&`Sin costo: pierdes un ${PACTO_VIDA*100} % de tu Vida${de(PACTO_VIDA*100,"vida")} y recuperas un ${h.v} % de tu Maná${de(h.v,"mana")}`,
@@ -270,7 +270,7 @@ function finTurno(C,c,log){if(c.vida<=0)return;
 function salvaOrco(c,log){if(c.pj&&c.raza==="orco"&&!c.usado.orco){c.usado.orco=1;log("Tu furia orca te mantiene en pie con 1 de Vida.");return 1}return 0}
 function ponerEstado(C,at,def,est,base,atr,log,rnd,turnos=DUR[est]){const p=probEstado(at,def,est,base,atr);const ok=rnd()*100<p;
  if(at.pj&&C.best)C.best(def,"estado",est,ok);
- if(ok){def.estados[est]={t:turnos};log(`${def.nombre}: ${est}.`,{obj:def,estado:est})}else log(`${def.nombre} resiste ${est.toLowerCase()==="sueño"?"el sueño":est}.`,{obj:def,resiste:est});return ok}
+ if(ok){def.estados[est]={t:turnos,por:at};log(`${def.nombre}: ${est}.`,{obj:def,estado:est})}else log(`${def.nombre} resiste ${est.toLowerCase()==="sueño"?"el sueño":est}.`,{obj:def,resiste:est});return ok}
 // Un golpe: acierto, crítico, daño, escudo, estados. h = {p, t?, nofalla, crit, roba, nombre, est}
 function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  if(rnd()*100>=probAcierto(at,def,h)){
@@ -291,7 +291,7 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  if(def.escudo&&d>0){const ab=Math.min(def.escudo.v,d);def.escudo.v-=ab;d-=ab;if(def.escudo.v<=0)def.escudo=null;if(ab)log(`El escudo absorbe ${ab}.`)}
  def.vida-=d;if(def.estados.Sueño&&d>0)delete def.estados.Sueño;
  if(def.vida<=0)def.vida=salvaOrco(def,log)||def.vida;
- log(`${at.nombre} usa ${h.nombre}${crit?" ¡crítico!":""}: ${d} de daño${rel!==1?` (${ETIQ(rel).toLowerCase()})`:""}.`,{a:at,obj:def,dano:d,crit,golpe:1,tipo,magico:MAGICOS.has(atr),rel});
+ log(`${at.nombre} usa ${h.nombre}${crit?" ¡crítico!":""}: ${d} de daño${rel!==1?` (${ETIQ(rel).toLowerCase()})`:""}.`,{a:at,obj:def,hab:h.nombre,dano:d,crit,golpe:1,tipo,magico:MAGICOS.has(atr),rel});
  if(h.roba&&d>0){const c=Math.round(d*h.roba);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}
  if(def.vida<=0){log(`${def.nombre} cae.`);if(rz.matarCura){const c=Math.round(at.vidaMax*rz.matarCura);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}if(rz.matarEscudo)at.escudo={v:Math.round(rz.matarEscudo*at.a.mag/20),t:3}}
  return d}
@@ -318,14 +318,14 @@ function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[ac
  if(h.escudo){P.escudo={v:Math.round(h.escudo*P.a[h.atr||"mag"]/20),t:3};log(`${h.nombre}: un escudo de ${P.escudo.v} te protege.`,{a:P,mejora:1});return}
  if(h.regen){P.mods=P.mods.filter(m=>m.id!=="Regeneración");P.mods.push({id:"Regeneración",t:3,regen:h.regen*P.a.mag/20});log(`${h.nombre}: te regeneras.`,{a:P,mejora:1});return}
  if(h.mej){const l=h.grupo?(C.bando||[P]).filter(c=>c.vida>0):[P];l.forEach(c=>{c.mods=c.mods.filter(m=>m.id!==h.mej.id);c.mods.push({...h.mej})});log(`Usas ${h.nombre}${l.length>1?": protege a todo el grupo":""}.`,{a:P,mejora:1});return}
- const v=apoyo(P)*(h.apoyo||1),refuerza=(id,k)=>{P.mods=P.mods.filter(m=>m.id!==id);P.mods.push({id,t:h.apoyoT,[k]:v})};
+ const v=apoyo(P)*(h.apoyo||1),refuerza=(id,k)=>(h.grupo?(C.bando||[P]).filter(c=>c.vida>0):[P]).forEach(c=>{c.mods=c.mods.filter(m=>m.id!==id);c.mods.push({id,t:h.apoyoT,[k]:v})});
  if(h.presteza)refuerza("Presteza","vel");if(h.anima)refuerza("Ánimo","hace");if(h.protege)refuerza("Protección","def");
- if(h.anima||h.protege){log(`${h.nombre}: ${[h.anima&&"Ánimo",h.protege&&"Protección",h.presteza&&"Presteza"].filter(Boolean).join(" y ")} (+${Math.round(v)} %).`,{a:P,mejora:1});if(!h.est)return}
+ if(h.anima||h.protege){log(`${h.nombre}: ${[h.anima&&"Ánimo",h.protege&&"Protección",h.presteza&&"Presteza"].filter(Boolean).join(" y ")}${h.grupo&&(C.bando||[]).length>1?" para todo el grupo":""} (+${Math.round(v)} %).`,{a:P,mejora:1});if(!h.est)return}
  const objetivos=h.todos?en:[obj];
  for(const o of objetivos){if(o.vida<=0)continue;
   if(h.p){let extra={};if(h.esp==="furtivo"&&(P._orden<o._orden||Object.keys(o.estados).length))extra.critSeguro=1;if(h.esp==="mortal"&&o.vida<o.vidaMax*.3)extra.mult=2;
    let total=0;for(let g=0;g<(h.golpes||1)&&o.vida>0;g++)total+=golpe(C,P,o,h,atr,tipo,log,rnd,extra);
-   if(h.esp==="palma")(C.diferido=C.diferido||[]).push({ronda:C.ronda+1,obj:o,p:h.p,t:tipo});
+   if(h.esp==="palma")(C.diferido=C.diferido||[]).push({ronda:C.ronda+1,obj:o,p:h.p,t:tipo,de:P});
    if(h.est&&o.vida>0&&total>0)ponerEstado(C,P,o,h.est[0],h.est[1],atr,log,rnd,h.est[2])}
   else if(h.est)ponerEstado(C,P,o,h.est[0],h.est[1],atr,log,rnd,h.est[2])}
  P.mods=P.mods.filter(m=>!(m.id==="Escondido"))}
@@ -670,7 +670,7 @@ const ACC_DESC={atacar:"Golpe básico con tu arma (Poder 10). No gasta nada.",te
 // atajo: los rasgos que no son un número simple (tótems, oleada salvaje, compañero animal…) solo se describen por ahora.
 const SUBCLASES={
  barbaro:[["Sangre Caliente","Pelea sin medir el riesgo y abusa de Furia","+10 puntos de probabilidad de crítico",{crit:10},{nombre:"Torbellino",p:10,golpes:2}],
-  ["Pelaje del Oso","Convive con bestias, rastrea, protege a los suyos","Tótem del oso: −15 % de daño recibido",{recibe:-15},{nombre:"Llamada de la manada",anima:1,protege:1}]],
+  ["Pelaje del Oso","Convive con bestias, rastrea, protege a los suyos","Tótem del oso: −15 % de daño recibido",{recibe:-15},{nombre:"Llamada de la manada",anima:1,protege:1,grupo:1}]],
  guerrero:[["Primer Brazo","Busca el combate directo y la gloria","+10 puntos de probabilidad de crítico",{crit:10},{nombre:"Golpe de campeón de feria",p:18,crit:25}],
   ["Veterano de Frontera","Pelea con táctica, combina habilidades","Disciplina táctica: +10 % de daño",{dmg:.1},{nombre:"Zancadilla",p:10,est:["Debilitado",60]}],
   ["Espada Letrada","Se interesa por la magia, lee, visita al templo o a Sareth","Recibe −10 % de daño mágico",{recibeMag:-10},{nombre:"Filo de tinta",p:14,t:"Arcano",atr:"fue",est:["Marcado",40]}]],
@@ -683,7 +683,7 @@ const SUBCLASES={
  custodio:[["Baluarte","Protege a otros, se pone delante","Recibe −10 % de daño",{recibe:-10},{nombre:"Escudo compartido",escudo:12,atr:"dff"}],
   ["Atalaya","Vigila refugios, caravanas y la noche","Recibe −10 % de daño mágico",{recibeMag:-10},{nombre:"Voz de alarma",est:["Marcado",60],todos:1}]],
  bardo:[["Juglar de Archivo","Pregunta, investiga, colecciona historias","+10 % de daño",{dmg:.1},{nombre:"Verso cortante",p:10,t:"Psíquico",est:["Confusión",30]}],
-  ["Juglar de Estandarte","Anima y lidera a otros en combate","Sus curaciones curan un 10 % más",{cura:.1},{nombre:"Canto de marcha",anima:1,presteza:1}]],
+  ["Juglar de Estandarte","Anima y lidera a otros en combate","Sus curaciones curan un 10 % más",{cura:.1},{nombre:"Canto de marcha",anima:1,presteza:1,grupo:1}]],
  brujo:[["Pacto de la Niebla","Engaña, seduce, hace tratos","Los enemigos tienen −10 % de acierto contra él",{evade:10},{nombre:"Presencia de la niebla",est:["Miedo",50],todos:1}],
   ["Pacto de la Ceniza","Es agresivo y no perdona","Al derrotar a un enemigo gana un escudo",{matarEscudo:10},{nombre:"Castigo de ceniza",p:17,t:"Fuego",est:["Quemadura",40]}],
   ["Pacto del Pozo","Persigue secretos y lo prohibido","+10 % de daño",{dmg:.1},{nombre:"Susurros del pozo",p:15,t:"Psíquico",est:["Miedo",30]}]],
