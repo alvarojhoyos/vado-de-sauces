@@ -53,7 +53,7 @@ const HAB={
  guardian_espiritual:{c:"clerigo",n:7,nombre:"Cirios guardianes",r:"P",g:"mana",p:12,t:"Luz",todos:1},
  curacion_en_masa:{c:"clerigo",n:10,nombre:"Hogar encendido",r:"R",g:"mana",cura:20,grupo:1},
  latigo_de_espinas:{c:"druida",n:1,nombre:"Zarza",r:"C",g:"mana",p:15,t:"Naturaleza"},
- bayas_curativas:{c:"druida",n:1,nombre:"Moras del seto",r:"C",g:"mana",regen:5},
+ bayas_curativas:{c:"druida",n:1,nombre:"Moras del seto",r:"C",g:"mana",regen:2.5,paso:1.5},
  enredadera:{c:"druida",n:3,nombre:"Maraña",r:"C",g:"mana",est:["Enredado",60]},
  rayo_de_luna:{c:"druida",n:5,nombre:"Luna sobre el río",r:"P",g:"mana",p:20,t:"Luz"},
  tormenta_de_granizo:{c:"druida",n:7,nombre:"Pedrisco",r:"P",g:"mana",p:12,t:"Hielo",todos:1},
@@ -118,7 +118,7 @@ function mejRango(m,k){m={...m};if(!k)return m;
  if(m.evade){m.evade=Math.min(80,m.evade+5*k);sube=1}if(m.recibe<0){m.recibe=Math.max(-60,m.recibe-5*k);sube=1}if(m.potencia){m.potencia=Math.round(10*m.potencia+2*k)/10;sube=1}
  m.t+=sube?(k>=2?1:0):k;return m}
 function habRango(h,rg=1){const k=Math.max(1,Math.min(RANGO_MAX,rg||1))-1,r={...h},E=ESP_RANGO[h.esp];
- for(const c of["p","cura","escudo","regen"])if(h[c])r[c]=h[c]+3*k;
+ for(const c of["p","cura","escudo","regen"])if(h[c])r[c]=h[c]+(h.paso||3)*k;
  if(E)r.v=E[0]+E[1]*k;if(h.est)r.est=estRango(h.est,k);if(h.mej)r.mej=mejRango(h.mej,k);
  if(h.anima||h.protege||h.presteza){r.apoyo=1+.1*k;r.apoyoT=k>=2?4:3}
  if(h.y){r.y={...h.y};if(h.y.est)r.y.est=estRango(h.y.est,k);if(h.y.mej)r.y.mej=mejRango(h.y.mej,k);if(h.y.limpia&&!h.mej&&k)r.cura=5*k} // Rezo breve: además cura
@@ -136,7 +136,7 @@ const mejTxt=m=>`${turnosTxt(m.t)}: `+[m.atk&&`${signo(m.atk)} % de ataque`,m.de
 function habPartes(h,base,pj){const r=pj&&recursos(pj),pts=(n,atr,cura)=>pj?` (${Math.round(n*atrFinal(pj,atr)/20*(cura?1+(rzPJ(pj).cura||0):1))} puntos)`:"",de=(n,q)=>pj?` (${Math.round(r[q]*n/100)} puntos)`:"",
   ap=(n,q)=>`${n} (${pj?`+${Math.round(Math.min(50,10+atrFinal(pj,"car")/4)*h.apoyo)} % de ${q}`:`+${q}${h.apoyo>1?` ×${coma(h.apoyo.toFixed(1))}`:""}`}, ${turnosTxt(h.apoyoT||3)})`,y=h.y||{},gr=h.grupo?" a todo tu grupo":"";
  return[h.d,h.vidaCosto&&`paga un ${Math.round(h.vidaCosto*100)} % de tu Vida máxima`,h.p&&`Poder ${h.p}${tipoTxt(h.t,base)}${h.golpes?` ×${h.golpes} golpes`:""}${h.todos?" a todos los enemigos":""}`,h.esp==="palma"&&`otro golpe de Poder ${h.p} al final del turno siguiente`,
-  h.est&&`${!h.p&&h.todos?"A todos los enemigos: ":""}${estTxt(h.est)}`,h.cura&&`Cura Poder ${h.cura}${pts(h.cura,"mag",1)}${gr}`,h.escudo&&`Escudo de Poder ${h.escudo}${pts(h.escudo,h.atr||"mag")}${gr}`,h.regen&&`Regeneración: cura Poder ${h.regen}${pts(h.regen,"mag")} al final de cada turno durante 3 turnos`,
+  h.est&&`${!h.p&&h.todos?"A todos los enemigos: ":""}${estTxt(h.est)}`,h.cura&&`Cura Poder ${h.cura}${pts(h.cura,"mag",1)}${gr}`,h.escudo&&`Escudo de Poder ${h.escudo}${pts(h.escudo,h.atr||"mag")}${gr}`,h.regen&&`Regeneración: cura Poder ${coma(h.regen)}${pts(h.regen,"mag")} al final de cada turno durante 3 turnos`,
   h.esp==="aliento"&&`Recuperas un ${h.v} % de tu Vida máxima${de(h.v,"vida")}, una vez por combate`,h.esp==="pacto"&&`Sin costo: pierdes un ${PACTO_VIDA*100} % de tu Vida${de(PACTO_VIDA*100,"vida")} y recuperas un ${h.v} % de tu Maná${de(h.v,"mana")}`,
   h.esp==="pureza"&&`Quita tus estados alterados y quedas inmune a ellos ${turnosTxt(h.v)}`,h.esp==="forma"&&`4 turnos en forma de bestia: Escudo de Poder ${h.v}${pts(h.v,"mag")} y tu ataque básico pasa a Poder ${h.v-5}, con Magia`,h.esp==="calmar"&&`Un animal deja de pelear (${h.v} % de probabilidad, con Carisma)`,
   h.anima&&ap("Ánimo","daño"),h.protege&&ap("Protección","defensas"),h.presteza&&ap("Presteza","Velocidad"),h.mej&&`${h.grupo?"Todo tu grupo, ":""}${mejTxt(h.mej)}`,y.limpia&&"quita tus estados alterados",y.est&&estTxt(y.est),y.mej&&mejTxt(y.mej),y.debil&&"descubres una debilidad del enemigo",
