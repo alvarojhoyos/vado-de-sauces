@@ -82,7 +82,7 @@ const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.
  ampliarTiendas("herreria",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l});
  ampliarTiendas("almacen",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l})}
 const _crear=crearMonstruo;
-crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp];
+crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp]||F.ajuste; // las especies de otras aldeas llevan su ajuste en su ficha
  if(aj){m.vida=m.vidaMax=Math.round(m.vida*aj[0]);m.dm*=aj[1]}
  if(F.inmuneEst){m.inmuneA=m.inmuneA||{};F.inmuneEst.forEach(k=>m.inmuneA[k]=1e9)}
  if(F.petrificada)m.mods.push({id:"Petrificada",t:99,recibe:-50});
@@ -338,6 +338,8 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
  pon("ribera_2","bote",24,20,3);pon("faldas_1","fogata",20,18);
  pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);
  pon("templo","mesa_alquimia",9,3,3);pon("templo","caldero",1,3);pon("torre","cofre",10,3)}
+// Piezas para armar los mapas de otras aldeas (aldeas/<id>-mapas.js).
+window.UTIL_MAPA={cerco,arboles,salida,zonaN,arboleda,salpica,pngProp};
 }
 
 // Zonas hechas con el Editor de mapas: cada archivo mapas/mapa_<id>.js reemplaza esa zona entera (mismo id, nada se borra).

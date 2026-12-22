@@ -380,6 +380,7 @@ body{height:100dvh}
 <script src="arte-png.js"></script>
 
 <script src="aldeas/vado_de_sauces.js"></script>
+<script src="aldeas/prado_hondo.js"></script>
 <script src="datos.js"></script>
 <script src="apariencia.js"></script>
 <script>/* T43 (V) */ /* motor.js incrustado (V, T43): solo cambia xpSubir; el resto es idéntico al archivo. Para volver al archivo, aplicar T43-motor.diff en motor.js y restaurar <script src="motor.js"> */
@@ -485,11 +486,13 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="combate.js"></script>
 <script src="laud.js"></script>
 <script src="zonas.js"></script>
+<script src="aldeas/prado_hondo-mapas.js"></script>
 <script src="misiones.js"></script>
 <script src="pesca.js"></script>
 <script src="charlas.js"></script>
 <script src="biblioteca.js"></script>
 <script src="conversaciones.js"></script>
+<script src="aldeas/prado_hondo-historias.js"></script>
 <script src="forja.js"></script>
 <script src="arbol.js"></script>
 <script src="codice.js"></script>
@@ -564,7 +567,8 @@ function prepararMapa(id){
 
 // ---------- entidades ----------
 let mapa,cam={x:0,y:0},ents=[],jugador,ruta=[],teclas={},bloqueo=null,ultimoT=0,reloj=0,frAgua=0;
-const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n)return izq?espejo(n,ARTE[n]):ARTE[n];const k=esp+f+izq;if(!SPR[k]){let px=MONSTRUO[esp](f);if(izq)px={...px,g:px.g.map(r=>r.slice().reverse())};SPR[k]=lienzo(px)}return SPR[k]}
+const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n)return izq?espejo(n,ARTE[n]):ARTE[n];const c=(ESPECIES[esp]||{}).como;if(c)return sprMonstruo(c,f,izq); // sin dibujo propio todavía: usa el de otra especie
+ const k=esp+f+izq;if(!SPR[k]){let px=MONSTRUO[esp](f);if(izq)px={...px,g:px.g.map(r=>r.slice().reverse())};SPR[k]=lienzo(px)}return SPR[k]}
 // Animación en su sitio (jefes quietos): si hay <esp>_quieto_0, _1, ... en el arte, los pasa en bucle a 6 cuadros por segundo.
 function sprQuieto(e){if(typeof ARTE==="undefined"||!ARTE[e.esp+"_quieto_0"])return null;let n=0;while(ARTE[`${e.esp}_quieto_${n}`])n++; // se cuenta cada vez: los cuadros pueden llegar sueltos
  const k=`${e.esp}_quieto_${Math.floor((e.q||0)*6)%n}`;return e.izq?espejo(k,ARTE[k]):ARTE[k]}
