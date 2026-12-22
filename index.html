@@ -43,6 +43,16 @@ a{color:#f0c27a}
 .rasgos button{background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:400;padding:6px 12px}
 .rasgos button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 label.campo{display:grid;gap:4px;font-weight:700;margin:14px 0 0}
+#crear .cr{height:100%;min-height:460px;max-width:1100px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:minmax(0,1fr);gap:12px}
+.cr-caja{background:var(--pan);border:3px double #6a5a30;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}.cr-caja h1{font-size:28px;margin:0}
+#crear #big{flex:1;min-height:0;width:100%;aspect-ratio:auto;object-fit:contain;image-rendering:pixelated;touch-action:none;cursor:grab;background:radial-gradient(ellipse 45% 9% at 50% 86%,#0008 60%,#0000 62%),linear-gradient(#24352c,#16201b);border-radius:90px 90px 6px 6px}
+.cr-fila,.cr-tabs{display:flex;flex-wrap:wrap;gap:6px}.cr-fila>*{flex:1}.cr-tabs button{padding:8px 11px;font-size:15px}.cr-tabs button[aria-selected=true]{background:#f6e39a;color:#1c1a14}
+#crear #apa{flex:1;min-height:0;overflow:auto;padding:2px 5px}#apa fieldset{border:0;padding:0;margin:0 0 6px}#apa legend{font:700 18px "Pixelify Sans",sans-serif;padding:8px 0 6px}
+.cr-ops{display:flex;flex-wrap:wrap;gap:8px}.cr-ops label{cursor:pointer}.cr-ops input{position:absolute;opacity:0;width:1px;height:1px}
+.cr-ops span{display:grid;justify-items:center;gap:2px;min-width:78px;padding:6px 8px;background:var(--bg);border:2px solid var(--line);border-radius:8px}.cr-ops input:checked+span{border-color:#f6e39a;background:var(--pan2)}.cr-ops input:focus-visible+span,#big:focus-visible{outline:3px solid #f6e39a;outline-offset:2px}
+.cr-ops canvas{width:64px;height:64px;image-rendering:pixelated}.cr-ops i{width:36px;height:36px;border-radius:50%;border:1px solid #000;box-shadow:inset 0 -5px #0004}
+.cr-ras{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}.cr-ras button{background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:400;padding:8px 6px;white-space:nowrap}.cr-ras button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+@media(max-width:700px){#crear .cr{grid-template-columns:minmax(0,1fr);grid-template-rows:36% minmax(0,1fr);min-height:600px;padding:6px;gap:6px}.cr-caja{padding:8px}.cr-caja h1{display:none}}
 /* juego */
 #juego{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 header{display:flex;align-items:center;gap:22px;padding:8px 16px;background:var(--pan);border-bottom:2px solid var(--line);flex-wrap:wrap}
@@ -336,24 +346,12 @@ body{height:100dvh}
 </head>
 <body>
 <section id="crear" hidden>
- <div class="crea">
-  <div class="izq">
-   <div class="card"><canvas id="big" width="64" height="80"></canvas><div class="giro"><button class="sec" data-g="izq" aria-label="Girar a la izquierda">◀ Girar</button><button class="sec" data-g="der" aria-label="Girar a la derecha">Girar ▶</button></div></div>
-  </div>
-  <div class="card">
-   <h1>Crea tu personaje</h1>
-   <p class="nota">Hoy es el 1 de Siembra de 412 ER y cumples 16 años. Tú eliges quién eres; el rito decidirá tu Don, y con él tu clase, tu talento y tu equipo.</p>
-   <label class="campo">Nombre<input id="nombre" maxlength="24" placeholder="¿Cómo te llamas?" autocomplete="off"></label>
-   <h3 style="margin-top:18px">Apariencia</h3><div class="opc" id="apa"></div>
-   <h3 style="margin-top:18px">Cómo eres por dentro</h3>
-   <p class="nota">Elige hasta 3 rasgos. Solo te describen: nunca te obligan, y pueden cambiar según cómo juegues.</p>
-   <div class="rasgos" id="rasgos"></div>
-   <label class="campo">Describe tu personalidad o tu historia (opcional)<textarea id="perso" rows="3" maxlength="400" placeholder="Por ejemplo: hija del molinero, sueña con ver el mar y no soporta las injusticias."></textarea></label>
-   <div class="botones"><button id="azar" class="sec">Apariencia al azar</button><button id="rito">Recibir el Don</button></div>
-   <p class="nota">El rito elige tu Don; tus rasgos inclinan la balanza hacia las clases que encajan contigo.</p><p class="nota" id="hayPartidas" hidden><a href="#" id="verPartidas">Continuar una partida guardada</a></p>
-   <p id="err" class="alerta" hidden></p>
-  </div>
- </div>
+<div class="cr">
+<div class="cr-caja"><h1>Crea tu personaje</h1><canvas id="big" width="64" height="80" tabindex="0" aria-label="Tu personaje. Flechas izquierda y derecha para girar"></canvas><div class="cr-fila"><button class="sec" data-g="izq" aria-label="Girar a la izquierda">◀ Girar</button><button class="sec" data-g="der" aria-label="Girar a la derecha">Girar ▶</button></div></div>
+<div class="cr-caja"><nav class="cr-tabs"><button type="button" class="sec" data-t="raza">Raza y género</button><button type="button" class="sec" data-t="cuerpo">Cuerpo</button><button type="button" class="sec" data-t="rostro">Rostro</button><button type="button" class="sec" data-t="pelo">Pelo y barba</button><button type="button" class="sec" data-t="ropa">Ropa y colores</button><button type="button" class="sec" data-t="quien">Quién eres</button></nav>
+<div id="apa"><div class="cr-pan" id="cr_raza"></div><div class="cr-pan" id="cr_cuerpo" hidden></div><div class="cr-pan" id="cr_rostro" hidden></div><div class="cr-pan" id="cr_pelo" hidden></div><div class="cr-pan" id="cr_ropa" hidden></div><div class="cr-pan" id="cr_quien" hidden><p class="nota">Hoy es el 1 de Siembra de 412 ER y cumples 16 años. Tú eliges quién eres; el rito decidirá tu Don, y con él tu clase, tu talento y tu equipo.</p><label class="campo">Nombre<input id="nombre" maxlength="24" placeholder="¿Cómo te llamas?" autocomplete="off"></label><h3 style="margin-top:14px">Cómo eres por dentro</h3><p class="nota">Elige hasta 3 rasgos. El rito se basa en ellos para elegir tu clase, y pueden cambiar según cómo juegues.</p><div class="cr-ras" id="rasgos"></div><label class="campo">Describe tu personalidad o tu historia (opcional)<textarea id="perso" rows="3" maxlength="400" placeholder="Por ejemplo: hija del molinero, sueña con ver el mar y no soporta las injusticias."></textarea></label></div></div>
+<div class="cr-fila"><button id="azar" class="sec">Apariencia al azar</button><button id="rito">Recibir el Don</button></div><p id="err" class="alerta" hidden></p><p class="nota" id="hayPartidas" hidden><a href="#" id="verPartidas">Continuar una partida guardada</a></p></div>
+</div>
 </section>
 <section id="juego" hidden>
  <header>
