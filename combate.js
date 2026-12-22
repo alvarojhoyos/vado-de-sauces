@@ -107,7 +107,7 @@ const slugSub=nom=>"sub_"+nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 // Partidas guardadas antes del cambio de nombres: pasa talento, subclase, su habilidad y los nombres de objetos a los nuevos.
 function renombrarViejos(pj){if(REN_TAL[pj.talento])pj.talento=REN_TAL[pj.talento];
  if(pj.subclase&&REN_SUB[pj.subclase]){const o=slugSub(pj.subclase),n=slugSub(REN_SUB[pj.subclase]);if(pj.hab&&pj.hab[o]!==undefined&&o!==n){pj.hab[n]=pj.hab[o];delete pj.hab[o]}pj.subclase=REN_SUB[pj.subclase]}
- (pj.inventario||[]).forEach(it=>{if(it&&it.id&&OBJ[it.id]&&it.nombre!==OBJ[it.id].nombre)it.nombre=OBJ[it.id].nombre})}
+ if(typeof repararNombres==="function")repararNombres(pj)} // en forja.js
 // Los personajes creados tras el cambio de nombres no recibieron los atributos de su talento. Se cuenta lo que debería tener sin él y, si falta, se suma (una sola vez: después ya cuadra).
 function reponerTalento(pj){const tb=TALENTO_ATR[pj.talento];if(!tb)return;const[k,n]=tb,suben=Math.max(pj.nivelMax||0,pj.nivel)-1,cl=CLASES[pj.clase].clave.includes(k)?1:0,cuenta=l=>(l||[]).filter(x=>x===k).length;
  if(pj.atr[k]<10+cl*(3+suben)+(RAZAS[pj.raza].bono[k]||0)+cuenta(pj.azar)+cuenta(pj.gastados)+n)pj.atr[k]+=n}
