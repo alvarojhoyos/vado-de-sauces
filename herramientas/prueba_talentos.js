@@ -1,4 +1,4 @@
-// Prueba de los diez talentos que no funcionaban (0.3.1). Uso, desde la raíz del repo: node herramientas/prueba_talentos.js
+// Prueba de los talentos que no funcionaban (0.3.1). Uso, desde la raíz del repo: node herramientas/prueba_talentos.js
 // Necesita Playwright. Sirve la carpeta en un puerto local, abre index.html y usa las reglas y pantallas reales.
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png','.css':'text/css','.json':'application/json'};
@@ -23,6 +23,12 @@ const A=await p.evaluate(async()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALL
   const j=C0(nuevo("guerrero","Cortadones"),"jabali");let n=0;for(let i=0;i<500;i++){j.pj.estados={};n+=ronda(j,{tipo:"defender",obj:0}).filter(x=>/interrumpe/.test(x.txt)).length}ok(n===0,"Cortadones no corta golpes de animales");
   const s=C0(nuevo("guerrero"),"juncia"),q=C0(nuevo("guerrero","Cortadones"),"juncia");q.enem=s.enem;ok(cerca(danioBase(q.pj,s.enem[0],10,"fue","Luz")/danioBase(s.pj,s.enem[0],10,"fue","Luz"),1.2,1e-9),"Cortadones: +20 % contra lanzadores de hechizos");
   const r=C0(nuevo("guerrero"),"juncia");r.multi={jid:"a",id:"t",mapa:"x",sig:0,ofertas:{},pide:[]};r.alis=[D.crearHumano(nuevo("picaro","Cortadones"),"b")];empezarPartida(nuevo("guerrero"));let k=0;for(let i=0;i<300;i++){r.pj.vida=1e6;r.alis[0].vida=1e6;r.alis[0].estados={};k+=ronda(r,{tipo:"defender",obj:0}).filter(x=>/interrumpe/.test(x.txt)&&x.a===r.alis[0]).length}ok(k>10,`Cortadones en red, de quien se une: ${k} cortes en 300 turnos`)}
+ // Muro Andante
+ {const d=(t,esc,atr)=>{const c=C0(nuevo("custodio",t),"juncia");c.enem[0].a=Object.fromEntries(ATR.map(k=>[k,30]));c.pj.escudoEq=esc;return danioBase(c.enem[0],c.pj,10,atr,"Ácido")};ok(cerca(d("Muro Andante",true,"mag")/d("",true,"mag"),.8,1e-9)&&d("Muro Andante",false,"mag")===d("",false,"mag")&&d("Muro Andante",true,"fue")===d("",true,"fue"),"Muro Andante: −20 % de daño mágico, solo con escudo")}
+ // Voz de Pregonero
+ {empezarPartida(nuevo("bardo"));const arma=()=>{const c=C0(nuevo("bardo","Voz de Pregonero"),"rata");c.enem.forEach(m=>{m.estados.Aturdido={t:99}});c.alis=[D.combatienteCompanero("mirelle",100)];return c},log=ev=>ev.some(x=>/protege a todo el grupo/.test(x.txt));
+  const c=arma(),ev=ronda(c,{tipo:"hab",id:"discurso",obj:0,aliado:0});ok(log(ev)&&c.pj.escudo&&c.alis[0].escudo&&c.alis[0].escudo.v===Math.round(c.pj.a.car/2)&&!D.esApoyo(HAB.discurso),`Voz de Pregonero: escudo de ${c.alis[0].escudo.v} a ti y a tu compañero, sin pedir a quién`);
+  const r=arma();r.multi={jid:"a",id:"t",mapa:"x",sig:0,ofertas:{},pide:[]};r.alis.push(D.crearHumano(nuevo("bardo","Voz de Pregonero"),"b"));r.accsH={b:{tipo:"hab",id:"discurso",obj:0,dest:{k:"h"}}};ronda(r,{tipo:"defender",obj:0});ok(r.pj.escudo&&r.alis.every(a=>a.escudo),"Voz de Pregonero en red: quien se une protege a todos")}
  // Mano Zurda
  {const pj=nuevo("picaro","Mano Zurda"),n0=pj.inventario.length;aBolsa(pj,pieza("daga",1,"Poco común"));const des=atrFinal(pj,"des");ok(puedeZurda(pj,pj.inventario[n0])&&!puedeZurda(nuevo("picaro"),pj.inventario[n0]),"Mano Zurda permite la segunda arma, y solo ese talento");
   ok(equiparZurda(pj,n0)===null&&pj.equipo.secundaria.tipo==="daga"&&atrFinal(pj,"des")===des,"la segunda daga se equipa y no suma a la Destreza");
@@ -53,5 +59,8 @@ await con("picaro","Mano Zurda");await p.evaluate(()=>{aBolsa(_dbg.E.pj,pieza("e
 ok(await p.evaluate(()=>_dbg.E.pj.equipo.secundaria.tipo==="espada"&&/Segunda arma/.test(document.querySelector("#detalle").textContent)),"Mano Zurda: botón «En la otra mano» del inventario");
 const desc=async t=>{await con("mago",t);return p.evaluate(async()=>{const E=_dbg.E;E.pj.mana=0;E.pj.energia=0;E.regenM=E.regenE=0;_dbg.entrarMapa("pueblo",20,18);await new Promise(r=>setTimeout(r,900));_dbg.descansoCorto();await new Promise(r=>setTimeout(r,4200));return[E.pj.mana,E.pj.energia]})};
 {const a=await desc(""),b=await desc("Buen Descanso");ok(a[0]>0&&b[0]===2*a[0]&&b[1]===2*a[1],`Buen Descanso: descanso corto ${a} → ${b} de Maná y Energía`)}
+// Manos de Sanador, desde el inventario
+{const venda=async t=>{await con("mago",t);await p.evaluate(()=>{const E=_dbg.E;E.pj.inventario=[consumible("vendas",2)];E.pj.vida=1;_dbg.entrarMapa("pueblo",20,18)});await p.waitForTimeout(900);if(!await p.isVisible(`[data-b="0"]`))await p.evaluate(()=>_dbg.abrirPanel("inventario"));await p.click('[data-b="0"]');const hay=await p.$("#accion");if(hay)await hay.click();return p.evaluate(()=>[_dbg.E.pj.vida,recursos(_dbg.E.pj).vida,(_dbg.E.pj.inventario[0]||{}).n])};
+ const s=await venda("Manos de Sanador"),n=await venda("");const cura=s[0]-1;ok(cura>=Math.round(s[1]*.3)&&cura<=Math.round(s[1]*.3)+8&&s[2]===1&&n[0]===1&&n[2]===2,`Manos de Sanador: una venda cura ${cura} de ${s[1]} (30 % más la hora de regeneración); sin el talento no se puede`)}
 console.log(A.join('\n'));errs.forEach(e=>console.log('FALLA error de página: '+e));
 await b.close();srv.close();if(errs.length||A.some(x=>x.startsWith('FALLA')))process.exitCode=1})();
