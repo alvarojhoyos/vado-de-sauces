@@ -95,6 +95,7 @@ accionMonstruo=function(C,m,log,rnd){const F=FICHA[m.esp]||{};
  if(F.furia&&!m.furia&&m.vida<m.vidaMax*.5){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:apoyo(m)});log(`${m.nombre} se enfurece.`,{a:m,mejora:1});if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.nombre==="Furia")||{nombre:"Furia"});return}
  const ap=(F.habs||[]).filter(h=>h.apoyo&&!(h.unaVez&&m["usó_"+h.nombre])&&(!h.cura||m.vida<m.vidaMax*.6)&&(!h.protege||!m.mods.some(x=>x.id==="Protección")));
  if(ap.length&&!m.estados.Confusión&&!m.estados.Provocado&&rnd()<.3){const h=ap[rnd()*ap.length|0];m["usó_"+h.nombre]=1;if(C.bestVisto)C.bestVisto(m,h);
+  if(cortaHechizo(C,m,h,log,rnd))return;
   if(h.cura)curar(C,m,h.cura,log,h.nombre);
   if(h.protege){m.mods=m.mods.filter(x=>x.id!=="Protección");m.mods.push({id:"Protección",t:3,def:apoyo(m)});log(`${m.nombre} usa ${h.nombre}: Protección.`,{a:m,mejora:1})}
   return}

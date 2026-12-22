@@ -11,7 +11,7 @@ function crearPersonaje(d){// d: {nombre, raza, clase, talento, aspecto, persona
  CLASES[d.clase].clave.forEach(k=>a[k]+=3);
  for(const[k,v]of Object.entries(RAZAS[d.raza].bono))a[k]+=v;
  const azar=d.azar||[0,1,2].map(()=>ATR[Math.random()*ATR.length|0]);azar.forEach(k=>a[k]+=1);
- const tb={"Pies Ligeros":["des",2],"Lengua de Plata":["car",3],"Observador":["per",5]}[d.talento];if(tb)a[tb[0]]+=tb[1];
+ const tb=TALENTO_ATR[d.talento];if(tb)a[tb[0]]+=tb[1];
  const[arm,arma,esc]=EQUIPO_CLASE[d.clase];
  const eq={arma:{nombre:ARMA_NOMBRE[arma],ranura:"arma",tipo:arma,dosManos:DOS_MANOS.includes(arma),rareza:"Común",nivel:1,inicial:1,atr:CLASES[d.clase].ataca},cuerpo:{nombre:ARMADURA_NOMBRE[arm],ranura:"cuerpo",tipo:arm,rareza:"Común",nivel:1,inicial:1,atr:"dff"},cuello:{nombre:"Amuleto de hueso",ranura:"cuello",tipo:"amuleto",rareza:"Común",nivel:1,atr:"dfm"}};
  if(esc!=="no")eq.secundaria={nombre:esc==="cometa"?"Escudo de cometa":"Escudo redondo",ranura:"secundaria",tipo:esc,rareza:"Común",nivel:1,inicial:1};
@@ -60,6 +60,11 @@ function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secunda
 function aBolsa(pj,it){const ig=it.id&&pj.inventario.find(i=>i.id===it.id);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
 // Devuelve un texto de error o null si se pudo.
 function quitar(pj,r){const it=pj.equipo[r];if(!it)return null;if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];return null}
+// Talento «Mano Zurda»: una segunda arma de una mano en la mano secundaria (pieza de ranura "arma" guardada en equipo.secundaria).
+const ARMAS_ZURDA=["espada","hacha","maza","daga"];
+const puedeZurda=(pj,it)=>!!it&&pj.talento==="Mano Zurda"&&it.ranura==="arma"&&ARMAS_ZURDA.includes(it.tipo)&&!!pj.equipo.arma&&ARMAS_ZURDA.includes(pj.equipo.arma.tipo);
+function equiparZurda(pj,idx){const it=pj.inventario[idx];if(!puedeZurda(pj,it))return"Necesitas un arma de una mano en cada mano.";if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
+ pj.inventario.splice(idx,1);if(pj.equipo.secundaria)pj.inventario.push(pj.equipo.secundaria);pj.equipo.secundaria=it;return null}
 function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"Eso no se puede equipar.";
  if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
  let r=it.ranura==="anillo"?(!pj.equipo.anillo1?"anillo1":!pj.equipo.anillo2?"anillo2":"anillo1"):it.ranura;
