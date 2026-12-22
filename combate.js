@@ -276,7 +276,7 @@ function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[ac
  if(h.esp==="aliento"){P.usado.aliento=1;const c=Math.round(P.vidaMax*.2);P.vida=Math.min(P.vidaMax,P.vida+c);log(`Resuello: recuperas ${c} de Vida.`,{a:P,cura:c});return}
  if(h.esp==="pureza"){P.estados={};P.mods.push({id:"Pureza",t:3+rg-1,inmune:1});log("Agua clara: quedas limpio e inmune a los estados.");return}
  if(h.esp==="forma"){P.escudo={v:Math.round((25+3*(rg-1))*P.a.mag/20),t:4};P.mods.push({id:"Piel de bestia",t:4,basico:1});log("Te transformas en bestia.");return}
- if(h.esp==="calmar"){if(!(FICHA[obj.esp]||{}).animal){log(`${obj.nombre} no es un animal: Calmar no funciona.`);return}
+ if(h.esp==="calmar"){if(!FICHA[obj.esp].animal){log(`${obj.nombre} no es un animal: Calmar no funciona.`);return}
   if(rnd()*100<Math.min(95,60*2*P.a.car/(P.a.car+obj.a.vol))){obj.fuera="calmado";log(`${obj.nombre} se calma y se aleja.`)}else log(`${obj.nombre} no se calma.`);return}
  if(h.cura){(h.grupo?(C.bando||[P]).filter(c=>c.vida>0):[P]).forEach(c=>curar(C,c,h.cura+3*(rg-1),log,h.nombre,P));return}
  if(h.escudo&&h.grupo){const v=Math.round((h.escudo+3*(rg-1))*P.a[h.atr||"mag"]/20),l=(C.bando||[P]).filter(c=>c.vida>0);l.forEach(c=>c.escudo={v,t:3});log(`${h.nombre}: un escudo de ${v} ${l.length>1?"protege a todo el grupo":"te protege"}.`,{a:P,mejora:1});return}

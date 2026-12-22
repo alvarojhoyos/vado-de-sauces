@@ -2677,7 +2677,7 @@ function rondaDuelo(C,accH,accR,rnd=Math.random){const P=C.pj,B=C.enem[0],ev=[];
  lista.forEach(c=>c._az=rnd());lista.sort((a,b)=>prio(b)-prio(a)||vel(b)-vel(a)||b.a.sue-a.a.sue||a._az-b._az);lista.forEach((c,i)=>c._orden=i);
  for(const c of lista){if(P.vida<=0||B.vida<=0)break;const o=otro(c);
   con(c,()=>{if(inicioTurno(C,c,log)){let a=acc.get(c);if(c.estados.Provocado&&a.tipo!=="atacar"){log(`${c.nombre} cae en la provocación y solo piensa en atacar.`);a={tipo:"atacar",obj:0}}
-   C.bando=[o];const corta=a.tipo==="hab"&&HAB[a.id].g==="mana"&&cortaHechizo(C,c,HAB[a.id],log,rnd);C.bando=[c];if(!corta)accionPJ(C,a,log,rnd)}
+   C.bando=[o];const corta=a.tipo==="hab"&&HAB[a.id].g==="mana"&&cortaHechizo(C,c,HAB[a.id],log,rnd);C.bando=[c];if(corta);else if(a.tipo==="hab"&&HAB[a.id].esp==="calmar")log(`${o.nombre} no es un animal: ${HAB[a.id].nombre} no funciona.`);else accionPJ(C,a,log,rnd)}
    finTurno(C,c,log)})}
  (C.diferido||[]).filter(d=>d.ronda===C.ronda).forEach(d=>{const c=otro(d.obj);if(P.vida>0&&B.vida>0)con(c,()=>golpe(C,c,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},c.ataca,d.t,log,rnd))});
  return ev}
