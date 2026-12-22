@@ -194,7 +194,7 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-log p{margin:0;background:rgba(14,10,6,.78);border:2px solid #6a4a2c;border-radius:6px;padding:3px 12px;font-size:clamp(13px,1.3vw,17px);text-align:center;animation:cineIn .25s}.esc-log p.crit{color:#ffb030;font-weight:700}
 .carta{position:absolute;transform:translateX(-50%);background:rgba(14,10,6,.82);border:2px solid #6a4a2c;color:#ece6d6;padding:2px 8px;min-height:0;font-size:clamp(11px,1.05vw,14px);font-weight:400;display:grid;gap:2px;justify-items:center;z-index:2;min-width:110px;opacity:0;transition:opacity .3s}
 #escena.listo .carta{opacity:1}.carta.sel{border-color:#f6d860;box-shadow:0 0 10px #f6d86088}.carta .mini{min-width:90px;height:8px}
-.esc-pie{position:absolute;left:0;right:0;bottom:0;height:27%;display:grid;grid-template-columns:24% 1fr 34%;gap:1.2%;padding:1% 1.5%;background:linear-gradient(transparent,rgba(10,7,4,.85) 18%);z-index:2;transform:translateY(100%);transition:transform .4s}
+.esc-pie{position:absolute;left:0;right:0;bottom:0;height:27%;display:grid;grid-template-columns:24% 1fr 34%;grid-template-rows:minmax(0,1fr);gap:1.2%;padding:1% 1.5%;background:linear-gradient(transparent,rgba(10,7,4,.85) 18%);z-index:2;transform:translateY(100%);transition:transform .4s}
 #escena.listo .esc-pie{transform:none}
 .esc-yo,.esc-info{background:linear-gradient(#3e2a18ee,#24180cee);border:3px solid #6a4a2c;border-radius:8px;padding:6px 10px;color:#f3e2b8;overflow:auto;font-size:clamp(12px,1.1vw,15px)}
 .esc-yo{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-content:start;align-items:center}.esc-yo b{font-family:"Pixelify Sans"}.esc-yo label{font-size:.85em;color:#cdb88a}.esc-yo .chips{grid-column:1/-1;justify-content:start}
@@ -204,11 +204,12 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-menu>button{background:linear-gradient(#e0703a,#b8481c);border:3px solid #5a2a10;border-radius:8px;font-size:clamp(13px,1.25vw,17px);padding:4px;min-height:0;display:flex;align-items:center;justify-content:center;gap:6px}
 .esc-menu>button.sec{background:linear-gradient(#5a6a5c,#3a4a3e);border-color:#1e2a22;color:#fff}
 .esc-menu>button:hover:not(:disabled),.esc-menu>button:focus-visible{filter:brightness(1.18);transform:translateY(-1px)}.esc-menu>button i{font-style:normal;font-size:1.2em}
-.esc-menu .lista-h{grid-column:1/-1;display:grid;align-content:start;grid-template-columns:repeat(2,1fr);gap:4px;overflow:auto;max-height:100%}
+.esc-menu .lista-h{grid-column:1/-1;display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(2,1fr);gap:4px;overflow:auto;max-height:100%}
 .esc-menu .fila-h{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;text-align:left;background:linear-gradient(#4a3420,#33230f);border:2px solid #6a4a2c;color:#f3e2b8;padding:3px 6px;min-height:0;font-size:clamp(12px,1.05vw,14px)}
 .esc-menu .fila-h:hover:not(:disabled){border-color:#f6d860}.esc-menu .fila-h small{color:#cdb88a}.esc-menu .fila-h canvas{width:24px;height:24px;border:0;padding:0;background:none}
 .esc-menu .volver{grid-column:1/-1;min-height:0;padding:3px}
-.esc-menu:has(.lista-h){grid-template-rows:1fr auto}
+.esc-menu:has(.lista-h){grid-template-rows:1fr auto}.esc-menu .pag~.volver{grid-column:2}
+.pag{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;white-space:nowrap}.pag button{padding:2px 12px;min-height:0}
 .esc-fin{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,7vw,90px) "Pixelify Sans";color:#ffd060;text-shadow:0 5px 0 #000,0 0 30px #d9572b;z-index:6;animation:titulo 1.3s forwards;pointer-events:none}.esc-fin.derrota{color:#d0453a}.esc-fin.huida{color:#cfd8c8}
 /* ---- paneles a pantalla completa ---- */
 #libro{position:fixed;inset:0;z-index:12;background:rgba(5,4,2,.7);display:grid;place-items:center;padding:2vh 2vw}
@@ -908,9 +909,13 @@ const COMPANEROS={
  mirelle:{conf:3,poder:9,si:"—Iré contigo. Con calma y con cuidado, ¿eh?",no:"—Aún no estoy segura de ti, perdona.",adios:"—Gracias por cuidar de mí. Me vuelvo a mis cosas."},
  varo:{conf:3,poder:10,si:"—Si es por una buena causa, cuenta conmigo.",no:"—No te conozco bien. Quizá más adelante.",adios:"—Vuelvo al templo. Que Aurel te guíe."}};
 const CONF_COMPANERO=id=>(E.relaciones[id]||{confianza:0}).confianza;
-const FAVOR_HECHO=id=>{const R=E.relaciones[id]||{};return(R.recuerdos||[]).some(t=>/Cumpli/.test(t))||(R.favores||[]).length>0};
+const FAVOR_HECHO=id=>{const R=E.relaciones[id]||{};return R.favor||(R.recuerdos||[]).some(t=>/Cumpli/.test(t))||(R.favores||[]).length>0};
 // ---------- Grupos: hasta 4 contando al líder; el tamaño crece con el nivel (5→2, 10→3, 15→4) ----------
-const TAM_GRUPO_MAX=4,ESCALA_GRUPO=.5,DANO_ENEM_GRUPO=.2,COMPANERO_HISTORIA="pip"; // En grupo los enemigos tienen +50 % de Vida y +20 % de daño por compañero; los compañeros de historia los decide Alvaro
+const TAM_GRUPO_MAX=4,COMPANERO_HISTORIA="pip"; // los compañeros de historia los decide Alvaro
+// Por cada compañero los enemigos ganan [Vida, daño]. El daño sube porque los golpes se reparten entre todos. Medido con simulaciones (22-12-2026): en grupo se pierde algo menos de Vida que en solitario, no la mitad.
+const ESCALA_GRUPO=[.7,.4],ESCALA_GRUPO_ESP={juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]};
+// Multiplica Vida y daño del enemigo al pasar de «antes» a «ahora» compañeros.
+function escalarGrupo(m,antes,ahora){const[v,d]=ESCALA_GRUPO_ESP[m.esp]||ESCALA_GRUPO,f=(1+v*ahora)/(1+v*antes);m.vidaMax=Math.round(m.vidaMax*f);m.vida=Math.round(m.vida*f);m.dm=(m.dm||1)*(1+d*ahora)/(1+d*antes)}
 const tamGrupoNivel=N=>N>=15?4:N>=10?3:N>=5?2:1;
 function grupoIds(){if(E.companero){E.grupo=[...(E.grupo||[]),E.companero.id];E.companero=null} // migra partidas con un único compañero (T08)
  return E.grupo=(E.grupo||[]).filter((id,i,a)=>COMPANEROS[id]&&NPCS[id]&&a.indexOf(id)===i)}
@@ -968,7 +973,7 @@ function darEquipo(id,it){const R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),
  if(mio&&!aBolsa(E.pj,mio)){bolsa.splice(k,0,it);linea("","Tu bolsa está llena: no puedes recibir su equipo a cambio.");return opciones(opcionesBase(id))}
  E.equipoNPC[id][it.ranura]=it;
  linea(id,mio?"—Es mejor que lo mío. Toma, te dejo lo mío en préstamo: quiero que me lo devuelvas cuando me lo pidas o nos separemos.":"—Esto me vendrá bien. Gracias.");
- E.regaloDia=E.regaloDia||{};if(E.regaloDia[id]!==dia){E.regaloDia[id]=dia;cambiarRel(id,1,"Le diste buen equipo")}
+ E.regaloDia=E.regaloDia||{};if(E.regaloDia[id]!==dia){E.regaloDia[id]=dia;cambiarRel(id,2,"Le diste buen equipo",1)}
  aviso(`${primerNombre(id)} equipa ${it.nombre}.`);guardar();actualizarPanel();opciones(opcionesBase(id))}
 function pedirEquipo(id){const n=devolverEquipo(id);if(n)linea(id,"—Hecho: yo te devuelvo lo tuyo, tú me das lo mío.");else if(!equipoDe(id).length)linea(id,"—No llevo nada tuyo.");guardar();actualizarPanel();opciones(opcionesBase(id))}
 // Perfil de un compañero: solo clase, subclase, nivel y objetos.
@@ -1004,9 +1009,9 @@ const ESCOLTAS={
   pide:"—Tengo un pedido para la Torre del Vigía y el camino está lleno de bichos. Te pagaré bien si me llevas hasta allí.",gracias:"—Entregado. Hacéis buen trabajo, jóvenes."}};
 const escoltaDe=()=>E.escolta&&encargosVivos().find(y=>y.id===E.escolta.enc);
 function escoltaFin(x,ok,motivo){const id=x.npc,R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),N=NPCS[id];E.escolta=null;
- if(ok){const out={lineas:[]};accionMision({accion:"completar",id:x.id},id,out);notas(out);R.confianza=clamp(R.confianza+1,-10,10);R.recuerdos=[...(R.recuerdos||[]),`La acompañaste hasta ${ESCOLTAS[id].destino.lugar}`].slice(-8);
+ if(ok){const out={lineas:[]};accionMision({accion:"completar",id:x.id},id,out);notas(out);cambiarRel(id,2,`La acompañaste hasta ${ESCOLTAS[id].destino.lugar}`);
   aviso(`${N.nombre}: ${ESCOLTAS[id].gracias.replace(/^—/,"")}`,1)}
- else{x.hecho="fallado";histEncargo(x,false);R.confianza=clamp(R.confianza-1,-10,10);R.recuerdos=[...(R.recuerdos||[]),"No pudiste acompañarla hasta su destino"].slice(-8);registrar(motivo);aviso(motivo,1)}
+ else{x.hecho="fallado";histEncargo(x,false);cambiarRel(id,-1,"No pudiste acompañarla hasta su destino");registrar(motivo);aviso(motivo,1)}
  guardar();actualizarHUD()}
 function escoltaTick(){if(!E.escolta)return;const x=escoltaDe();if(!x){E.escolta=null;return}
  if(E.min>x.limite)return escoltaFin(x,false,`Se hizo tarde y ${primerNombre(x.npc)} siguió sola.`);
@@ -1101,8 +1106,13 @@ function rondaMulti(C,acc,rnd=Math.random){
 
 // Tablón vivo: se pone al día con la fecha del juego cada vez que se mira o pasa el tiempo.
 const primerNombre=id=>NPCS[id].nombre.split(" ")[id==="ysolde"||id==="remedios"?1:0];
-function cambiarRel(id,d,recuerdo){const R=E.relaciones[id]=E.relaciones[id]||{...nuevaRel()};R.recuerdos=R.recuerdos||[];const antes=R.confianza||0;R.confianza=clamp(antes+d,-10,10);
- if(recuerdo)R.recuerdos=[...R.recuerdos,recuerdo].slice(-8);return R.confianza-antes}
+// Las relaciones se tejen poco a poco. d = peso del gesto (1-5). Lo cotidiano (comun: charlar, halagar, regalar, dormir en la posada) suma décimas, y menos cuanto más cerca estáis;
+// los encargos y decisiones suman según su peso: solo lo que de verdad marca a alguien (4-5) da un salto grande. La escala sigue siendo -10 a 10.
+const REL_SUBE=[0,.4,.9,1.8,3,4.5],REL_BAJA=[0,.5,1.5,3,4,5];
+function pesoGesto(d,comun,c){const n=Math.min(5,Math.abs(d));if(comun)return d<0?-.3*n:.1*n*(c>=7?.25:c>=4?.5:1);return d<0?-REL_BAJA[n]:REL_SUBE[n]}
+function cambiarRel(id,d,recuerdo,comun){const R=E.relaciones[id]=E.relaciones[id]||{...nuevaRel()},antes=R.confianza||0;R.confianza=Math.round(clamp(antes+pesoGesto(d,comun,antes),-10,10)*1000)/1000;
+ if(recuerdo){R.recuerdos=[...(R.recuerdos||[]).filter(t=>t!==recuerdo),recuerdo].slice(-8);if(/^Cumplió/.test(recuerdo))R.favor=1}else R.recuerdos=R.recuerdos||[];return R.confianza-antes}
+const aprecia=(id,c)=>`${primerNombre(id)} te aprecia ${Math.abs(c)<.35?"un poco ":""}${c>0?"más":"menos"}.`;
 // Un encargo tomado que no se cumple (vence o se abandona) le cuesta confianza a quien lo pedía. Cumplirlo se la da.
 // Abandonar pronto (aún queda al menos la mitad del plazo) avisa a quien lo pidió a tiempo y cuesta una unidad menos que dejarlo vencer o abandonarlo tarde.
 const aTiempoMision=id=>{const m=MISIONES.find(x=>x.id===id),d=diasPlazo(id);return!!m&&d!==null&&d>=Math.ceil(plazoMision(m)/2)};
@@ -1185,7 +1195,7 @@ const listosDe=id=>encargosVivos().filter(x=>x.npc===id&&x.tipo!=="recado"&&encL
 function entregarEncargo(x){const id=x.npc,out={lineas:[]},err=accionMision({accion:"completar",id:x.id},id,out),N=NPCS[id];
  if(err){linea(id,"—Mmm, todavía no está: "+err+".");return}
  const texto=`Vengo a entregar «${x.titulo}».`,fijo="—¡Lo hiciste! Sabía que podía contar contigo. Toma, te lo has ganado.",R=E.relaciones[id];
- if(R){R.confianza=clamp(R.confianza+1,-10,10);R.recuerdos=[...(R.recuerdos||[]),`Cumplió el encargo «${x.titulo}»`].slice(-8);out.lineas.push([`${primerNombre(id)} te aprecia más.`])}
+ if(R){const c=cambiarRel(id,1,`Cumplió el encargo «${x.titulo}»`);if(c)out.lineas.push([aprecia(id,c)])}
  linea("yo",texto);linea(id,fijo);notas(out);pasar(TIEMPO.charla);E.memoria.ultimos=[...E.memoria.ultimos,{jugador:`(a ${N.nombre}) ${texto}`,master:fijo}].slice(-4);
  guardar();actualizarHUD();pintarRel(id);opciones(opcionesBase(id))}
 // Una línea del historial. quien: id de NPC, "yo" o "" (nota del juego).
@@ -1205,7 +1215,7 @@ function completarMision(mid,out){const M=E.misiones||{activas:{},hechas:[]},m=M
  if(m.entrega){const it=pj.inventario.find(i=>i.id===m.entrega);it.n-=m.n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
  const pr=premioMision(m);delete M.activas[mid];if(M.plazo)delete M.plazo[mid];M.hechas.push(mid);renovarTablon();M.tablon=M.tablon.filter(p=>p.id!==mid);M.enfria[mid]=fecha(E.min).diaAbs+TABLON.enfria;pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo del gremio «${m.titulo}».`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
  out.lineas.push([`Lía te paga ${dinero(pr.cobre)}. +${pr.xp} XP.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Pagado"]);
- if(NPCS[m.pide]&&cambiarRel(m.pide,pesoRel(m),`Cumplió el encargo «${m.titulo}»`)>0)out.lineas.push([`${primerNombre(m.pide)} te aprecia más.`]);return null}
+ const cr=NPCS[m.pide]?cambiarRel(m.pide,pesoRel(m),`Cumplió el encargo «${m.titulo}»`):0;if(cr>0)out.lineas.push([aprecia(m.pide,cr)]);return null}
 // ---------- encargos de la gente del pueblo (los crean las historias de los NPC; el motor pone la paga) ----------
 const ESP_MISION=()=>Object.keys(ESPECIES).filter(k=>!ESPECIES[k].jefe);
 function matsMision(){const r={};Object.values(FICHA).forEach(F=>{(F.mat||[]).forEach(m=>{if(m)r[m[0]]=m[1]});if(F.extra)r[F.extra[0]]=F.extra[1]});return r}
@@ -1270,7 +1280,7 @@ function histElegir(b,texto,ef,sig,nodo){const H=histH(),id=b.npc;
 function histSalir(b,cerrar){if(cerrar){charla=null;cerrarModal();return}
  const w=document.querySelector(".escribir");if(w)w.style.display="";const s=$("serv");if(s)s.style.display="";if(charla)charla.hist=null;opciones(opcionesBase(b.npc))}
 function histEfectos(ef,b,out){if(!ef)return;const H=histH(),pj=E.pj;
- (ef.rel||[]).forEach(([id,d,rec])=>{const c=cambiarRel(id,d,rec);if(c)out.lineas.push([`${primerNombre(id)} te aprecia ${c>0?"más":"menos"}.`])});
+ (ef.rel||[]).forEach(([id,d,rec])=>{const c=cambiarRel(id,d,rec);if(c)out.lineas.push([aprecia(id,c)])});
  if(ef.flag)H.flags[ef.flag]=1;
  if(ef.oro){pj.cobre=Math.max(0,pj.cobre+ef.oro);out.lineas.push([ef.oro>0?`Recibes ${dinero(ef.oro)}.`:`Entregas ${dinero(-ef.oro)}.`])}
  if(ef.dar){const it=consumible(ef.dar[0],ef.dar[1]);if(aBolsa(pj,it))out.lineas.push([`Recibes ${it.nombre}${it.n>1?" ×"+it.n:""}.`]);else out.lineas.push(["Tu bolsa está llena: no pudiste llevarte el regalo."])}
@@ -1551,7 +1561,7 @@ function iniciarCombate(e,rem){const S=ESPECIES[e.esp];if(bloqueo)return;teclas=
  const C={pj:combatientePJ(E.pj,h===0),pjBase:E.pj.atr,enem:rem?rem.enem:Array.from({length:n},()=>crearMonstruo(e.esp,h<4?1:0)),rangos:E.pj.hab,clase:E.pj.clase,inv:E.pj.inventario,ent:e,sel:0,menu:"principal",lobunas:h<4,ocupado:1};
  if(rem){C.remoto=1;C.alis=rem.alis;C.ali=C.alis[0]||null;C.invR=E.pj.inventario.map(i=>({...i}))}
  else{const ids=grupoIds();C.alis=ids.map(id=>({...combatienteCompanero(id,C.pj.vidaMax),id}));C.ali=C.alis[0]||null; // grupo: los enemigos ganan Vida según cuántos sois
-  if(C.alis.length)C.enem.forEach(m=>{m.vidaMax=Math.round(m.vidaMax*(1+ESCALA_GRUPO*C.alis.length));m.vida=m.vidaMax;m.dm=(m.dm||1)*(1+DANO_ENEM_GRUPO*C.alis.length)})}
+  C.enem.forEach(m=>escalarGrupo(m,0,C.alis.length))}
   C.best=(m,k,v,ok)=>{const b=bestDe(m.esp);if(k==="tipo")b.tipos[v]=ETIQ(relacion(m,v));else b.estados[v]=ok||b.estados[v]===true};
  C.bestVisto=(m,hb)=>{const b=bestDe(m.esp);if(!b.ataques.includes(hb.nombre))b.ataques.push(hb.nombre)};
  C.sauce=()=>{if(E.pj.talento!=="Suerte del Sauce")return false;const d=fecha(E.min).diaAbs;if(!E.sauce||E.sauce.dia!==d)E.sauce={dia:d,n:0};if(E.sauce.n>=3)return false;E.sauce.n++;return true};
@@ -1663,6 +1673,10 @@ function estimado(h,pw,atr,tipo){const C=CB,m=C.enem[C.sel];if(!m||!pw)return"";
  const[a,z]=rangoDanio(C.pj,m,pw,atr,tipo),g=h&&h.golpes||1;return`<p class="efi">Contra ${esc(m.nombre.toLowerCase())}: ${et} · ${a*g}–${z*g} de daño</p>`}
 function infoReg(){const L=[...$("cbLog").children].map(p=>`<p${p.className?` class="${p.className}"`:""}>${p.innerHTML}</p>`).join("");return`<div class="cb-reg">${L||"<p>…</p>"}</div>`}
 function info(html){const q=$("cbInfo");q.dataset.reg=html?"":"1";q.innerHTML=html||infoReg();q.scrollTop=html?0:q.scrollHeight} // T-registro (V): sin habilidad señalada, el panel muestra el registro del combate
+// Listas largas del combate (técnicas, hechizos, objetos): 6 por página. La página se recuerda por menú durante el combate.
+const POR_PAG=6;
+function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
+const botonesPag=g=>g.n<2?"":`<div class="pag"><button class="sec volver" data-pag="${g.p-1}" aria-label="Página anterior">◀</button><span>Página ${g.p+1} de ${g.n}</span><button class="sec volver" data-pag="${g.p+1}" aria-label="Página siguiente">▶</button></div>`;
 function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");if(C.fin||C.ocupado){el.innerHTML="";return}
  const atrDe=h=>h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(C.clase)?"mag":P.ataca);
  if(C.menu==="principal"){const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0);
@@ -1675,17 +1689,19 @@ function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");if(C.fin||C.ocupado){el.i
   el.innerHTML=`<div class="lista-h"><button class="fila-h" data-t="yo"><b>${esc(P.nombre)} (tú)</b><small>${Math.max(0,Math.round(P.vida))}/${P.vidaMax}</small></button>`+vivosA.map(([A,i])=>`<button class="fila-h" data-t="${i}"><b>${esc(A.nombre)}</b><small>${Math.round(A.vida)}/${A.vidaMax}</small></button>`).join("")+`</div><button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
   info("<h4>¿A quién?</h4><p>Elige quién recibe la acción.</p>");$("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const acc={...C.pend};if(b.dataset.t!=="yo")acc.aliado=+b.dataset.t;C.pend=null;turno(acc)});return}
- let filas="",datos={};
+ let filas=[],datos={},vacia="";
  if(C.menu==="obj"){const l=(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]);l.forEach(i=>datos[i.id]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(OBJ[i.id].d)}. Gasta tu turno.</p>`);
-  filas=l.map(i=>`<button class="fila-h" data-o="${i.id}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`).join("")||'<p class="nota">No llevas objetos que se puedan usar.</p>'}
+  filas=l.map(i=>`<button class="fila-h" data-o="${i.id}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia="No llevas objetos que se puedan usar."}
  else{const g=C.menu==="tec"?"ene":"mana",ids=habilidadesDe(E.pj).filter(id=>HAB[id].g===g);
   filas=ids.map(id=>{const h=HAB[id],rg=C.rangos[id],c=costoHab(h,P.N),pw=h.p&&h.p+3*(rg-1),falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
    datos[id]=`<h4>${esc(h.nombre)}${rg>1?" "+["","I","II","III"][rg]:""}</h4><p>${esc(habDesc(h))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
-   return`<button class="fila-h" data-h="${id}"${falta||sinArma?" disabled":""}><canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><b>${esc(h.nombre)}</b><small>${c} ${g==="ene"?"En.":"Maná"}</small></button>`}).join("")||`<p class="nota">No conoces ${g==="ene"?"técnicas":"hechizos"}.</p>`}
- el.innerHTML=`<div class="lista-h">${filas}</div><button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
+   return`<button class="fila-h" data-h="${id}"${falta||sinArma?" disabled":""}><canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><b>${esc(h.nombre)}</b><small>${c} ${g==="ene"?"En.":"Maná"}</small></button>`});vacia=`No conoces ${g==="ene"?"técnicas":"hechizos"}.`}
+ C.pags=C.pags||{};const pg=paginar(filas,C.pags[C.menu]);
+ el.innerHTML=`<div class="lista-h">${pg.l.join("")||`<p class="nota">${vacia}</p>`}</div>${botonesPag(pg)}<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
  el.querySelectorAll("canvas[data-ic]").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.ic),0,0));el.querySelectorAll("canvas[data-hab]").forEach(c=>c.getContext("2d").drawImage(iconoHab(HAB[c.dataset.hab]),0,0));
  info("");
  $("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
+ el.querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{C.pags[C.menu]=+b.dataset.pag;C.armado=null;pintarMenu()});
  el.querySelectorAll("[data-h],[data-o]").forEach(b=>{const k=b.dataset.h||b.dataset.o;if(!TACTIL){b.onmouseenter=b.onfocus=()=>info(datos[k]);b.onmouseleave=b.onblur=()=>info("")}b.onclick=()=>confirmar(C,b,datos[k],()=>{const acc=b.dataset.h?{tipo:"hab",id:k,obj:C.sel}:{tipo:"objeto",id:k};if(apoyoAli(C,acc)){C.pend=acc;C.menu="objetivo";pintarMenu()}else turno(acc)})})}
 // En pantallas táctiles no hay "pasar el ratón": el primer toque muestra qué hace la acción y el segundo la usa.
 const TACTIL=matchMedia("(pointer:coarse)").matches;
@@ -1693,6 +1709,7 @@ function confirmar(C,b,texto,fn){if(!TACTIL||C.armado===b.dataset.a+"|"+(b.datas
  C.armado=b.dataset.a+"|"+(b.dataset.h||b.dataset.o||"");$("cbMenu").querySelectorAll(".armado").forEach(x=>x.classList.remove("armado"));b.classList.add("armado");info((texto||"")+`<p class="nota">Toca otra vez para usarla.</p>`)}
 addEventListener("keydown",e=>{const C=CB;if(!C||C.ocupado||C.fin)return;
  if(e.code==="Escape"&&C.menu!=="principal"){C.menu="principal";pintarMenu();return}
+ if(e.code==="ArrowLeft"||e.code==="ArrowRight"){const b=$("cbMenu").querySelectorAll("[data-pag]")[e.code==="ArrowLeft"?0:1];if(b){b.click();e.preventDefault();return}}
  const n=+e.key;if(n>=1&&n<=9){const b=$("cbMenu").querySelectorAll("button:not(.volver)")[n-1];if(b&&!b.disabled){b.click();e.preventDefault()}}
  if(e.code==="Tab"&&C.menu==="principal"){const v=C.enem.map((m,i)=>i).filter(i=>C.enem[i].vida>0&&!C.enem[i].fuera);if(v.length){C.sel=v[(v.indexOf(C.sel)+1)%v.length];pintarCartas();pintarMenu();e.preventDefault()}}});
 async function turno(acc){const C=CB;if(acc&&acc.tipo==="hab")contar("hab",acc.id);contar("acc",acc&&acc.tipo||"atacar");C.menu="principal";C.ocupado=1;C.nTurno=(C.nTurno||0)+1;pintarMenu();$("cbLog").innerHTML="";info("");
@@ -1761,7 +1778,7 @@ function restaurar(f=1){const r=recursos(E.pj);E.pj.vida=Math.max(E.pj.vida,Math
 const precioCama=()=>Math.max(1,Math.round(8*(1+grupoIds().length)*factorEconomia("posada")));
 function dormir(){if(mjActivo())return mjDormir();dormirYa(8*60)}
 function dormirYa(min){const n=1+grupoIds().length;if(!cobrar(precioCama())){if(mjActivo())cerrarModal();return}charla=null;if(bloqueo)cerrarModal();animarActividad("dormir",min,()=>dormido(n,min))}
-function dormido(n,min){registrar(n>1?"Duermes ocho horas en la posada con tu grupo.":"Duermes ocho horas en la posada.");if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1)}})}E.bajoTecho=true;pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
+function dormido(n,min){registrar(n>1?"Duermes ocho horas en la posada con tu grupo.":"Duermes ocho horas en la posada.");if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
  abrirModal(`<h2>Duermes ocho horas</h2><p>Una cama limpia y el crepitar de la chimenea. Despiertas descansado: Vida, Maná y Energía al máximo. Son las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
 function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2));guardar();actualizarHUD();actualizarPanel();aviso("Guiso caliente y pan: +20 % de Energía.");registrar("Comes un guiso caliente en la posada.")}
 function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;const pj=E.pj,r=recursos(pj);
@@ -1893,7 +1910,7 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
  const zonas=Object.keys(D.zona||{});
  opciones([
   ["¿Qué tal todo?",()=>{linea("yo","¿Qué tal todo?");pasar(TIEMPO.charla);const t=tramoConf(c);decirN(id,D.tal[t],["serio","neutral","sonrie","sonrie"][t]);
-   if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa");if(d)linea("",`${primerNombre(id)} te aprecia más.`)}
+   if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa",1);if(d)linea("",aprecia(id,d))}
    guardar();pintarRel(id);charlaMenu(id)}],
   ["¿Qué se cuenta por ahí?",()=>{linea("yo","¿Qué se cuenta por ahí?");pasar(TIEMPO.charla);decirN(id,c<=-2?"No tengo nada que contarte.":sigRumor(id),c<=-2?"serio":"pensativo");guardar();charlaMenu(id)}],
   ["Háblame de ti",()=>{linea("yo","Háblame de ti.");pasar(TIEMPO.charla);
@@ -1903,7 +1920,7 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
   ...(zonas.length?[["Pedir consejo sobre los alrededores",()=>{opciones([...zonas.map(z=>[{ribera:"La Ribera",bosque:"El Bosque",faldas:"Las Faldas",mina:"La Mina Honda"}[z],()=>{linea("yo",`¿Qué sabes de ${{ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"}[z]}?`);pasar(TIEMPO.charla);decirN(id,c<=-2?"Pregúntale a otro.":D.zona[z],"pensativo");charlaMenu(id)}]),["◀ Volver",()=>charlaMenu(id)]])}]]:[]),
   ["Decirle algo amable",()=>{linea("yo","Me alegra verte. Se nota que aquí haces falta.");pasar(TIEMPO.charla);
    if(!charlaHoy(id,"halago")){decirN(id,"Ya me lo dijiste hoy. No lo gastes.","sonrie");return charlaMenu(id)}
-   const h=D.halago,[t,g]=HALAGO[h];decirN(id,t,g);if(h){const d=cambiarRel(id,h,h>0?"Le dijo algo amable":"Le soltó un halago que no le gustó");if(d)linea("",`${primerNombre(id)} te aprecia ${d>0?"más":"menos"}.`)}guardar();pintarRel(id);charlaMenu(id)}],
+   const h=D.halago,[t,g]=HALAGO[h];decirN(id,t,g);if(h){const d=cambiarRel(id,h,h>0?"Le dijo algo amable":"Le soltó un halago que no le gustó",1);if(d)linea("",aprecia(id,d))}guardar();pintarRel(id);charlaMenu(id)}],
   ["Ofrecerle un regalo",()=>regaloMenu(id)],
   ["¿Necesitas ayuda con algo?",()=>pedirFavor(id)],
   ["◀ Volver",()=>opciones(opcionesBase(id))]])}
@@ -1916,7 +1933,7 @@ function hablarTema(id,t){linea("yo",t.pregunta||`Cuéntame sobre ${t.tema.toLow
  let txt=Array.isArray(t.t)?t.t[tr]:t.t;const m=(t.mem||[]).find(([k])=>rec.some(r=>r.includes(k)));if(m)txt=m[1]+txt;
  decirN(id,txt,t.g?t.g[tr]:["serio","neutral","sonrie","sonrie"][tr]);
  const C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},T=r.temas=r.temas||{};
- if(!T[t.id]){T[t.id]=1;if(tr>=2){const d=cambiarRel(id,1,"Le escuchó hablar de "+t.tema.toLowerCase());if(d)linea("",`${primerNombre(id)} te aprecia más.`)}}
+ if(!T[t.id]){T[t.id]=1;if(tr>=2){const d=cambiarRel(id,1,"Le escuchó hablar de "+t.tema.toLowerCase(),1);if(d)linea("",aprecia(id,d))}}
  guardar();pintarRel(id);temasMenu(id)}
 function recordarNPC(id){linea("yo","¿Recuerdas lo que he hecho por aquí?");pasar(TIEMPO.charla);
  const R=E.relaciones[id]||{},rec=(R.recuerdos||[]).slice(-3),tr=tramoConf(confDe(id));
@@ -1933,7 +1950,7 @@ function darRegalo(id,it){const D=DIALOGO[id],pj=E.pj;
  if((D.odia||[]).includes(tipo)){d=-1;t="—¿Y esto? No, gracias. Bueno… lo guardo, para no hacerte un feo.";g="enfadado"}
  else if((D.gusta||[]).includes(tipo)){d=valor>=15?3:2;t="—¡Esto sí! ¿Cómo sabías que me gustaba? Gracias, de verdad.";g="rie"}
  else{d=valor>=10?1:0;t=d?"—Qué detalle. Gracias.":"—Eh… gracias. Lo pondré en algún sitio.";g=d?"sonrie":"neutral"}
- decirN(id,t,g);if(d){const c=cambiarRel(id,d,d>0?`Le regaló ${it.nombre}`:`Le regaló ${it.nombre}, que no le gustó`);if(c)linea("",`${primerNombre(id)} te aprecia ${c>0?"más":"menos"}.`)}
+ decirN(id,t,g);if(d){const c=cambiarRel(id,d,d>0?`Le regaló ${it.nombre}`:`Le regaló ${it.nombre}, que no le gustó`,1);if(c)linea("",aprecia(id,c))}
  registrar(`Regalas ${it.nombre} a ${NPCS[id].nombre}.`);guardar();actualizarPanel();pintarRel(id);charlaMenu(id)}
 function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿Necesitas ayuda con algo?");pasar(TIEMPO.charla);
  if(c<=-2){decirN(id,"De ti, no.","serio");return charlaMenu(id)}
@@ -2247,8 +2264,7 @@ function cbComenzar(){const H=MJ.cbHost;if(!H||H.ini)return;H.ini=1;clearTimeout
  cbEnviarRonda(C,[])}
 function cbAgregar(C,jid,d,inicial){if(C.alis.length>=3||!d||typeof d.pj!=="object"||!d.pj)return false;let Hm;
  try{const pj=JSON.parse(JSON.stringify(d.pj));if(!CLASES[pj.clase]||!pj.atr||!pj.equipo||!Number.isFinite(+pj.nivel))return false;Hm=crearHumano(pj,jid,C.lobunas);Hm.nombre=mjNombre(jid)||Hm.nombre;Hm.ap=d.ap}catch(e){return false}
- const c=C.alis.length,f=(1+ESCALA_GRUPO*(c+1))/(1+ESCALA_GRUPO*c),g=(1+DANO_ENEM_GRUPO*(c+1))/(1+DANO_ENEM_GRUPO*c);
- C.enem.forEach(m=>{m.vidaMax=Math.round(m.vidaMax*f);m.vida=Math.round(m.vida*f);m.dm=(m.dm||1)*g});
+ const c=C.alis.length;C.enem.forEach(m=>escalarGrupo(m,c,c+1));
  let img;try{img=spritePJ(d.ap,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}
  const i=C.actAli.length,p=POS_ALI[i]||POS_ALI[0];C.alis.push(Hm);C.actAli.push({c:Hm,img,x:p[0],y:p[1],s:1.3,dx:inicial?-320:0,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C);return true}
 function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm:c.vidaMax,m:Math.round(c.mana||0),mm:c.manaMax||0,e:Math.round(c.ene||0),em:c.eneMax||0,f:c.fuera||c.vida<=0?1:0,ch:chVivo(c)});
