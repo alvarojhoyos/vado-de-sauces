@@ -1,5 +1,5 @@
 // pesca.js — la pesca: caña, cebos, biblioteca de peces y ventana de pesca. Se carga después de misiones.js.
-// El oficio (nivel y experiencia) sigue en misiones.js (window.oficioUtil). La biblioteca es PROPUESTA hasta que Alvaro la apruebe.
+// El oficio (nivel y experiencia) sigue en misiones.js (window.oficioUtil). La biblioteca de 12 peces está aprobada por Alvaro (22-12-2026).
 // Guardado: E.peces = {id:{n, max (kg), dia}}. Las partidas viejas cargan igual.
 // Arte (PNG de Alvaro; si falta, dibujo por código): arte/peces/pez_<id>.png (96×48, mirando a la izquierda), arte/fondos/fondo_pesca.png (640×360), arte/iconos/icono_<id>.png (32×32).
 // Nunca cambiar ni borrar un id ya publicado: rompería partidas guardadas.
