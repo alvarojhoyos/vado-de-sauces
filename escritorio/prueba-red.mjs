@@ -9,14 +9,15 @@ import { chromium } from "playwright-core";
 const espera = ms => new Promise(r => setTimeout(r, ms)), hijos = [];
 async function abrir(exe, puerto) {
   hijos.push(spawn(exe, { stdio: "inherit", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${puerto}`, WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(tmpdir(), "sauces-")) } }));
-  for (let i = 0; i < 60; i++) {
+  let ultimo;
+  for (let i = 0; i < 40; i++) {
     try {
       const b = await chromium.connectOverCDP(`http://127.0.0.1:${puerto}`), p = b.contexts()[0]?.pages()[0];
-      if (p) { p.on("pageerror", e => { console.log("ERROR EN EL JUEGO", e.stack); process.exitCode = 1; }); await p.waitForSelector("#ttMulti", { timeout: 30000 }); return p; }
-    } catch { /* aún no ha arrancado */ }
+      if (p) { p.on("pageerror", e => { console.log("ERROR EN EL JUEGO", e.stack); process.exitCode = 1; }); await p.waitForSelector("#ttMulti", { timeout: 20000 }); return p; }
+    } catch (e) { ultimo = e; /* aún no ha arrancado */ }
     await espera(1000);
   }
-  throw new Error("no abrió " + exe);
+  throw new Error("no abrió " + exe, { cause: ultimo });
 }
 const rito = async (p, nombre) => { await p.waitForSelector("#rito", { state: "visible" }); await p.fill("#nombre", nombre); await p.click("#rito"); };
 // Pasa las ventanas del rito y de Pip hasta quedar en el pueblo.
