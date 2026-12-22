@@ -383,6 +383,8 @@ pez_tenca:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAA
 pez_barbo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAAE7UlEQVR4nO1aPWvcWBQ9WbbNMIUKMwbDdIGF2WKLZAwhIX8gAwY3/gEBm0AMgelSpDMYYhJSpEjpxmBw/oEh4KwLF+Mm7oYsOLiYItjVVkoRjvbq6j7pSZ4PiX2nGenN09N599x7332SgICAgICAgICAgIC5486iCUwTnagd8/j75Ecj5vbboglMA52oHW8+WYkHvRa+7Py5aDql8PuiCdwWnagdD3otDDe6i6ZSCY0WoBO1Y3r8zv4YABonRCMFYK6Xxn987y7u/xUtlFcVNE6APK/neZPQiEqB0Man4U/PJji+uElFQX84akQl1JgI6ETteG99GcB/KYfHAFLGZ1snasd1F6HW5Ah6vvZ0mfvrGgVyb0JITrWPAE6ABh5udLGzPzaFkBXQotYDbXC9L+kPR6nzWkeATDs0+PHFDQBkjimEPD89m+DFweXcooDG31tfTqLw9GyS8D86v85wqV14ujDotXB0fo1Br5UYn+uAFoKTBjAXAaThAZjOQM+fuwDSyINeK/WfrmJ8cHR+nWmTUQIgEWYeUaCNrzmQh2s9mikpSUxukqadny1RNKYtQJHhZRSQ38wE0KmEaWKWRvdFnjhVRdFrE5D2eLYNN7rO1EPcSgAaXqeWaUAusvOAFEobS6dRufZY6xAA71K4sgeQDG/qYywXcWtRlR7lc43uV1U8V8RYTqYrMcmBYxVFWSkBpOGLam5ORIpEci5DW+fy2ipthBTM9V8ZuBxAwmfx9xJAG35nf5yUhBYxSYC5EnAb39pUcdMFINVm9ctrk3W4T9Tk/bqu0fPOq3o0CnfC1qPfo/NrXP7zN5ZXHqRyojbs3vpyIgJzIn+PL27MY/aRHikXdKsf23S/07OJ8x4S1vjW/SwhrAgo8wjE2clleG6ICOnh9EL9UqQ/HCUi0COLjvPa5C5T3zOvn/Uf4erjuiavqvPJ/UQmAnR9K3d0VPvxvbup9OLzIkR7JgA8ff4Mn959yPRxnbuQl4fzuOi2pdU13Mdh8qvbfe//yz7wehKb6SBrXF/yEjoCllbX0H34CuPPr3F1cpi0AcDVyWHq2Bf0Rnmt9NCl1bXc8XhdVVydHKYcE0jX/oRPKsrUu9ZXBVZasbC0uobtrV28ef8yaaPx5Xke2FeKQ5Rts/6TKOLi4ra9tQsgvwzleVElZApAdaUhtWEtkBj7yXNOVi7IFvrDUUqwWaH78JW5Y5c8rA2Zz0ZMjld6I8Y1gEb49O4Dnj5/BsAtgk4t7Av8Mj5ThIR+XCvbZyECHYAvdvJ4FJWRcp0s2pcUjWUKMP78OiHMYxrEClttrO2tXQw3upkczclZBpAoEkCmlu2t3VIP4+TbNV1pyfsX5W5drADZMlWO70pFmYbNJyuxTBkkL4WRA/k+0+faoidseZ4PdKEgn72Qs3WdLK91qSo5+JaRrk9kfF+PmgKwjv3369tYGtwlgi9RucBbnpdH1BrLtY8oMwa5lI0Aazwg62jEi4NLAFnHcO6Ey7yt8sH3yY87/eEo+YzQ5XllxpKbu7IfZXEMIG20qi9veA3HJMjxi2N+5hrAlCMHJnRUVIH2FqKs5x1s/hHr3W6VcWQ0TPtLCu3I3q8kXQK42m9LzEXQZwwpZFUDNubT9k7Ujqednm6LTtSOv318FH/7+Kh23P43qKNjBAQEBAQEBAQEBNQUPwFmiUq4kFZcnAAAAABJRU5ErkJggg=="
 })){const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=96;c.height=48;c.getContext("2d").drawImage(i,0,0);ARTE[n]=c};i.src=u}
 </script>
+<script src="arte/gestos.js"></script>
+<script src="gestos.js"></script>
 
 <script src="sprite.js"></script>
 <script src="laud-dibujo.js"></script>
@@ -1783,9 +1785,9 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
  const lista=[...C.act,...(C.actAli||[])].filter(a=>a.a>0).sort((a,b)=>a.y-b.y);
  lista.forEach(a=>{x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse(a.x+a.dx,a.y+2,a.img.width*a.s*.32,10,0,0,7);x.fill()});
  C.fx.forEach(f=>{if(f.detras&&f.v>0)pintaFx(x,f)});
- lista.forEach(a=>{const w=a.img.width*a.s,h=a.img.height*a.s,bob=a.c===C.pj||a.ali?0:Math.round(Math.sin(t*3+a.x)*2),sx=a.sh?Math.round((Math.random()-.5)*a.sh):0;
-  x.save();x.globalAlpha=a.a;x.drawImage(a.img,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);
-  if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;x.drawImage(a.img,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);x.drawImage(a.img,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h)}x.restore()});
+ lista.forEach(a=>{const im=a.gi||a.img,w=im.width*a.s,h=im.height*a.s,bob=a.c===C.pj||a.ali?0:Math.round(Math.sin(t*3+a.x)*2),sx=a.sh?Math.round((Math.random()-.5)*a.sh):0;
+  x.save();x.globalAlpha=a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);
+  if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h)}x.restore()});
  (C.actAli||[]).forEach(a=>{if(a.a<=0)return;const f=(C.alFoto||[])[C.alis.indexOf(a.c)],v=f?f.v:a.c.vida,w=72,bx=Math.round(a.x+a.dx-w/2),by=Math.round(a.y-a.img.height*a.s-4);x.save();x.globalAlpha=a.a;x.fillStyle="rgba(10,8,6,.8)";x.fillRect(bx-1,by-1,w+2,8);x.fillStyle=v/a.c.vidaMax>.3?"#5fcf6a":"#d8503a";x.fillRect(bx,by,Math.round(w*Math.max(0,v)/a.c.vidaMax),6);if(a.c.manaMax){x.fillStyle="rgba(10,8,6,.8)";x.fillRect(bx-1,by+7,w+2,5);x.fillStyle="#4a8be0";x.fillRect(bx,by+8,Math.round(w*Math.max(0,f?f.m:a.c.mana)/a.c.manaMax),3)}if(a.c.eneMax){x.fillStyle="rgba(10,8,6,.8)";x.fillRect(bx-1,by+12,w+2,5);x.fillStyle="#e0b040";x.fillRect(bx,by+13,Math.round(w*Math.max(0,f?f.e:a.c.ene)/a.c.eneMax),3)}x.font="bold 11px 'Pixelify Sans',monospace";x.textAlign="center";x.lineWidth=3;x.strokeStyle="#140e0a";const nm=a.c.nombre.split(" ")[0];x.strokeText(nm,bx+w/2,by-3);x.fillStyle="#fff";x.fillText(nm,bx+w/2,by-3);x.restore()});
  // flecha sobre el objetivo
  const sel=C.act.find(a=>a.c===C.enem[C.sel]);if(sel&&!C.ocupado&&sel.c.vida>0){const ax=sel.x+sel.dx,ay=sel.y-(sel.img.height-sel.vacio)*sel.s-8+Math.sin(t*6)*4;x.fillStyle="#1a1410";x.beginPath();x.moveTo(ax-10,ay-3);x.lineTo(ax+10,ay-3);x.lineTo(ax,ay+10);x.fill();x.fillStyle="#f6d860";x.beginPath();x.moveTo(ax-7,ay-1);x.lineTo(ax+7,ay-1);x.lineTo(ax,ay+7);x.fill()}
@@ -1816,24 +1818,30 @@ const fxCuadros=(C,f,de,a)=>anim(C,(a-de)*90,p=>f.k=Math.min(a-1,de+Math.floor(p
 const fxAcaba=(C,f,de)=>fxCuadros(C,f,de,6).then(()=>f.v=0);
 function pintaFx(x,f){const im=ARTE[`fx_${f.id}_${f.k}`],a=f.a,[cx,cy]=f.x===undefined?centro(a):[f.x,f.y],l=Math.round(64*a.s*Math.max(1,a.img.height/80));
  x.save();x.translate(Math.round(cx),Math.round(cy));if(f.giro)x.scale(-1,1);x.drawImage(im,-l/2,-l/2,l,l);x.restore()}
+// Gestos del cuerpo (gestos.js): quien actúa mueve el cuerpo hasta el cuadro del golpe y luego vuelve a su postura. null = como siempre.
+const aspectoActor=(C,a)=>a.c===C.pj?aspectoPJ(E.pj):a.c.ap||(a.ali?(NPCS[a.c.id]||{}).a:null);
+function gestoActor(C,a,x){if(!a)return null;const o=aspectoActor(C,a),G=o&&gestoPJ(o,gestoDe(x.fx,o.arma,x.magico),C.act.indexOf(a)>0?"izq":"der");if(!G)return null;
+ const turno=a.gt={},mover=(de,h,ms)=>anim(C,ms,p=>{if(a.gt===turno)a.gi=G.img(Math.round(de+(h-de)*p))});
+ return{pega:ms=>mover(0,G.golpe,ms),vuelve:()=>mover(G.golpe,G.n-1,Math.max(1,G.n-1-G.golpe)*70).then(()=>{if(a.gt===turno)a.gi=null})}}
 async function reproducir(C,x){aprenderDe(C,x);const log=$("cbLog");if(x.txt){const p=document.createElement("p");p.textContent=x.txt;if(x.crit)p.className="crit";log.append(p);while(log.children.length>12)log.firstChild.remove();if($("cbInfo").dataset.reg==="1")info("");const f=fecha(E.min);if(!E.ultTurno||E.ultTurno.n!==C.nTurno)E.ultTurno={n:C.nTurno,f:`${f.dia} de ${f.mes}, ${f.hora}`,lineas:[]};E.ultTurno.lineas.push(x.txt)}
  if(x.al)C.alFoto=x.al;
  // aparecen enemigos nuevos (grito de banda)
  if(C.act.length-1<C.enem.length){for(let i=C.act.length-1;i<C.enem.length;i++){const a=actorEnem(C,C.enem[i],i,320);C.act.push(a);await anim(C,400,p=>a.dx=320*(1-p))}C.act.slice(1).forEach((a,i)=>{const pos=(POS_ENEM[Math.min(C.enem.length,6)-1])[i%6];a.x=pos[0];a.y=pos[1]})}
  const A=x.a&&actorDe(C,x.a),O=x.obj&&actorDe(C,x.obj);
  const F=[x.fx,FX_PARECIDO[x.fx]].find(hayFx),giro=!!(A&&O&&O.x<A.x),vuela=F&&FX_VUELA.has(F);let f=null;
+ const pega=x.golpe||x.fallo,G=gestoActor(C,pega?A!==O&&O&&A:x.por&&actorDe(C,x.por),x);if(G&&!pega){await G.pega(280);G.vuelve()}
  if(F&&!x.golpe&&!x.fallo){const l=!fxPropio(F)?[O]:x.fxG&&!C.enem.includes(x.a)?[C.act[0],...(C.actAli||[]).filter(a=>a.a===1)]:[A]; // sin golpe: sobre quien lo recibe, y a mitad del efecto sigue lo de siempre
   await Promise.all(l.filter(Boolean).map(a=>{const e=ponFx(C,F,a,giro);return fxCuadros(C,e,0,3).then(()=>{fxAcaba(C,e,3)})}))}
  if((x.golpe||x.fallo)&&!A&&O){const[tx,ty]=centro(O); // golpe de alguien sin actor en la escena (el compañero)
    if(x.fallo){C.fx.push({t:"num",txt:"Falla",x:tx,y:ty-20,col:"#cfd8c8",v:1,vel:.025});await espera(300)}
    else{C.fx.push({t:"corte",x:tx,y:ty,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:.08},chispas(tx,ty,COLOR_TIPO[x.tipo]||"#fff",x.crit?26:14));aplicarFoto(C,x.snap);O.fl=1;O.sh=x.crit?14:8;C.fx.push({t:"num",txt:x.dano+(x.crit?"!":""),x:tx,y:ty-20,col:x.crit?"#ffb030":"#ffffff",big:x.crit,v:1,vel:.02});await anim(C,260,p=>{O.fl=1-p;O.sh=(x.crit?14:8)*(1-p)});O.sh=0}}
   else if((x.golpe||x.fallo)&&A&&O&&A!==O){const dir=O.x>A.x?1:-1;
-  if(vuela){const[sx,sy]=centro(A),[tx,ty]=centro(O);f=ponFx(C,F,O,giro);f.x=sx;f.y=sy;await anim(C,300,p=>{f.x=sx+(tx-sx)*p;f.y=sy+(ty-sy)*p;f.k=Math.floor(p*4)%2});if(x.fallo)f.v=0;f.x=undefined}
-  else if(F&&!x.fallo){if(!x.magico)await anim(C,170,p=>A.dx=dir*60*p);f=ponFx(C,F,O,giro);await fxCuadros(C,f,0,2)}
-  else if(x.magico){const[sx,sy]=centro(A),[tx,ty]=centro(O),f={t:"orbe",x:sx,y:sy,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:0};C.fx.push(f);await anim(C,120,p=>A.dy=-8*p);
+  if(vuela){if(G)await G.pega(280);const[sx,sy]=centro(A),[tx,ty]=centro(O);f=ponFx(C,F,O,giro);f.x=sx;f.y=sy;await anim(C,300,p=>{f.x=sx+(tx-sx)*p;f.y=sy+(ty-sy)*p;f.k=Math.floor(p*4)%2});if(x.fallo)f.v=0;f.x=undefined}
+  else if(F&&!x.fallo){if(G){const g=G.pega(x.magico?280:350);if(x.magico)await g;else await espera(180)}if(!x.magico)await anim(C,170,p=>A.dx=dir*60*p);f=ponFx(C,F,O,giro);await fxCuadros(C,f,0,2)}
+  else if(x.magico){const[sx,sy]=centro(A),[tx,ty]=centro(O),f={t:"orbe",x:sx,y:sy,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:0};if(G)await G.pega(280);C.fx.push(f);if(!G)await anim(C,120,p=>A.dy=-8*p);
    await anim(C,280,p=>{f.x=sx+(tx-sx)*p;f.y=sy+(ty-sy)*p-Math.sin(p*3.14)*30});f.v=0;A.dy=0}
-  else{await anim(C,170,p=>A.dx=dir*60*p);}
-  const[tx,ty]=centro(O);
+  else{if(G){G.pega(350);await espera(180)}await anim(C,170,p=>A.dx=dir*60*p);}
+  if(G)G.vuelve();const[tx,ty]=centro(O);
   if(x.fallo){C.fx.push({t:"num",txt:"Falla",x:tx,y:ty-20,col:"#cfd8c8",v:1,vel:.025});await anim(C,180,p=>O.dx=dir*22*Math.sin(p*3.14))}
   else{if(f)fxAcaba(C,f,2);else{if(!x.magico)C.fx.push({t:"corte",x:tx,y:ty,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:.08});C.fx.push(chispas(tx,ty,COLOR_TIPO[x.tipo]||"#fff",x.crit?26:14))}
    aplicarFoto(C,x.snap);O.fl=1;O.sh=x.crit?14:8;C.fx.push({t:"num",txt:x.dano+(x.crit?"!":""),x:tx,y:ty-20,col:x.crit?"#ffb030":x.rel>1?"#ff6a4a":x.rel<1?"#bfc8d0":"#ffffff",big:x.crit,v:1,vel:.02});
@@ -2696,7 +2704,7 @@ function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm
  return{en:C.enem.map(m=>({...f(m),esp:m.esp})),al:C.alis.map(a=>({...f(a),jid:a.jid||"",npc:a.id||""})),ho:f(C.pj)}}
 // Cada ronda viaja con lo que pasó (los mismos eventos que anima la escena del anfitrión), con los combatientes por índice: "h" anfitrión, "e0" enemigo, "a0" aliado.
 function cbEventos(C,ev){const ref=c=>!c?"":c===C.pj?"h":C.enem.includes(c)?"e"+C.enem.indexOf(c):C.alis.includes(c)?"a"+C.alis.indexOf(c):"";
- return ev.slice(0,80).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),snap:x.snap,al:x.al}})}
+ return ev.slice(0,80).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),por:ref(x.por),snap:x.snap,al:x.al}})}
 function cbEnviarRonda(C,ev){C.multi.ult={id:C.multi.id,esp:C.ent.esp,sig:(C.ronda||0)+1,ev:cbEventos(C,ev),st:cbEstado(C),pide:C.alis.filter(a=>a.hum&&a.vida>0).map(a=>a.jid)};C.multi.tUlt=Date.now();mjEnviar("cb_ronda",C.multi.ult)}
 {const r1=ronda;ronda=function(C,acc,rnd){C.bando=[C.pj,...(C.alis||[])];const ev=r1(C,acc,rnd);if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>cbMeter(C,p))}cbEnviarRonda(C,ev)}return ev}}
 turno=function(acc){const C=CB;if(C&&C.duelo)return dueloElegir(C,acc);if(C&&C.remoto)return remElegir(C,acc);if(!C||!C.multi)return MJ.turno0(acc);if(C.esperandoH)return;cbEntran(C);C.accHost=acc;C.menu="principal";C.esperandoH=1;C.tReq=Date.now();C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>");cbHostIntentar(C)};
@@ -2807,7 +2815,7 @@ async function remRonda(R,m){const yo=E.multi.jid,k=m.st.al.findIndex(a=>a.jid==
   // el anfitrión y yo cambiamos de sitio: en mi escena el protagonista soy yo
   const quien=r=>!r?null:r==="h"?C.alis[0]:r[0]==="e"?C.enem[+r.slice(1)]:+r.slice(1)===k?C.pj:C.alis[+r.slice(1)+(+r.slice(1)<k?1:0)];
   for(const x of m.ev){if(MJ.cbRem!==R||!C.vivo)return;if(!x.al[k])continue;
-   await reproducir(C,{...x,a:quien(x.a),obj:quien(x.obj),snap:{p:x.al[k],e:x.snap.e},al:[x.snap.p,...x.al.filter((_,i)=>i!==k)]})}}
+   await reproducir(C,{...x,a:quien(x.a),obj:quien(x.obj),por:quien(x.por),snap:{p:x.al[k],e:x.snap.e},al:[x.snap.p,...x.al.filter((_,i)=>i!==k)]})}}
  if(MJ.cbRem!==R||!C.vivo)return;
  remEstado(R,st);
  if(m.pide.includes(yo)&&C.pj.vida>0&&st.en.some(e=>!e.f)){C.ocupado=0;pintarMenu();if(nuevo){$("cbLog").innerHTML="<p>Elige tu acción. Haz clic en un enemigo para apuntarle.</p>";info("")}}
@@ -2886,7 +2894,7 @@ function dueloAceptar(){const D=MJ.duelo;if(!D)return;D.fase="lista";D.t=Date.no
 function dueloEscena(D,yo,el){cerrarModal();$("aviso").hidden=true;ruta=[];[[yo,el],[el,yo]].forEach(([c,o])=>{if(c.talento==="Cortadones"&&MAGICOS.has(o.ataca))c.dm*=1.2});MJ.ic0({spawn:{}},{duelo:D,pj:yo,enem:[el]});D.C=CB;D.fase="pelea";D.tReq=Date.now();D.cola=D.C.entrada}
 // Solo quien reta: cierra la ronda, la manda y la enseña.
 function dueloManda(D,ev,fin){const C=D.C,ref=c=>c===C.pj?"h":c===C.enem[0]?"r":"";
- const m={id:D.id,sig:D.sig+1,ev:ev.map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),q:ref(x.q),f:x.f}}),st:[fotoC(C.pj),fotoC(C.enem[0])],fin:fin||null};
+ const m={id:D.id,sig:D.sig+1,ev:ev.map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),por:ref(x.por),q:ref(x.q),f:x.f}}),st:[fotoC(C.pj),fotoC(C.enem[0])],fin:fin||null};
  MJ.duUlt={a:D.con,m,t:Date.now()};mjEnviar("du_ronda",{a:D.con,...m});dueloVer(D,m)}
 function dueloResolver(D,forzar){const A=D.accs,C=D.C;if(D.fin||!forzar&&!(A.h&&A.r))return;
  for(const k of["h","r"])D.aus[k]=A[k]?0:D.aus[k]+1;D.accs={};
@@ -2906,7 +2914,7 @@ function dueloVer(D,m){D.sig=m.sig;D.acc=null;if(m.fin)D.fin=m.fin;D.cola=D.cola
  const y=D.host?0:1,yo="hr"[y],quien=r=>r===yo?C.pj:r?C.enem[0]:null,foto=f=>({p:f[y],e:[f[1-y]]});
  C.ocupado=1;C.menu="principal";pintarMenu();C.nTurno=(C.nTurno||0)+1;
  if(m.ev.length){$("cbLog").innerHTML="";info("")}
- for(const x of m.ev){if(!vale())return;await reproducir(C,{...x,txt:dueloTxt(x.txt,(quien(x.q)||{}).nombre,x.q===yo),a:quien(x.a),obj:quien(x.obj),snap:foto(x.f)})}
+ for(const x of m.ev){if(!vale())return;await reproducir(C,{...x,txt:dueloTxt(x.txt,(quien(x.q)||{}).nombre,x.q===yo),a:quien(x.a),obj:quien(x.obj),por:quien(x.por),snap:foto(x.f)})}
  if(!vale())return;
  if(!D.host)[C.pj,C.enem[0]].forEach((c,i)=>{const f=m.st[i?1-y:y];c.vida=f.f?0:f.v;c.mana=f.m;c.ene=f.e});
  C.foto=foto(m.st);pintarYo();pintarCartas();
