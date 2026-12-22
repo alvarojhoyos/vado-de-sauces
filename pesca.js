@@ -92,9 +92,11 @@ const FIN_PESCA={roto:"¡El sedal se rompe! Había demasiada tensión.",suelto:"
 let PESCA=null,JP=null; // la ventana abierta, o null · lo que presta el juego (lo pone index.html)
 const kgTxt=k=>k<1?Math.round(k*1000)+" g":k.toFixed(k<10?1:0).replace(".",",")+" kg";
 
+// ¿Se puede pescar aquí hoy? Decide el brillo del mapa. Los juncos de la perla también cuentan: brillan por ella y después por la pesca.
+function sitioPesca(E,o){if(o.usar!=="pescar"&&o.usar!=="perla")return false;const u=(E.oficioUsos||{})[E.mapa+":"+o.x+","+o.y];return!u||u.n<PESCA_LANCES||u.dia!==fecha(E.min).diaAbs}
 function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjViva,registrar,pasar,guardar,actualizarHUD}=JP,E=c.E,U=oficioUtil,tiene=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n||0;
  if(PESCA)return;
- if(!E.pj.inventario.some(i=>i.id==="cana_pescar"))return c.aviso(`${o.texto} Para pescar necesitas una caña. Corvin las vende en el Almacén Merlán por ${dinero(OBJ.cana_pescar.precio)}.`,1);
+ if(!E.pj.inventario.some(i=>i.id==="cana_pescar"))return c.aviso(`Aquí se puede pescar, pero necesitas una caña de pescar. Corvin las vende en el Almacén Merlán por ${dinero(OBJ.cana_pescar.precio)}.`,1);
  if(!U.usos(E,c,PESCA_LANCES))return c.aviso(o.texto+" Hoy ya has pescado aquí lo bastante. Los peces vuelven mañana.",1);
  JP.bloquear({});document.getElementById("aviso").hidden=true;MJ.act="pesca";MJ.actT=Infinity;
  const d=document.createElement("div"),nivel=()=>U.nivelOficio(U.oficio(E,"pesca").xp);d.id="escena";d.className="pesca listo";
