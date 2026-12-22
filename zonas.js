@@ -92,12 +92,12 @@ const _accion=accionMonstruo;
 accionMonstruo=function(C,m,log,rnd){const F=FICHA[m.esp]||{};
  if(F.petrificada&&m.mods.some(x=>x.id==="Petrificada")){m.mods=m.mods.filter(x=>x.id!=="Petrificada");log(`${m.nombre} despierta de su piedra.`)}
  if(F.llama&&!m.llamo&&m.vida<m.vidaMax*F.llama.umbral){m.llamo=1;C.enem.push(...Array.from({length:F.llama.n},()=>crearMonstruo(F.llama.esp)));log(`${m.nombre} ${F.llama.txt}`);C.nuevos=1;if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.info)||{nombre:"Llamada"});return}
- if(F.furia&&!m.furia&&m.vida<m.vidaMax*.5){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:apoyo(m)});log(`${m.nombre} se enfurece.`,{a:m,mejora:1});if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.nombre==="Furia")||{nombre:"Furia"});return}
+ if(F.furia&&!m.furia&&m.vida<m.vidaMax*.5){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:apoyo(m)});log(`${m.nombre} se enfurece.`,{a:m,mejora:1,fx:"com_animo"});if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.nombre==="Furia")||{nombre:"Furia"});return}
  const ap=(F.habs||[]).filter(h=>h.apoyo&&!(h.unaVez&&m["usó_"+h.nombre])&&(!h.cura||m.vida<m.vidaMax*.6)&&(!h.protege||!m.mods.some(x=>x.id==="Protección")));
  if(ap.length&&!m.estados.Confusión&&!m.estados.Provocado&&rnd()<.3){const h=ap[rnd()*ap.length|0];m["usó_"+h.nombre]=1;if(C.bestVisto)C.bestVisto(m,h);
   if(cortaHechizo(C,m,h,log,rnd))return;
-  if(h.cura)curar(C,m,h.cura,log,h.nombre);
-  if(h.protege){m.mods=m.mods.filter(x=>x.id!=="Protección");m.mods.push({id:"Protección",t:3,def:apoyo(m)});log(`${m.nombre} usa ${h.nombre}: Protección.`,{a:m,mejora:1})}
+  if(h.cura)curar(C,m,h.cura,conFx(log,"com_curarse",m),h.nombre);
+  if(h.protege){m.mods=m.mods.filter(x=>x.id!=="Protección");m.mods.push({id:"Protección",t:3,def:apoyo(m)});log(`${m.nombre} usa ${h.nombre}: Protección.`,{a:m,mejora:1,fx:"com_guardia"})}
   return}
  const habs=F.habs;if(!habs||!habs.some(h=>h.apoyo||h.info))return _accion(C,m,log,rnd);
  F.habs=habs.filter(h=>!h.apoyo&&!h.info);try{return _accion(C,m,log,rnd)}finally{F.habs=habs}};

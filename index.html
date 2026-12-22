@@ -1142,7 +1142,7 @@ const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&accApoyo(acc));
    const vv=vivos(C.enem);if(!vv.length)break;const o=vv[rnd()*vv.length|0];
    const cm=A.ataca==="mag"?4:0;let pw=A.poder;if(cm&&A.mana>=cm){A.mana-=cm;pw=Math.round(pw*1.3)}else if(A.manaMax)A.mana=Math.min(A.manaMax,A.mana+3);
    const ce=A.ataca==="mag"?0:4;if(ce&&A.ene>=ce){A.ene-=ce;pw=Math.round(pw*1.3)}else if(ce)A.ene=Math.min(A.eneMax,A.ene+3);
-   golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,log,rnd);finTurno(C,A,log);fin(C)}
+   golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxTipo(A.base)),rnd);finTurno(C,A,log);fin(C)}
   return ev};
  // 2) Los enemigos reparten sus golpes entre el jugador y los aliados vivos.
  accionMonstruo=function(C,m,log,rnd){const al=(C.alis||[]).filter(a=>a.vida>0);if(!al.length)return am0(C,m,log,rnd);
@@ -1175,7 +1175,7 @@ function accHumano(C,H,a){const ok={tipo:"defender"};if(!a||typeof a!=="object")
 function ataqueAliadoNPC(C,A,log,rnd){const vv=vivos(C.enem);if(!vv.length)return;const o=vv[rnd()*vv.length|0];
  const cm=A.ataca==="mag"?4:0;let pw=A.poder;if(cm&&A.mana>=cm){A.mana-=cm;pw=Math.round(pw*1.3)}else if(A.manaMax)A.mana=Math.min(A.manaMax,A.mana+3);
  const ce=A.ataca==="mag"?0:4;if(ce&&A.ene>=ce){A.ene-=ce;pw=Math.round(pw*1.3)}else if(ce)A.ene=Math.min(A.eneMax,A.ene+3);
- golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,log,rnd)}
+ golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxTipo(A.base)),rnd)}
 function rondaMulti(C,acc,rnd=Math.random){
  const ev=[],P=C.pj,log=(txt,x={})=>{const sn=C.alisOff&&x.al?x.al[0]:fotoC(P);ev.push({txt,...x,snap:{p:sn,e:C.enem.map(fotoC)},al:C.alisOff&&x.al?x.al.slice(1):fotosAli(C)})};
  C.log=log;C.ronda=(C.ronda||0)+1;const accs=C.accsH||{};
@@ -1762,6 +1762,7 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
  x.drawImage(C.fondo,0,0);
  const lista=[...C.act,...(C.actAli||[])].filter(a=>a.a>0).sort((a,b)=>a.y-b.y);
  lista.forEach(a=>{x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse(a.x+a.dx,a.y+2,a.img.width*a.s*.32,10,0,0,7);x.fill()});
+ C.fx.forEach(f=>{if(f.detras&&f.v>0)pintaFx(x,f)});
  lista.forEach(a=>{const w=a.img.width*a.s,h=a.img.height*a.s,bob=a.c===C.pj||a.ali?0:Math.round(Math.sin(t*3+a.x)*2),sx=a.sh?Math.round((Math.random()-.5)*a.sh):0;
   x.save();x.globalAlpha=a.a;x.drawImage(a.img,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);
   if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;x.drawImage(a.img,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);x.drawImage(a.img,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h)}x.restore()});
@@ -1770,6 +1771,7 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
  const sel=C.act.find(a=>a.c===C.enem[C.sel]);if(sel&&!C.ocupado&&sel.c.vida>0){const ax=sel.x+sel.dx,ay=sel.y-(sel.img.height-sel.vacio)*sel.s-8+Math.sin(t*6)*4;x.fillStyle="#1a1410";x.beginPath();x.moveTo(ax-10,ay-3);x.lineTo(ax+10,ay-3);x.lineTo(ax,ay+10);x.fill();x.fillStyle="#f6d860";x.beginPath();x.moveTo(ax-7,ay-1);x.lineTo(ax+7,ay-1);x.lineTo(ax,ay+7);x.fill()}
  // efectos
  C.fx=C.fx.filter(f=>{f.v-=f.vel||.04;if(f.v<=0)return false;x.save();
+  if(f.t==="hab"&&!f.detras)pintaFx(x,f);
   if(f.t==="destello"){x.fillStyle=`rgba(255,255,255,${f.v})`;x.fillRect(0,0,W_ESC,H_ESC)}
   if(f.t==="corte"){x.strokeStyle=f.col;x.globalAlpha=f.v;x.lineWidth=5;x.beginPath();const k=1-f.v;x.moveTo(f.x-40,f.y-40+k*10);x.lineTo(f.x+40*(.4+k),f.y+40*(.4+k));x.stroke();x.lineWidth=2;x.strokeStyle="#fff";x.stroke();
    x.beginPath();x.moveTo(f.x+36,f.y-34);x.lineTo(f.x-36*(.4+k),f.y+36*(.4+k));x.strokeStyle=f.col;x.lineWidth=4;x.stroke()}
@@ -1785,28 +1787,42 @@ function centro(a){return[a.x+a.dx,a.y-(a.img.height-(a.vacio||0))*a.s*.55]}
 function aprenderDe(C,x){if(C.duelo||!(C.alis||[]).length)return;const m=C.enem.includes(x.obj)&&x.obj,q=!m&&C.enem.includes(x.a)&&x.a;
  if(m){const b=bestDe(m.esp),t=x.debil||(x.golpe?x.tipo:"");if(t&&x.a!==m)b.tipos[t]=ETIQ(relacion(m,t));const e=x.estado||x.resiste;if(e)b.estados[e]=!!x.estado||b.estados[e]===true}
  else if(q&&x.hab&&x.obj){const b=bestDe(q.esp);if(!b.ataques.includes(x.hab))b.ataques.push(x.hab)}}
+// ---------- efectos de las habilidades: 6 cuadros de 64×64, fx_<id>_<0-5> (0-1 empieza o vuela, 2-3 golpe, 4-5 se apaga) ----------
+const FX_VUELA=new Set(["dardo_envenenado","disparo_certero","flecha_de_escarcha","disparo_doble","sub_montero","aliento_draconido","cod_vigia_23","cod_contrabandista_12","burla_hiriente","descarga_sobrenatural","rafaga_sobrenatural","sub_llama_del_hogar","rayo_de_fuego","proyectil_magico","sub_sangre_de_brasa","rayo_de_escarcha","flecha_acida","cod_juncia_31","cod_cronica_12"]); // van de quien la usa al enemigo
+const FX_DETRAS=new Set(["cod_contrabandista_32","cod_garra_32","himno_heroico","forma_salvaje","cod_cronica_23"]); // se pintan por detrás del personaje
+const hayFx=id=>!!id&&[0,1,2,3,4,5].every(i=>ARTE[`fx_${id}_${i}`]);
+function ponFx(C,id,a,giro){const f={t:"hab",id,a,giro,k:0,v:1,vel:1e-9,detras:FX_DETRAS.has(id)};C.fx.push(f);return f}
+const fxCuadros=(C,f,de,a)=>anim(C,(a-de)*90,p=>f.k=Math.min(a-1,de+Math.floor(p*(a-de))));
+const fxAcaba=(C,f,de)=>fxCuadros(C,f,de,6).then(()=>f.v=0);
+function pintaFx(x,f){const im=ARTE[`fx_${f.id}_${f.k}`],a=f.a,[cx,cy]=f.x===undefined?centro(a):[f.x,f.y],l=Math.round(64*a.s*Math.max(1,a.img.height/80));
+ x.save();x.translate(Math.round(cx),Math.round(cy));if(f.giro)x.scale(-1,1);x.drawImage(im,-l/2,-l/2,l,l);x.restore()}
 async function reproducir(C,x){aprenderDe(C,x);const log=$("cbLog");if(x.txt){const p=document.createElement("p");p.textContent=x.txt;if(x.crit)p.className="crit";log.append(p);while(log.children.length>12)log.firstChild.remove();if($("cbInfo").dataset.reg==="1")info("");const f=fecha(E.min);if(!E.ultTurno||E.ultTurno.n!==C.nTurno)E.ultTurno={n:C.nTurno,f:`${f.dia} de ${f.mes}, ${f.hora}`,lineas:[]};E.ultTurno.lineas.push(x.txt)}
  if(x.al)C.alFoto=x.al;
  // aparecen enemigos nuevos (grito de banda)
  if(C.act.length-1<C.enem.length){for(let i=C.act.length-1;i<C.enem.length;i++){const a=actorEnem(C,C.enem[i],i,320);C.act.push(a);await anim(C,400,p=>a.dx=320*(1-p))}C.act.slice(1).forEach((a,i)=>{const pos=(POS_ENEM[Math.min(C.enem.length,6)-1])[i%6];a.x=pos[0];a.y=pos[1]})}
  const A=x.a&&actorDe(C,x.a),O=x.obj&&actorDe(C,x.obj);
+ const F=hayFx(x.fx)&&x.fx,giro=!!(A&&O&&O.x<A.x),vuela=F&&FX_VUELA.has(F);let f=null;
+ if(F&&!x.golpe&&!x.fallo){const l=!fxPropio(F)?[O]:x.fxG&&!C.enem.includes(x.a)?[C.act[0],...(C.actAli||[]).filter(a=>a.a===1)]:[A]; // sin golpe: sobre quien lo recibe, y a mitad del efecto sigue lo de siempre
+  await Promise.all(l.filter(Boolean).map(a=>{const e=ponFx(C,F,a,giro);return fxCuadros(C,e,0,3).then(()=>{fxAcaba(C,e,3)})}))}
  if((x.golpe||x.fallo)&&!A&&O){const[tx,ty]=centro(O); // golpe de alguien sin actor en la escena (el compañero)
    if(x.fallo){C.fx.push({t:"num",txt:"Falla",x:tx,y:ty-20,col:"#cfd8c8",v:1,vel:.025});await espera(300)}
    else{C.fx.push({t:"corte",x:tx,y:ty,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:.08},chispas(tx,ty,COLOR_TIPO[x.tipo]||"#fff",x.crit?26:14));aplicarFoto(C,x.snap);O.fl=1;O.sh=x.crit?14:8;C.fx.push({t:"num",txt:x.dano+(x.crit?"!":""),x:tx,y:ty-20,col:x.crit?"#ffb030":"#ffffff",big:x.crit,v:1,vel:.02});await anim(C,260,p=>{O.fl=1-p;O.sh=(x.crit?14:8)*(1-p)});O.sh=0}}
   else if((x.golpe||x.fallo)&&A&&O&&A!==O){const dir=O.x>A.x?1:-1;
-  if(x.magico){const[sx,sy]=centro(A),[tx,ty]=centro(O),f={t:"orbe",x:sx,y:sy,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:0};C.fx.push(f);await anim(C,120,p=>A.dy=-8*p);
+  if(vuela){const[sx,sy]=centro(A),[tx,ty]=centro(O);f=ponFx(C,F,O,giro);f.x=sx;f.y=sy;await anim(C,300,p=>{f.x=sx+(tx-sx)*p;f.y=sy+(ty-sy)*p;f.k=Math.floor(p*4)%2});if(x.fallo)f.v=0;f.x=undefined}
+  else if(F&&!x.fallo){if(!x.magico)await anim(C,170,p=>A.dx=dir*60*p);f=ponFx(C,F,O,giro);await fxCuadros(C,f,0,2)}
+  else if(x.magico){const[sx,sy]=centro(A),[tx,ty]=centro(O),f={t:"orbe",x:sx,y:sy,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:0};C.fx.push(f);await anim(C,120,p=>A.dy=-8*p);
    await anim(C,280,p=>{f.x=sx+(tx-sx)*p;f.y=sy+(ty-sy)*p-Math.sin(p*3.14)*30});f.v=0;A.dy=0}
   else{await anim(C,170,p=>A.dx=dir*60*p);}
   const[tx,ty]=centro(O);
   if(x.fallo){C.fx.push({t:"num",txt:"Falla",x:tx,y:ty-20,col:"#cfd8c8",v:1,vel:.025});await anim(C,180,p=>O.dx=dir*22*Math.sin(p*3.14))}
-  else{if(!x.magico)C.fx.push({t:"corte",x:tx,y:ty,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:.08});C.fx.push(chispas(tx,ty,COLOR_TIPO[x.tipo]||"#fff",x.crit?26:14));
+  else{if(f)fxAcaba(C,f,2);else{if(!x.magico)C.fx.push({t:"corte",x:tx,y:ty,col:COLOR_TIPO[x.tipo]||"#fff",v:1,vel:.08});C.fx.push(chispas(tx,ty,COLOR_TIPO[x.tipo]||"#fff",x.crit?26:14))}
    aplicarFoto(C,x.snap);O.fl=1;O.sh=x.crit?14:8;C.fx.push({t:"num",txt:x.dano+(x.crit?"!":""),x:tx,y:ty-20,col:x.crit?"#ffb030":x.rel>1?"#ff6a4a":x.rel<1?"#bfc8d0":"#ffffff",big:x.crit,v:1,vel:.02});
    if(x.rel>1)C.fx.push({t:"num",txt:"¡Eficaz!",x:tx,y:ty-50,col:"#ffd060",v:1,vel:.02});
    await anim(C,260,p=>{O.fl=1-p;O.sh=(x.crit?14:8)*(1-p)});O.sh=0}
-  if(!x.magico)await anim(C,160,p=>A.dx=dir*60*(1-p))}
- else if(x.cura&&A){const[cx,cy]=centro(A);aplicarFoto(C,x.snap);C.fx.push(chispas(cx,cy+20,"#7de07a",18,-.05),{t:"num",txt:"+"+x.cura,x:cx,y:cy-20,col:"#7de07a",v:1,vel:.02});await espera(350)}
+  if(!x.magico&&!vuela)await anim(C,160,p=>A.dx=dir*60*(1-p))}
+ else if(x.cura&&A){const[cx,cy]=centro(A);aplicarFoto(C,x.snap);if(!F)C.fx.push(chispas(cx,cy+20,"#7de07a",18,-.05));C.fx.push({t:"num",txt:"+"+x.cura,x:cx,y:cy-20,col:"#7de07a",v:1,vel:.02});await espera(350)}
  else if(x.dano&&A){const[cx,cy]=centro(A);aplicarFoto(C,x.snap);A.fl=.8;C.fx.push({t:"num",txt:x.dano,x:cx,y:cy-20,col:"#c07ae0",v:1,vel:.02});await anim(C,250,p=>A.fl=.8*(1-p))}
- else if(x.mejora&&A){C.fx.push({t:"anillo",x:A.x+A.dx,y:A.y,col:"#f6d860",v:1,vel:.025},chispas(A.x+A.dx,A.y-30,"#f6d860",12,-.03));aplicarFoto(C,x.snap);await espera(350)}
+ else if(x.mejora&&A){if(!F)C.fx.push({t:"anillo",x:A.x+A.dx,y:A.y,col:"#f6d860",v:1,vel:.025},chispas(A.x+A.dx,A.y-30,"#f6d860",12,-.03));aplicarFoto(C,x.snap);await espera(350)}
  else if((x.estado||x.resiste)&&O){const[cx,cy]=centro(O);if(x.estado&&C.dom){const c=EST_COLOR[x.estado]||["#2f7f6f"],g=document.createElement("div");g.className="est-grande";g.style.background=c[0];g.style.color=c[1]||"#fff";g.textContent=`${(x.obj&&x.obj.nombre)||""}: ¡${x.estado}!`;C.dom.append(g);setTimeout(()=>g.remove(),1500)}C.fx.push({t:"num",txt:x.estado||"Resiste",x:cx,y:cy-45,col:x.estado?"#d58cff":"#cfd8c8",v:1,vel:.02});aplicarFoto(C,x.snap);await espera(320)}
  else{aplicarFoto(C,x.snap);await espera(x.txt?380:0)}
  // caídos: se desvanecen
@@ -2213,7 +2229,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={entrarEdificio,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  usarAldea(aldeaNueva());if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};

@@ -12,6 +12,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 ARTE = RAIZ / "arte"
 HOJAS = ARTE / "hojas"
 TARDE = {"retratos", "monstruos", "fondos"}  # se buscan al dibujar, así que pueden llegar después
+es_tarde = lambda r: r.split("/")[0] in TARDE or bool(re.search(r"^fx/fx_.+_[0-5]\.png$", r))  # fx_<id>_<0-5>: efectos de combate
 ANCHO, ALTO = 2048, 2048  # tamaño máximo de hoja (seguro en cualquier navegador)
 HUECO = 1  # 1 px transparente entre dibujos
 TOPE_WEB = 512  # máximo de archivos del artefacto de Claude
@@ -68,7 +69,7 @@ def main():
     HOJAS.mkdir(exist_ok=True)
     for viejo in HOJAS.glob("*.png"):
         viejo.unlink()
-    grupos = {"base": [r for r in lista if r.split("/")[0] not in TARDE], "tarde": [r for r in lista if r.split("/")[0] in TARDE]}
+    grupos = {"base": [r for r in lista if not es_tarde(r)], "tarde": [r for r in lista if es_tarde(r)]}
     datos = []
     for grupo, rutas in grupos.items():
         for i, (lienzo, partes) in enumerate(empaquetar(rutas)):

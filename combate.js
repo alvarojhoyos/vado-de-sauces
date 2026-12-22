@@ -298,16 +298,30 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  return d}
 // de = quien cura (su Magia y su bono); sin él, el propio curado.
 function curar(C,c,poder,log,nombre,de=c){let h=Math.round(poder*de.a.mag/20*(1+((de.rz||{}).cura||0)));if(c.estados.Veneno)h=Math.round(h/2);delete c.estados.Sangrado;c.vida=Math.min(c.vidaMax,c.vida+h);log(`${nombre}: ${c.nombre} recupera ${h} de Vida.`,{a:c,cura:h})}
+// ---------- efectos dibujados (arte/fx/fx_<id>_<0-5>.png) ----------
+// Cada suceso del combate lleva en fx el efecto que le toca: el id de la habilidad o uno común (com_…). Si falta su dibujo, la escena se ve como siempre.
+const FX_TIPO={Cortante:"corte",Contundente:"golpe",Perforante:"estocada",Fuego:"fuego",Hielo:"hielo",Agua:"agua",Rayo:"luz",Roca:"roca",Viento:"viento",Naturaleza:"atrapar",Ácido:"acido",Luz:"luz",Sombra:"espectro",Necrótico:"espectro",Psíquico:"encanto",Arcano:"luz"};
+const fxTipo=t=>"com_"+(FX_TIPO[t]||"golpe");
+// Ataques de los monstruos por su nombre (gana el primero que coincide); los demás, por su tipo de daño.
+const FX_MON=[["com_telarana",/Telaraña/],["com_mordisco",/Mordisco|Mordida|Dentellada/],["com_animo",/^Aullido$|Furia|Fase 2|Los que|Las crías|La fila|La camada/],["com_curarse",/Savia|Brotar|Rehacerse$|Beber|^Encogerse$/],["com_guardia",/Caparazón|Petrificada/],["com_drenar",/Picadura|piedra sed|^Sed$|Pulso/],["com_embestida",/Embestida|Cornada|Topetazo|Carga|Volcar/],["com_latigazo",/Coletazo|Lengua$|Barrido|Látigo|Bastón/],["com_atrapar",/Lazo|Raíces|Zarcillo|Constricción|Abrazo/],["com_polvo",/^Arena|Tormenta de arena|Polvo/],["com_hielo",/Nieve|Llamar a la puerta|Aullido de invierno|escarcha/],["com_nube",/humo|Esporas|Nube/],["com_garras",/Garra|Zarpazo/],["com_aguijon",/Aguijón|Picotazo|Espinas/],["com_espectro",/Toque|Galope|Coz de sombra|Lamento/],["com_grito",/^Grito|Chillido|Relincho|Quejido|Tos|De rodillas|Nadie/],["com_encanto",/Ilusión|Encanto|Canto|Por aquí|Burla/],["com_fuego",/Chispazo|Lengua de fuego|Baba|Bocanada/],["com_acido",/Corrosión|Engullir|Tragar|Maldición|Roce|Rastro/],["com_agua",/Agarre|Marea/],["com_viento",/Batir|Ráfaga/],["com_roca",/Derrumbe|Encogerse de hombros/],["com_luz",/Farol/],["com_aplastar",/Aplastar|Garrotazo|Salto|Salir|encima|Tiritona/],["com_corte",/Navajazo|Hachazo|Pinza|Tajo|Lomo/],["com_estocada",/Estocada|Lanza|Garfio|Emboscada/],["com_golpe",/Golpe|Sombrerazo|Coz|Patada/]];
+const fxMon=h=>(FX_MON.find(([,r])=>r.test(h.nombre))||[fxTipo(h.t)])[0];
+// true = se ve sobre quien la usa; false = sobre el enemigo.
+const fxPropio=id=>{const h=HAB[id];return h?!h.p&&!h.est&&h.esp!=="calmar":["com_curarse","com_animo","com_guardia"].includes(id)};
+// Envuelve el registro: marca cada golpe y, si no pega, solo el primer suceso de cada objetivo.
+function conFx(log,id,yo,obj){const h=HAB[id]||{},propio=fxPropio(id),ya=new Set();return(t,x={})=>{
+ const c=propio?(x.obj?null:x.a||(ya.size?null:yo)):x.obj||(h.esp==="calmar"?obj:null);
+ if(c&&(x.golpe||x.fallo||!ya.has(c))){ya.add(c);x={...x,[propio?"a":"obj"]:c,fx:id};if(propio&&h.grupo&&x.mejora)x.fxG=1}
+ return log(t,x)}}
 function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=en[0];
  if(P.estados.Confusión&&rnd()<.3){log("Confundido, te golpeas a ti mismo.");golpe(C,P,P,{p:10,nombre:"Golpe torpe",nofalla:1,basico:1},P.ataca,P.base,log,rnd);return}
- if(acc.tipo==="defender"){P.defiende=1;P.ene=Math.min(P.eneMax,P.ene+Math.floor(C.pjBase.agu/5));log("Te pones en guardia.",{a:P,mejora:1});return}
- if(acc.tipo==="objeto")return usarObjeto(C,acc.id,log);
- if(acc.tipo==="atacar"){const f=P.mods.find(m=>m.basico);golpe(C,P,obj,{p:f?f.basico:10,nombre:"Ataque",basico:1},f?"mag":P.ataca,P.base,log,rnd);
+ if(acc.tipo==="defender"){P.defiende=1;P.ene=Math.min(P.eneMax,P.ene+Math.floor(C.pjBase.agu/5));log("Te pones en guardia.",{a:P,mejora:1,fx:"com_guardia"});return}
+ if(acc.tipo==="objeto")return usarObjeto(C,acc.id,OBJ[acc.id].vida?conFx(log,"com_curarse",P):log);
+ if(acc.tipo==="atacar"){const f=P.mods.find(m=>m.basico);log=conFx(log,f?"com_garras":fxTipo(P.base));golpe(C,P,obj,{p:f?f.basico:10,nombre:"Ataque",basico:1},f?"mag":P.ataca,P.base,log,rnd);
   if(P.zurda&&!f&&obj.vida>0&&P.vida>0){const a0=P.a[P.ataca];P.a[P.ataca]=P.zurda.atk;try{golpe(C,P,obj,{p:5,nombre:"Mano Zurda",basico:1},P.ataca,P.zurda.base,log,rnd)}finally{P.a[P.ataca]=a0}}return}
  const h=habRango(HAB[acc.id],C.rangos[acc.id]),costo=costoHab(h,P.N),rec=h.g==="mana"?"mana":"ene";
  {const fa=armaFalta(acc.id,P);if(fa){log(`${fa} para usar ${h.nombre}.`);return}}if(P[rec]<costo){log(`No tienes ${rec==="mana"?"Maná":"Energía"} para ${h.nombre}.`);return}
  if(h.esp==="aliento"&&P.usado.aliento){log("Ya usaste Resuello en este combate.");return}
- P[rec]-=costo;const atr=h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(C.clase)?"mag":P.ataca);const tipo=h.t||P.base;
+ P[rec]-=costo;log=conFx(log,acc.id,P,obj);const atr=h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(C.clase)?"mag":P.ataca);const tipo=h.t||P.base;
  if(h.esp==="pacto"){const d=Math.round(P.vidaMax*PACTO_VIDA);P.vida-=d;const m=Math.round(P.manaMax*h.v/100);P.mana=Math.min(P.manaMax,P.mana+m);log(`${h.nombre}: pierdes ${d} de Vida y recuperas ${m} de Maná.`,{a:P,dano:d});if(P.vida<=0)P.vida=salvaOrco(P,log)||0;return}
  if(h.esp==="aliento"){P.usado.aliento=1;const c=Math.round(P.vidaMax*h.v/100);P.vida=Math.min(P.vidaMax,P.vida+c);log(`${h.nombre}: recuperas ${c} de Vida.`,{a:P,cura:c});return}
  if(h.esp==="pureza"){P.estados={};P.mods.push({id:"Pureza",t:h.v,inmune:1});log(`${h.nombre}: quedas limpio e inmune a los estados.`);return}
@@ -339,7 +353,7 @@ function accionMonstruo(C,m,log,rnd){const F=FICHA[m.esp],P=C.pj;
  if(F.grito&&!m.grito&&m.vida<m.vidaMax*.5){m.grito=1;const n=[crearMonstruo("trasgo"),crearMonstruo("trasgo")];C.enem.push(...n);log(`${m.nombre} lanza su grito de banda: ¡llegan 2 rapiñeros!`);C.nuevos=1;return}
  if(m.estados.Confusión&&rnd()<.3){log(`${m.nombre}, confundido, se golpea a sí mismo.`);golpe(C,m,m,{p:10,nombre:"golpe torpe",nofalla:1},m.ataca,m.base,log,rnd);return}
  const h=rnd()<.5||m.estados.Provocado?{nombre:"Ataque",p:10,t:m.base}:F.habs[rnd()*F.habs.length|0];
- if(C.bestVisto)C.bestVisto(m,h);if(h.nombre!=="Ataque"&&cortaHechizo(C,m,h,log,rnd))return;
+ if(C.bestVisto)C.bestVisto(m,h);if(h.nombre!=="Ataque"&&cortaHechizo(C,m,h,log,rnd))return;log=conFx(log,fxMon(h),m);
  if(h.aullido){vivos(C.enem).filter(o=>o.esp===m.esp).forEach(o=>{o.mods=o.mods.filter(x=>x.id!=="Ánimo");o.mods.push({id:"Ánimo",t:3,hace:apoyo(o)})});log(`${m.nombre} aúlla: la manada se anima.`,{a:m,mejora:1});return}
  if(h.p){const d=golpe(C,m,P,h,m.ataca,h.t||m.base,log,rnd);if(h.est&&d>0&&P.vida>0)ponerEstado(C,m,P,h.est[0],h.est[1],m.ataca,log,rnd)}
  else if(h.est)ponerEstado(C,m,P,h.est[0],h.est[1],m.ataca,log,rnd)}
