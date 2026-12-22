@@ -46,11 +46,11 @@ A.hallazgos=[
    ysolde:[[0,"«También». Quien talló eso sabía que había venido de otra parte. La mina llega más lejos que sus galerías, criatura.","serio","Esa palabra, «también», no me deja rezar en paz."]],
    hagen:[[0,"El bosque está a medio día de la mina. Si la Veta llega hasta allí, cerrar una puerta no va a bastar.","pensativo","Sigo haciendo cuentas de piedra y de hombres. No salen."]]}},
  {id:"fogata",mapa:"faldas_1",tipo:"fogata",x:19,y:17,nivel:12,tema:"El campamento de las Faldas",cita:"el campamento",pregunta:"Hay un campamento escondido en el Sendero de las Faldas. ¿Quién duerme allí?",
-  cuenta:["Las brasas están tibias. Hay cinco mantas y una sexta doblada, sin usar. Al lado, una jarra con el sello del Sauce Torcido y un nombre rayado con clavo: «Jonás»."],ya:"Cinco mantas usadas y una doblada. Nadie ha tocado la sexta.",
+  cuenta:["Las brasas están tibias. Hay cuatro mantas y una quinta doblada, sin usar. Al lado, una jarra con el sello del Sauce Torcido y un nombre rayado con clavo: «Jonás»."],ya:"Cuatro mantas usadas y una doblada. Nadie ha tocado la quinta.",
   pista:"Desde la Torre se ve un fuego pequeño en el Sendero de las Faldas. Siempre se apaga antes de que amanezca.",
-  dicen:{hagen:[[S=>S.flags.corvin_para,"Subí ayer. Solo hay ceniza fría. Por una vez, me alegro de llegar tarde.","asiente","Ceniza fría. Que siga así."],[0,"Cinco hombres durmiendo al raso para bajar donde murieron catorce. Y me lo dices tú, no ellos.","enfadado","Si vuelven, quiero nombres. Vivos, a ser posible."]],
+  dicen:{hagen:[[S=>S.flags.corvin_para,"Subí ayer. Solo hay ceniza fría. Por una vez, me alegro de llegar tarde.","asiente","Ceniza fría. Que siga así."],[0,"Cuatro hombres durmiendo al raso para bajar donde murieron catorce. Y me lo dices tú, no ellos.","enfadado","Si vuelven, quiero nombres. Vivos, a ser posible."]],
    teo:[[0,"Yo conozco a dos de ésos. Se compraron botas nuevas y no dijeron de dónde salía el dinero. Debí preguntar.","serio","Le pregunté a uno. Miró sus botas y se fue."]],
-   remedios:[[0,"Una manta doblada es peor que una vacía, criatura. Alguien la dobló con cuidado. Alguien espera.","triste","He cosido otra manta. Por si la sexta vuelve con frío."]]}}];
+   remedios:[[0,"Una manta doblada es peor que una vacía, criatura. Alguien la dobló con cuidado. Alguien espera.","triste","He cosido otra manta. Por si el quinto vuelve con frío."]]}}];
 
 A.hallazgos.forEach(h=>{if(h.id!=="catorce_rayas")h.hasta=["veta_sellada","veta_destruida"]}); // con la Veta quieta ya no corren esos rumores
 Object.assign(MUNDO,{
