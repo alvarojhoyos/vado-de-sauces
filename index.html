@@ -2435,7 +2435,7 @@ function cbEventos(C,ev){const ref=c=>!c?"":c===C.pj?"h":C.enem.includes(c)?"e"+
  return ev.slice(0,80).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),snap:x.snap,al:x.al}})}
 function cbEnviarRonda(C,ev){C.multi.ult={id:C.multi.id,esp:C.ent.esp,sig:(C.ronda||0)+1,ev:cbEventos(C,ev),st:cbEstado(C),pide:C.alis.filter(a=>a.hum&&a.vida>0).map(a=>a.jid)};C.multi.tUlt=Date.now();mjEnviar("cb_ronda",C.multi.ult)}
 {const r1=ronda;ronda=function(C,acc,rnd){const ev=r1(C,acc,rnd);if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>cbMeter(C,p))}cbEnviarRonda(C,ev)}return ev}}
-turno=function(acc){const C=CB;if(C&&C.remoto)return remElegir(C,acc);if(!C||!C.multi)return MJ.turno0(acc);if(C.esperandoH)return;C.accHost=acc;C.menu="principal";C.esperandoH=1;C.tReq=Date.now();C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>");cbHostIntentar(C)};
+turno=function(acc){const C=CB;if(C&&C.remoto)return remElegir(C,acc);if(!C||!C.multi)return MJ.turno0(acc);if(C.esperandoH)return;cbEntran(C);C.accHost=acc;C.menu="principal";C.esperandoH=1;C.tReq=Date.now();C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>");cbHostIntentar(C)};
 function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.some(a=>a.hum&&a.vida>0&&!C.accsH[a.jid]);if(falta&&!forzar)return;C.esperandoH=0;const acc=C.accHost;C.accHost=null;C.ocupado=0;MJ.turno0(acc)}
 {const tc1=terminarCombate,tc0=C=>{tc1(C);if(C.fin!=="victoria"&&C.ent.uid&&mjActivo())mjEnviar("ml",{mapa:C.mapa0,uid:C.ent.uid})};terminarCombate=function(C){C.mapa0=E.mapa;if(!C.multi)return tc0(C);
  const hum=C.alis.filter(a=>a.hum),n=1+hum.length,P=C.pj,rep={};hum.forEach(h=>rep[h.jid]={cobre:0,items:[]});
@@ -2462,18 +2462,18 @@ function cbInvitar(m){if(MJ.cbRem||CB||TITULO||PAUSA_RED||m.mapa!==E.mapa||cbTra
  $("cbSi").onclick=()=>{if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");cbInvFuera();
   if(MJ.trato)tratoCancelar("",1);if(MJ.voto){if(!MJ.voto.mio)mjEnviar("vo_no",{a:MJ.voto.con,id:MJ.voto.id,motivo:"ha entrado en un combate"});votoFin("")}
   if(MJ.dormir){const S=MJ.dormir;mjEnviar(S.mio?"so_x":"so_no",{a:S.con,id:S.id,motivo:"ha entrado en un combate"});dormirFin("")}
-  if(pestana)cerrarPanel();cerrarModal();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0};cbEnviarPJ(m.de,m.id)}}
+  if(pestana)cerrarPanel();cerrarModal();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0};cbEspera(MJ.cbRem);cbEnviarPJ(m.de,m.id)}}
 // ---- mensajes ----
 function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
  if(k==="cb_pj"&&m.a===yo){const H=MJ.cbHost;
   if(H&&!H.ini&&H.id===m.id){H.pjs[m.de]={pj:m.pj,ap:m.ap};H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar();return}
   const C=CB;if(!C||!C.multi||C.multi.id!==m.id||C.fin)return mjEnviar("cb_x",{a:m.de,id:m.id,motivo:"Ese combate ya ha terminado."});
   if(C.alis.some(a=>a.jid===m.de))return;C.pendHum=C.pendHum.filter(p=>p.jid!==m.de);C.pendHum.push({jid:m.de,pj:m.pj,ap:m.ap});mjEnviar("cb_ok",{a:m.de,id:m.id});cbEntran(C);return}
- if(k==="cb_no"&&m.a===yo){const H=MJ.cbHost;if(H&&H.id===m.id&&!H.ini){if(m.no)H.no[m.de]="no";H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar()}else if(m.no&&CB&&CB.multi&&CB.multi.id===m.id)CB.multi.ofertas[m.de]="no";return}
+ if(k==="cb_no"&&m.a===yo){const H=MJ.cbHost;if(H&&H.id===m.id&&!H.ini){if(m.no){H.no[m.de]="no";delete H.pjs[m.de]}H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar()}else if(m.no&&CB&&CB.multi&&CB.multi.id===m.id){CB.multi.ofertas[m.de]="no";CB.pendHum=CB.pendHum.filter(p=>p.jid!==m.de)}return}
  if(k==="cb_acc"&&m.a===yo){const C=CB;if(C&&C.multi&&C.multi.id===m.id&&m.sig===(C.ronda||0)+1&&C.alis.some(a=>a.hum&&a.jid===m.de&&a.vida>0)){C.accsH[m.de]=m.acc;cbHostIntentar(C)}return}
  if(k==="cb_pide"){if(m.a===yo&&CB&&CB.multi)delete CB.multi.ofertas[m.de];return}
  if(k==="cb_x"){if(m.a&&m.a!==yo)return;if(MJ.inv&&MJ.inv.id===m.id)cbInvFuera();if(MJ.cbRem&&MJ.cbRem.id===m.id&&!MJ.cbRem.panel)cbRemCerrar(typeof m.motivo==="string"?m.motivo.slice(0,80):"");return}
- if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel&&!R.ok){R.ok=1;R.t=Date.now();abrirModal("<h2>Combate</h2><p>Entras al comienzo del próximo turno…</p>")}return}
+ if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel){R.ok=1;R.t=Date.now();cbEspera(R)}return}
  if(k==="cb_ini"){const H=MJ.cbHost;if(H&&!H.ini&&m.mapa===E.mapa&&(H.e.spawn.jefe?H.e.esp===m.esp:H.e.uid===m.uid)&&mjOrden(m.de)<mjOrden(yo)){clearTimeout(H.t);MJ.cbHost=null;bloqueo=null;mjEnviar("cb_x",{id:H.id})} // los dos a la vez contra el mismo: un solo combate
   if(m.mapa===E.mapa){const e=ents.find(z=>z.tipo==="monstruo"&&!z.spawn.jefe&&z.uid===m.uid);if(e)e.pelea=Date.now()}
   if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo){mjEnviar("cb_no",{a:m.de,id:m.id});cbInvitar(m);return} // en un menú no te arrastra: te pregunta
@@ -2482,7 +2482,8 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
  if(m.a&&m.a!==yo)return;
  if(k==="cb_ronda"&&!MJ.cbRem&&!CB&&!TITULO&&Array.isArray(m.pide)&&m.pide.includes(yo)&&!cbTrans()){if(pestana)cerrarPanel();MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0}} // vuelve a un combate del que se había caído
  const R=MJ.cbRem;if(!R||R.id!==m.id||R.host!==m.de)return;
- if(k==="cb_ronda"){if(m.sig===R.sig||R.fin||!ESPECIES[m.esp])return;R.t=Date.now();R.panel=1;if(!$("capa").hidden){cerrarModal()}
+ if(k==="cb_ronda"){if(!R.C&&!(m.st&&Array.isArray(m.st.al)&&m.st.al.some(a=>a&&a.jid===yo))){R.t=Date.now();return} // ronda en la que aún no estoy: sigo esperando
+  if(m.sig===R.sig||R.fin||!ESPECIES[m.esp])return;R.t=Date.now();R.panel=1;if(!$("capa").hidden){cerrarModal()}
   const t=x=>typeof x==="string"?x.slice(0,200):"",nn=v=>mjNum(v,0,99999),ch=l=>Array.isArray(l)?l.slice(0,10).map(t):[];
   const fc=c=>(c=c||{},{n:t(c.n),v:nn(c.v),vm:nn(c.vm)||1,m:nn(c.m),mm:nn(c.mm),e:nn(c.e),em:nn(c.em),f:c.f?1:0,ch:ch(c.ch),jid:t(c.jid),npc:NPCS[c.npc]?c.npc:"",esp:ESPECIES[c.esp]?c.esp:m.esp});
   const ft=f=>(f=f||{},{v:nn(f.v),m:nn(f.m),e:nn(f.e),f:f.f?1:0,ch:ch(f.ch)}),l=(x,n)=>(Array.isArray(x)?x:[]).slice(0,n),st=m.st||{};
@@ -2490,6 +2491,8 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
   R.sig=nn(m.sig);remCola(R,()=>remRonda(R,{esp:m.esp,ev,pide:l(m.pide,4).map(t),st:{en:l(st.en,8).map(fc),al:l(st.al,3).map(fc),ho:fc(st.ho)}}));return}
  if(k==="cb_fin"&&m.a===yo&&!R.fin){R.fin=1;remCola(R,()=>remFinal(R,m))}}
 function cbEnviarPJ(host,id){try{mjEnviar("cb_pj",{a:host,id,pj:JSON.parse(JSON.stringify(E.pj)),ap:aspectoPJ(E.pj)})}catch(e){}}
+function cbEspera(R){if(R.espera)return;R.espera=1;abrirModal('<h2>Combate</h2><p>Entras al comienzo del próximo turno…</p><button id="cbDejar" class="sec">Dejar de esperar</button>');
+ $("cbDejar").onclick=()=>{mjEnviar("cb_no",{a:R.host,id:R.id,no:1});cbRemCerrar("")}}
 function cbRemCerrar(msg){const R=MJ.cbRem;if(R&&R.C){if(CB===R.C)CB=null;cerrarEscena(R.C)}else if(R&&!$("capa").hidden)cerrarModal();MJ.cbRem=null;bloqueo=null;teclas={};if(msg)aviso(msg,1)}
 function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
  pj.vida=num(m.vida,0,r.vida);pj.mana=num(m.mana,0,r.mana);pj.energia=num(m.ene,0,r.energia);
@@ -2513,7 +2516,7 @@ const remAliado=(R,a)=>{const A={nombre:a.n,id:a.npc,ap:a.jid?(MJ.rem[a.jid]||{}
 const remPoner=(c,f)=>Object.assign(c,{vida:f.f?0:f.v,vidaMax:f.vm,mana:f.m,manaMax:f.mm,ene:f.e,eneMax:f.em});
 const remEnem=e=>{const m=crearMonstruo(e.esp);m.vida=e.f?0:e.v;m.vidaMax=e.vm;return m};
 async function remRonda(R,m){const yo=E.multi.jid,k=m.st.al.findIndex(a=>a.jid===yo),st=m.st;
- if(k<0){if(!R.espera){R.espera=1;abrirModal("<h2>Combate</h2><p>Entras al comienzo del próximo turno…</p>")}return}
+ if(k<0)return;
  const otros=st.al.filter((_,i)=>i!==k),nuevo=!R.C;
  if(nuevo){cerrarModal();MJ.ic0({esp:m.esp,spawn:{}},{enem:st.en.map(remEnem),alis:[{...remAliado(R,st.ho),ap:(MJ.rem[R.host]||{}).a},...otros.map(a=>remAliado(R,a))]});R.C=CB;if(!R.C)return cbRemCerrar("No se pudo entrar al combate.");
   const C=R.C;remPoner(C.pj,st.al[k]);C.alFoto=[st.ho,...otros];C.foto={p:st.al[k],e:st.en};pintarYo();await C.entrada}
