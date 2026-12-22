@@ -20,6 +20,7 @@ const m=await p.evaluate(ID=>{const mal=[];const A=ALDEAS[ID];for(const id of ma
 const h=await p.evaluate(ID=>{const mal=[],D=_dbg,E=D.E,gente=ALDEAS[ID].npcs;
  const bot=()=>[...document.querySelectorAll('button')].filter(x=>x.offsetParent&&!x.closest('#dock'));
  const ir=id=>{const n=Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id===id)),q=MAPAS[n].npcs.find(n=>n.id===id);D.cerrarModal();D.entrarMapa(n,q.x,q.y+1)};
+ const mats={moras:1,ruda_silvestre:1};Object.values(FICHA).forEach(F=>{(F.mat||[]).forEach(q=>{if(q)mats[q[0]]=1});if(F.extra)mats[F.extra[0]]=1});for(const id in gente)for(const q of (DIALOGO[id]||{}).pide||[])if(q[0]==="entregar"?!mats[q[1]]:!ESPECIES[q[1]])mal.push(id+" pide algo que no existe: "+q[1]);for(const q of MISIONES)if(q.entrega&&!mats[q.entrega])mal.push(q.id+" pide algo que no existe: "+q.entrega);
  for(const id in gente){E.min=1440+240;ir(id);D.hablarCon(id);if(!D.charla)mal.push("no se puede hablar con "+id)}
  E.gremio=1;for(const b of HISTORIAS.filter(b=>gente[b.npc]))for(const[nid,n]of Object.entries(b.esc))for(const o of n.op||[]){if(nid!=="inicio")continue; // cada opción de la primera escena, hasta el final
   E.min=1440*2+240;E.encargos=[];E.pj.nivel=18;E.pj.cobre=500;E.pj.inventario=[];E.vencidos=Object.keys(ESPECIES).filter(e=>ESPECIES[e].jefe);const H=D.H;H.flags={};H.hechas={};H.pend=[{id:b.id,dia:1}];
