@@ -58,6 +58,10 @@ Tres campos opcionales de la ficha, con su forma exacta al principio de `explora
 - `cambios`: objetos que aparecen en un mapa cuando el pueblo cambia.
 - Prueba: `node herramientas/prueba_explorar.js`. Ritmo con y sin explorar: `node herramientas/simular_ritmo.js [--sin-explorar] [--detalle]`.
 
+## Saludos (22-12-2026)
+
+`saludos.js`: el saludo de cada vecino depende de lo que ese jugador ha vivido con él y de su confianza; en red, cada uno recibe el suyo. El primero es el `saludo` de la ficha. Un vecino nuevo añade su entrada en `aldeas/<id>-*.js`: `SALUDOS.<vecino>={conoce,amigo,mal,historia}` (forma exacta al principio de `saludos.js`). Prueba: `node herramientas/prueba_saludos.js`.
+
 ## Partidas guardadas
 
 No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mismos ids de mapas, NPC y tiendas. Probado con una partida del código anterior y con una sin aldea en el mapa viejo de los Llanos.
