@@ -1764,8 +1764,8 @@ function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.o
  if(C.menu==="obj"){const l=(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]&&!OBJ[i.id].util);l.forEach(i=>datos[i.id]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(OBJ[i.id].d)}. Gasta tu turno.</p>`);
   filas=l.map(i=>`<button class="fila-h" data-o="${i.id}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia="No llevas objetos que se puedan usar."}
  else{const g=C.menu==="tec"?"ene":"mana",ids=habilidadesDe(E.pj).filter(id=>HAB[id].g===g);
-  filas=ids.map(id=>{const h=HAB[id],rg=C.rangos[id],c=costoHab(h,P.N),pw=h.p&&h.p+3*(rg-1),falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
-   datos[id]=`<h4>${esc(h.nombre)}${rg>1?" "+["","I","II","III"][rg]:""}</h4><p>${esc(habDesc(h,P.base))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
+  filas=ids.map(id=>{const rg=C.rangos[id],h=habRango(HAB[id],rg),c=costoHab(h,P.N),pw=h.p,falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
+   datos[id]=`<h4>${esc(h.nombre)}${rg>1?" "+["","I","II","III"][rg]:""}</h4><p>${esc(habDesc(h,P.base,E.pj))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
    return`<button class="fila-h" data-h="${id}"${falta||sinArma?' aria-disabled="true"':""}><canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><b>${esc(h.nombre)}</b><small>${c} ${g==="ene"?"En.":"Maná"}</small></button>`});vacia=`No conoces ${g==="ene"?"técnicas":"hechizos"}.`}
  C.pags=C.pags||{};const pg=paginar(filas,C.pags[C.menu]);
  el.innerHTML=`<div class="lista-h">${pg.l.join("")||`<p class="nota">${vacia}</p>`}</div>${botonesPag(pg)}<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;

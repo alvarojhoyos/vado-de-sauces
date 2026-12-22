@@ -32,8 +32,8 @@ const may=t=>t[0].toUpperCase()+t.slice(1);
 function explicaTermino(k){return GLOSARIO[k]?may(GLOSARIO[k][0])+".":""}
 // Explicación de una etiqueta de combate: escudo, estado, palabra clave o la mejora que deja una habilidad.
 function estDesc(s){const e=/^Escudo (\d+)/.exec(s);if(e)return`Absorbe los próximos ${e[1]} puntos de daño.`;if(GLOSARIO[s])return explicaTermino(s);
- if(s==="Pureza")return"Inmune: no le entra ningún estado alterado.";if(s==="Piel de bestia")return"Transformado en bestia: su ataque básico pega el doble y usa la Magia.";
- const h=Object.values(HAB).find(h=>[h.mej,h.y&&h.y.mej].some(m=>m&&m.id===s));return h&&h.d?h.d+".":"Mejora temporal."}
+ if(s==="Pureza")return"Inmune: no le entra ningún estado alterado.";if(s==="Piel de bestia")return"Transformado en bestia: su ataque básico pega el doble o más y usa la Magia.";
+ const h=Object.values(HAB).find(h=>[h.mej,h.y&&h.y.mej].some(m=>m&&m.id===s));return h?may(mejTxt([h.mej,h.y&&h.y.mej].find(m=>m&&m.id===s)).replace(/^.*?: /,""))+".":"Mejora temporal."}
 const escGlo=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // Lista de definiciones de las palabras clave que salen en un texto (sin las básicas, como Poder o Energía, ni los estados que el texto ya explica).
 function glosaDe(texto){const v=new Set();for(const m of String(texto).matchAll(GLO_RE)){const k=claveGlo(m);if(!GLOSARIO[k][2]&&!(EST_EFECTO[k]&&texto.includes(EST_EFECTO[k])))v.add(k)}return[...v].map(k=>`<p><b>${escGlo(k)}</b> ${escGlo(explicaTermino(k))}</p>`).join("")}
