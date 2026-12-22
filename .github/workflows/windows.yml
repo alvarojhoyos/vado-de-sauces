@@ -36,6 +36,7 @@ jobs:
         working-directory: escritorio
         run: |
           npm install --no-audit --no-fund
+          node copiar-web.mjs
           cargo test --release --manifest-path src-tauri/Cargo.toml
           if ($LASTEXITCODE -ne 0) { exit 1 }
           # Copia 0.0.1 solo para probar el botón «Actualizar» contra un servidor local; no se entrega.
