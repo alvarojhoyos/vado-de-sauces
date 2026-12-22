@@ -1,6 +1,6 @@
 // Prueba en Windows: abre dos copias del juego ya construido, una crea el mundo y la otra entra con la dirección de red.
 // Uso: node prueba-red.mjs <exe anfitrión> <exe que se une>   (necesita playwright-core)
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,4 +42,7 @@ try {
   for (let t = 0; t < 400; t++) { let n = 0; for (const p of [A, B]) n += await p.evaluate(() => { const C = _dbg.CB; if (!C) return 0; if (!C.ocupado && !C.fin) document.querySelector("#cbMenu [data-a=atacar]")?.click(); return 1; }); if (!n) break; await espera(150); }
   for (const p of [A, B]) { const t = (await p.textContent("#modal")).replace(/\s+/g, " ").trim(); console.log(t.slice(0, 120)); if (!/Victoria|Caes/.test(t)) throw new Error("el combate no terminó"); }
   console.log("PRUEBA CORRECTA");
-} catch (e) { console.log(e); process.exitCode = 1; } finally { hijos.forEach(h => h.kill()); setTimeout(() => process.exit(), 1000); }
+} catch (e) {
+  console.log(e); process.exitCode = 1;
+  console.log(execFileSync("powershell", ["-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'vado|sauces|webview2' } | ForEach-Object { $_.Name + ' ' + $_.CommandLine + \"`n\" }"]).toString().slice(0, 6000));
+} finally { hijos.forEach(h => h.kill()); setTimeout(() => process.exit(), 1000); }

@@ -1,13 +1,22 @@
-# Construye el ejecutable de Windows con Tauri 2 (gratis en repos públicos).
-# Se lanza a mano (Actions > Ejecutable de Windows > Run workflow), cuando haya arte nuevo que probar.
+# Construye el ejecutable de Windows con Tauri 2 (gratis en repos públicos) y lo prueba con dos jugadores.
+# Se lanza a mano (Actions > Ejecutable de Windows > Run workflow).
 # El .exe queda como descarga en la pestaña Actions de cada ejecución.
 name: Ejecutable de Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      ejecucion:
+        description: "Solo probar: número de una ejecución anterior ya construida (vacío = construir)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
-  windows:
+  construir:
+    if: inputs.ejecucion == ''
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,21 +29,38 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx tauri build
-      - name: Probar dos jugadores (programa suelto + instalado)
-        working-directory: escritorio
-        shell: pwsh
-        timeout-minutes: 6
-        run: |
-          Start-Process (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)[0].FullName -ArgumentList "/S" -Wait
-          $instalado = Get-ChildItem "$env:LOCALAPPDATA/Los Sauces de Eredia/*.exe" | Where-Object Name -ne "uninstall.exe" | Select-Object -First 1
-          npm install --no-save --no-audit --no-fund playwright-core
-          node prueba-red.mjs src-tauri/target/release/vado-de-sauces.exe $instalado.FullName
       - uses: actions/upload-artifact@v4
         with:
           name: vado-de-sauces-windows
           path: |
             escritorio/src-tauri/target/release/vado-de-sauces.exe
             escritorio/src-tauri/target/release/bundle/nsis/*.exe
+
+  probar:
+    needs: construir
+    if: always() && (needs.construir.result == 'success' || inputs.ejecucion != '')
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vado-de-sauces-windows
+          path: juego
+          run-id: ${{ inputs.ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Dos jugadores (programa suelto + instalado)
+        working-directory: escritorio
+        shell: pwsh
+        run: |
+          Start-Process (Get-ChildItem ../juego -Recurse -Filter *setup.exe)[0].FullName -ArgumentList "/S" -Wait
+          $instalado = Get-ChildItem "$env:LOCALAPPDATA/Los Sauces de Eredia/*.exe" | Where-Object Name -ne "uninstall.exe" | Select-Object -First 1
+          $suelto = (Get-ChildItem ../juego -Recurse -Filter vado-de-sauces.exe)[0]
+          npm install --no-save --no-audit --no-fund playwright-core
+          node prueba-red.mjs $suelto.FullName $instalado.FullName
       - uses: actions/upload-artifact@v4
         if: always()
         with:
