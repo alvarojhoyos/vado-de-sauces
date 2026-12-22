@@ -12,14 +12,14 @@ Object.assign(FICHA,{
  escorpion_blanco:{altos:["des","dff"],bajos:["mag","vol"],ataca:"des",base:"Perforante",debil:{Contundente:1.5,Hielo:1.5,Veneno:0,Fuego:.5},animal:1,
   habs:[{nombre:"Aguijón",p:10,t:"Perforante",est:["Veneno",35]},{nombre:"Pinza",p:12,t:"Cortante"}],mat:[["aguijon_blanco","Aguijón blanco","colmillo"],["caparazon_blanco","Caparazón blanco","cuero"],["glandula_escorpion","Glándula de escorpión","pocion"]]},
  medusa_varada:{altos:["vit"],bajos:["vel","fue"],ataca:"mag",base:"Agua",debil:{Rayo:1.5,Cortante:1.5,Contundente:.5,Agua:.5},animal:1,
-  habs:[{nombre:"Roce urticante",p:9,t:"Ácido",est:["Paralizado",15]},{nombre:"Encogerse",apoyo:1,cura:6,d:"Cura Poder 6 a sí misma"}],mat:[["gelatina_medusa","Gelatina de medusa","pocion"],["hilo_urticante","Hilo urticante","seda"],["perla_turbia","Perla turbia","gema"]]},
+  habs:[{nombre:"Roce urticante",p:9,t:"Ácido",est:["Ralentizado",15]},{nombre:"Encogerse",apoyo:1,cura:6,d:"Cura Poder 6 a sí misma"}],mat:[["gelatina_medusa","Gelatina de medusa","pocion"],["hilo_urticante","Hilo urticante","seda"],["perla_turbia","Perla turbia","gema"]]},
  raquero:{altos:["des","vel"],ataca:"des",base:"Cortante",debil:{},humano:1,ajuste:[.95,.9],
   habs:[{nombre:"Garfio",p:13,t:"Perforante",est:["Sangrado",25]},{nombre:"Arena a los ojos",est:["Ceguera",45]}],mat:[["gancho_raquero","Gancho de raquero","maza"],["lona_vela","Lona de vela","harapo"],["boton_marinero","Botón de marinero","amuleto"]]},
  gusano_sal:{altos:["fue","vit"],bajos:["int","vel"],ataca:"fue",base:"Contundente",debil:{Agua:1.5,Hielo:1.5,Fuego:.5,Perforante:.5},inmuneEst:["Ceguera"],animal:1,ajuste:[.8,.9],
   habs:[{nombre:"Salir de la arena",p:18,t:"Contundente",est:["Aturdido",20]},{nombre:"Tragar",p:15,t:"Ácido"}],mat:[["cristal_sal","Cristal de sal pura","gema"],["diente_gusano","Diente de gusano","colmillo"],["piel_anillada","Piel anillada","cuero"]]},
  reina_salmuera:{altos:["mag","vol","vit"],bajos:["vel"],ataca:"mag",base:"Agua",debil:{Rayo:1.5,Luz:1.5,Agua:0,Fuego:.5,Veneno:0},inmuneEst:["Veneno","Miedo"],ajuste:[.5,.55],
   llama:{esp:"ahogado",n:2,umbral:.5,txt:"alza la copa: ¡dos ahogados salen del agua para servirla!"},
-  habs:[{nombre:"Marea de salmuera",p:22,t:"Agua",d:"El agua sube con sed"},{nombre:"Sed",p:14,t:"Necrótico",est:["Agotado",35]},{nombre:"«De rodillas»",est:["Miedo",45]},{nombre:"Los que le sirven",info:1,d:"A media Vida llama a 2 ahogados"}],
+  habs:[{nombre:"Marea de salmuera",p:22,t:"Agua",d:"El agua sube con sed"},{nombre:"Sed",p:14,t:"Necrótico",est:["Debilitado",35]},{nombre:"«De rodillas»",est:["Miedo",45]},{nombre:"Los que le sirven",info:1,d:"A media Vida llama a 2 ahogados"}],
   mat:[["corona_salina","Punta de corona salina","gema"],["velo_salmuera","Velo de salmuera","seda"],["copa_rota","Copa rota de la Reina","amuleto"]]}});
 Object.assign(GRUPO,{escorpion_blanco:[1,2],medusa_varada:[2,3],raquero:[1,2],gusano_sal:[1,1],reina_salmuera:[1,1]});
 Object.assign(TAM,{escorpion_blanco:2.4,medusa_varada:2.2,raquero:3,gusano_sal:4,reina_salmuera:4.5});

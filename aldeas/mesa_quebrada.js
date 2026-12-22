@@ -1,0 +1,163 @@
+// Ficha de la aldea Mesa Quebrada (cañón del desierto, cerca de la costa sur). Textos PROPUESTOS hasta que Alvaro los apruebe. Guía de los campos: docs/ficha-aldea.md.
+// Sus criaturas y mapas están en mesa_quebrada-mapas.js; sus encargos, historias, sucesos y charlas, en mesa_quebrada-historias.js.
+(globalThis.ALDEAS=globalThis.ALDEAS||{}).mesa_quebrada={
+ id:"mesa_quebrada",
+ nombre:"Mesa Quebrada",
+ tipo:"aldea_inicial",
+ // sin «lista»: no entra en el sorteo de partidas nuevas hasta que Alvaro la apruebe. Se prueba con ?aldea=mesa_quebrada
+ region:"Cañones del sur",
+ habitantes:240,
+ centro:"mq_plaza",
+ mapas:{
+  aldea:["mq_plaza"],
+  edificios:["mq_gremio","mq_posada","mq_herreria","mq_templo","mq_tienda"],
+  alrededores:["barranco_1","barranco_2","caravanas_1","caravanas_2","marena_1","marena_2","tumbas_1","tumbas_2"]},
+
+ sauce:{mapa:"mq_plaza",edad:"unos 350 años en 412 ER"},
+ rito:{oficia:"alba",
+  intro:"En Mesa Quebrada el rito dura una hora: la única en que el sol llega al fondo del cañón y toca el tronco del sauce.",
+  mano:"La Hermana Alba pone la mano de <b>{nombre}</b> sobre la corteza justo cuando llega la luz.<br>\"Que Aurel te encuentre siempre, vayas por donde vayas.\"",
+  otros:"Zarina, Lucio y Neva también recibieron su Don hoy."},
+ bienvenida:{npc:"neva",lineas:[
+  "—{nombre}, ¿verdad? {clase}. Lo he dicho siete veces y el eco otras siete. Ya no se me olvida.",
+  "—Zarina va hacia el gremio contando los pasos. Lucio va detrás, pegado a la pared. No le gustan los puentes. Vive en un pueblo de puentes.",
+  "—Es la casa grande del lado oeste, la del techo rojo. Leonor apunta a los nuevos. Y si alguien pone un plato y no hay nadie sentado, no preguntes. Es por si acaso."]},
+ companeroHistoria:"neva",
+ gremio:{mapa:"mq_gremio",recepcion:"leonor",maestro:"kaldrax",
+  senas:"La Casa del Gremio es la grande de techo rojo, en la pared oeste del cañón, pasado el puente de arriba.",
+  alta:"—Nombre, fecha, clase. Ya está: figuras en el libro de rutas, así que si no vuelves saldremos a buscarte. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Yo empezaría por las ratas del barranco. Son pequeñas y nunca se pierden, qué envidia.",
+  consejo:"El concejo te ha dado una casa: cama, baúl y una mesa con un plato de más. Ese no lo quites. Si se te hace de noche en ruta, busca posada antes de las diez: el Tirón borra hasta las huellas."},
+ tablon:["mq_ratas","mq_escarabajos","mq_ruda","mq_serpientes","mq_salteadores"],
+ casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
+ casaPared:"piedra",
+ posada:{mapa:"mq_posada",npc:"bruna",nombre:"El Plato de Más",cuida:"Bruna te subió por el puente a hombros. Dice que pesas menos que el correo.",despierta:[6,7]},
+ comida:"bruna",
+ sello:" de Herrumbre",
+
+ lugares:{
+  mq_plaza:"Aldea de unos 240 habitantes en un cañón estrecho: casas metidas en la roca, puentes de cuerda y un sauce altísimo que solo ve el sol una hora al día.",
+  mq_gremio:"Casa del Gremio: mapas hasta el techo y un libro enorme donde se apunta cada caravana que sale. Y cada una que llega.",
+  mq_posada:"El Plato de Más: mesas largas, sopa espesa y siempre un cubierto puesto delante de una silla vacía.",
+  mq_herreria:"Forja Herrumbre: ejes, herraduras y cadenas. Hay una lista de números en la pared, y casi todos están tachados.",
+  mq_templo:"Templo de Aurel: la Llama arde dentro de la roca. En la repisa hay zapatos de gente que no ha vuelto.",
+  mq_tienda:"Dátil y Asociados: no hay asociados. Hay telas, frascos y un cartel que promete lo que no debe.",
+  barranco:"Barranco de la Sombra: el cañón sigue hacia el norte, fresco y estrecho. El eco contesta con retraso.",
+  caravanas:"Camino de las Caravanas: postes, pozos y roderas de tres siglos.",
+  marena:"Mar de Arena: dunas que cambian de sitio. Los mapas buenos llevan fecha de caducidad.",
+  tumbas:"Tumbas de la arena: una caravana entera, enterrada con todo, que nadie ha contado como llegada."},
+
+ npcs:{
+  kaldrax:{nombre:"Kaldrax Sietecaminos",papel:"Maestro del gremio y de caravanas",nacido:355,
+   a:{complexion:"robusto",altura:"alta",rostro:"cuadrado",armadura:"cuero",arma:"nada",escudo:"no",raza:"draconido",genero:"masculino",piel:"roja",pelo:"rapado",peloColor:"negro",ropa:"ocre"},
+   saludo:"—¿De dónde vienes, adónde vas y cuánta agua llevas? En ese orden no. Al revés.",
+   canon:"Maestro del gremio y de caravanas, dracónido, 57 años. Voz grave, paciencia larga, memoria de mapa. Ha llevado a cientos de personas a su destino. Su hija Irsa salió con una caravana hace cuarenta días y no ha llegado.",
+   secretos:[["Fue él quien mandó a la caravana de su hija por la ruta corta. Quería verla tres días antes.",7]]},
+  leonor:{nombre:"Leonor Lacre",papel:"Recepción y libro de rutas",nacido:378,
+   a:{complexion:"delgado",altura:"media",rostro:"ovalado",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"media",pelo:"mono",peloColor:"castano",ropa:"morado"},
+   saludo:"—Un momento, que termino la línea. …Ya. Nadie se va de aquí sin que yo sepa adónde.",
+   canon:"Recepcionista del gremio, humana, 34 años. Precisa, amable, con los dedos siempre manchados de lacre. El libro de rutas es su orgullo: cuarenta años sin un hueco. Inscribe a los nuevos y paga los encargos.",
+   secretos:[["Arrancó del libro la página de la caravana perdida. La orden de ir por la ruta corta estaba escrita ahí, con la letra de Kaldrax.",5]]},
+  bruna:{nombre:"Bruna Cuerda",papel:"Posada, cocina y puentes",nacido:366,
+   a:{complexion:"robusto",altura:"media",rostro:"redondo",armadura:"cuero",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"morena",pelo:"trenza",peloColor:"negro",ropa:"verde"},
+   saludo:"—Entra, que hay sopa. Y si has cruzado el puente de arriba, pisa fuerte: quiero saber si aguanta.",
+   canon:"Posadera de El Plato de Más y encargada de los puentes, humana, 46 años, madre de Lucio. Práctica, burlona, incapaz de dejar un nudo mal hecho. Quiere cambiar los puentes viejos antes de que alguien caiga. Cama por 8 cobres.",
+   secretos:[["Cortó ella un puente para frenar a unos ladrones. Había uno encima.",6]],
+   regala:["racion","vendas"]},
+  sorak:{nombre:"Sorak Herrumbre",papel:"Herrero",nacido:371,
+   a:{complexion:"robusto",altura:"alta",rostro:"alargado",armadura:"cuero",arma:"nada",escudo:"no",raza:"draconido",genero:"masculino",piel:"verde",pelo:"rapado",peloColor:"negro",ropa:"marron"},
+   saludo:"—Di qué se ha roto. Yo digo cuánto. Así acabamos antes y podemos hablar de otra cosa.",
+   canon:"Herrero de Mesa Quebrada, dracónido, 41 años. Callado, metódico, ahorra cada cobre. Reúne el rescate de su hermano Rusk, al que se llevaron los salteadores hace seis años.",
+   secretos:[["Reconoció las armas de los asaltantes de la caravana: las forjó él, para pagar el rescate.",6]],
+   regala:[]},
+  alba:{nombre:"Hermana Alba Quieta",corto:"Alba",papel:"Templo de Aurel y rito",nacido:352,
+   a:{complexion:"delgado",altura:"baja",rostro:"alargado",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"clara",pelo:"corto",peloColor:"blanco",ropa:"blanco"},
+   saludo:"—Buenas. Deja los zapatos donde quieras, menos en la repisa. En la repisa no.",
+   canon:"Sacerdotisa de Aurel, humana, 60 años. Dulce, directa, escucha sin asentir. Oficia el rito de los dieciséis. Guarda en una repisa un zapato de cada persona que salió y no volvió.",
+   secretos:[["Yago se confesó con ella. Sabe que los de la caravana pueden seguir vivos, y no puede decir por qué lo sabe.",6]],
+   regala:["pocion_menor","agua_bendita","vendas"]},
+  fausto:{nombre:"Fausto Dátil",papel:"Tienda",nacido:374,
+   a:{complexion:"mediano",altura:"baja",rostro:"redondo",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"media",pelo:"flequillo",peloColor:"castano",barba:"corta",ropa:"rojo"},
+   saludo:"—¡Clientela! Perdona, ¡amistad! La clientela viene después.",
+   canon:"Tendero, humano, 38 años. Encantador, asustadizo, promete de más y cumple casi todo. Media carga de la caravana perdida era suya y espera cobrar el seguro.",
+   secretos:[["La carga que aseguró por seis mil valía seiscientos. Contaba con perderla un poco. No contaba con las personas.",5]],
+   regala:[]},
+  yago:{nombre:"Yago Vereda",papel:"El único que volvió",nacido:387,
+   a:{complexion:"delgado",altura:"alta",rostro:"alargado",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"media",pelo:"largo",peloColor:"castano",ropa:"gris"},
+   saludo:"—No me acuerdo. …Perdona. Es lo que digo siempre. ¿Qué me habías preguntado?",
+   canon:"Guía de caravanas, humano, 25 años. El único que volvió de la caravana de Irsa. Duerme mal, come poco, cuenta lo que pasó de una forma distinta cada vez.",
+   secretos:[["Vendió la ruta a los salteadores por el dinero de una deuda. Creyó que solo se llevarían las telas.",6]]},
+  zarina:{nombre:"Zarina Sietecaminos",papel:"Compañera del Rito",nacido:396,
+   a:{complexion:"mediano",altura:"alta",rostro:"ovalado",armadura:"cuero",arma:"nada",escudo:"no",raza:"draconido",genero:"femenino",piel:"roja",pelo:"coleta",peloColor:"negro",ropa:"rojo"},
+   saludo:"—Doscientos doce pasos desde el sauce. Hola. Los cuento para saber volver.",
+   canon:"Zarina Sietecaminos, dracónida, 16 años, sobrina de Kaldrax y prima de Irsa. Recibió el Don hoy. Decidida, impaciente, dibuja mapas de todo. Quiere salir a buscar a su prima y nadie la deja.",
+   secretos:[]},
+  lucio:{nombre:"Lucio Cuerda",papel:"Compañero del Rito",nacido:396,
+   a:{complexion:"delgado",altura:"media",rostro:"redondo",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"morena",pelo:"rizado",peloColor:"negro",ropa:"azul"},
+   saludo:"—Hola. No mires abajo. No, no hay nada. Es un consejo general.",
+   canon:"Lucio Cuerda, humano, 16 años, hijo de Bruna. Recibió el Don hoy. Tiene vértigo en un pueblo de puentes y un humor estupendo para disimularlo. Hace los mejores nudos del cañón.",
+   secretos:[]},
+  neva:{nombre:"Neva",papel:"Compañera del Rito",nacido:396,
+   a:{complexion:"delgado",altura:"baja",rostro:"ovalado",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"clara",pelo:"corto",peloColor:"rubio",ropa:"blanco"},
+   saludo:"—Hola. Yo no nací aquí, pero soy de aquí. Llegué con siete años dentro de un cesto de naranjas.",
+   canon:"Neva, humana, 16 años. Recibió el Don hoy. Llegó sola con una caravana y se quedó: Bruna le puso plato. Tranquila, observadora, recuerda el nombre de todo el mundo porque nadie recordaba el suyo.",
+   secretos:[]}
+ },
+
+ tiendas:{
+  mq_tienda:{tipo:"almacen",npc:"fausto",nombre:"Dátil y Asociados",vende:[
+   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
+   {piezas:["tela"],niveles:[5],rareza:"Común"},
+   {piezas:["arco","baculo","tela"],niveles:[9],rareza:"Poco común",si:"mq_honrado"}]},
+  mq_herreria:{tipo:"herreria",npc:"sorak",nombre:"Forja Herrumbre",vende:[
+   {piezas:["espada","hacha","maza","lanza","daga","cuero","malla","redondo"],niveles:[1,3,5],rareza:"Común"},
+   {piezas:["espada","hacha","cuero","redondo","cometa"],niveles:[3,5],rareza:"Poco común"},
+   {piezas:["espada","hacha","malla"],niveles:[7],rareza:"Poco común",si:"mq_hermanos"}]},
+  mq_cocina:{accion:"Comprar provisiones",npc:"bruna",nombre:"Despensa de El Plato de Más",vende:[{objetos:["racion"]}]}},
+ mesas:{
+  forja:{nombre:"Forja Herrumbre",npc:"sorak",oficio:"herreria",oficioN:"Herrería",atr:["fue","des"],talento:"Manos de Forja",min:60,verbo:"Forjar",accion:"Usar la forja"},
+  alquimia:{nombre:"Botica del templo",npc:"alba",oficio:"alquimia",oficioN:"Alquimia",atr:["int","per"],talento:"Nariz de Alquimista",min:30,verbo:"Preparar",accion:"Preparar remedios (alquimia)"},
+  cocina:{nombre:"Fogones de El Plato de Más",npc:"bruna",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
+
+ rutinas:{
+  yago:{mapa:"mq_plaza",puesto:[16,25],radio:2,casa:[4,28],tarde:{desde:19,hasta:22,mapa:"mq_posada",pos:[4,6]}},
+  zarina:{mapa:"mq_plaza",puesto:[20,13],radio:4,casa:[10,28]},
+  lucio:{mapa:"mq_plaza",puesto:[11,18],radio:2,casa:[6,22]},
+  neva:{mapa:"mq_plaza",puesto:[17,18],radio:4,casa:[30,22]}},
+ companeros:{
+  kaldrax:{conf:4,favor:1,poder:12,si:"—Vamos. Yo delante, tú detrás, y el agua en medio.",no:"—Todavía no sé cómo caminas cuando se acaba el agua.",favor:"—Hazme un encargo antes. No por el encargo. Por verte volver.",adios:"—Me quedo. Alguien tiene que estar en la puerta por si llegan.",clase:{c:"guerrero",arma:"hacha",arm:"malla"}},
+  sorak:{conf:4,favor:1,poder:11,si:"—Bien. Cierro. Apunto las horas y ya las recupero.",no:"—No puedo permitirme caer. Todavía me faltan números.",favor:"—Un recado y voy. Un recado que pague.",adios:"—Vuelvo al fuego. Cada hora es un número.",clase:{c:"custodio",arma:"maza",arm:"malla"}},
+  zarina:{conf:3,poder:10,si:"—¡Por fin! Yo llevo el mapa. Y la cuerda. Y el otro mapa.",no:"—¿Tú también vas a decirme que espere? Entonces no.",adios:"—Vuelvo a dibujar lo que hemos visto antes de que se mueva.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
+  lucio:{conf:3,poder:10,si:"—Vale. Si hay un puente, me llevas con los ojos cerrados.",no:"—Me lo pensaré. Desde aquí. Que es suelo.",adios:"—Me vuelvo. Por abajo. Tardo el triple, no me esperéis a cenar.",clase:{c:"picaro",arma:"daga",arm:"cuero"}},
+  neva:{conf:3,poder:9,si:"—Voy. Avisa a Bruna, que pone el plato igual.",no:"—Todavía no me sé tu apellido.",adios:"—Me vuelvo a casa. Me gusta decirlo: a casa.",clase:{c:"clerigo",arma:"maza",arm:"tela"}}},
+ escoltas:{
+  fausto:{titulo:"Acompañar a Fausto al pozo del camino",destino:{mapa:"caravanas_1",x:21,y:14,r:2,lugar:"el pozo del Camino de las Caravanas"},horas:4,K:1,nivelMin:2,
+   pide:"—Espero un pedido en el pozo del camino. Es un trayecto segurísimo. Por eso te pido que vengas. Con el arma. A mano.",gracias:"—¡Ni un rasguño! Lo pondré en el cartel: «Ni un rasguño, casi nunca»."},
+  alba:{titulo:"Escoltar a la Hermana Alba al Mar de Arena",destino:{mapa:"marena_1",x:20,y:15,r:2,lugar:"el centro del Mar de Arena"},horas:8,K:3,nivelMin:8,
+   pide:"—Quiero dejar un par de zapatos en el Mar de Arena. Son de alguien que ya no los va a necesitar aquí. Andando voy bien. Lo que me falta es alguien que oiga.",gracias:"—Ahí los dejo, mirando a casa. Por si acaso, los he dejado mirando a casa."}},
+
+ // Desde el pueblo se elige: norte (barranco) o este (camino); al Mar de Arena se llega por los dos lados.
+ zonas:[
+  {id:"mq_plaza",nombre:"Mesa Quebrada",nivel:"Seguro",x:34,y:72},
+  {id:"barranco",nombre:"Barranco de la Sombra",nivel:"1–4",x:24,y:44},
+  {id:"caravanas",nombre:"Camino de las Caravanas",nivel:"4–9",x:66,y:66},
+  {id:"marena",nombre:"Mar de Arena",nivel:"8–14",x:56,y:34},
+  {id:"tumbas",nombre:"Tumbas de la arena",nivel:"14–20",jefe:"guia_enterrado",x:74,y:12}],
+ caminos:[["mq_plaza","barranco",0],["mq_plaza","caravanas",0],["barranco","marena",0],["caravanas","marena",0],["marena","tumbas",0]],
+
+ trama:[
+  [1,"En el libro de rutas de Mesa Quebrada falta una página. La recepcionista dice que fue la humedad. En un cañón del desierto."],
+  [20,"Las demás caravanas han dejado de hacer noche en Mesa Quebrada. Dicen que trae mala suerte. Pagan la sopa y siguen."],
+  [45,"En la repisa del templo hay trece zapatos nuevos. La Hermana Alba no los ha puesto. Los han llevado las familias."],
+  [75,"De noche, en el Mar de Arena, se ve una fila de faroles que camina hacia el norte. Nadie de aquí tiene tantos faroles."]],
+ ritmo:{mq_kaldrax_ruta:1,mq_neva_plato:2,mq_lucio_vertigo:2,mq_zarina_mapa:3,mq_bruna_silla:4,mq_leonor_hueco:5,mq_sorak_hermano:6,mq_bruna_puente:7,mq_fausto_seguro:8,
+  mq_alba_repisa:9,mq_yago_version:10,mq_sorak_armas:11,mq_kaldrax_corta:12,mq_yago_ruta:13,mq_decidir:20,mq_kaldrax_despues:20,mq_yago_despues:20},
+ rumores:"Lo que toda Mesa Quebrada sabe: una caravana de catorce personas salió hace cuarenta días y solo volvió Yago. Lo que nadie dice es que su historia cambia cada vez que la cuenta.",
+ pistas:[
+  "En el Barranco de la Sombra hay un puente roto. Dicen que se rompió. Las cuerdas rotas no quedan tan rectas.",
+  "Al este va el Camino de las Caravanas. Tiene postes, pozos y salteadores. De las tres cosas, solo una avisa.",
+  "Al Mar de Arena se llega por el barranco o por el camino. Los que saben andar por él caminan de noche y no lo cuentan.",
+  "Hay quien ha visto una fila de faroles en la arena. No contestes si te llaman: van muy bien organizados y siempre les cabe uno más.",
+  "El primer guía de este cañón prometió que nadie se perdería yendo con él. Se perdieron todos. Dicen que sigue cumpliendo."]
+};
+if(typeof module!=="undefined")module.exports=globalThis.ALDEAS.mesa_quebrada;
