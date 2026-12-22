@@ -1049,7 +1049,7 @@ const itemsDe=id=>["arma","cuerpo"].map(r=>((E.equipoNPC||{})[id]||{})[r]||itemB
 function combatienteCompanero(id,vmax){const N=E.pj.nivel,C0=COMPANEROS[id],cl=claseDe(id),K=CLASES[cl],a={},b=equipoDe(id).reduce((s,it)=>s+puntEq(it),0),def=1+Math.min(.5,b*.02);
  ATR.forEach(k=>{const crudo=K.clave.includes(k)?13+3*(N-1):7+1.5*(N-1);a[k]=(crudo+.45*(2*N+4)/3)*(1+.1/3)});a.dff*=def;a.dfm*=def;
  const vm=Math.max(40,Math.round((vmax||100)*.8*(1+Math.min(.5,b*.02)))),mm=Math.round(2*a.mag+3*N),em=Math.round(2*a.agu+3*N);
- return{aliado:1,nombre:NPCS[id].nombre,clase:cl,N,a,vida:vm,vidaMax:vm,mana:mm,manaMax:mm,ene:em,eneMax:em,dm:1,ataca:K.ataca,base:BASE_CLASE[cl]||"Cortante",poder:Math.round(C0.poder*.62)+Math.floor((N-1)/2)+Math.min(14,Math.round(b*.6)),
+ return{aliado:1,nombre:NPCS[id].nombre,clase:cl,N,a,vida:vm,vidaMax:vm,mana:mm,manaMax:mm,ene:em,eneMax:em,dm:1,ataca:K.ataca,base:BASE_CLASE[cl]||"Cortante",armaEq:(COMP_CLASE[id]||{}).arma,poder:Math.round(C0.poder*.62)+Math.floor((N-1)/2)+Math.min(14,Math.round(b*.6)),
   debil:{},estados:{},mods:[]}}
 const ponerCerca=id=>{let e=ents.find(x=>x.tipo==="npc"&&x.id===id);const t=casillaCercaDelJugador(e||null)||[jugador.x,jugador.y+1];
  if(!e){e=npcNuevo(id,t[0],t[1],"abajo");ents.push(e)}else{e.x=t[0];e.y=t[1];e.px=t[0]*T;e.py=t[1]*T;e.mov=null}e.sol=0;e.ruta=[]};
@@ -1161,7 +1161,7 @@ const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&accApoyo(acc));
    const vv=vivos(C.enem);if(!vv.length)break;const o=vv[rnd()*vv.length|0];
    const cm=A.ataca==="mag"?4:0;let pw=A.poder;if(cm&&A.mana>=cm){A.mana-=cm;pw=Math.round(pw*1.3)}else if(A.manaMax)A.mana=Math.min(A.manaMax,A.mana+3);
    const ce=A.ataca==="mag"?0:4;if(ce&&A.ene>=ce){A.ene-=ce;pw=Math.round(pw*1.3)}else if(ce)A.ene=Math.min(A.eneMax,A.ene+3);
-   golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxTipo(A.base)),rnd);finTurno(C,A,log);fin(C)}
+   golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxArma(A.armaEq,A.base)),rnd);finTurno(C,A,log);fin(C)}
   return ev};
  // 2) Los enemigos reparten sus golpes entre el jugador y los aliados vivos.
  accionMonstruo=function(C,m,log,rnd){const al=(C.alis||[]).filter(a=>a.vida>0);if(!al.length)return am0(C,m,log,rnd);
@@ -1194,7 +1194,7 @@ function accHumano(C,H,a){const ok={tipo:"defender"};if(!a||typeof a!=="object")
 function ataqueAliadoNPC(C,A,log,rnd){const vv=vivos(C.enem);if(!vv.length)return;const o=vv[rnd()*vv.length|0];
  const cm=A.ataca==="mag"?4:0;let pw=A.poder;if(cm&&A.mana>=cm){A.mana-=cm;pw=Math.round(pw*1.3)}else if(A.manaMax)A.mana=Math.min(A.manaMax,A.mana+3);
  const ce=A.ataca==="mag"?0:4;if(ce&&A.ene>=ce){A.ene-=ce;pw=Math.round(pw*1.3)}else if(ce)A.ene=Math.min(A.eneMax,A.ene+3);
- golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxTipo(A.base)),rnd)}
+ golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxArma(A.armaEq,A.base)),rnd)}
 function rondaMulti(C,acc,rnd=Math.random){
  const ev=[],P=C.pj,log=(txt,x={})=>{const sn=C.alisOff&&x.al?x.al[0]:fotoC(P);ev.push({txt,...x,snap:{p:sn,e:C.enem.map(fotoC)},al:C.alisOff&&x.al?x.al.slice(1):fotosAli(C)})};
  C.log=log;C.ronda=(C.ronda||0)+1;const accs=C.accsH||{};
@@ -1807,7 +1807,7 @@ function aprenderDe(C,x){if(C.duelo||!(C.alis||[]).length)return;const m=C.enem.
  if(m){const b=bestDe(m.esp),t=x.debil||(x.golpe?x.tipo:"");if(t&&x.a!==m)b.tipos[t]=ETIQ(relacion(m,t));const e=x.estado||x.resiste;if(e)b.estados[e]=!!x.estado||b.estados[e]===true}
  else if(q&&x.hab&&x.obj){const b=bestDe(q.esp);if(!b.ataques.includes(x.hab))b.ataques.push(x.hab)}}
 // ---------- efectos de las habilidades: 6 cuadros de 64×64, fx_<id>_<0-5> (0-1 empieza o vuela, 2-3 golpe, 4-5 se apaga) ----------
-const FX_VUELA=new Set(["dardo_envenenado","disparo_certero","flecha_de_escarcha","disparo_doble","sub_montero","aliento_draconido","cod_vigia_23","cod_contrabandista_12","burla_hiriente","descarga_sobrenatural","rafaga_sobrenatural","sub_llama_del_hogar","rayo_de_fuego","proyectil_magico","sub_sangre_de_brasa","rayo_de_escarcha","flecha_acida","cod_juncia_31","cod_cronica_12"]); // van de quien la usa al enemigo
+const FX_VUELA=new Set(["dardo_envenenado","disparo_certero","flecha_de_escarcha","disparo_doble","sub_montero","aliento_draconido","cod_vigia_23","cod_contrabandista_12","burla_hiriente","descarga_sobrenatural","rafaga_sobrenatural","sub_llama_del_hogar","rayo_de_fuego","proyectil_magico","sub_sangre_de_brasa","rayo_de_escarcha","flecha_acida","cod_juncia_31","cod_cronica_12","com_flecha"]); // van de quien la usa al enemigo
 const FX_DETRAS=new Set(["cod_contrabandista_32","cod_garra_32","himno_heroico","forma_salvaje","cod_cronica_23"]); // se pintan por detrás del personaje
 const hayFx=id=>!!id&&[0,1,2,3,4,5].every(i=>ARTE[`fx_${id}_${i}`]);
 function ponFx(C,id,a,giro){const f={t:"hab",id,a,giro,k:0,v:1,vel:1e-9,detras:FX_DETRAS.has(id)};C.fx.push(f);return f}
@@ -1820,7 +1820,7 @@ async function reproducir(C,x){aprenderDe(C,x);const log=$("cbLog");if(x.txt){co
  // aparecen enemigos nuevos (grito de banda)
  if(C.act.length-1<C.enem.length){for(let i=C.act.length-1;i<C.enem.length;i++){const a=actorEnem(C,C.enem[i],i,320);C.act.push(a);await anim(C,400,p=>a.dx=320*(1-p))}C.act.slice(1).forEach((a,i)=>{const pos=(POS_ENEM[Math.min(C.enem.length,6)-1])[i%6];a.x=pos[0];a.y=pos[1]})}
  const A=x.a&&actorDe(C,x.a),O=x.obj&&actorDe(C,x.obj);
- const F=hayFx(x.fx)&&x.fx,giro=!!(A&&O&&O.x<A.x),vuela=F&&FX_VUELA.has(F);let f=null;
+ const F=[x.fx,FX_PARECIDO[x.fx]].find(hayFx),giro=!!(A&&O&&O.x<A.x),vuela=F&&FX_VUELA.has(F);let f=null;
  if(F&&!x.golpe&&!x.fallo){const l=!fxPropio(F)?[O]:x.fxG&&!C.enem.includes(x.a)?[C.act[0],...(C.actAli||[]).filter(a=>a.a===1)]:[A]; // sin golpe: sobre quien lo recibe, y a mitad del efecto sigue lo de siempre
   await Promise.all(l.filter(Boolean).map(a=>{const e=ponFx(C,F,a,giro);return fxCuadros(C,e,0,3).then(()=>{fxAcaba(C,e,3)})}))}
  if((x.golpe||x.fallo)&&!A&&O){const[tx,ty]=centro(O); // golpe de alguien sin actor en la escena (el compañero)

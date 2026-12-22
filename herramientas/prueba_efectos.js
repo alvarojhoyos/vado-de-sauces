@@ -12,7 +12,10 @@ for(const[c,t]of await p.evaluate(()=>{const R=[],mal=[],nuevo=(clase,hab={})=>{
   const ev=[],al=Math.random;Math.random=()=>.01;try{accionPJ(C,{tipo:"hab",id,obj:0},(txt,x={})=>ev.push({txt,...x}),()=>.01)}finally{Math.random=al}
   const con=ev.filter(x=>x.fx),bien=fxPropio(id)?con.length===1&&con[0].a===C.pj:con.length===(h.todos?2:1)*(h.golpes||1)&&con.every(x=>C.enem.includes(x.obj));if(!bien||con.some(x=>x.fx!==id))mal.push(id+":"+con.length)}
  R.push([!mal.length,`${n} habilidades piden su efecto una vez por golpe o por objetivo ${mal}`]);
- {const C=lucha("guerrero",{});for(const[arma,fx]of[["Cortante","com_corte"],["Contundente","com_golpe"],["Perforante","com_estocada"]]){C.pj.base=arma;const ev=[];accionPJ(C,{tipo:"atacar",obj:0},(t,x)=>ev.push(x),()=>.01);R.push([ev[0].fx===fx,`ataque básico ${arma}: ${ev[0].fx}`])}}
+ {const C=lucha("guerrero",{});for(const[arma,fx]of[["espada","com_corte"],["hacha","com_hacha"],["maza","com_golpe"],["baculo","com_golpe"],["laud","com_golpe"],["lanza","com_estocada"],["daga","com_daga"],["arco","com_flecha"],["no","com_punetazo"]]){C.pj.armaEq=arma;C.pj.base=TIPO_ARMA[arma];const ev=[];accionPJ(C,{tipo:"atacar",obj:0},(t,x)=>ev.push(x),()=>.01);R.push([ev[0].fx===fx,`ataque básico ${arma}: ${ev[0].fx}`])}}
+ {const mal=Object.keys(FICHA).filter(e=>!FX_CRIATURA[e]).concat(Object.keys(FX_CRIATURA).filter(e=>!FICHA[e]));R.push([!mal.length,`las ${Object.keys(FICHA).length} criaturas tienen su propio ataque normal ${mal}`]);
+  const q=(e,n)=>fxMon(n?FICHA[e].habs.find(h=>h.nombre===n):{nombre:"Ataque",t:FICHA[e].base},e).slice(4),v=[["rata"],["lobo"],["lobo","Mordisco"],["arana"],["arana","Mordisco"],["buitre"],["buitre","Picotazo"],["cangrejo","Pinza"],["cabra_risco","Coz"],["oso_hielo","Zarpazo de escarcha"],["ahogado","Mordisco"],["grukk","Hachazo"]].map(a=>q(...a)).join(" ");
+  R.push([v==="mordisco mordisco_fiero mordisco_fiero colmillos colmillos picotazo picotazo pinza coz garras mordisco hacha","cada criatura ataca con lo suyo: "+v])}
  {const vistos=new Set(),sin=[];for(const esp in FICHA){const C=lucha("guerrero",{},esp,1),m=C.enem[0];for(let i=0;i<60;i++){m.vida=i%2?1e8:4e7;m.mods=[];C.pj.vida=1e5;C.pj.estados={};let ya=0;accionMonstruo(C,m,(t,x={})=>{if(x.fx){ya=1;vistos.add(x.fx)}else if(x.golpe||x.estado&&!ya||x.cura&&x.a===m&&!/recupera \d+ de Vida\.$/.test(t))sin.push(t)},Math.random);C.enem.length=1;m.fuera=0}}
   R.push([!sin.length&&[...vistos].every(f=>/^com_/.test(f)),`ataques de monstruos: ${vistos.size} efectos comunes distintos ${sin.slice(0,3)}`])}
  return R}))ok(c,t);
@@ -30,6 +33,8 @@ await p.evaluate(()=>{falso("rayo_de_fuego","#ff7a30");falso("tajo","#e8eef6");f
 {const r=await ver({...golpe,a:"yo",obj:0,magico:1,fx:"rayo_de_fuego"});ok(seis(r,"rayo_de_fuego")&&!r.v.includes("orbe")&&!r.v.includes("chispas"),"hechizo que vuela: 6 cuadros, sin el orbe de antes, "+r.ms+" ms")}
 {const r=await ver({...golpe,a:"yo",obj:1,fx:"tajo"});ok(seis(r,"tajo")&&!r.v.includes("corte")&&r.quieto,"tajo: 6 cuadros y vuelve a su sitio, "+r.ms+" ms")}
 {const r=await ver({...golpe,a:0,obj:"yo",fx:"com_mordisco"});ok(seis(r,"com_mordisco","<"),"el ataque de un monstruo sale girado hacia ti")}
+{const r=await ver({...golpe,a:0,obj:"yo",fx:"com_mordisco_fiero"});ok(seis(r,"com_mordisco","<"),"mientras falta el dibujo nuevo, se usa el más parecido")}
+{await p.evaluate(()=>falso("com_flecha","#fff"));const r=await ver({...golpe,a:"yo",obj:0,fx:"com_flecha"});ok(seis(r,"com_flecha"),"la flecha vuela hasta el enemigo")}
 {const r=await ver({a:"yo",cura:9,fx:"curar_heridas"});ok(seis(r,"curar_heridas")&&!r.v.includes("chispas"),"cura: 6 cuadros sobre ti")}
 {const r=await ver({obj:2,estado:"Marcado",fx:"maleficio"});ok(seis(r,"maleficio"),"estado sin golpe: 6 cuadros sobre el enemigo")}
 {const r=await ver({a:"yo",mejora:1,fxG:1,fx:"himno_heroico"});ok(seis(r,"himno_heroico")&&!r.v.includes("anillo"),"apoyo de grupo, pintado por detrás")}
