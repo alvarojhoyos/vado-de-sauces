@@ -1,17 +1,20 @@
 // Prueba en Windows: abre dos copias del juego ya construido, una crea el mundo y la otra entra con la dirección de red.
 // Uso: node prueba-red.mjs <exe anfitrión> <exe que se une>   (necesita playwright-core)
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 const espera = ms => new Promise(r => setTimeout(r, ms)), hijos = [];
-async function abrir(exe, puerto) {
-  hijos.push(spawn(exe, { stdio: "inherit", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${puerto}`, WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(tmpdir(), "sauces-")) } }));
+// El juego ya fija sus opciones de WebView2, así que el puerto de depuración se pide por directiva (la pone windows.yml) y se lee de la carpeta de datos.
+async function abrir(exe) {
+  const datos = mkdtempSync(join(tmpdir(), "sauces-"));
+  hijos.push(spawn(exe, { stdio: "inherit", env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: datos } }));
   let ultimo;
   for (let i = 0; i < 40; i++) {
     try {
+      const puerto = readFileSync(join(datos, "EBWebView", "DevToolsActivePort"), "utf8").split("\n")[0].trim();
       const b = await chromium.connectOverCDP(`http://127.0.0.1:${puerto}`), p = b.contexts()[0]?.pages()[0];
       if (p) { p.on("pageerror", e => { console.log("ERROR EN EL JUEGO", e.stack); process.exitCode = 1; }); await p.waitForSelector("#ttMulti", { timeout: 20000 }); return p; }
     } catch (e) { ultimo = e; /* aún no ha arrancado */ }
@@ -23,7 +26,7 @@ const rito = async (p, nombre) => { await p.waitForSelector("#rito", { state: "v
 // Pasa las ventanas del rito y de Pip hasta quedar en el pueblo.
 const alPueblo = async p => { for (let i = 0; i < 60; i++) { if (await p.evaluate(() => { const c = document.querySelector(".cine-ok") || document.querySelector(".cine-saltar"); if (c) { c.click(); return false; } const b = document.querySelector("#modal button"); if (!document.querySelector("#capa").hidden && b) { b.click(); return false; } return _dbg.E?.guia === "gremio"; })) return; await espera(300); } throw new Error("no llegó al pueblo"); };
 try {
-  const [exeA, exeB] = process.argv.slice(2), A = await abrir(exeA, 9222), B = await abrir(exeB, 9223);
+  const [exeA, exeB] = process.argv.slice(2), A = await abrir(exeA), B = await abrir(exeB);
   console.log("título:", await A.textContent("#titulo h1"), "· origen:", await A.evaluate(() => location.origin));
   await A.click("#ttMulti"); await A.selectOption("#mjN", "2"); await A.click("#mjCrear");
   await A.waitForFunction(() => /dirección \d/.test(document.querySelector("#bannerMulti")?.textContent || ""), null, { timeout: 20000 });

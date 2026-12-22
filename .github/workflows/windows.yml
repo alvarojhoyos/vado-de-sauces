@@ -59,6 +59,11 @@ jobs:
           Start-Process (Get-ChildItem ../juego -Recurse -Filter *setup.exe)[0].FullName -ArgumentList "/S" -Wait
           $instalado = Get-ChildItem "$env:LOCALAPPDATA/Los Sauces de Eredia/*.exe" | Where-Object Name -ne "uninstall.exe" | Select-Object -First 1
           $suelto = (Get-ChildItem ../juego -Recurse -Filter vado-de-sauces.exe)[0]
+          foreach ($raiz in "HKLM:", "HKCU:") {
+            $clave = "$raiz\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $clave -Force | Out-Null
+            New-ItemProperty $clave -Name "*" -Value "--remote-debugging-port=0" -Force | Out-Null
+          }
           npm install --no-save --no-audit --no-fund playwright-core
           node prueba-red.mjs $suelto.FullName $instalado.FullName
       - uses: actions/upload-artifact@v4
