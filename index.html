@@ -1777,7 +1777,7 @@ function fondoEscena(noche){noche=noche&&!(typeof mapa!=="undefined"&&mapa&&mapa
  const vg=x.createRadialGradient(W_ESC/2,H_ESC/2,120,W_ESC/2,H_ESC/2,420);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,noche?"rgba(5,8,25,.75)":"rgba(0,0,0,.35)");x.fillStyle=vg;x.fillRect(0,0,W_ESC,H_ESC);
  if(noche){x.fillStyle="rgba(20,30,80,.35)";x.fillRect(0,0,W_ESC,H_ESC)}return c}
 function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEscena(C,t));const x=C.cx;x.setTransform(2,0,0,2,0,0);x.imageSmoothingEnabled=false;const t=(now-C.t0)/1000;
- C.tw=C.tw.filter(w=>{const p=Math.min(1,(now-w.t0)/w.dur);w.fn(p);if(p>=1){w.r();return false}return true});
+ C.tw=C.tw.filter(w=>{const p=Math.max(0,Math.min(1,(now-w.t0)/w.dur));w.fn(p);if(p>=1){w.r();return false}return true});
  x.drawImage(C.fondo,0,0);
  const lista=[...C.act,...(C.actAli||[])].filter(a=>a.a>0).sort((a,b)=>a.y-b.y);
  lista.forEach(a=>{x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse(a.x+a.dx,a.y+2,a.img.width*a.s*.32,10,0,0,7);x.fill()});

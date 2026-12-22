@@ -5,13 +5,13 @@ function crearProbador(J,aspecto){
  const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  const GRUPOS_EXTRA={talento:"Talentos",raza:"Razas",codice:"Códices"},ARMAS=[["espada","Espada"],["hacha","Hacha"],["maza","Maza"],["lanza","Lanza"],["daga","Daga"],["arco","Arco"],["baculo","Báculo"],["laud","Laúd"],["no","Puños"]];
  // ---- la lista: básicos, habilidades de clase, talentos, razas, códices y monstruos ----
- const L=[...ARMAS.map(([a,n])=>({k:"bas_"+a,g:"Ataques básicos",n:"Ataque: "+n,arma:a,acc:{tipo:"atacar"},fx:fxTipo(TIPO_ARMA[a])})),
+ const L=[...ARMAS.map(([a,n])=>({k:"bas_"+a,g:"Ataques básicos",n:"Ataque: "+n,arma:a,acc:{tipo:"atacar"},fx:fxArma(a,TIPO_ARMA[a])})),
   {k:"bas_def",g:"Ataques básicos",n:"Defender",acc:{tipo:"defender"},fx:"com_guardia"},{k:"bas_poc",g:"Ataques básicos",n:"Beber una tisana",acc:{tipo:"objeto",id:"pocion_menor"},fx:"com_curarse"},
   ...Object.entries(HAB).map(([id,h])=>({k:id,g:CLASES[h.c]?CLASES[h.c].nombre:GRUPOS_EXTRA[h.c]||"Otras",n:h.nombre,sub:h.sub||"",h,acc:{tipo:"hab",id},fx:id})),
-  ...Object.keys(FICHA).flatMap(esp=>{const F=FICHA[esp],m=(n,h)=>({k:esp+"_"+n,g:"Monstruos",n,sub:ESPECIES[esp].nombre,esp,mh:h,fx:h.nombre==="Furia"?"com_animo":h.info?"":fxMon(h)});
+  ...Object.keys(FICHA).flatMap(esp=>{const F=FICHA[esp],m=(n,h)=>({k:esp+"_"+n,g:"Monstruos",n,sub:ESPECIES[esp].nombre,esp,mh:h,fx:h.nombre==="Furia"?"com_animo":h.info?"":fxMon(h,esp)});
    return[m("Ataque",{nombre:"Ataque",t:F.base,basico:1}),...F.habs.filter(h=>h.nombre!=="Petrificada").map(h=>m(h.nombre,h)),...(F.grito?[m("Grito de banda",{nombre:"Grito de banda",info:1})]:[])]})];
  const GR=[...new Set(L.map(a=>a.g))],est={a:L.find(a=>a.k==="tajo")||L[0],esp:"jabali",n:1,res:"acierta",ocupado:0};
- const conDibujo=a=>!!a.fx&&[0,1,2,3,4,5].every(i=>ARTE[`fx_${a.fx}_${i}`]);
+ const hay=id=>!!id&&[0,1,2,3,4,5].every(i=>ARTE[`fx_${id}_${i}`]),conDibujo=a=>hay(a.fx);
  // ---- quién pelea: personaje de la clase de la habilidad, con el arma que exige ----
  function personaje(){const a=est.a,h=a.h||{},clase=CLASES[h.c]?h.c:h.g==="mana"?"mago":"guerrero",pj=migrarPJ(crearPersonaje({nombre:"Prueba",raza:"humano",clase,talento:"",aspecto,personalidad:"",rasgos:[],azar:["vit","vit","vit"]}));
   const r=a.arma||(REQ_ARMA[a.k]||h.req||[])[0],arma={"@filo":"espada","@punos":"no","@dosmanos":"lanza"}[r]||r,at=CLASES[clase].ataca;
@@ -39,7 +39,7 @@ function crearProbador(J,aspecto){
  function mostrar(){const C=reponer();C.ocupado=0;J.pintarYo();J.pintarCartas();pintarBoton()}
  // ---- pantalla ----
  function descripcion(){const a=est.a,h=a.h,d=conDibujo(a);let t=a.g==="Monstruos"?a.mh.d||(a.mh.basico?"Su ataque normal.":a.mh.p?`Golpe de Poder ${a.mh.p}${a.mh.est?", puede causar "+a.mh.est[0]:""}.`:a.mh.est?`Causa ${a.mh.est[0]}.`:""):h?habDesc(h,baseDe(J.E.pj))+".":"";
-  return`<h4>${esc(a.n)}${a.sub?` · ${esc(a.sub)}`:""}</h4><p>${esc(t)}</p><p class="nota">${!a.fx?"No lleva dibujo propio: solo llegan refuerzos.":d?`Dibujo: fx_${a.fx}_0 a _5.`:`Falta el dibujo (fx_${a.fx}_0 a _5): se ve el efecto provisional.`}</p>`}
+  return`<h4>${esc(a.n)}${a.sub?` · ${esc(a.sub)}`:""}</h4><p>${esc(t)}</p><p class="nota">${!a.fx?"No lleva dibujo propio: solo llegan refuerzos.":d?`Dibujo: fx_${a.fx}_0 a _5.`:`Falta el dibujo (fx_${a.fx}_0 a _5): se ve ${hay(FX_PARECIDO[a.fx])?`el más parecido (fx_${FX_PARECIDO[a.fx]})`:"el efecto provisional"}.`}</p>`}
  function pintarBoton(){const m=$("cbMenu");if(!m)return;m.innerHTML=`<button id="prUsar"${est.ocupado?" disabled":""}>▶ Usar</button>`;$("prUsar").onclick=usar;J.info(descripcion())}
  const visibles=()=>{const g=$("prGrupo").value,q=$("prBusca").value.trim().toLowerCase();return L.filter(a=>(!g||a.g===g)&&(!q||(a.n+" "+a.sub+" "+a.g).toLowerCase().includes(q)))};
  function lista(){const l=visibles();$("prCuenta").textContent=`${l.length} de ${L.length} · ${l.filter(conDibujo).length} con dibujo`;
