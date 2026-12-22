@@ -7,7 +7,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 p.setDefaultTimeout(5000);await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
 const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+t),D=_dbg;
  const nuevo=window.nuevoPJ=(clase,sub,arma,talento="")=>{const pj=migrarPJ(crearPersonaje({nombre:"Lin",raza:"humano",clase,talento,aspecto:{},personalidad:"",rasgos:[],azar:["car","car","car"]}));if(sub)asignarSubclase(pj,sub);if(arma)pj.equipo.arma=pieza(arma,1,"Común");return pj};
- const C0=(pj,esp="jabali",alis=[])=>{const P=combatientePJ(pj);P.vida=P.vidaMax=1e6;P.ene=P.eneMax=P.mana=P.manaMax=1e6;const m=crearMonstruo(esp);m.vida=m.vidaMax=1e7;return{pj:P,pjBase:pj.atr,enem:[m],rangos:pj.hab,clase:pj.clase,inv:[],alis,ent:{esp}}};
+ const C0=(pj,esp="jabali",alis=[])=>{const P=combatientePJ(pj);P.vida=P.vidaMax=1e6;P.ene=P.eneMax=P.mana=P.manaMax=1e6;const m=crearMonstruo(esp);m.vida=m.vidaMax=1e7;m.a.vel=m.a.des=.1; /* el jugador actúa antes y no falla: la prueba no depende del azar */ return{pj:P,pjBase:pj.atr,enem:[m],rangos:pj.hab,clase:pj.clase,inv:[],alis,ent:{esp}}};
  const usa=(C,id)=>{C.rangos={...C.rangos,[id]:1};return ronda(C,{tipo:"hab",id,obj:0})};
  empezarPartida(nuevo("guerrero"));
  // mismo efecto = mismos campos sin contar números ni elemento
@@ -26,7 +26,7 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  {let c=C0(nuevo("monje"));usa(c,"paso_del_viento");const v=c.pj.a.vel;ok(vel(c.pj)>v,`Presteza sube la Velocidad ${v.toFixed(1)} → ${vel(c.pj).toFixed(1)}`);
   c=C0(nuevo("bardo","Juglar de Estandarte"));usa(c,"sub_juglar_de_estandarte");ok(["Ánimo","Presteza"].every(k=>c.pj.mods.some(m=>m.id===k)),"Canto de marcha da Ánimo y también Presteza");
   c=C0(nuevo("paladin","Juramento de Deuda"));usa(c,"sub_juramento_de_deuda");ok(c.enem[0].estados.Marcado&&c.pj.mods.some(m=>m.id==="Ánimo"),"Voto de deuda marca al enemigo y da Ánimo");
-  const al=()=>D.combatienteCompanero("mirelle",100);c=C0(nuevo("custodio"),"jabali",[al()]);c.pj.a.vel=999;usa(c,"bastion");ok(c.alis[0].mods.some(m=>m.id==="Bastión"),"Bastión protege también a los compañeros");
+  const al=()=>D.combatienteCompanero("mirelle",100);c=C0(nuevo("custodio"),"jabali",[al()]);usa(c,"bastion");ok(c.alis[0].mods.some(m=>m.id==="Bastión"),"Bastión protege también a los compañeros");
   c=C0(nuevo("clerigo"),"jabali",[al()]);c.alis[0].vida=1;c.enem[0].estados.Aturdido={t:9};usa(c,"curacion_en_masa");ok(c.alis[0].vida>1,"Hogar encendido cura a todo el grupo");
   c=C0(nuevo("custodio"),"jabali",[al(),al()]);c.alis.forEach(a=>a.vida=a.vidaMax=1e6);let otros=0;for(let i=0;i<150;i++){c.pj.estados={};otros+=usa(c,"interponerse").filter(x=>x.obj&&c.alis.includes(x.obj)).length}ok(!otros,"Interponerse: ningún golpe llega a los aliados en 150 turnos");
   c=C0(nuevo("mago","Escuela de la Guarda"));c.pj.estados={Ceguera:{t:3}};c.pj.a.vel=1e4;usa(c,"sub_escuela_de_la_guarda");ok(!c.pj.estados.Ceguera&&c.pj.mods.some(m=>m.recibe===-30),"Contrañuda limpia estados y protege");
