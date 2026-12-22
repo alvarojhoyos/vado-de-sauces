@@ -41,6 +41,7 @@ try {
   // un combate juntos
   for (const p of [A, B]) { await p.evaluate(() => _dbg.entrarMapa("llanos_1", 23, 27)); await espera(700); }
   await espera(1500); await A.evaluate(() => { const e = _dbg.ents.find(e => e.tipo === "monstruo" && !e.oculto); _dbg.jugador.x = e.x; _dbg.jugador.y = e.y; });
+  await B.click("#cbBar [data-u]", { timeout: 20000 }); // la opción automática viene apagada: entra desde la barra de abajo
   for (const p of [A, B]) await p.waitForFunction(() => _dbg.CB && !_dbg.CB.ocupado, null, { timeout: 20000 });
   await B.screenshot({ path: "combate.png" });
   for (let t = 0; t < 400; t++) { let n = 0; for (const p of [A, B]) n += await p.evaluate(() => { const C = _dbg.CB; if (!C) return 0; if (!C.ocupado && !C.fin) document.querySelector("#cbMenu [data-a=atacar]")?.click(); return 1; }); if (!n) break; await espera(150); }
