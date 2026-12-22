@@ -2040,7 +2040,7 @@ function rumoresDe(id){const pj=E.pj,l=[],H=histH(),v=E.vencidos||[];
  if(!vetaCallada())l.push(tramaDia(fecha(E.min).diaAbs).visible);
  const M=E.misiones||{};(M.tablon||[]).filter(p=>M.activas&&M.activas[p.id]===undefined).slice(0,3).forEach(p=>{const m=MISIONES.find(x=>x.id===p.id);if(m)l.push(`En el tablón del gremio hay un aviso: «${m.titulo}». Paga bien, dicen.`)});
  // Lo que se cuenta de las zonas de Vado; las demás aldeas ponen lo suyo en «pistas» de su ficha.
- if(ALDEA.id!==ALDEA_BASE){l.push(...(ALDEA.pistas||[]));return l}
+ if(ALDEA.id!==ALDEA_BASE){Object.keys(H.mundo||{}).forEach(k=>{const t=mundoTxt(k);if(t)l.push("¿Te has enterado? "+t)});l.push(...(ALDEA.pistas||[]));return l}
  [["juncia","Dicen que alguien venció a Madre Juncia en el Remanso. El río huele menos a lodo.","Dicen que en el Remanso, al norte del Cañaveral, vive una bruja de juncos. Nadie que haya ido a verla volvió contento."],
   ["corteza","Cuentan que el roble que andaba en el Corazón del bosque ya no anda.","Urga jura que en el Corazón del bosque hay un roble viejo que se mueve y bebe de la tierra."],
   ["engendro","Desde que cayó lo que había en la Veta, la campana del templo ya no vibra sola.","En la Mina Honda algo respira. Los que pasan cerca de la boca dicen que huele a fruta pasada."]].forEach(([e,si,no])=>l.push(v.includes(e)?si:no));
@@ -2054,7 +2054,7 @@ function sigRumor(id){const l=rumoresDe(id),C=E.charlas=E.charlas||{},r=C[id]=C[
 function decirN(id,t,g){decir({dice:t,gesto:g||"neutral"})}
 function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(id));const c=confDe(id);
  const O=OPCIONES_NPC[id]||{},sin=O.sin||[],S=histEstado(),nuevos=temasDe(id).filter(t=>t.nuevo).length;
- const zonas=Object.keys(D.zona||{}).filter(z=>!S.vencido({ribera:"juncia",bosque:"corteza",mina:"engendro"}[z])); // a quien ya venció al jefe de la zona no hace falta advertirle
+ const nomZ=z=>(ALDEA.zonas.find(x=>x.id===z)||{}).nombre||z,zonas=Object.keys(D.zona||{}).filter(z=>!S.vencido({ribera:"juncia",bosque:"corteza",mina:"engendro"}[z]||(ALDEA.zonas.find(x=>x.id===z)||{}).jefe)); // a quien ya venció al jefe de la zona no hace falta advertirle
  opciones([
   ["¿Qué tal todo?",()=>{linea("yo","¿Qué tal todo?");pasar(TIEMPO.charla);const t=tramoConf(c);decirN(id,D.tal[t],["serio","neutral","sonrie","sonrie"][t]);
    if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa",1);if(d)linea("",aprecia(id,d))}
@@ -2067,7 +2067,7 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
   [O.ti||"Háblame de ti",()=>{linea("yo",O.ti||"Háblame de ti.");pasar(TIEMPO.charla);
    if(c<=-2)decirN(id,"No te conozco tanto.","serio");else if(D.sec&&c>=D.sec[0]){const R=E.relaciones[id],C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},ya=O.tras&&(r.sec||((R||{}).recuerdos||[]).includes("Le confió un secreto"));r.sec=1;decirN(id,ya?O.tras:D.sec[1],ya?"pensativo":"triste");if(R&&!(R.recuerdos||[]).includes("Le confió un secreto")){R.recuerdos=[...(R.recuerdos||[]),"Le confió un secreto"].slice(-8)}}
    else decirN(id,D.ti+(D.sec?" …Algún día, quizá, te cuente más.":""),"neutral");guardar();charlaMenu(id)}],
-  ...(zonas.length?[[O.consejo||"Pedir consejo sobre los alrededores",()=>{opciones([...zonas.map(z=>[{ribera:"La Ribera",bosque:"El Bosque",faldas:"Las Faldas",mina:"La Mina Honda"}[z],()=>{linea("yo",`¿Qué sabes de ${{ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"}[z]}?`);pasar(TIEMPO.charla);decirN(id,c<=-2?"Pregúntale a otro.":D.zona[z],"pensativo");charlaMenu(id)}]),["◀ Volver",()=>charlaMenu(id)]])}]]:[]),
+  ...(zonas.length?[[O.consejo||"Pedir consejo sobre los alrededores",()=>{opciones([...zonas.map(z=>[{ribera:"La Ribera",bosque:"El Bosque",faldas:"Las Faldas",mina:"La Mina Honda"}[z]||nomZ(z),()=>{linea("yo",`¿Qué sabes de ${{ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"}[z]||nomZ(z)}?`);pasar(TIEMPO.charla);decirN(id,c<=-2?"Pregúntale a otro.":D.zona[z],"pensativo");charlaMenu(id)}]),["◀ Volver",()=>charlaMenu(id)]])}]]:[]),
   ...(sin.includes("halago")?[]:[[O.halago?`Decirle: «${O.halago}»`:"Decirle algo amable",()=>{linea("yo",O.halago||"Me alegra verte. Se nota que aquí haces falta.");pasar(TIEMPO.charla);
    if(!charlaHoy(id,"halago")){decirN(id,"Ya me lo dijiste hoy. No lo gastes.","sonrie");return charlaMenu(id)}
    const h=D.halago,[t,g]=HALAGO[h];decirN(id,t,g);if(h){const d=cambiarRel(id,h,h>0?"Le dijo algo amable":"Le soltó un halago que no le gustó",1);if(d)linea("",aprecia(id,d))}guardar();pintarRel(id);charlaMenu(id)}]]),

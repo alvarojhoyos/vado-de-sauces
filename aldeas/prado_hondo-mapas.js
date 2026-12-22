@@ -132,7 +132,7 @@ const campo=(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(
  pon(m,"tumulo",[[9,12],[6,20],[14,23],[31,16],[28,8],[34,23]],fijo);pon(m,"lapida",[[10,15],[7,23],[32,19],[29,11]],fijo);pon(m,"monolito",[[17,7],[24,7]],fijo);pon(m,"arbol_muerto",[[4,8],[36,12],[26,25]],fijo);
  cerco(m,(x,y,i)=>i%2?["roca",{}]:["arbol_muerto",fijo(x,y)],[[20,29],[21,29]].concat(Array.from({length:40},(_,x)=>[x,0])));
  obj(m,"entrada_catacumba",20,2,{solido:[[19,2],[22,2]],orden:1.5,texto:"Una boca de piedra tallada con cascos. El aire que sale huele a cuero viejo."});pon(m,"antorcha",[[19,3],[22,3]]);
- obj(m,"farol",12,16,{texto:"Un farol apagado, todavía tibio."});
+ obj(m,"farol",12,16);
  obj(m,"cartel",23,4,{texto:"Catacumbas de la llanura. Aquí descansan los que enseñaron a montar a tus abuelos. Entra a pie."});
  m.salidas.push(salida(20,29,2,1,"tumulos_1",[20,1],"abajo"),salida(20,0,2,1,"catacumba_1",[20,28],"arriba"));
  m.spawns=[{especie:"esqueleto_jinete",area:[3,5,18,16],n:2},{especie:"esqueleto_jinete",area:[24,5,37,16],n:1},{especie:"buitre",area:[3,17,18,27],n:1},{especie:"huargo",area:[23,18,37,27],n:1},{especie:"espinoso",area:[3,17,18,27],n:1}];m.inicio=[20,28]}
@@ -154,7 +154,11 @@ const leer=(mapa,t)=>MAPAS[mapa].objs.forEach(o=>{if(t[o.tipo]&&!o.texto)Object.
 const NICHO="Un nicho con el nombre de un jinete y, debajo, en letras más grandes, el de su caballo.";
 const YEGUA="Una yegua del pueblo, con la marca de su casa. Te huele la manga y vuelve a lo suyo.";
 leer("ph_plaza",{yegua:YEGUA,yegua_torda:YEGUA});leer("dehesa_1",{yegua:YEGUA,yegua_torda:YEGUA});leer("carrizo_2",{yegua:"Una yegua atada, con la marca quemada por encima para que no se lea.",yegua_torda:"Una yegua atada. Al verte, tira de la cuerda hacia el pueblo."});
-leer("carrizo_1",{redes:{texto:"Redes tendidas entre los carrizos.",usar:"redes"}});
+leer("carrizo_1",{redes:"Redes tendidas entre los carrizos. Son de los pastores: hoy han cogido una bota."});
 leer("tumulos_1",{tumulo:"Un túmulo de jinete, cubierto de hierba."});leer("tumulos_2",{tumulo:"Un túmulo antiguo. Las piedras no llevan nombre: son de antes de que aquí se escribiera."});
+// oficios: pescar en los juncos de la cañada, picar vetas en colinas y catacumbas, y coger moras y ruda en la Majada (como en Vado)
+for(const id of["carrizo_1","carrizo_2"])MAPAS[id].objs.filter(o=>o.tipo==="juncos").slice(0,3).forEach(o=>{o.usar="pescar";o.texto="Agua tranquila entre los carrizos."});
+for(const id of["tumulos_1","tumulos_2","catacumba_1"]){const M=MAPAS[id];M.objs.filter(o=>o.tipo==="roca"&&o.x>2&&o.x<M.w-3&&o.y>2&&o.y<M.h-3).forEach(o=>{o.usar="minar";o.texto="Una veta asoma en la roca."})}
+MAPAS.dehesa_1.objs.filter(o=>o.tipo==="arbusto").forEach((o,i)=>{o.usar=i%5<3?"rec_moras":"rec_ruda";o.texto=i%5<3?"Zarzas con moras maduras.":"Entre las zarzas crece ruda silvestre."});
 leer("catacumba_1",{muro_nichos:NICHO});leer("catacumba_2",{muro_nichos:NICHO,tumulo:"Una silla de montar tallada en piedra. No hay riendas talladas. No es un olvido: alguien las borró a golpes."});
 }

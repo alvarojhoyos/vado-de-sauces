@@ -107,7 +107,9 @@
   ph_tienda:{tipo:"almacen",npc:"quico",nombre:"Casa Trébol",vende:[
    {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
    {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
-   {piezas:["tela"],niveles:[5],rareza:"Común"}]},
+   {piezas:["tela"],niveles:[5],rareza:"Común"},
+   {piezas:["arco","baculo","tela"],niveles:[9],rareza:"Poco común",si:"ph_callado"},
+   {piezas:["amuleto"],niveles:[9],rareza:"Poco común",si:"ph_pactado"}]},
   ph_herreria:{tipo:"herreria",npc:"gaspar",nombre:"Herrería Clavijo",vende:[
    {piezas:["espada","hacha","maza","lanza","daga","cuero","malla","redondo"],niveles:[1,3,5],rareza:"Común"},
    {piezas:["lanza","maza","cuero","redondo","cometa"],niveles:[3,5],rareza:"Poco común"},
@@ -141,7 +143,7 @@
   {id:"dehesa",nombre:"Dehesa de las Yeguas",nivel:"1–4",x:30,y:34},
   {id:"carrizo",nombre:"Cañada del Carrizo",nivel:"4–8",x:72,y:56},
   {id:"tumulos",nombre:"Colinas de los Túmulos",nivel:"8–13",x:60,y:24},
-  {id:"catacumbas",nombre:"Catacumbas de la llanura",nivel:"12–18",x:82,y:10}],
+  {id:"catacumbas",nombre:"Catacumbas de la llanura",nivel:"12–18",jefe:"jinete",x:82,y:10}],
  caminos:[["ph_plaza","dehesa",0],["ph_plaza","carrizo",0],["dehesa","tumulos",0],["carrizo","tumulos",0],["tumulos","catacumbas",0]],
 
  trama:[
