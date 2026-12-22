@@ -5,12 +5,12 @@
 // Pasivas de clase: [id, nivel, nombre, efecto]. El efecto usa las mismas claves que el rasgo de subclase (rz en combate.js):
 // crit (puntos de crítico), dmg / dmgFis / vsJefe (fracción de daño extra), recibe / recibeMag / evade (en %), cura y oro (fracción).
 const PASIVAS={
- barbaro:[["piel_curtida",4,"Piel curtida",{recibe:-5}],["sangre_en_el_ojo",8,"Sangre en el ojo",{crit:5}]],
- guerrero:[["brazo_templado",4,"Brazo templado",{dmgFis:.05}],["hombro_de_muro",8,"Hombro de muro",{recibe:-5}]],
+ barbaro:[["piel_curtida",4,"Piel curtida",{recibe:-10}],["sangre_en_el_ojo",8,"Sangre en el ojo",{crit:5}]],
+ guerrero:[["brazo_templado",4,"Brazo templado",{dmgFis:.05}],["hombro_de_muro",8,"Hombro de muro",{recibe:-8}]],
  monje:[["respiracion_honda",4,"Respiración honda",{evade:5}],["nudillo_de_cana",8,"Nudillo de caña",{dmgFis:.05}]],
  picaro:[["bolsillo_hondo",4,"Bolsillo hondo",{oro:.1}],["ojo_de_rendija",8,"Ojo de rendija",{crit:5}]],
  custodio:[["raiz_en_el_suelo",4,"Raíz en el suelo",{recibe:-5}],["paciencia_de_piedra",8,"Paciencia de piedra",{recibeMag:-10}]],
- bardo:[["voz_que_cura",4,"Voz que cura",{cura:.1}],["compas",8,"Compás",{evade:5}]],
+ bardo:[["voz_que_cura",4,"Voz que cura",{cura:.1}],["compas",8,"Compás",{evade:8}]],
  brujo:[["marca_del_trato",4,"Marca del trato",{dmg:.05}],["piel_de_humo",8,"Piel de humo",{recibeMag:-10}]],
  clerigo:[["manos_tibias",4,"Manos tibias",{cura:.1}],["fe_de_cirio",8,"Fe de cirio",{recibeMag:-10}]],
  druida:[["corteza",4,"Corteza",{recibe:-5}],["savia",8,"Savia",{cura:.1}]],

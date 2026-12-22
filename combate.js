@@ -4,12 +4,12 @@ const RAR_COSTO={C:5,P:7,R:10},RAR_NOM={C:"Común",P:"Poco común",R:"Raro"},RAR
 // Habilidades de clase niveles 1-10 (Doc Parte 2a). g: ene|mana. Sin p = solo efecto.
 // mej: mejora sobre sí mismo {id,t, atk,def,hace,recibe,evade,vel,huida (en %)}; anima/protege/presteza usan +(10+Car/4) %.
 const HAB={
- golpe_brutal:{c:"barbaro",n:1,nombre:"Golpe de trilla",r:"C",g:"ene",p:15},
+ golpe_brutal:{c:"barbaro",n:1,nombre:"Golpe de trilla",r:"C",g:"ene",p:17},
  furia:{c:"barbaro",n:1,nombre:"Arrebato",r:"C",g:"ene",mej:{id:"Arrebato",t:3,atk:25,def:-15}},
  grito_salvaje:{c:"barbaro",n:3,nombre:"Alarido del Vado",r:"C",g:"ene",est:["Miedo",60],todos:1},
  hachazo_giratorio:{c:"barbaro",n:5,nombre:"Siega",r:"P",g:"ene",p:12,todos:1},
- sed_de_sangre:{c:"barbaro",n:7,nombre:"Hambre de lobo",r:"P",g:"ene",p:15,roba:.3},
- golpe_imparable:{c:"barbaro",n:10,nombre:"Alud",r:"R",g:"ene",p:22,nofalla:1},
+ sed_de_sangre:{c:"barbaro",n:7,nombre:"Hambre de lobo",r:"P",g:"ene",p:18,roba:.3},
+ golpe_imparable:{c:"barbaro",n:10,nombre:"Alud",r:"R",g:"ene",p:26,nofalla:1},
  tajo:{c:"guerrero",n:1,nombre:"Tajo recio",r:"C",g:"ene",p:15},
  segundo_aliento:{c:"guerrero",n:1,nombre:"Resuello",r:"C",g:"ene",esp:"aliento"},
  embestida:{c:"guerrero",n:3,nombre:"Arremetida",r:"C",g:"ene",p:10,est:["Aturdido",30]},
@@ -34,7 +34,7 @@ const HAB={
  interponerse:{c:"custodio",n:5,nombre:"Interponerse",r:"P",g:"ene",prio:1,mej:{id:"Interponerse",t:2,recibe:-30},nota:"los enemigos te atacan a ti en vez de a tus aliados"},
  embate_de_escudo:{c:"custodio",n:7,nombre:"Embate de escudo",r:"P",g:"ene",p:12,t:"Contundente",atr:"dff",todos:1},
  bastion:{c:"custodio",n:10,nombre:"Bastión",r:"R",g:"ene",grupo:1,mej:{id:"Bastión",t:3,recibe:-30}},
- burla_hiriente:{c:"bardo",n:1,nombre:"Pulla afilada",r:"C",g:"mana",p:10,t:"Psíquico",est:["Debilitado",30]},
+ burla_hiriente:{c:"bardo",n:1,nombre:"Pulla afilada",r:"C",g:"mana",p:13,t:"Psíquico",est:["Debilitado",30]},
  cancion_de_animo:{c:"bardo",n:1,nombre:"Copla de ánimo",r:"C",g:"mana",anima:1},
  nana:{c:"bardo",n:3,nombre:"Arrullo",r:"C",g:"mana",est:["Sueño",60]},
  acorde_atronador:{c:"bardo",n:5,nombre:"Acorde de tormenta",r:"P",g:"mana",p:12,t:"Rayo",todos:1},
