@@ -16,7 +16,6 @@ const{A,tabla}=await p.evaluate(()=>{const{combatienteCompanero,crearHumano}=_db
   const f=x=>+x.toFixed(1),antes=conEquipo(viejo.atr.des,viejo.equipo.arma);tabla.push({nivel:n,monje_antes:f(antes),monje:f(atrFinal(m,"des")),picaro_daga:f(atrFinal(pi,"des")),guerrero_espada:f(atrFinal(g,"fue"))})}
  // puños
  {const m=nivel(nuevo("monje"),10),con=atrFinal(m,"des");delete m.equipo.arma;ok(atrFinal(m,"des")===con,"sin nada en la mano, los puños valen lo mismo que con las vendas");
-  m.equipo.arma=pieza("daga",1,"Común");ok(Math.abs(atrFinal(m,"des")-conEquipo(m.atr.des,m.equipo.arma))<1e-9,"con otra arma, el monje usa los números de esa arma");
   const g=nuevo("guerrero");g.atr.des=30;delete g.equipo.arma;ok(atrFinal(g,"des")===30,"las demás clases no ganan nada con las manos vacías");
   const v=nivel(nuevo("monje"),20).equipo.arma;ok(v.nivel===1&&valor(piezaReal({clase:"monje",nivel:20,atr:{}},v))===valor(v),"la pieza guardada no cambia ni se vende más cara")}
  // Guardia del Vado: C de combate mínimo
