@@ -198,6 +198,9 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 #escena.listo .esc-pie{transform:none}
 .esc-yo,.esc-info{background:linear-gradient(#3e2a18ee,#24180cee);border:3px solid #6a4a2c;border-radius:8px;padding:6px 10px;color:#f3e2b8;overflow:auto;font-size:clamp(12px,1.1vw,15px)}
 .esc-yo{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-content:start;align-items:center}.esc-yo b{font-family:"Pixelify Sans"}.esc-yo label{font-size:.85em;color:#cdb88a}.esc-yo .chips{grid-column:1/-1;justify-content:start}
+.en-grupo.esc-pie{grid-template-columns:40% 1fr 32%}.en-grupo .esc-yo{grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}.cb-pj{display:grid;gap:3px;min-width:0}.cb-pj b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb-pj .mini{min-width:0;height:15px}.cb-pj .mini span{font-size:11px;line-height:15px;text-align:center}.cb-pj.caido{opacity:.45}
+#estTip{position:fixed;z-index:9;max-width:260px;background:#140e08f5;border:2px solid #d8b45a;border-radius:8px;padding:6px 10px;color:#f3e2b8;font-size:15px;pointer-events:none}#estTip b{display:block;color:#f6e39a}.chips em[data-est]{cursor:help}
+#cbInv{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:65;background:#24180cf7;border:3px solid #d8b45a;border-radius:10px;padding:10px 16px;color:#f3e2b8;text-align:center;box-shadow:0 6px 24px #000a;max-width:min(560px,92vw)}#cbInv p{margin:0 0 8px}#cbInv .botones{justify-content:center;margin:0}
 .esc-yo .mini i{transition:width .35s}.carta .mini i{transition:width .35s}
 .esc-info h4{margin:0 0 4px;font:700 1.15em "Pixelify Sans";color:#f6e39a}.esc-info p{margin:2px 0}.esc-info .efi{color:#ffd060;font-weight:700}
 .esc-menu{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;align-content:stretch}
@@ -323,6 +326,7 @@ body{height:100dvh}
  .ch-pie{position:static;width:auto;padding:8px}.ch-dialogo{min-height:0}
  .esc-pie{position:fixed;top:56.25vw;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);padding:8px;gap:8px;background:#140e08}
  .esc-menu{grid-column:1/-1;grid-row:2}
+ .en-grupo.esc-pie{grid-template-columns:1fr;grid-template-rows:auto auto auto}.en-grupo .esc-menu{grid-row:3}
  .esc-yo,.esc-info,.esc-menu>button,.esc-menu .fila-h{font-size:14px}
  .esc-menu>button{min-height:48px}
  .esc-log{width:94%}.esc-log p{font-size:12px}
@@ -681,15 +685,21 @@ function descansoCorto(){
  if(!E||!mapa||CB||bloqueo||TITULO)return;
  const cerca=ents.filter(e=>e.tipo==="monstruo"&&!e.oculto&&Math.max(Math.abs(e.x-jugador.x),Math.abs(e.y-jugador.y))<DESCANSO_DIST);
  if(cerca.length)return aviso(`No puedes descansar: hay ${cerca.length>1?"monstruos":"un monstruo"} a menos de ${DESCANSO_DIST} pasos.`,1);
- const v0=E.pj.vida,m0=E.pj.mana,e0=E.pj.energia;
- animarActividad("descanso",DESCANSO_MIN,()=>{pasar(DESCANSO_MIN);actualizarHUD();guardar();
+ const v0=E.pj.vida,m0=E.pj.mana,e0=E.pj.energia,red=mjActivo()?MJ.des={juntos:0}:null;
+ animarActividad("descanso",DESCANSO_MIN,()=>{MJ.des=null;
+  // En grupo tu reloj se para y el de los demás sigue; las dos horas solo pasan si descansan todos a la vez. Descansar solo recupera como mucho el tiempo vivido desde tu último descanso.
+  if(!red||red.juntos)pasar(DESCANSO_MIN);else recuperar(Math.max(0,Math.min(DESCANSO_MIN,E.min-(E.descSolo??-DESCANSO_MIN))));
+  if(red)E.descSolo=E.min;actualizarHUD();guardar();
   const dv=Math.round(E.pj.vida-v0),dm=Math.round(E.pj.mana-m0),de=Math.round(E.pj.energia-e0);
-  aviso(`Descansas 2 horas. Recuperas ${dv} de Vida, ${dm} de Maná y ${de} de Energía.`,1)})}
+  aviso(`${!red||red.juntos?"Descansas 2 horas.":"Descansas mientras los demás siguen."} Recuperas ${dv} de Vida, ${dm} de Maná y ${de} de Energía.${red&&!red.juntos&&dv+dm+de===0?" Acabas de descansar: deja pasar un rato.":""}`,1)},
+  red&&{dur:6000,txt:()=>red.juntos?"Descansáis todos: pasan dos horas…":"Descansas. El reloj sigue para los demás…",min:()=>red.juntos?DESCANSO_MIN:0})}
 addEventListener("keydown",e=>{if(e.code==="KeyZ"&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!(e.target.closest&&e.target.closest("input,textarea")))descansoCorto()});
-function pasar(min){const antes=E.min;E.min+=min;
+// Lo que el cuerpo recupera en ese tiempo, sin mover el reloj.
+function recuperar(min){
  {const r=recursos(E.pj);E.regen=(E.regen||0)+min/60*regenVida(E.pj);const k=Math.floor(E.regen);if(k){E.regen-=k;E.pj.vida=Math.min(r.vida,E.pj.vida+k)}} // la Vida vuelve sola, despacio
  {const r=recursos(E.pj),a=E.pj.atr;E.regenM=(E.regenM||0)+min/60*(1+Math.floor(a.vol/5)+r.mana*.05);E.regenE=(E.regenE||0)+min/60*(1+Math.floor(a.agu/5)+r.energia*.05); // Maná (Voluntad) y Energía (Aguante) también vuelven con el tiempo, por hora de juego
-  const km=Math.floor(E.regenM),ke=Math.floor(E.regenE);if(km){E.regenM-=km;E.pj.mana=Math.min(r.mana,E.pj.mana+km)}if(ke){E.regenE-=ke;E.pj.energia=Math.min(r.energia,E.pj.energia+ke)}}
+  const km=Math.floor(E.regenM),ke=Math.floor(E.regenE);if(km){E.regenM-=km;E.pj.mana=Math.min(r.mana,E.pj.mana+km)}if(ke){E.regenE-=ke;E.pj.energia=Math.min(r.energia,E.pj.energia+ke)}}}
+function pasar(min){const antes=E.min;E.min+=min;recuperar(min);
  for(let t=Math.floor(antes/60)+1;t<=Math.floor(E.min/60);t++){const h=fecha(t*60-1+1).h;
   if(h===22)aviso("Suena la Campana del Refugio. Es hora de buscar techo.");
   if(h===0){const r=recursos(E.pj);if(!E.bajoTecho){E.pj.mana=Math.max(0,E.pj.mana-Math.floor(r.mana/2));E.pj.energia=Math.max(0,E.pj.energia-Math.floor(r.energia/2));aviso("Medianoche. Sientes el Tirón: pierdes la mitad de tu Maná y tu Energía.");efectoTiron(false)}else{aviso("Medianoche. Bajo techo, el Tirón apenas te roza.");efectoTiron(true)}}
@@ -710,7 +720,7 @@ function intentarPaso(d){
  const pu=mapa.puertas.find(p=>p.x===nx&&p.y===ny);if(pu){entrarEdificio(pu);return false}
  if(mapa.interior&&mapa.salidas[0]&&nx===6&&ny===9){usarSalida(mapa.salidas[0]);return false}
  if(!libre(nx,ny,jugador)){return false}
- jugador.mov={x0:jugador.x,y0:jugador.y,t:0};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();pasar(TIEMPO.paso*(teclas.correr||opc.correr?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
+ jugador.mov={x0:jugador.x,y0:jugador.y,t:0};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*(teclas.correr||opc.correr?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
  return true}
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
@@ -738,11 +748,12 @@ function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.
  setTimeout(()=>{fn();bloqueo=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)},350)}
 // Pantalla de actividad: tu personaje descansa, duerme o trabaja mientras el reloj corre. fn hace el cambio real (al terminar) si se da.
 const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes en la posada…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],cocina:["Cocinas…","icono_carne",2200]};
-function animarActividad(tipo,min,fn){const[txt,ico,dur]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault()};
+// o (opcional): {dur, txt(), min()} para el descanso en grupo, que cambia mientras se ve.
+function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=o&&o.dur||dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault()};
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k));
  if(fn)bloqueo={};MJ.act=tipo;MJ.actT=Date.now()+dur+1500;teclas={};d.className="activ";d.innerHTML=`<canvas width="320" height="180"></canvas><p>${esc(txt)}</p><b></b>`;document.body.append(d);addEventListener("keydown",tapa,true);
  const x=d.querySelector("canvas").getContext("2d"),b=d.querySelector("b"),t0=performance.now();x.imageSmoothingEnabled=false;
- const cuadro=()=>{const p=Math.min(1,(performance.now()-t0)/dur),t=p*dur/1000,f=fecha(desde+min*p),noche=f.h>=20||f.h<6;b.textContent=f.hora;
+ const cuadro=()=>{const p=Math.min(1,(performance.now()-t0)/dur),t=p*dur/1000,f=fecha(desde+(o?o.min():min)*p),noche=f.h>=20||f.h<6;b.textContent=f.hora;if(o)d.querySelector("p").textContent=o.txt();
   x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
   x.fillStyle="#5a4128";x.fillRect(0,140,320,40);
   if(tipo==="dormir"){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18);x.save();x.translate(116,134);x.rotate(-Math.PI/2);x.drawImage(img,0,0,img.width,img.height*.55,-18,-24,64,44);x.restore();x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}
@@ -820,7 +831,7 @@ function dibujar(){
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
-   const anim=e.tipo==="pj"&&e.mov?(teclas.correr||opc.correr?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
+   const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?teclas.correr||opc.correr:e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y);if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"&&histPend(e.id))marcaHist(x-cam.x,y-cam.y)}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
@@ -845,11 +856,12 @@ let pausaHasta=0,quieto=0;
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
 function bucle(t){requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
  if(bloqueo||TITULO||PAUSA_RED)pausaHasta=reloj+.8;
+ if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador")mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
   if(jugador.mov){jugador.mov.t+=dt/(teclas.correr||opc.correr?T_PASO.correr:T_PASO.caminar);if(jugador.mov.t>=1)jugador.mov=null}
   if(!jugador.mov){const d=teclas.arriba?"arriba":teclas.abajo?"abajo":teclas.izq?"izq":teclas.der?"der":null;
    if(d){ruta=[];intentarPaso(d)}else if(ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
-  ents.forEach(e=>{if((e.tipo==="npc"||e.tipo==="jugador")&&e.mov){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
+  ents.forEach(e=>{if(e.tipo==="npc"&&e.mov){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
   moverMonstruos(reloj<pausaHasta||!$("aviso").hidden?0:dt);moverNPCs(reloj<pausaHasta||!$("aviso").hidden?0:dt);
   // T14/T72: el reloj corre aunque estés quieto, a la mitad del ritmo que caminando; en menús, charlas y textos se detiene
   if(!jugador.mov){quieto+=dt*(TIEMPO.paso/T_PASO.caminar)*.5;if(quieto>=1){pasar(quieto);quieto=0}} /* T72 (V): quieto el reloj avanza a la MITAD del ritmo que caminando (min de juego por casilla ÷ segundos por casilla) */
@@ -1083,7 +1095,7 @@ function rondaMulti(C,acc,rnd=Math.random){
  const ev=[],P=C.pj,log=(txt,x={})=>{const sn=C.alisOff&&x.al?x.al[0]:fotoC(P);ev.push({txt,...x,snap:{p:sn,e:C.enem.map(fotoC)},al:C.alisOff&&x.al?x.al.slice(1):fotosAli(C)})};
  C.log=log;C.ronda=(C.ronda||0)+1;const accs=C.accsH||{};
  if(acc.tipo==="huir"){const vm=Math.max(...vivos(C.enem).map(vel));let p=clamp(50*vel(P)/vm,10,100)+modSum(P,"huida");if(P.talento==="Pies de Junco")p=100;if(C.enem.some(e=>e.jefe))p=0;if(P.estados.Enredado)p=0;
-  if(rnd()*100<p){log("Escapáis.");C.fin="huida";C.accsH={};return ev}log("No lográis escapar.")}
+  if(rnd()*100<p){log(C.alis.length?"Escapáis.":"Escapas.");C.fin="huida";C.accsH={};return ev}log(C.alis.length?"No lográis escapar.":"No logras escapar.")}
  const accDe=c=>c===P?acc:c.hum?accHumano(C,c,accs[c.jid]):null;
  const prio=c=>{const a=accDe(c);return a&&c.pj&&((a.tipo==="hab"&&HAB[a.id]&&HAB[a.id].prio)||(C.ronda===1&&c.talento==="Sueño Ligero"))?1:0};
  const lista=[P,...C.alis.filter(a=>a.vida>0),...vivos(C.enem)];
@@ -1126,7 +1138,7 @@ function abandonarMision(id){const M=E.misiones;if(!M||M.activas[id]===undefined
 const diasPlazo=id=>{const M=E.misiones||{},p=(M.plazo||{})[id];return p===undefined?null:p-fecha(E.min).diaAbs};
 const textoPlazo=d=>d===null?"":d<=0?"vence hoy":d===1?"queda 1 día":`quedan ${d} días`;
 function renovarTablon(){const M=E.misiones=E.misiones||{activas:{},hechas:[]};
- const r=avanzarTablon(M,fecha(E.min).diaAbs,id=>{const m=MISIONES.find(x=>x.id===id);return!!m&&misionLista(m)});
+ const r=avanzarTablon(M,fecha(E.min).diaAbs,id=>{const m=MISIONES.find(x=>x.id===id);return!!m&&(misionLista(m)||misionAguanta(id))});
  r.vencidas.forEach(id=>falloMision(id,true));return r.nuevos}
 const enTablon=id=>((E.misiones||{}).tablon||[]).some(p=>p.id===id);
 function misionActiva(){const M=E.misiones||{activas:{}};const id=Object.keys(M.activas)[0];return id&&MISIONES.find(m=>m.id===id)}
@@ -1211,11 +1223,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function aceptarMision(mid,out){const M=E.misiones=E.misiones||{activas:{},hechas:[]},m=MISIONES.find(x=>x.id===mid);
  if(!E.gremio)return"no es miembro del gremio";renovarTablon();if(!m||!enTablon(mid))return"ese encargo no está en el tablón";if(M.activas[mid]!==undefined)return null;if(misionActiva())return"ya lleva otro encargo";
  M.activas[mid]=0;(M.plazo=M.plazo||{})[mid]=fecha(E.min).diaAbs+plazoMision(m);out.lineas.push([`Encargo aceptado: ${m.titulo}. Tienes ${plazoMision(m)} días para cumplirlo (diario: J).`,"Aceptado"]);return null}
+function misionHecha(mid){const M=E.misiones;M.hechas.push(mid);renovarTablon();M.tablon=M.tablon.filter(p=>p.id!==mid);M.enfria[mid]=fecha(E.min).diaAbs+TABLON.enfria}
 function completarMision(mid,out){const M=E.misiones||{activas:{},hechas:[]},m=MISIONES.find(x=>x.id===mid),pj=E.pj;
  if(!m||M.activas[mid]===undefined)return M.hechas.includes(mid)&&!enTablon(mid)?null:"no lleva ese encargo";if(!misionLista(m))return"aún no está cumplido";
  if(m.entrega){const it=pj.inventario.find(i=>i.id===m.entrega);it.n-=m.n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
- const pr=premioMision(m);delete M.activas[mid];if(M.plazo)delete M.plazo[mid];M.hechas.push(mid);renovarTablon();M.tablon=M.tablon.filter(p=>p.id!==mid);M.enfria[mid]=fecha(E.min).diaAbs+TABLON.enfria;pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo del gremio «${m.titulo}».`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
- out.lineas.push([`Lía te paga ${dinero(pr.cobre)}. +${pr.xp} XP.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Pagado"]);
+ const pr=mjParte(premioMision(m));misionCobrada(mid,pr);delete M.activas[mid];if(M.plazo)delete M.plazo[mid];misionHecha(mid);pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo del gremio «${m.titulo}».`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
+ out.lineas.push([`Lía te paga ${dinero(pr.cobre)}. +${pr.xp} XP${mjNotaPago()}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Pagado"]);
  const cr=NPCS[m.pide]?cambiarRel(m.pide,pesoRel(m),`Cumplió el encargo «${m.titulo}»`):0;if(cr>0)out.lineas.push([aprecia(m.pide,cr)]);return null}
 // ---------- encargos de la gente del pueblo (los crean las historias de los NPC; el motor pone la paga) ----------
 const ESP_MISION=()=>Object.keys(ESPECIES).filter(k=>!ESPECIES[k].jefe);
@@ -1229,8 +1242,8 @@ function accionMision(a,id,out){const h=String(a.id||"").startsWith("h");
  if(a.accion==="fallar"){x.hecho="fallado";histEncargo(x,false);return null}
  if(a.accion!=="completar")return"acción de misión no válida";if(!encListo(x))return"aún no está cumplido";
  const pj=E.pj;if(x.tipo==="entregar"){const it=pj.inventario.find(i=>i.id===x.entrega);it.n-=x.n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
- const pr=premioMision(x);x.hecho="cumplido";histEncargo(x,true);pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo «${x.titulo}» de ${NPCS[x.npc].nombre}.`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
- out.lineas.push([`${primerNombre(x.npc)} te paga ${dinero(pr.cobre)}. +${pr.xp} XP.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Cumplido"]);return null}
+ const pr=mjParte(premioMision(x));if(mjActivo())mjEnviar("mi_enc",{titulo:x.titulo,x:pr});x.hecho="cumplido";histEncargo(x,true);pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo «${x.titulo}» de ${NPCS[x.npc].nombre}.`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
+ out.lineas.push([`${primerNombre(x.npc)} te paga ${dinero(pr.cobre)}. +${pr.xp} XP${mjNotaPago()}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Cumplido"]);return null}
 function crearEncargo(a,id,out){if((id==="lia"||id==="hagen")&&!E.gremio)return"no es miembro del gremio: el gremio solo da encargos a sus miembros (que se inscriba con Lía)";if(encargosVivos().length>=3)return"ya lleva 3 encargos de gente del pueblo";
  const K=clamp(Math.round(+a.K)||1,1,5),tipo=["cazar","entregar","recado"].includes(a.meta)?a.meta:a.especie?"cazar":a.material?"entregar":"recado",x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:String(a.titulo||"Un favor").slice(0,60),objetivo:String(a.objetivo||"").slice(0,200),K,nivel:E.pj.nivel,tipo,prog:0,dia:fecha(E.min).diaAbs};
  if(tipo==="cazar"){if(!ESP_MISION().includes(a.especie))return"especie no válida";x.esp=a.especie;x.n=clamp(a.cantidad|0||3,1,8)}
@@ -1417,8 +1430,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{selInv={b:+b.dataset.b};actualizarPanel()})}
  if(pestana==="misiones"){const M=E.misiones||{activas:{},hechas:[]},act=MISIONES.filter(m=>M.activas[m.id]!==undefined);
   el.innerHTML=`<div class="diario"><h2>Diario de encargos</h2>`+(E.guia==="gremio"?`<div class="encargo"><b>Inscríbete en el gremio</b><p>Pip quiere que se inscriban juntos. La Casa del Gremio es la de piedra con techo azul, al noroeste de la plaza. Sigue la flecha.</p></div>`:"")+
-   (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=premioMision(m);return`<div class="encargo">${m.esp&&ESPECIES[m.esp]?`<canvas class="mon-mis" data-mon="${m.esp}" width="64" height="64" title="${esc(ESPECIES[m.esp].nombre)}"></canvas>`:""}<span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p><p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con Lía en el gremio.":""}</p>${n>=m.n?"":`<p class="nota">Plazo: ${textoPlazo(diasPlazo(m.id))}. Si lo dejas vencer, ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"} confiará menos en ti. Abandonarlo pronto cuesta menos.</p>`}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}</p></div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con Lía en el gremio para tomar trabajos."}</p>`)+
-   (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=premioMision(x),n=x.tipo==="cazar"?x.prog:x.tipo==="entregar"?(pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n:0;return`<div class="encargo">${x.esp&&ESPECIES[x.esp]?`<canvas class="mon-mis" data-mon="${x.esp}" width="64" height="64" title="${esc(ESPECIES[x.esp].nombre)}"></canvas>`:""}<span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${x.tipo!=="recado"&&n>=x.n?`<p class="prog">¡Parece que ya está! Vuelve con ${esc(NPCS[x.npc].nombre)}.</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}</p></div>`}).join(""):"")+
+   (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=mjParte(premioMision(m));return`<div class="encargo">${m.esp&&ESPECIES[m.esp]?`<canvas class="mon-mis" data-mon="${m.esp}" width="64" height="64" title="${esc(ESPECIES[m.esp].nombre)}"></canvas>`:""}<span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p><p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con Lía en el gremio.":""}</p>${n>=m.n?"":`<p class="nota">Plazo: ${textoPlazo(diasPlazo(m.id))}. Si lo dejas vencer, ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"} confiará menos en ti. Abandonarlo pronto cuesta menos.</p>`}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p>${misionDeQuien(m.id)}</div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con Lía en el gremio para tomar trabajos."}</p>`)+
+   (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=mjParte(premioMision(x)),n=x.tipo==="cazar"?x.prog:x.tipo==="entregar"?(pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n:0;return`<div class="encargo">${x.esp&&ESPECIES[x.esp]?`<canvas class="mon-mis" data-mon="${x.esp}" width="64" height="64" title="${esc(ESPECIES[x.esp].nombre)}"></canvas>`:""}<span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${x.tipo!=="recado"&&n>=x.n?`<p class="prog">¡Parece que ya está! Vuelve con ${esc(NPCS[x.npc].nombre)}.</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p></div>`}).join(""):"")+encargosAjenosHTML()+
    histDiarioHTML()+(M.hechas.length?`<h3>Cumplidos</h3><ul>${Object.entries(M.hechas.reduce((a,id)=>(a[id]=(a[id]||0)+1,a),{})).filter(([id])=>MISIONES.some(m=>m.id===id)).map(([id,n])=>`<li>${esc(MISIONES.find(m=>m.id===id).titulo)}${n>1?` ×${n}`:""}</li>`).join("")}</ul>`:"")+`</div>`}
  if(pestana==="bestiario"){const ks=Object.keys(ESPECIES).filter(k=>E.bestiario[k]);
   if(!ks.length){el.innerHTML=`<div class="libro-b"><div class="pag"><h2>Bestiario</h2><p>Aún no has visto ningún monstruo. Lo que aprendas de cada especie se irá anotando en estas páginas.</p></div><div class="pag"></div></div>`;return}
@@ -1659,13 +1672,23 @@ async function reproducir(C,x){const log=$("cbLog");if(x.txt){const p=document.c
  for(const a of C.act)if(a.a===1&&((a.c.fuera)||(x.snap&&(a.c===C.pj?x.snap.p.v<=0:x.snap.e[C.enem.indexOf(a.c)]?.f)))){const ay=a.y;anim(C,450,p=>{a.a=1-p;a.dy=p*12;if(a.c.fuera&&a.c!==C.pj)a.dx=p*200})}}
 // La foto de cada evento: las barras bajan en el momento del golpe, no al final.
 function aplicarFoto(C,s){if(!s)return;C.foto=s;pintarYo();pintarCartas()}
-function barraMini(v,max,cls){return`<div class="mini ${cls}"><i style="width:${Math.max(0,100*v/max)}%"></i><span>${Math.max(0,Math.round(v))}/${max}</span></div>`}
+function barraMini(v,max,cls,pre=""){return`<div class="mini ${cls}"><i style="width:${Math.max(0,100*v/max)}%"></i><span>${pre}${Math.max(0,Math.round(v))}/${max}</span></div>`}
 // Color de cada estado: verde/naranja/rojo = daño por turno, amarillo/azul/marrón/violeta/rosa = pierde el turno o control, celeste/gris = debilita; verde azulado = mejora propia; azul = escudo.
 const EST_COLOR={Veneno:["#2f7a34"],Quemadura:["#c2561e"],Sangrado:["#a02828"],Aturdido:["#d6b51f","#1a120a"],Sueño:["#3a5fb0"],Enredado:["#7a6a2c"],Miedo:["#6c3a94"],Confusión:["#b03a82"],Ceguera:["#6a6a6a"],Ralentizado:["#2a86a6"],Debilitado:["#5c6e82"],Marcado:["#c23a5a"],Provocado:["#a0602a"]};
 const chVivo=c=>Object.keys(c.estados||{}).concat((c.mods||[]).map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[]);
-const chipsDe=l=>(l||[]).map(s=>{const c=EST_COLOR[s]||(/^Escudo/.test(s)?["#2f5fa0"]:["#2f7f6f"]);return`<em style="background:${c[0]};color:${c[1]||"#fff"}" title="${esc(EST_EFECTO[s]||"")}">${esc(s)}</em>`}).join("");
+const chipsDe=l=>(l||[]).map(s=>{const c=EST_COLOR[s]||(/^Escudo/.test(s)?["#2f5fa0"]:["#2f7f6f"]);return`<em style="background:${c[0]};color:${c[1]||"#fff"}" data-est="${esc(s)}">${esc(s)}</em>`}).join("");
+const MOD_EFECTO={Pureza:"No le entra ningún estado negativo.","Piel de bestia":"Transformado en bestia: su ataque básico pega el doble y usa la Magia.",Regeneración:"Recupera Vida en cada turno.",Ánimo:"Hace más daño.",Protección:"Más defensa física y mágica.",Presteza:"Más Velocidad."};
+function estDesc(s){const e=/^Escudo (\d+)/.exec(s);if(e)return`Absorbe los próximos ${e[1]} puntos de daño.`;
+ if(EST_EFECTO[s]){const t=EST_EFECTO[s],d=DUR[s];return`${t[0].toUpperCase()+t.slice(1)}.${d?` Dura ${d} turno${d>1?"s":""}.`:""}`}
+ const h=Object.values(HAB).find(h=>h.mej&&h.mej.id===s);return h&&h.d?h.d+".":MOD_EFECTO[s]||"Mejora temporal."}
+// Al pasar el ratón (o tocar) un estado en combate se explica qué hace.
+addEventListener("pointerover",e=>{const q=e.target.closest&&e.target.closest("#escena [data-est]");let t=$("estTip");if(!q){if(t)t.remove();return}
+ if(!t){t=document.createElement("div");t.id="estTip";t.setAttribute("role","tooltip")}q.closest("#escena").append(t);t.innerHTML=`<b>${esc(q.dataset.est)}</b>${esc(estDesc(q.dataset.est))}`;
+ const r=q.getBoundingClientRect(),y=(q.closest(".esc-yo")||q).getBoundingClientRect().top,w=t.getBoundingClientRect();t.style.left=Math.max(6,Math.min(innerWidth-w.width-6,r.left+r.width/2-w.width/2))+"px";t.style.top=(y-w.height-6>0?y-w.height-6:r.bottom+6)+"px"});
 function pintarYo(){const C=CB;if(!C)return;const P=C.pj,f=C.foto?C.foto.p:{v:P.vida,m:P.mana,e:P.ene,ch:chVivo(P)};
- $("cbYo").innerHTML=`<b>${esc(P.nombre)}</b> <small>nivel ${P.N}</small><label>Vida</label>${barraMini(f.v,P.vidaMax,"v")}<label>Maná</label>${barraMini(f.m,P.manaMax,"m")}<label>Energía</label>${barraMini(f.e,P.eneMax,"e")}<div class="chips">${chipsDe(f.ch)}</div>${(C.alis||[]).map((A,i)=>{const g=(C.alFoto||[])[i]||fotoC(A);return`<label>${esc(A.nombre.split(" ")[0])}</label>${barraMini(g.v,A.vidaMax,"v")}${A.manaMax?barraMini(g.m,A.manaMax,"m"):""}${A.eneMax?barraMini(g.e,A.eneMax,"e"):""}<div class="chips">${chipsDe(g.ch)}</div>`}).join("")}`}
+ const al=C.alis||[],q=$("cbYo"),col=(n,g,c)=>`<div class="cb-pj${g.v<=0?" caido":""}"><b>${esc(n)}</b>${barraMini(g.v,c.vidaMax,"v","Vida ")}${c.manaMax?barraMini(g.m,c.manaMax,"m","Maná "):""}${c.eneMax?barraMini(g.e,c.eneMax,"e","En. "):""}<div class="chips">${chipsDe(g.ch)}</div></div>`;
+ q.parentNode.classList.toggle("en-grupo",!!al.length);q.style.setProperty("--n",1+al.length);
+ q.innerHTML=al.length?col(P.nombre,f,P)+al.map((A,i)=>col(A.nombre.split(" ")[0],(C.alFoto||[])[i]||fotoC(A),A)).join(""):`<b>${esc(P.nombre)}</b> <small>nivel ${P.N}</small><label>Vida</label>${barraMini(f.v,P.vidaMax,"v")}<label>Maná</label>${barraMini(f.m,P.manaMax,"m")}<label>Energía</label>${barraMini(f.e,P.eneMax,"e")}<div class="chips">${chipsDe(f.ch)}</div>`}
 function pintarCartas(){const C=CB;if(!C)return;if(C.enem[C.sel]&&(C.enem[C.sel].vida<=0||C.enem[C.sel].fuera))C.sel=C.enem.findIndex(m=>m.vida>0&&!m.fuera);
  $("cbCartas").innerHTML=C.enem.map((m,i)=>{const a=actorDe(C,m);if(!a)return"";const f=C.foto?C.foto.e[i]:null,v=f?f.v:m.vida,fuera=f?f.f:(m.vida<=0||m.fuera),b=bestDe(m.esp);if(fuera)return"";
   return`<button class="carta${i===C.sel?" sel":""}" data-i="${i}" style="left:${100*a.x/W_ESC}%;top:${100*(a.y-(a.img.height-a.vacio)*a.s-30)/H_ESC}%"><b>${esc(m.nombre)}</b>${b.derrotados?`<div class="mini v"><i style="width:${Math.max(0,100*v/m.vidaMax)}%"></i></div>`:""}<div class="chips">${chipsDe(f?f.ch:chVivo(m))}</div></button>`}).join("");
@@ -1732,23 +1755,26 @@ const _icoH={};function iconoHab(h){const k=h.nombre;if(_icoH[k])return _icoH[k]
  const col=g==="cura"?"#4fc36a":g==="escudo"?"#5f8fd0":g==="mejora"?"#e0a83a":g==="estado"?"#a060d0":COLOR_TIPO[tipo]?{Cortante:"#9aa6b6",Contundente:"#a08660",Perforante:"#8a9a70"}[tipo]||COLOR_TIPO[tipo]:"#9aa6b6";
  const t=new Px(16,16);t.el(8,8,7,7,"#1a1410");t.el(8,8,6,6,col);GLIFO[g].forEach((f,y)=>[...f].forEach((c,x)=>{if(c==="#")t.p(4+x,4+y,"#fff8e8")}));t.borde();return _icoH[k]=lienzoDe(t.g)}
 
+// Entre dos o más jugadores, cada uno gana XP_GRUPO veces la experiencia que ganaría solo, en combates y misiones (Alvaro, 22-12). Los compañeros NPC siguen llevándose su parte.
+const XP_GRUPO=1.5,xpGrupo=(xp,jugadores,npc=0)=>Math.max(1,Math.round(xp*(jugadores>1?XP_GRUPO:1)/(1+npc)));
+console.assert(xpGrupo(12,1)===12&&xpGrupo(12,1,2)===4&&xpGrupo(12,2)===18&&xpGrupo(12,4)===18&&xpGrupo(12,2,1)===9,"xpGrupo");
 function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;bonoBotin([P,...(C.alis||[]).filter(a=>a.hum)]);cerrarEscena(C);
  pj.vida=Math.max(0,Math.round(P.vida));pj.mana=Math.round(P.mana);pj.energia=Math.round(P.ene);
  const caidos=C.enem.filter(m=>m.vida<=0&&!m.fuera);
- if(C.fin==="derrota"){narrarCombate(C,"derrota").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t});evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`);const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);ents=ents.filter(x=>x!==C.ent);E.bajoTecho=true;pasar(8*60);
+ if(C.fin==="derrota"){narrarCombate(C,"derrota").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t});evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`);const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);ents=ents.filter(x=>x!==C.ent);E.bajoTecho=true;(mjActivo()&&(C.alis||[]).filter(a=>a.hum).length+1<E.multi.miembros.length?recuperar:pasar)(8*60);
   abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en la Posada de la Vela. Doña Remedios te cuidó toda la noche.</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:" y ninguna experiencia, porque no tenías"}. ${pj.nivelesPerdidos?`Bajas al nivel ${pj.nivel} y te faltan ${xpSubir(pj.nivel)-pj.xp} XP para volver al ${pj.nivel+1}.`:"Conservas tu nivel."} Conservas tus atributos. Te queda un cuarto de tu Vida.</p>${pj.sinEquipo&&pj.sinEquipo.length?`<p>Ya no tienes nivel para llevar puesto: ${pj.sinEquipo.map(esc).join(", ")}. Quedó en tu bolsa.</p>`:""}${pj.nivelesPerdidos?`<p class="nota">Al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos; solo los ganas al superar tu nivel más alto (${pj.nivelMax}).</p>`:""}<p class="cb-n"></p><div class="botones"><button id="ok">Levantarse</button></div>`);
-  $("ok").onclick=()=>{cerrarModal();entrarMapa("posada",6,7,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
+  bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa("posada",6,7,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
  contar("combates");if(esNoche())contar("noche");if(C.fin==="huida"){contar("huidas");registrar(`Huyes de ${ESPECIES[C.ent.esp].nombre.toLowerCase()} en ${mapa.nombre}.`);C.ent.calma=6;pasar(TIEMPO.huida);actualizarPanel();return}
  // victoria
  let xp=0,cobre=0;const items=[],avisos=[];
  caidos.forEach(m=>{xp+=Math.round(3*(ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con Lía al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
- {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const nAli=(C.alis||[]).length;if(nAli)xp=Math.max(1,Math.round(xp/(1+nAli)));const sube=ganarXP(pj,xp);
+ {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
  morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length;if(jefe){(E.vencidos=E.vencidos||[]).push(C.ent.esp);evento(`${pj.nombre} derrotó a ${ESPECIES[C.ent.esp].nombre}.`);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
  if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(TIEMPO.combate);
  registrar(`Vences a ${caidos.length>1?caidos.length+" × ":""}${ESPECIES[C.ent.esp].nombre.toLowerCase()}: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+Object.entries(items.reduce((o,i)=>(o[i.nombre]=(o[i.nombre]||0)+(i.n||1),o),{})).map(([n,k])=>n+(k>1?" ×"+k:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);avisos.forEach(registrar);
- abrirModal(`<h2>¡Victoria!</h2><p class="cb-n"></p><p>Ganas <b>${xp} XP</b>${nAli?` (repartida entre ${nAli+1})`:""}${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>
+ abrirModal(`<h2>¡Victoria!</h2><p class="cb-n"></p><p>Ganas <b>${xp} XP</b>${nHum>1?` (×${String(XP_GRUPO).replace(".",",")} por ir en grupo)`:nNpc?` (repartida entre ${nNpc+1})`:""}${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>
   ${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+(i.n>1?" ×"+i.n:"")).join(", ")}.</p>`:"<p class=\"nota\">No dejó nada útil.</p>"}
   ${sinSitio.length?`<p class="alerta">La bolsa está llena: dejas ${sinSitio.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}
   ${sube?`<p class="alerta">¡Subes al nivel ${pj.nivel}! Tienes puntos para repartir en la pestaña Personaje.</p>`:""}
@@ -1779,9 +1805,9 @@ function cobrar(c){if(E.pj.cobre<c){if(charla&&$("chLog")){linea(charla.id,"—L
 function restaurar(f=1){const r=recursos(E.pj);E.pj.vida=Math.max(E.pj.vida,Math.round(r.vida*f));E.pj.mana=Math.max(E.pj.mana,Math.round(r.mana*f));E.pj.energia=Math.max(E.pj.energia,Math.round(r.energia*f))}
 const precioCama=()=>Math.max(1,Math.round(8*(1+grupoIds().length)*factorEconomia("posada")));
 function dormir(){if(mjActivo())return mjDormir();dormirYa(8*60)}
-function dormirYa(min){const n=1+grupoIds().length;if(!cobrar(precioCama())){if(mjActivo())cerrarModal();return}charla=null;if(bloqueo)cerrarModal();animarActividad("dormir",min,()=>dormido(n,min))}
-function dormido(n,min){registrar(n>1?"Duermes ocho horas en la posada con tu grupo.":"Duermes ocho horas en la posada.");if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
- abrirModal(`<h2>Duermes ocho horas</h2><p>Una cama limpia y el crepitar de la chimenea. Despiertas descansado: Vida, Maná y Energía al máximo. Son las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
+function dormirYa(min,solo){const n=1+grupoIds().length;if(!cobrar(precioCama())){if(mjActivo())cerrarModal();return}charla=null;if(bloqueo)cerrarModal();animarActividad("dormir",min,()=>dormido(n,min,solo),solo&&{txt:()=>"Duermes. El reloj sigue para los demás…",min:()=>0})}
+function dormido(n,min,solo){registrar(n>1?"Duermes ocho horas en la posada con tu grupo.":"Duermes ocho horas en la posada.");if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;if(!solo)pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
+ abrirModal(`<h2>Duermes ocho horas</h2><p>Una cama limpia y el crepitar de la chimenea. Despiertas descansado: Vida, Maná y Energía al máximo. ${solo?"El reloj del grupo no se ha adelantado: son":"Son"} las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
 function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2));guardar();actualizarHUD();actualizarPanel();aviso("Guiso caliente y pan: +20 % de Energía.");registrar("Comes un guiso caliente en la posada.")}
 function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;const pj=E.pj,r=recursos(pj);
  if(o.vida)pj.vida=Math.min(r.vida,pj.vida+o.vida);if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP)));
@@ -1821,8 +1847,8 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  const listo=m=>m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n>=m.n:M.activas[m.id]>=m.n;
  const quien=m=>{const N=NPCS[m.pide];return N?`${esc(N.nombre)} · ${esc(N.papel)}`:"El pueblo"};
  const cad=p=>{if(p.hasta-dia>1e6)return"sin fecha límite";const u=p.hasta-1,d=u-dia,f=fecha((u-1)*1440);return d<=0?"fecha límite: hoy":d===1?`fecha límite: mañana (${f.dia} de ${f.mes})`:`fecha límite: ${f.dia} de ${f.mes} (en ${d} días)`};
- const fila=m=>{const pr=premioMision(m),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1;
-  return`<div class="mision">${m.esp&&ESPECIES[m.esp]?`<canvas class="mon-mis" data-mon="${m.esp}" width="64" height="64" title="${esc(ESPECIES[m.esp].nombre)}"></canvas>`:""}<b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small>${nuevo?' <span class="sello">Nuevo</span>':""}<p>${esc(m.desc)}</p><p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
+ const fila=m=>{const pr=mjParte(premioMision(m)),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1;
+  return`<div class="mision">${m.esp&&ESPECIES[m.esp]?`<canvas class="mon-mis" data-mon="${m.esp}" width="64" height="64" title="${esc(ESPECIES[m.esp].nombre)}"></canvas>`:""}<b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small>${nuevo?' <span class="sello">Nuevo</span>':""}<p>${esc(m.desc)}</p><p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
    ${act?(listo(m)?`<span class="nota">¡Cumplido! Ve a entregárselo a Lía en el mostrador.</span>`:`<button class="sec" data-x="${m.id}">Abandonar</button><span class="nota"> Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</span>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a Lía</button><span class="nota"> Solo puedes llevar un encargo a la vez.</span>`:`<button data-a="${m.id}">Pedírselo a Lía</button>`}</div>`};
  const activas=MISIONES.filter(m=>M.activas[m.id]!==undefined),
   libres=M.tablon.filter(p=>M.activas[p.id]===undefined).sort((x,y)=>y.desde-x.desde||x.hasta-y.hasta).map(p=>MISIONES.find(m=>m.id===p.id)).filter(Boolean);
@@ -2123,12 +2149,53 @@ function mjGremioOtro(){if(!E||!E.multi)return null;for(const m of E.multi.miemb
 {const ce0=crearEncargo,am0=aceptarMision;
  crearEncargo=function(a,id,out){if(id==="lia"||id==="hagen"){const o=mjGremioOtro();if(o)return o}return ce0(a,id,out)};
  aceptarMision=function(mid,out){const M=E.misiones;if(!(M&&M.activas&&M.activas[mid]!==undefined)){const o=mjGremioOtro();if(o)return o}return am0(mid,out)}}
+// ---- misiones del grupo: la que acepta uno en el gremio es de todos, las bajas de cualquiera cuentan, el dinero se reparte y todos ganan la experiencia ----
+// M.inst[misión]={i: número único, de: quién la aceptó, c: bajas aportadas por cada jugador}; M.cerr[i] recuerda las ya cerradas para que no vuelvan.
+const mjParte=pr=>E.multi?{xp:xpGrupo(pr.xp,E.multi.miembros.length),cobre:Math.max(1,Math.round(pr.cobre/E.multi.miembros.length))}:pr;
+const mjNotaPago=()=>E.multi?" para cada uno del grupo":"";
+const encargosAjenosHTML=()=>{if(!mjActivo())return"";const t=(s,n)=>esc(String(s||"").slice(0,n)),l=E.multi.miembros.flatMap(m=>m.jid===E.multi.jid?[]:((MJ.rem[m.jid]||{}).en||[]).filter(x=>x&&typeof x==="object"&&NPCS[x.npc]).map(x=>`<div class="encargo"><b>${t(x.t,60)}</b> <small>de ${esc(NPCS[x.npc].nombre)}, lo lleva ${esc(mjNombre(m.jid))}</small><p>${t(x.o,200)}</p>${x.p?`<p class="prog">Progreso: ${t(x.p,9)}</p>`:""}</div>`));return l.length?`<h3>Encargos de tus compañeros</h3><p class="nota">Los entrega quien los lleva; la recompensa es para todos.</p>${l.join("")}`:""};
+const misionDeQuien=id=>{const I=E.multi&&((E.misiones||{}).inst||{})[id];return I?`<p class="nota">Misión de todo el grupo${I.de===E.multi.jid?"":`: la aceptó ${esc(mjNombre(I.de))}`}. Cualquiera puede avanzarla y entregarla.</p>`:""};
+const instTotal=(I,m)=>Math.min(m.n,Object.values(I.c).reduce((a,b)=>a+b,0));
+function misionCerrar(i,d){const M=E.misiones;M.cerr[i]=d;const l=Object.keys(M.cerr);if(l.length>40)delete M.cerr[l[0]];if((M.inst[d.mid]||{}).i===i)delete M.inst[d.mid]}
+// Pone al día lo mío: numera la recién aceptada, apunta mis bajas y avisa de la que abandoné o venció.
+function misionesMias(){const M=E.misiones=E.misiones||{activas:{},hechas:[]},yo=E.multi.jid;M.inst=M.inst||{};M.cerr=M.cerr||{};
+ for(const mid in M.inst)if(M.activas[mid]===undefined){const i=M.inst[mid].i;misionCerrar(i,{mid});mjEnviar("mi_fin",{i,mid})}
+ for(const mid in M.activas){const m=MISIONES.find(x=>x.id===mid);if(!m)continue;const I=M.inst[mid]=M.inst[mid]||{i:jidNuevo(),de:yo,c:{}};if(m.entrega)continue;
+  const t=instTotal(I,m);if(M.activas[mid]>t)I.c[yo]=(I.c[yo]||0)+M.activas[mid]-t}
+ return M}
+const misionesEstado=()=>{const M=E.misiones;return Object.entries(M.inst).map(([mid,I])=>[mid,I.i,I.de,I.c,(M.plazo||{})[mid],misionLista(MISIONES.find(m=>m.id===mid))?1:0])};
+const encargosEstado=()=>encargosVivos().map(x=>({t:x.titulo,o:x.objetivo,npc:x.npc,p:x.tipo==="cazar"?`${x.prog}/${x.n}`:""}));
+// La de otro no vence en mi copia: decide quien la aceptó. Y no vence si alguien ya tiene lo que piden.
+const misionAguanta=id=>{const I=mjActivo()&&(E.misiones.inst||{})[id];return!!I&&(I.de!==E.multi.jid||Object.values(MJ.rem).some(R=>(R.ms||[]).some(l=>Array.isArray(l)&&l[1]===I.i&&l[5])))};
+function misionesUnir(){const M=misionesMias(),nuevos=[];let cambia=0;
+ for(const jid in MJ.rem)for(const l of MJ.rem[jid].ms||[]){if(!Array.isArray(l))continue;const[mid,i,de,c,plazo]=l,m=MISIONES.find(x=>x.id===mid);if(!m||typeof i!=="string"||!/^[a-z0-9]{6,24}$/.test(i)||!mjMiembro(de))continue;
+  if(M.cerr[i]){if(Date.now()-(MJ.tFin||0)>2000){MJ.tFin=Date.now();mjEnviar("mi_fin",{i,...M.cerr[i]})}continue} // le falta saber que ya se cerró
+  let I=M.inst[mid];if(I&&I.i!==i){if(i>I.i)continue;I.i=i;I.de=de} // la aceptaron dos a la vez: es la misma
+  if(!I){renovarTablon();const dia=fecha(E.min).diaAbs;I=M.inst[mid]={i,de,c:{}};M.activas[mid]=0;(M.plazo=M.plazo||{})[mid]=Number.isFinite(plazo)?plazo:dia+plazoMision(m);
+   if(!enTablon(mid))M.tablon.push({id:mid,desde:dia,hasta:dia+TABLON.minDur});cambia=1;nuevos.push(`${mjNombre(de)} ha aceptado «${m.titulo}» para todo el grupo. Está en tu diario (J).`)}
+  if(c&&typeof c==="object")for(const j in c)if(mjMiembro(j))I.c[j]=Math.max(I.c[j]||0,mjNum(c[j],0,99));
+  const t=m.entrega?0:instTotal(I,m);if(t>M.activas[mid]){M.activas[mid]=t;cambia=1;if(t>=m.n)nuevos.push(`Misión cumplida: ${m.titulo}. Volved con Lía al gremio a cobrar.`)}}
+ if(cambia){nuevos.forEach(registrar);if(nuevos.length)aviso(nuevos.join(" "),1);guardar();actualizarPanel()}}
+function misionPago(jid,titulo,x){const xp=mjNum(x&&x.xp,0,1e6),cobre=mjNum(x&&x.cobre,0,1e7),pj=E.pj;pj.cobre+=cobre;const sube=ganarXP(pj,xp),t=`${mjNombre(jid)} ha cobrado «${titulo}». Tu parte: +${xp} XP y ${dinero(cobre)}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`;
+ registrar(t);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);aviso(t,1);guardar();actualizarHUD();actualizarPanel()}
+function misionFin(m){const M=misionesMias(),i=m.i,mi=MISIONES.find(x=>x.id===m.mid);if(!mi||typeof i!=="string"||!/^[a-z0-9]{6,24}$/.test(i)||M.cerr[i])return;
+ const x=m.x&&typeof m.x==="object"?{xp:m.x.xp,cobre:m.x.cobre}:null,mia=(M.inst[mi.id]||{}).i===i;misionCerrar(i,{mid:mi.id,...(x?{x}:{})});
+ if(mia){delete M.activas[mi.id];if(M.plazo)delete M.plazo[mi.id];if(x)misionHecha(mi.id)}
+ if(x)return misionPago(m.de,mi.titulo,x);if(!mia)return;
+ const t=`El grupo deja «${mi.titulo}»: ${mjNombre(m.de)} la abandonó o se acabó el plazo.`;registrar(t);aviso(t,1);guardar();actualizarPanel()}
+function misionCobrada(mid,x){if(!mjActivo())return;const i=misionesMias().inst[mid].i;misionCerrar(i,{mid,x});mjEnviar("mi_fin",{i,mid,x})}
 // ---- mensajes entrantes ----
 function redJuego(m){if(!E||!E.multi||!mjMiembro(m.de))return;
  if(m.k==="pos"){const R=MJ.rem[m.de]=MJ.rem[m.de]||{};
-  R.mapa=typeof m.mapa==="string"?m.mapa.slice(0,40):"";R.x=mjNum(m.x,0,999);R.y=mjNum(m.y,0,999);R.dir=["arriba","abajo","izq","der"].includes(m.dir)?m.dir:"abajo";R.min=Number.isFinite(+m.min)?+m.min:0;R.g=mjNum(m.g,0,9);R.b=m.b?1:0;R.cb=typeof m.cb==="string"?m.cb.slice(0,40):"";R.act=ACTIVIDAD[m.act]?m.act:"";R.hi=typeof m.hi==="string"?m.hi:"";R.jf=typeof m.jf==="string"?m.jf:"";R.co=Array.isArray(m.co)?m.co.slice(0,4):[];R.mh=m.mh;R.vis=Date.now();
+  R.mapa=typeof m.mapa==="string"?m.mapa.slice(0,40):"";R.x=mjNum(m.x,0,999);R.y=mjNum(m.y,0,999);R.dir=["arriba","abajo","izq","der"].includes(m.dir)?m.dir:"abajo";R.min=Number.isFinite(+m.min)?+m.min:0;R.g=mjNum(m.g,0,9);R.b=m.b?1:0;R.cb=typeof m.cb==="string"?m.cb.slice(0,40):"";R.act=ACTIVIDAD[m.act]?m.act:"";R.hi=typeof m.hi==="string"?m.hi:"";R.jf=typeof m.jf==="string"?m.jf:"";R.co=Array.isArray(m.co)?m.co.slice(0,4):[];R.mh=m.mh;R.des=m.des?1:0;R.c=m.c?1:0;R.vis=Date.now();R.ms=Array.isArray(m.ms)?m.ms.slice(0,6):[];if(Array.isArray(m.en))R.en=m.en.slice(0,3);
   if(m.a&&typeof m.a==="object"){let k="";try{k=JSON.stringify(m.a)}catch(e){}if(k&&k.length<3000&&k!==R.aK){try{spritePJ(m.a,"abajo",0);R.a=JSON.parse(k);R.aK=k}catch(e){}}}
   return}
+ if(m.k==="pa"){const R=MJ.rem[m.de];if(!R)return;R.vis=Date.now();R.mapa=typeof m.mapa==="string"?m.mapa.slice(0,40):"";R.x=mjNum(m.x,0,999);R.y=mjNum(m.y,0,999);R.dir=DIRS[m.dir]?m.dir:"abajo";R.c=m.c?1:0;
+  const e=mapa&&R.mapa===E.mapa&&ents.find(z=>z.tipo==="jugador"&&z.jid===m.de);if(e)mjPaso(e,R.x,R.y,R.dir,R.c);return}
+ if(m.k==="de_ya"){if(MJ.des)MJ.des.juntos=1;return}
+ if(m.k==="mi_fin")return misionFin(m);
+ if(m.k==="mi_enc")return void(typeof m.titulo==="string"&&misionPago(m.de,m.titulo.slice(0,60),m.x));
+ if(m.k==="mk"){if(Array.isArray(m.en)&&!m.en.includes(E.multi.jid))(Array.isArray(m.esp)?m.esp:[]).slice(0,12).forEach(k=>encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===k&&x.prog<x.n&&++x.prog===x.n)registrar(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}));return}
  if(m.k==="mo"||m.k==="mp"||m.k==="mm"||m.k==="ml")return criaturaMsg(m);
  if(m.k==="ca"){if(typeof m.id==="string"&&Object.hasOwn(TIENDAS,m.id)&&Number.isInteger(m.d)&&Math.abs(m.d)<1e7)moverCaja(m.id,m.d,1);return}
  if(m.k==="mu")return void((MJ.muPend=MJ.muPend||{})[m.de]=m);
@@ -2137,12 +2204,19 @@ function redJuego(m){if(!E||!E.multi||!mjMiembro(m.de))return;
  if(typeof m.k==="string"&&m.k.startsWith("tr_")&&m.a===E.multi.jid)tratoMsg(m);
  else if(typeof m.k==="string"&&m.k.startsWith("cb_"))cbMsg(m)}
 // ---- jugadores en el mapa ----
+// Cada paso se avisa al darlo ("pa") y el otro lo anda al mismo ritmo; "pos" (cada 0,4 s) solo corrige.
+function mjPasoMio(){mjEnviar("pa",{mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,c:teclas.correr||opc.correr?1:0})}
+function mjPaso(e,x,y,dir,c){const u=e.cam[e.cam.length-1]||e;if(u.x!==x||u.y!==y)e.cam.push({x,y,dir,c});else if(u===e)e.dir=dir;else u.dir=dir}
+// Con un paso en espera va a ritmo normal; sin ninguno, algo más lento para no pararse entre paso y paso; si se atrasa, acelera.
+function mjAndar(e,dt){while(dt>0){
+ if(!e.mov){const p=e.cam.shift();if(!p)return;const d=Math.abs(p.x-e.x)+Math.abs(p.y-e.y);e.dir=p.dir;if(d&&d<=2)e.mov={x0:e.x,y0:e.y,t:0};e.x=p.x;e.y=p.y;e.corre=p.c;if(!e.mov)continue}
+ const n=e.cam.length,dur=(e.corre?T_PASO.correr:T_PASO.caminar)*(n>3?.4:n>1?.8:n?1:1.12),u=Math.min(dt,(1-e.mov.t)*dur);e.mov.t+=u/dur;dt-=u;if(e.mov.t>.9999)e.mov=null}}
 function mjSincEnts(){if(!mjActivo())return;const ahora=Date.now();
  for(const jid of Object.keys(MJ.rem)){const R=MJ.rem[jid];let e=ents.find(z=>z.tipo==="jugador"&&z.jid===jid);
   const ver=R.mapa===E.mapa&&ahora-R.vis<6000&&jid!==E.multi.jid;
   if(!ver){if(e)ents=ents.filter(z=>z!==e);continue}
-  if(!e){ents.push({tipo:"jugador",jid,id:"jl_"+jid,nombre:mjNombre(jid),a:R.a,x:R.x,y:R.y,dir:R.dir,sol:0,mov:null,ocupado:R.b,act:R.act});continue}
-  e.a=R.a;e.ocupado=R.b;e.act=R.act;e.dir=R.dir;e.nombre=mjNombre(jid);if(e.x!==R.x||e.y!==R.y){if(Math.abs(e.x-R.x)+Math.abs(e.y-R.y)<=2)e.mov={x0:e.x,y0:e.y,t:0};else e.mov=null;e.x=R.x;e.y=R.y}}
+  if(!e){ents.push({tipo:"jugador",jid,id:"jl_"+jid,nombre:mjNombre(jid),a:R.a,x:R.x,y:R.y,dir:R.dir,sol:0,mov:null,cam:[],ocupado:R.b,act:R.act});continue}
+  e.a=R.a;e.ocupado=R.b;e.act=R.act;e.nombre=mjNombre(jid);mjPaso(e,R.x,R.y,R.dir,R.c)}
  ents.filter(z=>z.tipo==="jugador"&&!MJ.rem[z.jid]).forEach(z=>{ents=ents.filter(q=>q!==z)})}
 function etiquetaJ(e,x,y){ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";const n=e.nombre+({descanso:" · descansa",dormir:" · duerme",forja:" · en la forja",alquimia:" · prepara remedios",cocina:" · cocina"}[e.act]||""),w=ctx.measureText(n).width+8;ctx.fillStyle="rgba(10,12,8,.72)";ctx.fillRect(x+16-w/2,y-22,w,14);ctx.fillStyle="#f3e7c4";ctx.fillText(n,x+16,y-11);ctx.restore()}
 // ---- reloj compartido: todos convergen al reloj más adelantado ----
@@ -2235,28 +2309,28 @@ function votoMsg(m){const S=MJ.voto,yo=E.multi.jid;
  if(m.de!==S.con)return;
  if(m.k==="vo_x")return votoFin("Al final no se decide nada sobre la Veta.");
  if(m.k==="vo_ya"){MJ.voto=null;cerrarVeta(S.v,E.multi.miembros.length,1)}}
-// ---- posada: dormir exige que estén todos y duermen a la vez (cada uno paga su cama) ----
-function mjDormir(){const falta=E.multi.miembros.filter(m=>m.jid!==E.multi.jid&&!(mjViva(m.jid)&&MJ.rem[m.jid].mapa==="posada")).map(m=>m.nombre);
- if(falta.length)return aviso(`El grupo duerme junto: ${falta.join(" y ")} aún no ${falta.length>1?"están":"está"} en la posada.`,1);
+// ---- posada: si están todos y quieren, duermen a la vez y pasan ocho horas; si no, duerme solo quien quiera y el reloj no se adelanta (cada uno paga su cama) ----
+function mjDormir(){if(E.multi.miembros.some(m=>m.jid!==E.multi.jid&&!(mjViva(m.jid)&&MJ.rem[m.jid].mapa==="posada")))return dormirYa(480,1);
  if(E.pj.cobre<precioCama())return cobrar(precioCama());
  MJ.dormir={id:Math.random().toString(36).slice(2,9),mio:1,t:Date.now(),esperan:E.multi.miembros.filter(m=>m.jid!==E.multi.jid).map(m=>m.jid)};mjEnviar("so_prop",{id:MJ.dormir.id});
- charla=null;abrirModal(`<h2>Hora de dormir</h2><p>Esperando a que los demás se acuesten…</p><div class="botones"><button id="soX" class="sec">Cancelar</button></div>`);$("soX").onclick=()=>{mjEnviar("so_x",{id:MJ.dormir.id});dormirFin("")}}
+ charla=null;abrirModal(`<h2>Hora de dormir</h2><p>Esperando a que los demás se acuesten…</p><div class="botones"><button id="soSolo">Dormir solo</button><button id="soX" class="sec">Cancelar</button></div>`);const deja=()=>{mjEnviar("so_x",{id:MJ.dormir.id});dormirFin("")};$("soX").onclick=deja;$("soSolo").onclick=()=>{deja();dormirYa(480,1)}}
 function dormirFin(t){MJ.dormir=null;cerrarModal();if(t)aviso(t,1)}
 function dormirMsg(m){const S=MJ.dormir,yo=E.multi.jid;
  if(m.k==="so_prop"){if(S||!mjLibre()&&!(charla&&!CB&&!PAUSA_RED)||E.mapa!=="posada"||E.pj.cobre<precioCama())return mjEnviar("so_no",{a:m.de,id:m.id,motivo:E.mapa!=="posada"?"no está en la posada":E.pj.cobre<precioCama()?"no tiene dinero para la cama":"está ocupado"});
   MJ.dormir={id:m.id,con:m.de,t:Date.now()};charla=null;abrirModal(`<h2>¿Dormís ya?</h2><p>${esc(mjNombre(m.de))} propone dormir ocho horas. Dormiréis todos a la vez y tu cama cuesta ${dinero(precioCama())}.</p><div class="botones"><button id="soSi">Dormir</button><button id="soNo" class="sec">Todavía no</button></div>`);
   $("soSi").onclick=()=>{mjEnviar("so_si",{a:m.de,id:m.id});MJ.dormir.t=Date.now();abrirModal("<h2>Hora de dormir</h2><p>Esperando al resto del grupo…</p>")};$("soNo").onclick=()=>{mjEnviar("so_no",{a:m.de,id:m.id,motivo:"no quiere dormir todavía"});dormirFin("")};return}
  if(!S||S.id!==m.id)return;
- if(m.k==="so_no"&&m.a===yo&&S.mio){mjEnviar("so_x",{id:S.id});return dormirFin(`${mjNombre(m.de)} ${typeof m.motivo==="string"?m.motivo.slice(0,60):"no puede dormir ahora"}.`)}
+ if(m.k==="so_no"&&m.a===yo&&S.mio){mjEnviar("so_x",{id:S.id});dormirFin("");abrirModal(`<h2>No dormís todos</h2><p>${esc(mjNombre(m.de))} ${typeof m.motivo==="string"?esc(m.motivo.slice(0,60)):"no puede dormir ahora"}. Puedes dormir tú solo: el reloj de los demás seguirá normal.</p><div class="botones"><button id="soSolo">Dormir solo</button><button id="soX" class="sec">Ahora no</button></div>`,1);$("soX").onclick=cerrarModal;$("soSolo").onclick=()=>{cerrarModal();dormirYa(480,1)};return}
  if(m.k==="so_si"&&m.a===yo&&S.mio){S.esperan=S.esperan.filter(j=>j!==m.de);if(S.esperan.length)return;const hasta=E.min+480;mjEnviar("so_ya",{id:S.id,hasta});MJ.dormir=null;return dormirYa(480)}
  if(m.de!==S.con)return;
  if(m.k==="so_x")return dormirFin("Al final no se duerme todavía.");
  if(m.k==="so_ya"){MJ.dormir=null;dormirYa(Math.max(1,Math.min(600,(+m.hasta||0)-E.min||480)))}}
 // ---- latido de presencia ----
 function mjTick(){if(!mjActivo()){return}
- const ahora=Date.now(),d={mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,min:E.min,g:mjGremioN(),b:bloqueo||CB?1:0,act:ahora<MJ.actT?MJ.act:"",cb:MJ.cbRem&&!MJ.cbRem.fin?MJ.cbRem.id+":"+(MJ.cbRem.sig||0):"",hi:charla&&charla.hist?charla.hist.id:"",jf:mjMiJefe(),co:grupoIds()};
- mjMundo();d.mh=MJ.mh;
- if(ahora-MJ.tAsp>2000){MJ.tAsp=ahora;try{d.a=aspectoPJ(E.pj)}catch(e){}}
+ const ahora=Date.now(),d={mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,min:E.min,g:mjGremioN(),b:bloqueo||CB?1:0,act:ahora<MJ.actT?MJ.act:"",cb:MJ.cbRem&&!MJ.cbRem.fin?MJ.cbRem.id+":"+(MJ.cbRem.sig||0):"",hi:charla&&charla.hist?charla.hist.id:"",jf:mjMiJefe(),co:grupoIds(),des:MJ.des?1:0,c:teclas.correr||opc.correr?1:0};
+ mjMundo();d.mh=MJ.mh;misionesUnir();d.ms=misionesEstado();
+ if(MJ.des&&!MJ.des.juntos&&E.multi.miembros.every(m=>m.jid===E.multi.jid||mjViva(m.jid)&&MJ.rem[m.jid].des)){MJ.des.juntos=1;mjEnviar("de_ya",{})}
+ if(ahora-MJ.tAsp>2000){MJ.tAsp=ahora;try{d.a=aspectoPJ(E.pj)}catch(e){}d.en=encargosEstado()}
  mjEnviar("pos",d);mjSincEnts();mjCriaturas();mjRelojAlcanzar();mjBoton();
  if(mjLibre())grupoIds().forEach(id=>{const m=E.multi.miembros.slice(0,mjOrden(E.multi.jid)).find(m=>mjViva(m.jid)&&MJ.rem[m.jid].co.includes(id));if(m)irseDelGrupo(id,"va con "+mjNombre(m.jid))}); // lo llamaron dos a la vez
  const T=MJ.trato;if(T){if(T.fase==="esperando"&&ahora-T.t0>20000)tratoCancelar("No respondió.",1);else if(T.fase!=="esperando"&&T.fase!=="recibida"&&!mjViva(T.con,9000))tratoCancelar("Se perdió la conexión con "+mjNombre(T.con)+".",0);else if(T.conf.yo&&ahora-T.tConf>1500){T.tConf=ahora;mjEnviar("tr_conf",{a:T.con,v:T.suyo.v,id:T.id})}}
@@ -2321,21 +2395,24 @@ function trPintar(){const T=MJ.trato;if(!T||T.fase!=="activo")return;const pj=E.
 //<<MULTI-FASE3 (combate con varios jugadores: el que provoca el encuentro es el anfitrión del combate)
 const cbEnMapa=jid=>{const R=MJ.rem[jid];return mjViva(jid)&&!!R&&R.mapa===E.mapa};
 MJ.ic0=iniciarCombate;MJ.turno0=turno;
-const cbAbrir=C=>{C.multi={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),mapa:E.mapa,ofertas:{}};C.accsH={};C.pendHum=[]}; // empieza solo, pero otros pueden unirse
+const cbAbrir=(C,id)=>{C.multi={id,mapa:E.mapa,ofertas:{}};C.accsH={};C.pendHum=[]}; // empieza solo, pero otros pueden unirse
 iniciarCombate=function(e){
  if(!mjActivo()||bloqueo||CB||MJ.cbHost||MJ.cbRem)return MJ.ic0(e);
  const jefe=e.spawn.jefe,ya=jefe&&E.multi.miembros.find(m=>m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].jf===e.esp);
  if(ya){e.calma=4;mjEnviar("cb_pide",{a:ya.jid});return aviso(`${mjNombre(ya.jid)} ya está luchando contra ${ESPECIES[e.esp].nombre}. Podrás unirte en el próximo turno si queda sitio.`,1)}
- const cands=mjOtros();if(!cands.length){MJ.ic0(e);if(jefe&&CB)cbAbrir(CB);return}
- const H=MJ.cbHost={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),e,esperan:cands.map(m=>m.jid),pjs:{},ini:0};
- H.t=setTimeout(cbComenzar,2500);bloqueo={};teclas={};ruta=[];aviso("¡Tus compañeros se unen al combate!");
- mjEnviar("cb_ini",{id:H.id,mapa:E.mapa,esp:e.esp,uid:e.uid})};
+ const otros=mjOtros(),libres=otros.filter(m=>!MJ.rem[m.jid].b),id=jidNuevo();if(otros.length)mjEnviar("cb_ini",{id,mapa:E.mapa,esp:e.esp,uid:e.uid});
+ if(!libres.length){MJ.ic0(e);if(CB)cbAbrir(CB,id);return} // quien esté en un menú, o llegue luego, decide si entra al siguiente turno (cbTick)
+ const H=MJ.cbHost={id,e,esperan:libres.map(m=>m.jid),pjs:{},no:{},ini:0};
+ H.t=setTimeout(cbComenzar,2500);bloqueo={};teclas={};ruta=[];aviso("¡Combate! Avisando a tus compañeros…")};
 function cbComenzar(){const H=MJ.cbHost;if(!H||H.ini)return;H.ini=1;clearTimeout(H.t);bloqueo=null;
  MJ.ic0(H.e);const C=CB;if(!C){MJ.cbHost=null;return}
- C.multi={id:H.id,mapa:E.mapa,ofertas:{}};C.accsH={};C.pendHum=[];
+ C.multi={id:H.id,mapa:E.mapa,ofertas:H.no};C.accsH={};C.pendHum=[];
  Object.keys(H.pjs).forEach(j=>cbAgregar(C,j,H.pjs[j],1));
- if(!C.alis.some(a=>a.hum)){C.multi=null;MJ.cbHost=null;if(H.e.spawn.jefe)cbAbrir(C);return} // nadie pudo entrar: combate normal
  cbEnviarRonda(C,[])}
+// Entran los que dijeron que sí mientras se eligen las acciones: es el comienzo del turno siguiente.
+function cbEntran(C){if(C.fin||!C.pendHum.length||C.ocupado&&!C.esperandoH)return;const n=C.alis.length;C.pendHum.splice(0).forEach(p=>cbMeter(C,p));if(C.alis.length===n)return;
+ C.tReq=Date.now();C.alFoto=fotosAli(C);pintarYo();pintarCartas();cbEnviarRonda(C,[])}
+function cbMeter(C,p){if(!C.alis.some(a=>a.jid===p.jid)&&!cbAgregar(C,p.jid,p,0))mjEnviar("cb_x",{a:p.jid,id:C.multi.id,motivo:"No queda sitio en ese combate."})}
 function cbAgregar(C,jid,d,inicial){if(C.alis.length>=3||!d||typeof d.pj!=="object"||!d.pj)return false;let Hm;
  try{const pj=JSON.parse(JSON.stringify(d.pj));if(!CLASES[pj.clase]||!pj.atr||!pj.equipo||!Number.isFinite(+pj.nivel))return false;Hm=crearHumano(pj,jid,C.lobunas);Hm.nombre=mjNombre(jid)||Hm.nombre;Hm.ap=d.ap}catch(e){return false}
  const c=C.alis.length;C.enem.forEach(m=>escalarGrupo(m,c,c+1));
@@ -2347,13 +2424,13 @@ function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm
 function cbEventos(C,ev){const ref=c=>!c?"":c===C.pj?"h":C.enem.includes(c)?"e"+C.enem.indexOf(c):C.alis.includes(c)?"a"+C.alis.indexOf(c):"";
  return ev.slice(0,80).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),snap:x.snap,al:x.al}})}
 function cbEnviarRonda(C,ev){C.multi.ult={id:C.multi.id,esp:C.ent.esp,sig:(C.ronda||0)+1,ev:cbEventos(C,ev),st:cbEstado(C),pide:C.alis.filter(a=>a.hum&&a.vida>0).map(a=>a.jid)};C.multi.tUlt=Date.now();mjEnviar("cb_ronda",C.multi.ult)}
-{const r1=ronda;ronda=function(C,acc,rnd){const ev=r1(C,acc,rnd);if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>{if(!C.alis.some(a=>a.jid===p.jid))cbAgregar(C,p.jid,p,0)})}cbEnviarRonda(C,ev)}return ev}}
+{const r1=ronda;ronda=function(C,acc,rnd){const ev=r1(C,acc,rnd);if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>cbMeter(C,p))}cbEnviarRonda(C,ev)}return ev}}
 turno=function(acc){const C=CB;if(C&&C.remoto)return remElegir(C,acc);if(!C||!C.multi)return MJ.turno0(acc);if(C.esperandoH)return;C.accHost=acc;C.menu="principal";C.esperandoH=1;C.tReq=Date.now();C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>");cbHostIntentar(C)};
 function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.some(a=>a.hum&&a.vida>0&&!C.accsH[a.jid]);if(falta&&!forzar)return;C.esperandoH=0;const acc=C.accHost;C.accHost=null;C.ocupado=0;MJ.turno0(acc)}
 {const tc1=terminarCombate,tc0=C=>{tc1(C);if(C.fin!=="victoria"&&C.ent.uid&&mjActivo())mjEnviar("ml",{mapa:C.mapa0,uid:C.ent.uid})};terminarCombate=function(C){C.mapa0=E.mapa;if(!C.multi)return tc0(C);
  const hum=C.alis.filter(a=>a.hum),n=1+hum.length,P=C.pj,rep={};hum.forEach(h=>rep[h.jid]={cobre:0,items:[]});
  const caidos=C.enem.filter(m=>m.vida<=0&&!m.fuera);let xp=0;const b0=botin;
- if(C.fin==="victoria"){caidos.forEach(m=>{xp+=Math.round(3*(ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2])});xp=Math.max(1,Math.round(xp/(1+C.alis.length)));
+ if(C.fin==="victoria"){caidos.forEach(m=>{xp+=Math.round(3*(ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2])});xp=xpGrupo(xp,n,C.alis.length-hum.length);
   let rr=0;const ex=.1*(n-1); // botín total +10 % por cada jugador extra, repartido entre todos
   botin=function(m,rnd){const b=b0(m,rnd),todo=[...b.items];b.items.forEach(it=>{if(Math.random()<ex)todo.push({...it})});
    const cobre=Math.round(b.cobre*(1+ex)),share=Math.floor(cobre/n),mine=[];
@@ -2362,28 +2439,38 @@ function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.som
   if(P.vida<=0)P.vida=Math.max(1,Math.ceil(P.vidaMax*.1))}
  try{tc0(C)}finally{botin=b0}
  hum.forEach(h=>{const usados={};h.inv0.forEach(i=>{const x=h.inv.find(z=>z.id===i.id),k=i.n-(x?x.n:0);if(k>0)usados[i.id]=k});
-  const fin={a:h.jid,id:C.multi.id,res:C.fin,vida:h.vida>0?Math.round(h.vida):C.fin==="victoria"?Math.max(1,Math.ceil(h.vidaMax*.1)):0,mana:Math.round(h.mana),ene:Math.round(h.ene),usados,xp,cobre:rep[h.jid].cobre,items:rep[h.jid].items,caidos:caidos.map(m=>m.esp),lobunas:!!C.lobunas};MJ.fines[h.jid]=fin;mjEnviar("cb_fin",fin)});
- MJ.cbHost=null}}
+  const fin={a:h.jid,todos:n===E.multi.miembros.length,id:C.multi.id,res:C.fin,vida:h.vida>0?Math.round(h.vida):C.fin==="victoria"?Math.max(1,Math.ceil(h.vidaMax*.1)):0,mana:Math.round(h.mana),ene:Math.round(h.ene),usados,xp,cobre:rep[h.jid].cobre,items:rep[h.jid].items,caidos:caidos.map(m=>m.esp),lobunas:!!C.lobunas};MJ.fines[h.jid]=fin;mjEnviar("cb_fin",fin)});
+ if(caidos.length)mjEnviar("mk",{esp:caidos.map(m=>m.esp),en:[E.multi.jid,...hum.map(h=>h.jid)]});
+ mjEnviar("cb_x",{id:C.multi.id,motivo:"Ese combate ya ha terminado."});MJ.cbHost=null}}
+// ---- invitación a un combate: no te saca del menú hasta que aceptas ----
+const cbTrans=()=>!!bloqueo&&($("capa").hidden?!bloqueo.panel:!!bloqueo.fijo)||!!document.querySelector(".activ:not(.fuera)"); // cargando, descansando, caído…: aún no se puede preguntar
+function cbInvFuera(){MJ.inv=null;const d=$("cbInv");if(d)d.remove()}
+function cbInvitar(m){if(MJ.cbRem||CB||TITULO||PAUSA_RED||m.mapa!==E.mapa||cbTrans())return;if(MJ.inv&&MJ.inv.id===m.id){MJ.inv.t=Date.now();return}
+ cbInvFuera();MJ.inv={id:m.id,host:m.de,mapa:m.mapa,t:Date.now()};const d=document.createElement("div");d.id="cbInv";d.setAttribute("role","alertdialog");
+ d.innerHTML=`<p><b>${esc(mjNombre(m.de))}</b> está luchando${ESPECIES[m.esp]?` contra ${esc(ESPECIES[m.esp].nombre)}`:""}. ¿Entras en el siguiente turno?</p><div class="botones"><button id="cbSi">Entrar</button><button id="cbNo" class="sec">No</button></div>`;document.body.append(d);
+ $("cbNo").onclick=()=>{mjEnviar("cb_no",{a:m.de,id:m.id,no:1});cbInvFuera()};
+ $("cbSi").onclick=()=>{if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");cbInvFuera();
+  if(MJ.trato)tratoCancelar("",1);if(MJ.voto){if(!MJ.voto.mio)mjEnviar("vo_no",{a:MJ.voto.con,id:MJ.voto.id,motivo:"ha entrado en un combate"});votoFin("")}
+  if(MJ.dormir){const S=MJ.dormir;mjEnviar(S.mio?"so_x":"so_no",{a:S.con,id:S.id,motivo:"ha entrado en un combate"});dormirFin("")}
+  if(pestana)cerrarPanel();cerrarModal();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0};cbEnviarPJ(m.de,m.id)}}
 // ---- mensajes ----
 function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
  if(k==="cb_pj"&&m.a===yo){const H=MJ.cbHost;
-  if(H&&!H.ini&&H.id===m.id&&H.esperan.includes(m.de)){H.pjs[m.de]={pj:m.pj,ap:m.ap};H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar()}
-  else if(CB&&CB.multi&&CB.multi.id===m.id&&!CB.alis.some(a=>a.jid===m.de)&&CB.alis.length<3&&mjMiembro(m.de))CB.pendHum.push({jid:m.de,pj:m.pj,ap:m.ap});return}
- if(k==="cb_no"&&m.a===yo){const H=MJ.cbHost;if(H&&H.id===m.id&&!H.ini){H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar()}return}
+  if(H&&!H.ini&&H.id===m.id){H.pjs[m.de]={pj:m.pj,ap:m.ap};H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar();return}
+  const C=CB;if(!C||!C.multi||C.multi.id!==m.id||C.fin)return mjEnviar("cb_x",{a:m.de,id:m.id,motivo:"Ese combate ya ha terminado."});
+  if(C.alis.some(a=>a.jid===m.de))return;C.pendHum=C.pendHum.filter(p=>p.jid!==m.de);C.pendHum.push({jid:m.de,pj:m.pj,ap:m.ap});mjEnviar("cb_ok",{a:m.de,id:m.id});cbEntran(C);return}
+ if(k==="cb_no"&&m.a===yo){const H=MJ.cbHost;if(H&&H.id===m.id&&!H.ini){if(m.no)H.no[m.de]="no";H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar()}else if(m.no&&CB&&CB.multi&&CB.multi.id===m.id)CB.multi.ofertas[m.de]="no";return}
  if(k==="cb_acc"&&m.a===yo){const C=CB;if(C&&C.multi&&C.multi.id===m.id&&m.sig===(C.ronda||0)+1&&C.alis.some(a=>a.hum&&a.jid===m.de&&a.vida>0)){C.accsH[m.de]=m.acc;cbHostIntentar(C)}return}
  if(k==="cb_pide"){if(m.a===yo&&CB&&CB.multi)delete CB.multi.ofertas[m.de];return}
- if(k==="cb_x"){if(MJ.cbRem&&MJ.cbRem.id===m.id&&!MJ.cbRem.panel)cbRemCerrar("");return}
+ if(k==="cb_x"){if(m.a&&m.a!==yo)return;if(MJ.inv&&MJ.inv.id===m.id)cbInvFuera();if(MJ.cbRem&&MJ.cbRem.id===m.id&&!MJ.cbRem.panel)cbRemCerrar(typeof m.motivo==="string"?m.motivo.slice(0,80):"");return}
+ if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel&&!R.ok){R.ok=1;R.t=Date.now();abrirModal("<h2>Combate</h2><p>Entras al comienzo del próximo turno…</p>")}return}
  if(k==="cb_ini"){const H=MJ.cbHost;if(H&&!H.ini&&m.mapa===E.mapa&&(H.e.spawn.jefe?H.e.esp===m.esp:H.e.uid===m.uid)&&mjOrden(m.de)<mjOrden(yo)){clearTimeout(H.t);MJ.cbHost=null;bloqueo=null;mjEnviar("cb_x",{id:H.id})} // los dos a la vez contra el mismo: un solo combate
   if(m.mapa===E.mapa){const e=ents.find(z=>z.tipo==="monstruo"&&!z.spawn.jefe&&z.uid===m.uid);if(e)e.pelea=Date.now()}
-  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||(bloqueo&&$("capa").hidden)){mjEnviar("cb_no",{a:m.de,id:m.id});return}
-  if(MJ.trato)tratoCancelar("Te unes a un combate.",1);if(!$("capa").hidden)cerrarModal();bloqueo={};teclas={};ruta=[];
-  MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0,resp:1};cbEnviarPJ(m.de,m.id);return}
- if(k==="cb_oferta"&&m.a===yo){if(MJ.cbRem||CB||bloqueo||PAUSA_RED||TITULO||m.mapa!==E.mapa)return;
-  MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0,oferta:1,resp:0};
-  abrirModal(`<h2>¡Combate!</h2><p>${esc(mjNombre(m.de))} está luchando en este mapa. ¿Te unes? Entrarías al comienzo del próximo turno.</p><div class="botones"><button id="cbSi">Unirme</button><button id="cbNo" class="sec">No</button></div>`);
-  $("cbSi").onclick=()=>{const R=MJ.cbRem;if(!R)return;cerrarModal();bloqueo={};R.resp=1;R.t=Date.now();cbEnviarPJ(R.host,R.id)};$("cbNo").onclick=()=>{MJ.cbRem=null;cerrarModal()};return}
+  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo){mjEnviar("cb_no",{a:m.de,id:m.id});cbInvitar(m);return} // en un menú no te arrastra: te pregunta
+  cbInvFuera();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0};cbEnviarPJ(m.de,m.id);return}
+ if(k==="cb_oferta"&&m.a===yo)return cbInvitar(m);
  if(m.a&&m.a!==yo)return;
- if(k==="cb_ronda"&&!MJ.cbRem&&!CB&&!TITULO&&Array.isArray(m.pide)&&m.pide.includes(yo)&&(!bloqueo||!$("capa").hidden))MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0,resp:1}; // vuelve a un combate del que se había caído
+ if(k==="cb_ronda"&&!MJ.cbRem&&!CB&&!TITULO&&Array.isArray(m.pide)&&m.pide.includes(yo)&&!cbTrans()){if(pestana)cerrarPanel();MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0}} // vuelve a un combate del que se había caído
  const R=MJ.cbRem;if(!R||R.id!==m.id||R.host!==m.de)return;
  if(k==="cb_ronda"){if(m.sig===R.sig||R.fin||!ESPECIES[m.esp])return;R.t=Date.now();R.panel=1;if(!$("capa").hidden){cerrarModal()}
   const t=x=>typeof x==="string"?x.slice(0,200):"",nn=v=>mjNum(v,0,99999),ch=l=>Array.isArray(l)?l.slice(0,10).map(t):[];
@@ -2393,18 +2480,18 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
   R.sig=nn(m.sig);remCola(R,()=>remRonda(R,{esp:m.esp,ev,pide:l(m.pide,4).map(t),st:{en:l(st.en,8).map(fc),al:l(st.al,3).map(fc),ho:fc(st.ho)}}));return}
  if(k==="cb_fin"&&m.a===yo&&!R.fin){R.fin=1;remCola(R,()=>remFinal(R,m))}}
 function cbEnviarPJ(host,id){try{mjEnviar("cb_pj",{a:host,id,pj:JSON.parse(JSON.stringify(E.pj)),ap:aspectoPJ(E.pj)})}catch(e){}}
-function cbRemCerrar(msg){const R=MJ.cbRem;if(R&&R.C){if(CB===R.C)CB=null;cerrarEscena(R.C)}MJ.cbRem=null;bloqueo=null;teclas={};if(msg)aviso(msg,1)}
+function cbRemCerrar(msg){const R=MJ.cbRem;if(R&&R.C){if(CB===R.C)CB=null;cerrarEscena(R.C)}else if(R&&!$("capa").hidden)cerrarModal();MJ.cbRem=null;bloqueo=null;teclas={};if(msg)aviso(msg,1)}
 function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
  pj.vida=num(m.vida,0,r.vida);pj.mana=num(m.mana,0,r.mana);pj.energia=num(m.ene,0,r.energia);
  const us=m.usados&&typeof m.usados==="object"?m.usados:{};for(const id in us){const it=pj.inventario.find(i=>i.id===id);if(it){it.n=(it.n||1)-num(us[id],0,99);if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}}
  cbRemCerrar("");const res=m.res;
- if(res==="derrota"){try{evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`)}catch(e){}const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);E.bajoTecho=true;pasar(8*60);
+ if(res==="derrota"){try{evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`)}catch(e){}const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);E.bajoTecho=true;(m.todos?pasar:recuperar)(8*60);
   abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en la Posada de la Vela.</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:""}. Te queda un cuarto de tu Vida.</p><div class="botones"><button id="ok">Levantarse</button></div>`);
-  $("ok").onclick=()=>{cerrarModal();entrarMapa("posada",6,7,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
+  bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa("posada",6,7,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
  if(res!=="victoria"){registrar("El grupo huye del combate.");guardar();actualizarPanel();aviso("Escapáis del combate.",1);return}
  const cobre=num(m.cobre,0,1e7),xp=num(m.xp,0,1e6),items=(Array.isArray(m.items)?m.items:[]).slice(0,40).map(trLimpia).filter(Boolean);
  pj.cobre+=cobre;const sin=items.filter(it=>!aBolsa(pj,it)),sube=ganarXP(pj,xp);
- (Array.isArray(m.caidos)?m.caidos:[]).slice(0,12).forEach(esp=>{if(!ESPECIES[esp])return;bestDe(esp).derrotados++;if(ESPECIES[esp].jefe&&!(E.vencidos||[]).includes(esp)){(E.vencidos=E.vencidos||[]).push(esp);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.esp===esp));evento(`${pj.nombre} derrotó a ${ESPECIES[esp].nombre}.`)}const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n)act[mi.id]++});encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===esp&&x.prog<x.n)x.prog++})});
+ (Array.isArray(m.caidos)?m.caidos:[]).slice(0,12).forEach(esp=>{if(!ESPECIES[esp])return;bestDe(esp).derrotados++;if(ESPECIES[esp].jefe&&!(E.vencidos||[]).includes(esp)){(E.vencidos=E.vencidos||[]).push(esp);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.esp===esp));evento(`${pj.nombre} derrotó a ${ESPECIES[esp].nombre}.`)}const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n&&!(E.misiones.inst||{})[mi.id])act[mi.id]++});encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===esp&&x.prog<x.n)x.prog++})});
  try{contar("combates")}catch(e){}if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(TIEMPO.combate);
  registrar(`Vences en grupo: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+items.map(i=>i.nombre+((i.n||1)>1?" ×"+i.n:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);
  abrirModal(`<h2>¡Victoria!</h2><p>Ganas <b>${xp} XP</b>${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>${items.length?`<p>Tu parte del botín: ${items.map(i=>esc(i.nombre)+((i.n||1)>1?" ×"+i.n:"")).join(", ")}.</p>`:'<p class="nota">No os dejó nada útil.</p>'}${sin.length?`<p class="alerta">La bolsa está llena: dejas ${sin.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}${sube?`<p>¡Subes al nivel ${pj.nivel}!</p>`:""}<div class="botones"><button id="ok">Seguir</button></div>`);
@@ -2445,9 +2532,12 @@ function cbTick(){if(!E||!E.multi)return;const C=CB,ahora=Date.now();
  if(C&&C.multi){if(C.esperandoH&&ahora-C.tReq>45000)cbHostIntentar(C,true); // 45 s sin elegir: se defiende
   if(C.multi.ult&&ahora-C.multi.tUlt>4000)C.alis.forEach(a=>{if(a.hum&&mjViva(a.jid)&&MJ.rem[a.jid].cb!==C.multi.id+":"+C.multi.ult.sig){C.multi.tUlt=ahora;mjEnviar("cb_ronda",{...C.multi.ult,a:a.jid})}}) // se le perdió la última ronda
   if(!C.fin&&!C.ocupado&&!C.esperandoH&&C.pj.vida<=0)turno({tipo:"defender"});
-  if(!C.fin&&C.alis.length<3)for(const m of E.multi.miembros){if(m.jid===E.multi.jid||C.alis.some(a=>a.jid===m.jid)||C.multi.ofertas[m.jid]||!cbEnMapa(m.jid)||MJ.rem[m.jid].mapa!==C.multi.mapa)continue;C.multi.ofertas[m.jid]=1;mjEnviar("cb_oferta",{a:m.jid,id:C.multi.id,mapa:C.multi.mapa})}}
+  cbEntran(C);
+  if(!C.fin)for(const m of E.multi.miembros){const j=m.jid,O=C.multi.ofertas;if(j===E.multi.jid||C.alis.some(a=>a.jid===j)||C.pendHum.some(p=>p.jid===j))continue;
+   if(!cbEnMapa(j)){delete O[j];continue}if(C.alis.length+C.pendHum.length>=3||O[j]==="no"||ahora-(O[j]||0)<3000)continue;O[j]=ahora;mjEnviar("cb_oferta",{a:j,id:C.multi.id,mapa:C.multi.mapa,esp:C.ent.esp})}} // se repite hasta que conteste: puede estar cargando o en otra cosa
+ if(MJ.inv&&(ahora-MJ.inv.t>8000||CB||MJ.cbRem||MJ.inv.mapa!==E.mapa||!mjViva(MJ.inv.host)))cbInvFuera();
  for(const j in MJ.fines){const f=MJ.fines[j],r=MJ.rem[j];if(r&&mjViva(j)&&String(r.cb).startsWith(f.id+":")&&ahora-(f.t||0)>3000){if(f.t)mjEnviar("cb_fin",f);f.t=ahora}} // se le perdió el final
- const R=MJ.cbRem;if(R){if(!R.panel&&ahora-R.t>(R.resp?8000:20000)){const of=R.oferta&&!R.resp;if(of)cerrarModal();cbRemCerrar(of?"":"No se pudo entrar al combate.")}
+ const R=MJ.cbRem;if(R){if(!R.panel&&(ahora-R.t>(R.ok?90000:8000)||!mjViva(R.host,10000)))cbRemCerrar("No se pudo entrar al combate.");
   else if(R.panel&&(ahora-R.t>600000||!mjViva(R.host,10000)))cbRemCerrar("Se perdió la conexión con el combate.")}}
 setInterval(cbTick,500);
 //>>MULTI-FASE3

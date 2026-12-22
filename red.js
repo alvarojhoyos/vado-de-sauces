@@ -8,7 +8,7 @@ const txt=(v,n)=>typeof v==="string"?v.slice(0,n):"";
 function transporteLocal(codigo){const ch=new BroadcastChannel("vado_red_"+codigo);return{enviar:m=>ch.postMessage(m),alRecibir:f=>{ch.onmessage=e=>f(e.data)},cerrar:()=>ch.close()}}
 // WebSocket contra el relé del anfitrión (escritorio/src-tauri/src/rele.rs). Si se corta, vuelve a conectar solo.
 // Sin conexión se guardan los mensajes que importan; la presencia (que se repite sola) se descarta.
-const REPITE=["hola","latido","estado"],EFIMERO=["pos","mo"];
+const REPITE=["hola","latido","estado"],EFIMERO=["pos","pa","mo"];
 function transporteWS(url,codigo){let ws=null,fn=null,fin=false,reint=0;const cola=[];
  const o={abierto:false,enviar(m){const s=JSON.stringify(m);if(ws&&ws.readyState===1)ws.send(s);else if(!REPITE.includes(m.t)&&!EFIMERO.includes(m.k)&&cola.length<200)cola.push(s)},alRecibir(f){fn=f},cerrar(){fin=true;clearTimeout(reint);if(ws)ws.close()}};
  const conectar=()=>{ws=new WebSocket(url);
