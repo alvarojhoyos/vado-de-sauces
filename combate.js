@@ -176,11 +176,11 @@ function probAcierto(at,def,h){if(h&&h.nofalla)return 100;if(def.estados.Enredad
 // Daño sin azar ni crítico: sirve para el daño estimado del bestiario.
 function danioBase(at,def,poder,atr,tipo){const mag=MAGICOS.has(atr);
  let d=poder*.7*atkDe(at,atr)/defDe(def,mag)*(at.N+9)/10*clamp(1+.05*(at.N-def.N),.5,1.5)*relacion(def,tipo)*at.dm;
- if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")d*=1.1;if(at.talento==="Cortadones"&&def.esp&&MAGICOS.has(def.ataca))d*=1.2;
+ if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")d*=1.1;if(at.talento==="Cortadones"&&(def.esp||def.duelo)&&at!==def&&MAGICOS.has(def.ataca))d*=1.2;
  if(mag&&def.talento==="Muro Andante"&&def.escudoEq)d*=.8;
  if(def.estados.Marcado)d*=1.25;let hace=modSum(at,"hace");if(at.estados.Miedo)hace-=30;d*=1+hace/100;d*=1+modSum(def,"recibe")/100;if(def.defiende)d*=.5;return d}
 function rangoDanio(at,def,poder,atr,tipo){const d=danioBase(at,def,poder,atr,tipo);return[Math.max(d>0?1:0,Math.round(d*.85)),Math.max(d>0?1:0,Math.round(d))]}
-function probEstado(at,def,est,base,atr){if(base>=100)return 100;if(def.mods.some(m=>m.inmune))return 0;if(def.inmuneA&&def.inmuneA[est]>0)return 0;
+function probEstado(at,def,est,base,atr){if(base>=100)return 100;if(def.mods.some(m=>m.inmune))return 0;if(def.inmuneA&&def.inmuneA[est]>0)return 0;if(def.duelo&&def.estados[est]&&["Aturdido","Sueño","Confusión"].includes(est))return 0; // en un duelo no se renueva hasta que se pasa
  let p=base*2*at.a[atr]/(at.a[atr]+def.a.vol*(def.talento==="Lomo Duro"?1.25:1));if(def.jefe&&["Aturdido","Sueño","Confusión"].includes(est))p/=2;if(est==="Veneno"&&def.raza==="enano")p/=2;return Math.min(95,p)}
 const DUR={Veneno:3,Quemadura:3,Sangrado:3,Ralentizado:2,Enredado:2,Aturdido:1,Sueño:3,Miedo:2,Ceguera:2,Debilitado:3,Confusión:2,Marcado:3,Provocado:2};
 const vivos=l=>l.filter(c=>c.vida>0&&!c.fuera);
@@ -214,7 +214,7 @@ function inicioTurno(C,c,log){c.defiende=0;const E=c.estados,max=c.vidaMax;
  if(E.Miedo&&Math.random()<.25){log(`${c.nombre} tiembla de miedo y no actúa.`);return false}
  return true}
 function finTurno(C,c,log){if(c.vida<=0)return;
- for(const k in c.estados){if(--c.estados[k].t<=0){delete c.estados[k];if(c.jefe&&["Aturdido","Sueño","Confusión"].includes(k))(c.inmuneA=c.inmuneA||{})[k]=3}}
+ for(const k in c.estados){if(--c.estados[k].t<=0){delete c.estados[k];if((c.jefe||c.duelo)&&["Aturdido","Sueño","Confusión"].includes(k))(c.inmuneA=c.inmuneA||{})[k]=3}}
  if(c.inmuneA)for(const k in c.inmuneA)c.inmuneA[k]--;
  c.mods.forEach(m=>{if(m.regen){const h=Math.round(m.regen);c.vida=Math.min(c.vidaMax,c.vida+h);log(`${c.nombre} recupera ${h} de Vida.`,{a:c,cura:h})}});
  c.mods=c.mods.filter(m=>--m.t>0);if(c.escudo&&--c.escudo.t<=0)c.escudo=null;
@@ -264,7 +264,7 @@ function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[ac
  if(h.esp==="aliento"){P.usado.aliento=1;const c=Math.round(P.vidaMax*.2);P.vida=Math.min(P.vidaMax,P.vida+c);log(`Resuello: recuperas ${c} de Vida.`,{a:P,cura:c});return}
  if(h.esp==="pureza"){P.estados={};P.mods.push({id:"Pureza",t:3+rg-1,inmune:1});log("Agua clara: quedas limpio e inmune a los estados.");return}
  if(h.esp==="forma"){P.escudo={v:Math.round((25+3*(rg-1))*P.a.mag/20),t:4};P.mods.push({id:"Piel de bestia",t:4,basico:1});log("Te transformas en bestia.");return}
- if(h.esp==="calmar"){if(!FICHA[obj.esp].animal){log(`${obj.nombre} no es un animal: Calmar no funciona.`);return}
+ if(h.esp==="calmar"){if(!(FICHA[obj.esp]||{}).animal){log(`${obj.nombre} no es un animal: Calmar no funciona.`);return}
   if(rnd()*100<Math.min(95,60*2*P.a.car/(P.a.car+obj.a.vol))){obj.fuera="calmado";log(`${obj.nombre} se calma y se aleja.`)}else log(`${obj.nombre} no se calma.`);return}
  if(h.cura){curar(C,P,h.cura+3*(rg-1),log,h.nombre);return}
  if(h.escudo&&h.grupo){const v=Math.round((h.escudo+3*(rg-1))*P.a[h.atr||"mag"]/20),l=(C.bando||[P]).filter(c=>c.vida>0);l.forEach(c=>c.escudo={v,t:3});log(`${h.nombre}: un escudo de ${v} ${l.length>1?"protege a todo el grupo":"te protege"}.`,{a:P,mejora:1});return}
