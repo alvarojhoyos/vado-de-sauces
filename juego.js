@@ -32,7 +32,7 @@ function prepararMapa(id){
  const m=MAPAS[id];if(m.listo)return m;
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
- for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
+ for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","lava","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
  m.objs.forEach(o=>solidosDe(o).forEach(([x,y])=>{if(m.solido[y])m.solido[y][x]=1}));
  m.puertas.forEach(p=>m.solido[p.y][p.x]=1);
  const hayAgua=m.suelo.some(f=>f.includes("agua"));

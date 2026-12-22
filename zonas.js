@@ -321,7 +321,7 @@ Object.assign(PROP,{
 SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
 
 // Colocación: cada pieza va en la casilla libre más cercana al punto pedido (sin pisar casas, objetos, puertas, salidas, agua ni paredes).
-{const OK=new Set(["pasto","flores","tierra","hierba_seca","roca","grava","arena","barro","bosque","hojarasca","ceniza","madera","piedra_int","colina"]);
+{const OK=new Set(["pasto","flores","tierra","hierba_seca","roca","grava","arena","barro","bosque","hojarasca","ceniza","madera","piedra_int","colina","nieve","hielo"]);
  const caja=o=>o.tipo==="casa"?[o.x,o.y-o.h+1,o.x+o.w-1,o.y]:[o.x,o.y,o.x,o.y];
  const libre=(m,x,y,w)=>{const hw=w>1?(w-1)>>1:0;for(let i=x-hw;i<=x+hw;i++){if(i<2||i>=m.w-2||y<2||y>=m.h-(m.interior?3:2)||!OK.has(m.suelo[y][i]))return false;
    for(const o of m.objs){const[a,b,c,d]=caja(o);if(i>=a-1&&i<=c+1&&y>=b-1&&y<=d+1)return false}

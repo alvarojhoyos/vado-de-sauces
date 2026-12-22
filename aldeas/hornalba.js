@@ -1,0 +1,163 @@
+// Ficha de la aldea Hornalba (ladera sur del volcán, mirando al mar). Textos PROPUESTOS hasta que Alvaro los apruebe. Guía de los campos: docs/ficha-aldea.md.
+// Sus criaturas y mapas están en hornalba-mapas.js; sus encargos, historias, sucesos y charlas, en hornalba-historias.js.
+(globalThis.ALDEAS=globalThis.ALDEAS||{}).hornalba={
+ id:"hornalba",
+ nombre:"Hornalba",
+ tipo:"aldea_inicial",
+ // sin «lista»: no entra en el sorteo de partidas nuevas hasta que Alvaro la apruebe. Se prueba con ?aldea=hornalba
+ region:"Ladera del volcán",
+ habitantes:260,
+ centro:"ho_plaza",
+ mapas:{
+  aldea:["ho_plaza"],
+  edificios:["ho_gremio","ho_posada","ho_herreria","ho_templo","ho_tienda"],
+  alrededores:["laderas_1","laderas_2","banos_1","banos_2","vidrio_1","vidrio_2","tubos_1","tubos_2"]},
+
+ sauce:{mapa:"ho_plaza",edad:"unos 300 años en 412 ER"},
+ rito:{oficia:"tizon",
+  intro:"En Hornalba el rito empieza en el agua: un baño caliente al amanecer, y luego la corteza negra del sauce, que siempre está tibia.",
+  mano:"El Hermano Tizón, con la capucha muy calada, guía la mano de <b>{nombre}</b> hasta el tronco.<br>\"Que Aurel te dé calor. Y si no llega, que te dé a alguien al lado.\"",
+  otros:"Brasa, Tino y Greta también recibieron su Don hoy."},
+ bienvenida:{npc:"greta",lineas:[
+  "—¡{nombre}! {clase}, ¿eh? Yo pedí «barco» y no me lo han dado. Dicen que no es un Don.",
+  "—Brasa se ha enfadado con el sauce y luego le ha pedido perdón. Tino ha salido corriendo porque alguien encendió una vela. Ha sido un rito tranquilo.",
+  "—Vete al gremio, el edificio grande junto al sauce, por arriba. Cosme apunta a los nuevos. Si te lo escribe en verso, finge que no te has dado cuenta."]},
+ companeroHistoria:"greta",
+ gremio:{mapa:"ho_gremio",recepcion:"cosme",maestro:"ignara",
+  senas:"La Casa del Gremio es la grande de techo rojo que hay sobre el sauce. Tiene la puerta siempre abierta, para que salga la ceniza.",
+  alta:"—Nombre, clase, firma. Perfecto. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Yo empezaría por los diablillos de la ladera. Son pequeños, muerden poco y riman con «cepillos». No sé por qué te cuento esto.",
+  consejo:"El concejo te ha dado una casa: cama, baúl y una escoba. La escoba es lo más importante. Barre cada mañana o la puerta no abre. Y a las diez, a cubierto: el Tirón apaga hasta las brasas."},
+ tablon:["ho_diablillos","ho_ceniza","ho_ruda","ho_salamandras","ho_cangrejos"],
+ casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
+ casaPared:"piedra",
+ posada:{mapa:"ho_posada",npc:"marga",nombre:"Los Baños de Vapor",cuida:"Marga te metió en agua caliente con la ropa puesta. Dice que así se lavaban dos cosas.",despierta:[6,7]},
+ comida:"marga",
+ sello:" de Vidrionegro",
+
+ lugares:{
+  ho_plaza:"Aldea de unos 260 habitantes en la ladera de un volcán, mirando al mar. Piedra negra, techos muy inclinados y una escoba en cada puerta.",
+  ho_gremio:"Casa del Gremio: calor por el suelo, mapas de los canales y versos escritos en el margen de todos los formularios.",
+  ho_posada:"Los Baños de Vapor: agua caliente, sopa y bancos largos donde los enfermos de ceniza respiran despacio.",
+  ho_herreria:"Forja Vidrionegro: el fuego llega solo, desde abajo. Últimamente llega tarde.",
+  ho_templo:"Templo de Aurel: la Llama arde sobre una grieta. El altar tiene marcas de cuernos a la altura de una frente.",
+  ho_tienda:"Cenizas Elvira: sacos hasta el techo. «El mejor abono del reino», dice el cartel. Debajo hay arena. No en el cartel: en los sacos.",
+  laderas:"Laderas de Ceniza: cuesta arriba, gris y blanda. Las pisadas duran hasta la siguiente lluvia de ceniza.",
+  banos:"Baños Viejos: pozas de los primeros pobladores, medio hundidas. El vapor no deja ver con quién te bañas.",
+  vidrio:"Costa de Vidrio: donde la lava llegó al mar y se arrepintió. Todo brilla y todo corta.",
+  tubos:"Tubos de Lava: galerías redondas por donde sube el calor. Se oye una respiración. Muy despacio."},
+
+ npcs:{
+  ignara:{nombre:"Ígnara Brasal",papel:"Maestra del gremio y del reparto",nacido:362,
+   a:{complexion:"robusto",altura:"alta",rostro:"alargado",armadura:"cuero",arma:"nada",escudo:"no",raza:"tiflin",genero:"femenino",piel:"roja",pelo:"mono",peloColor:"plata",ropa:"marron"},
+   saludo:"—Cierra la puerta. No, déjala abierta. Aquí hasta las puertas son una discusión. Dime.",
+   canon:"Maestra del gremio, tiflin, 50 años. Reparte el calor de los canales entre las forjas y los baños, y cada mes hay menos. Justa, seca, cansada. Nadie le da las gracias por lo que reparte. Tía de Brasa.",
+   secretos:[["Su hermana Sira está entre los enfermos de ceniza. No se lo ha dicho al concejo para que no digan que reparte pensando en ella.",7]]},
+  cosme:{nombre:"Cosme Hollín",papel:"Recepción del gremio",nacido:386,
+   a:{complexion:"delgado",altura:"alta",rostro:"alargado",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"clara",pelo:"flequillo",peloColor:"negro",ropa:"morado"},
+   saludo:"—Bienvenida sea la visita, que… no. Hola. Hola está bien. Es corto y se entiende.",
+   canon:"Recepcionista del gremio, humano, 26 años. Tímido, amable, con tinta hasta en las orejas. Quiere ser poeta. Vende en el mercado los versos de Aurelio Fumarel, un poeta muerto al que nadie conoció. Inscribe a los nuevos y paga los encargos.",
+   secretos:[["Aurelio Fumarel no existió. Los versos son suyos. La gente llora con los del muerto y bosteza si dice que son de Cosme.",5]]},
+  durgan:{nombre:"Durgan Vidrionegro",papel:"Herrero de obsidiana",nacido:358,
+   a:{complexion:"robusto",altura:"baja",rostro:"cuadrado",armadura:"cuero",arma:"nada",escudo:"no",raza:"enano",genero:"masculino",piel:"morena",pelo:"rapado",peloColor:"negro",barba:"larga",ropa:"negro"},
+   saludo:"—Mira esa hoja a contraluz. ¿Ves algo? ¡Exacto! ¡Nada! ¡Eso es perfección!",
+   canon:"Herrero, enano, 54 años, padre de Greta. Orgulloso, ruidoso, generoso si le alaban el trabajo. Hace filos de vidrio negro que se venden hasta en Aurelia. Doce familias comen de su forja.",
+   secretos:[["Una noche abrió un canal nuevo hacia su forja, para no perder un pedido. Por el agujero entró agua del mar.",6]],
+   regala:[]},
+  marga:{nombre:"Marga Vapor",papel:"Baños, posada y cocina",nacido:364,
+   a:{complexion:"robusto",altura:"media",rostro:"redondo",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"media",pelo:"coleta",peloColor:"rubio",ropa:"blanco"},
+   saludo:"—Pasa, que te veo los hombros a la altura de las orejas. Agua caliente, sopa y a callar un rato.",
+   canon:"Lleva los baños, la posada y la cocina, humana, 48 años, madre de Tino. Mandona y tierna. Cuida a veintidós enfermos de ceniza, que solo respiran bien con el vapor. Cama por 8 cobres.",
+   secretos:[["Los baños son gratis para los enfermos. A los que tienen dinero se lo cobra a escondidas, y con eso paga la sopa de los demás.",6]],
+   regala:["racion","vendas"]},
+  tizon:{nombre:"Hermano Tizón",corto:"Tizón",papel:"Templo de Aurel y rito",nacido:377,
+   a:{complexion:"delgado",altura:"media",rostro:"ovalado",armadura:"tela",arma:"nada",escudo:"no",raza:"tiflin",genero:"masculino",piel:"roja",pelo:"corto",peloColor:"negro",ropa:"blanco"},
+   saludo:"—Que Aurel te… ¿me estabas mirando los cuernos? No pasa nada. Todo el mundo empieza por ahí.",
+   canon:"Sacerdote de Aurel, tiflin, 35 años. Dulce, irónico, siempre con la capucha puesta. Oficia el rito de los dieciséis. En los demás templos del reino no hay ningún sacerdote con cuernos.",
+   secretos:[["Ha pedido el traslado tres veces. Las tres le han contestado que no hay ningún templo que lo quiera. Las tres con mucha educación.",6]],
+   regala:["pocion_menor","agua_bendita","vendas"]},
+  elvira:{nombre:"Elvira Ceniza",papel:"Tienda y abono",nacido:369,
+   a:{complexion:"mediano",altura:"media",rostro:"redondo",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"clara",pelo:"rizado",peloColor:"pelirrojo",ropa:"gris"},
+   saludo:"—Buenas. ¿Abono, botica o conversación? La conversación es gratis hasta que me aburra.",
+   canon:"Tendera, humana, 43 años. Rápida, lista, alérgica al polvo en un pueblo de ceniza. Vende abono de Hornalba a medio reino y quiere cerrar un trato grande con Prado Hondo.",
+   secretos:[["Mezcla la ceniza con arena de la costa. Una parte de cada cinco. Últimamente, dos.",5]],
+   regala:[]},
+  pascual:{nombre:"Pascual Brocal",papel:"Cuidador de los canales",nacido:343,
+   a:{complexion:"delgado",altura:"media",rostro:"alargado",armadura:"cuero",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"morena",pelo:"corto",peloColor:"blanco",barba:"corta",ropa:"azul"},
+   saludo:"—¿Quién anda ahí? …Ya, ya te veo. Era por hablar.",
+   canon:"Cuidador de los canales de calor, humano, 69 años. Socarrón, terco, camina siempre tocando la pared. Los Brocal llevan doce generaciones abriendo y cerrando compuertas. Busca aprendiz y les saca defectos a todos.",
+   secretos:[["Se está quedando ciego. Lleva desde la primavera sin bajar al último tubo.",6]]},
+  brasa:{nombre:"Brasa Brasal",papel:"Compañera del Rito",nacido:396,
+   a:{complexion:"mediano",altura:"media",rostro:"alargado",armadura:"cuero",arma:"nada",escudo:"no",raza:"tiflin",genero:"femenino",piel:"roja",pelo:"largo",peloColor:"pelirrojo",ropa:"rojo"},
+   saludo:"—¿Qué? …Perdona. Es que venía enfadada de antes. Hola.",
+   canon:"Brasa Brasal, tiflin, 16 años, sobrina de Ígnara. Recibió el Don hoy. Se enfada en un suspiro y se le pasa en dos. Muy leal. Cada tarde lee en voz alta a su madre, Sira, en los baños.",
+   secretos:[]},
+  tino:{nombre:"Tino Vapor",papel:"Compañero del Rito",nacido:396,
+   a:{complexion:"delgado",altura:"alta",rostro:"redondo",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"media",pelo:"corto",peloColor:"rubio",ropa:"azul"},
+   saludo:"—Hola. ¿Llevas algo encendido? ¿No? Entonces, hola con ganas.",
+   canon:"Tino Vapor, humano, 16 años, hijo de Marga. Recibió el Don hoy. Le asusta el fuego y vive en un volcán. Paciente, observador, sabe calmar a cualquiera menos a sí mismo.",
+   secretos:[]},
+  greta:{nombre:"Greta Vidrionegro",papel:"Compañera del Rito",nacido:396,
+   a:{complexion:"robusto",altura:"baja",rostro:"redondo",armadura:"cuero",arma:"nada",escudo:"no",raza:"enano",genero:"femenino",piel:"morena",pelo:"trenza",peloColor:"negro",ropa:"verde"},
+   saludo:"—¡Ah del barco! …Tú eres el barco. Se contesta «¡ah!».",
+   canon:"Greta Vidrionegro, enana, 16 años, hija de Durgan. Recibió el Don hoy. Quiere ser marinera y no sabe nadar. Alegre, tozuda, sabe hacer nudos con cualquier cosa.",
+   secretos:[]}
+ },
+
+ tiendas:{
+  ho_tienda:{tipo:"almacen",npc:"elvira",nombre:"Cenizas Elvira",vende:[
+   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
+   {piezas:["tela"],niveles:[5],rareza:"Común"},
+   {piezas:["arco","baculo","tela"],niveles:[9],rareza:"Poco común",si:"ho_buena_ceniza"}]},
+  ho_herreria:{tipo:"herreria",npc:"durgan",nombre:"Forja Vidrionegro",vende:[
+   {piezas:["espada","hacha","maza","lanza","daga","cuero","malla","redondo"],niveles:[1,3,5],rareza:"Común"},
+   {piezas:["espada","daga","cuero","redondo","cometa"],niveles:[3,5],rareza:"Poco común"},
+   {piezas:["espada","daga","malla"],niveles:[7],rareza:"Poco común",si:"ho_canal_sellado"}]},
+  ho_cocina:{accion:"Comprar provisiones",npc:"marga",nombre:"Cocina de los Baños",vende:[{objetos:["racion"]}]}},
+ mesas:{
+  forja:{nombre:"Forja Vidrionegro",npc:"durgan",oficio:"herreria",oficioN:"Herrería",atr:["fue","des"],talento:"Manos de Forja",min:60,verbo:"Forjar",accion:"Usar la forja"},
+  alquimia:{nombre:"Botica del templo",npc:"tizon",oficio:"alquimia",oficioN:"Alquimia",atr:["int","per"],talento:"Nariz de Alquimista",min:30,verbo:"Preparar",accion:"Preparar remedios (alquimia)"},
+  cocina:{nombre:"Fogones de los Baños",npc:"marga",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
+
+ rutinas:{
+  pascual:{mapa:"ho_plaza",puesto:[12,17],radio:2,casa:[4,5],tarde:{desde:19,hasta:22,mapa:"ho_posada",pos:[4,6]}},
+  brasa:{mapa:"ho_plaza",puesto:[23,21],radio:4,casa:[27,5]},
+  tino:{mapa:"ho_plaza",puesto:[8,24],radio:2,casa:[11,5]},
+  greta:{mapa:"ho_plaza",puesto:[17,25],radio:3,casa:[34,5]}},
+ companeros:{
+  ignara:{conf:4,favor:1,poder:12,si:"—Voy. Que el concejo discuta sin mí. A ver si así se oyen.",no:"—No puedo dejar el reparto en manos de nadie. Y a ti aún te estoy midiendo.",favor:"—Hazme un encargo antes. Quiero ver cómo repartes tú el esfuerzo.",adios:"—Me vuelvo. En dos horas sin mí ya se habrán peleado por una tubería.",clase:{c:"hechicero",arma:"baculo",arm:"tela"}},
+  durgan:{conf:4,favor:1,poder:11,si:"—¡Voy! ¡Pero mis filos se miran, no se tocan!",no:"—¿Y quién atiende la forja? ¿Tú? ¡Ja!",favor:"—Un recado primero. ¡Y date prisa, que el hierro no espera!",adios:"—¡Me vuelvo! ¡Echo de menos mi yunque! ¡No se lo digas!",clase:{c:"guerrero",arma:"hacha",arm:"malla"}},
+  brasa:{conf:3,poder:10,si:"—¡Vamos! Y si me enfado, no es contigo. Casi nunca es contigo.",no:"—¡No! …Bueno, todavía no.",adios:"—Me vuelvo. A las seis le leo a mi madre y vamos por el capítulo bueno.",clase:{c:"barbaro",arma:"hacha",arm:"cuero"}},
+  tino:{conf:3,poder:9,si:"—Voy. Si hay fuego, me avisas. Si hay mucho fuego, me mientes.",no:"—¿Ahí? ¿Con lo que brilla? Mejor otro día.",adios:"—Me vuelvo al agua. Es donde pienso mejor.",clase:{c:"clerigo",arma:"maza",arm:"tela"}},
+  greta:{conf:3,poder:10,si:"—¡Levamos ancla! ¿Se dice así? ¡Pues eso!",no:"—Mi capitanía te evalúa. Todavía no hay sitio a bordo.",adios:"—¡Regreso a puerto! ¡Hoy cenamos sopa!",clase:{c:"guerrero",arma:"lanza",arm:"cuero"}}},
+ escoltas:{
+  elvira:{titulo:"Acompañar a Elvira a los Baños Viejos",destino:{mapa:"banos_1",x:20,y:15,r:2,lugar:"el centro de los Baños Viejos"},horas:4,K:1,nivelMin:2,
+   pide:"—Un cliente quiere ver la ceniza «en su origen». El origen está lleno de bichos. Tú vas delante y yo voy oliendo.",gracias:"—¡Vendido! Le ha gustado hasta el susto. Voy a cobrarlo aparte."},
+  pascual:{titulo:"Escoltar a Pascual hasta los tubos de la costa",destino:{mapa:"vidrio_2",x:20,y:15,r:2,lugar:"el centro de la Costa de Vidrio"},horas:8,K:3,nivelMin:8,
+   pide:"—Tengo que revisar las bocas de la costa. Me sé el camino de memoria. Tú ve hablando, que me gusta la compañía. No pares de hablar.",gracias:"—Bien. Bien. Hablas mucho y tropiezas poco. Es lo que se le pide a un farol."}},
+
+ // Desde el pueblo se elige: oeste (laderas) o este (baños); a la Costa de Vidrio se llega por los dos lados.
+ zonas:[
+  {id:"ho_plaza",nombre:"Hornalba",nivel:"Seguro",x:48,y:58},
+  {id:"laderas",nombre:"Laderas de Ceniza",nivel:"1–4",x:24,y:40},
+  {id:"banos",nombre:"Baños Viejos",nivel:"4–9",x:76,y:46},
+  {id:"vidrio",nombre:"Costa de Vidrio",nivel:"8–13",x:50,y:82},
+  {id:"tubos",nombre:"Tubos de Lava",nivel:"14–20",jefe:"el_fuelle",x:50,y:14}],
+ caminos:[["ho_plaza","laderas",0],["ho_plaza","banos",0],["laderas","vidrio",0],["banos","vidrio",0],["vidrio","tubos",0]],
+
+ trama:[
+  [1,"En Hornalba el suelo está menos caliente que el año pasado. Los gatos han sido los primeros en quejarse."],
+  [20,"Los baños abren ahora por turnos. Los enfermos de ceniza entran primero. Los herreros miran la cola y no dicen nada. Todavía."],
+  [45,"Anoche alguien rompió una compuerta a martillazos. Los herreros dicen que fueron los de los baños. Los de los baños no tienen martillos."],
+  [75,"De noche, si pegas la oreja al suelo, se oye algo grande que tirita."]],
+ ritmo:{ho_ignara_reparto:1,ho_tino_fuego:2,ho_greta_mar:2,ho_cosme_versos:3,ho_brasa_madre:4,ho_marga_cuentas:5,ho_elvira_arena:6,ho_tizon_carta:7,ho_pascual_ojos:8,
+  ho_durgan_canal:9,ho_ignara_hermana:11,ho_pascual_golpes:12,ho_durgan_sella:13,ho_ignara_bajar:14,ho_decidir:20,ho_ignara_despues:20,ho_pascual_despues:20},
+ rumores:"Lo que toda Hornalba sabe: cada mes sube menos calor, y no alcanza para las forjas y para los baños. Lo que nadie dice es que el viejo Pascual ya no baja a los tubos.",
+ pistas:[
+  "En las Laderas de Ceniza hay sacos abandonados. Pesan demasiado para ser ceniza.",
+  "Al este están los Baños Viejos. El vapor tapa las caras, y hay quien va precisamente por eso.",
+  "A la Costa de Vidrio se llega por las laderas o por los baños. Ve con suela gruesa. Y con otra suela de repuesto.",
+  "Los Tubos de Lava respiran. No es una forma de hablar. Hay que entrar cuando respiran hacia dentro.",
+  "Los abuelos llamaban «el Fuelle» a lo que duerme abajo. Decían que no había que despertarlo. Y que tampoco había que dejarlo solo."]
+};
+if(typeof module!=="undefined")module.exports=globalThis.ALDEAS.hornalba;

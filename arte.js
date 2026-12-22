@@ -353,4 +353,7 @@ for(const k of ["cartel", "espantapajaros", "farol", "pozo", "arbusto", "banco",
  r.px=t;return r}}
 for(const k of ["barro","bosque","grava","hojarasca","pared_piedra","sendero_bosque","ceniza","hierba_seca","mina","pared_mina","roca","vias"])
  SUELO[k]=(x0,y0)=>{const c=ARTE["suelo_"+k];return c&&c.width===64&&c.height===64?pxDePNG(c):SUELO.tierra(x0,y0)};
+// Suelos de nieve, hielo y lava (aldeas del volcán y del norte): dibujo sencillo por código mientras no exista arte/suelos/suelo_<nombre>.png de 64x64.
+{const LISO={nieve:["#cfdbe8","#e6edf5","#f8fbff"],hielo:["#8fbbd6","#abd1e6","#d2ebf5"],lava:["#7a2412","#cf4a1c","#f6a23a"]};
+ for(const k in LISO)SUELO[k]=(x0,y0)=>{const c=ARTE["suelo_"+k];if(c&&c.width===64&&c.height===64)return pxDePNG(c);const t=P64(),C=LISO[k];cada(t,x0,y0,(X,Y)=>{const n=suave(X,Y,11,21)*.7+suave(X,Y,4,22)*.3;return n<.36?C[0]:n>.62?C[2]:C[1]});return t}}
 

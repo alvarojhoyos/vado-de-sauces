@@ -384,6 +384,7 @@ body{height:100dvh}
 <script src="aldeas/pena_del_sauce.js"></script>
 <script src="aldeas/oasis_salobre.js"></script>
 <script src="aldeas/mesa_quebrada.js"></script>
+<script src="aldeas/hornalba.js"></script>
 <script src="datos.js"></script>
 <script src="apariencia.js"></script>
 <script>/* T43 (V) */ /* motor.js incrustado (V, T43): solo cambia xpSubir; el resto es idéntico al archivo. Para volver al archivo, aplicar T43-motor.diff en motor.js y restaurar <script src="motor.js"> */
@@ -493,6 +494,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/pena_del_sauce-mapas.js"></script>
 <script src="aldeas/oasis_salobre-mapas.js"></script>
 <script src="aldeas/mesa_quebrada-mapas.js"></script>
+<script src="aldeas/hornalba-mapas.js"></script>
 <script src="casas.js"></script>
 <script src="misiones.js"></script>
 <script src="pesca.js"></script>
@@ -504,6 +506,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/pena_del_sauce-historias.js"></script>
 <script src="aldeas/oasis_salobre-historias.js"></script>
 <script src="aldeas/mesa_quebrada-historias.js"></script>
+<script src="aldeas/hornalba-historias.js"></script>
 <script src="aldeas/vado_de_sauces-mina.js"></script>
 <script src="aldeas/vado_de_sauces-sucesos.js"></script>
 <script src="explorar.js"></script>
@@ -557,7 +560,7 @@ function prepararMapa(id){
  const m=MAPAS[id];if(m.listo)return m;
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
- for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
+ for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","lava","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
  m.objs.forEach(o=>solidosDe(o).forEach(([x,y])=>{if(m.solido[y])m.solido[y][x]=1}));
  m.puertas.forEach(p=>m.solido[p.y][p.x]=1);
  const hayAgua=m.suelo.some(f=>f.includes("agua"));
