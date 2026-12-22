@@ -7,6 +7,7 @@ canon.js
 charlas.js
 codice.js
 combate.js
+conversaciones.js
 creador.js
 datos.js
 externos.js

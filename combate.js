@@ -376,7 +376,12 @@ function pieza(tipo,nivel,rareza,atrArma){const ran=RANURA_DE(tipo),i=nivel>=5?2
 // Puede ser una escena con decisiones, un encargo directo o un cambio en el pueblo. Con busca:true el NPC te busca; si no, te lo ofrece al hablarle.
 // Todo sale del estado de la partida: no usa IA. Las decisiones dejan marcas (flags) que abren o cierran pasos posteriores.
 var histMundo=()=>false; // lo reemplaza el juego: ¿ya cambió esto en el pueblo?
-const HIST={pausa:1,esperaNpc:2,maxPend:2};
+const HIST={pausa:1,esperaNpc:2,maxPend:4,pausaMin:60,esperaMin:240}; // pausa y esperaNpc en días; las historias que ya tocan por nivel solo esperan pausaMin y esperaMin (minutos de juego)
+// Ritmo de las historias: cuando el grupo llega al nivel que la ficha de la aldea da a una historia, deja de esperar días, hace falta una sola baja donde pedía varias
+// y basta con cerca de la mitad de la confianza (nunca con alguien a quien le caes mal). Lo que cuenta la historia (jefe vencido, pista hallada, encargo cumplido) se sigue exigiendo.
+const tocaPorNivel=(b,S)=>S.grupo>=((ALDEA.ritmo||{})[b.id]||Infinity);
+const estadoRelajado=S=>({...S,dia:Infinity,etapa:Infinity,rel:id=>{const r=S.rel(id);return r<0?r:1+2*r},mat:e=>S.mat(e)?Infinity:0});
+const historiaLista=(b,S)=>{try{return!!b.c(S)&&!(b.dia&&S.dia<b.dia)||tocaPorNivel(b,S)&&!!b.c(estadoRelajado(S))}catch(e){return false}};
 const MUNDO={empanadas:"Fenna vende empanadas de jabalí en el Horno y Despensa Trigal.",herreria_7:"Brokk ofrece piezas más finas en la herrería (nivel 7).",ysolde_remedio:"Madre Ysolde te da su remedio de la Llama una vez al día, sin cobrar.",gremio_secreto:"Hagen y tú compartís el secreto de la Mina Honda."};
 const MUNDO_SALUDO=[
  ["empanadas","fenna","—¡Ay, la que salvó a mi Nilo! Pasa, que acabo de sacar las empanadas de jabalí."],
@@ -529,12 +534,13 @@ const HISTORIAS=[
    no:{dice:"Lo sé. Por eso casi nunca lo cuento.",gesto:"serio",fin:1}}}
 ];
 // Pasos que se abren ahora (función pura: sirve para pruebas).
-// H = {hechas, pend, flags, ult, ultNpc}; S = estado de la partida; vivos = encargos de la gente en curso.
-function histProximos(H,S,vivos){const r=[];if(S.dia-(H.ult===undefined?-99:H.ult)<HIST.pausa)return r;
+// H = {hechas, pend, flags, ult, ultNpc, ultMin, ultNpcMin}; S = estado de la partida (min = reloj, grupo = nivel medio del grupo); vivos = encargos de la gente en curso.
+function histProximos(H,S,vivos){const r=[],hace=(t,n)=>S.min-(t===undefined?-Infinity:t)>=n;
  for(const b of HISTORIAS){if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
-  if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.dia&&S.dia<b.dia)continue;
-  if(((H.ultNpc||{})[b.npc]===undefined?-99:H.ultNpc[b.npc])+HIST.esperaNpc>S.dia)continue;if(b.usaEnc&&vivos>=3)continue;
-  let ok=false;try{ok=!!b.c(S)}catch(e){}if(ok)r.push(b)}
+  if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.usaEnc&&vivos>=3)continue;
+  if(tocaPorNivel(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)
+   :S.dia-(H.ult===undefined?-99:H.ult)<HIST.pausa||((H.ultNpc||{})[b.npc]===undefined?-99:H.ultNpc[b.npc])+HIST.esperaNpc>S.dia)continue;
+  if(historiaLista(b,S))r.push(b)}
  return r}
 
 // Caja de cada tienda (C6): capital total por tienda, sin tope por objeto. Aldea 10 oro (Alvaro, 18-12; el doc 05 decía 5); pueblo 20, ciudad 300, lujo 3.000.
