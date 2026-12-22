@@ -49,6 +49,15 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - En red, la aldea inicial sale del código de la sala: todo el grupo empieza en la misma.
 - Pendiente: viajar de una aldea a otra. Entonces hará falta un tablón guardado por aldea.
 
+## Explorar abre historias (22-12-2026)
+
+Tres campos opcionales de la ficha, con su forma exacta al principio de `explorar.js`. Ejemplo completo: `aldeas/vado_de_sauces-mina.js`.
+
+- `hallazgos`: algo que se encuentra una vez en un objeto del mapa (brilla en dorado). Vale para todo el grupo, sale en el diario y se puede hablar con los vecinos de `dicen`.
+- `explora`: qué hallazgo, mapa visitado o marca abre cada historia sin esperar días ni pedir confianza.
+- `cambios`: objetos que aparecen en un mapa cuando el pueblo cambia.
+- Prueba: `node herramientas/prueba_explorar.js`. Ritmo con y sin explorar: `node herramientas/simular_ritmo.js [--sin-explorar] [--detalle]`.
+
 ## Partidas guardadas
 
 No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mismos ids de mapas, NPC y tiendas. Probado con una partida del código anterior y con una sin aldea en el mapa viejo de los Llanos.
