@@ -17,7 +17,7 @@ Object.assign(FICHA,{
   habs:[{nombre:"Garfio",p:13,t:"Perforante",est:["Sangrado",25]},{nombre:"Arena a los ojos",est:["Ceguera",45]}],mat:[["gancho_raquero","Gancho de raquero","maza"],["lona_vela","Lona de vela","harapo"],["boton_marinero","Botón de marinero","amuleto"]]},
  gusano_sal:{altos:["fue","vit"],bajos:["int","vel"],ataca:"fue",base:"Contundente",debil:{Agua:1.5,Hielo:1.5,Fuego:.5,Perforante:.5},inmuneEst:["Ceguera"],animal:1,ajuste:[.8,.9],
   habs:[{nombre:"Salir de la arena",p:18,t:"Contundente",est:["Aturdido",20]},{nombre:"Tragar",p:15,t:"Ácido"}],mat:[["cristal_sal","Cristal de sal pura","gema"],["diente_gusano","Diente de gusano","colmillo"],["piel_anillada","Piel anillada","cuero"]]},
- reina_salmuera:{altos:["mag","vol","vit"],bajos:["vel"],ataca:"mag",base:"Agua",debil:{Rayo:1.5,Luz:1.5,Agua:0,Fuego:.5,Veneno:0},inmuneEst:["Veneno","Miedo"],ajuste:[.62,.55],
+ reina_salmuera:{altos:["mag","vol","vit"],bajos:["vel"],ataca:"mag",base:"Agua",debil:{Rayo:1.5,Luz:1.5,Agua:0,Fuego:.5,Veneno:0},inmuneEst:["Veneno","Miedo"],ajuste:[.5,.55],
   llama:{esp:"ahogado",n:2,umbral:.5,txt:"alza la copa: ¡dos ahogados salen del agua para servirla!"},
   habs:[{nombre:"Marea de salmuera",p:22,t:"Agua",d:"El agua sube con sed"},{nombre:"Sed",p:14,t:"Necrótico",est:["Agotado",35]},{nombre:"«De rodillas»",est:["Miedo",45]},{nombre:"Los que le sirven",info:1,d:"A media Vida llama a 2 ahogados"}],
   mat:[["corona_salina","Punta de corona salina","gema"],["velo_salmuera","Velo de salmuera","seda"],["copa_rota","Copa rota de la Reina","amuleto"]]}});
