@@ -31,9 +31,9 @@ const estadoMio=S=>S.vive?{...S,flags:Object.fromEntries(Object.entries(S.flags)
 // Como si yo ya hubiera explorado y hecho todo lo mío: si ni así toca, es que el mundo ya cambió y esa escena no puede vivirse.
 const estadoPleno=S=>({...S,nivel:Infinity,grupo:Infinity,dia:Infinity,etapa:Infinity,min:Infinity,combates:Infinity,noche:Infinity,oro:Infinity,gremio:true,hechas:{includes:()=>true},rel:()=>Infinity,mat:()=>Infinity,fue:()=>true,tiene:()=>Infinity,
  flags:{...S.flags,...Object.fromEntries(HALLAZGOS.map(h=>["hallo_"+h.id,1]))}});
-// ¿Puede ocurrir ahora? S = estado de la partida (histEstado). Lo que se exige debe haberlo vivido este jugador; lo que lo impide mira el mundo entero.
+// ¿Puede ocurrir ahora? S = estado de la partida (histEstado). Un jefe vencido vale para todos (S.cayo). Lo que se exige debe haberlo vivido este jugador; lo que lo impide mira el mundo entero.
 const sucesoReq=(s,M)=>(s.req||[]).every(k=>M.flags[k]||M.flags["hallo_"+k]||M.flags["suc_"+k]);
-const sucesoToca=(s,S)=>{const f=S.flags,M=estadoMio(S);return!f["suc_"+s.id]&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,M)&&(!s.si||!!s.si(S)&&!!s.si(M))};
+const sucesoToca=(s,S0)=>{const S=S0.cayo?{...S0,vencido:S0.cayo}:S0,f=S.flags,M=estadoMio(S);return!f["suc_"+s.id]&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,M)&&(!s.si||!!s.si(S)&&!!s.si(M))};
 // Lo decidió otro jugador y a mí me falta enterarme.
 const sucesoAjeno=(s,S)=>!!(S.flags["suc_"+s.id]&&S.vive&&!S.vive("suc_"+s.id)&&sucesoReq(s,estadoMio(S)));
 const sucesoYa=(s,S)=>typeof s.ya==="string"?s.ya:(s.ya.find(([c])=>!c||(typeof c==="function"?c(S):S.flags[c]))||["",""])[1];

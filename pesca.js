@@ -96,7 +96,7 @@ const kgTxt=k=>k<1?Math.round(k*1000)+" g":k.toFixed(k<10?1:0).replace(".",",")+
 function sitioPesca(E,o){if(o.usar!=="pescar"&&o.usar!=="perla")return false;const u=(E.oficioUsos||{})[E.mapa+":"+o.x+","+o.y];return!u||u.n<PESCA_LANCES||u.dia!==fecha(E.min).diaAbs}
 function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjViva,registrar,pasar,guardar,actualizarHUD}=JP,E=c.E,U=oficioUtil,tiene=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n||0;
  if(PESCA)return;
- if(!E.pj.inventario.some(i=>i.id==="cana_pescar"))return c.aviso(`Aquí se puede pescar, pero necesitas una caña de pescar. ${(t=>`${primerNombre(t.npc)} las vende en ${ALDEA.id===ALDEA_BASE?"el "+t.nombre:t.nombre}`)(Object.values(ALDEA.tiendas).find(t=>t.tipo==="almacen"))} por ${dinero(OBJ.cana_pescar.precio)}.`,1);
+ if(!E.pj.inventario.some(i=>i.id==="cana_pescar"))return c.aviso(`Aquí se puede pescar, pero necesitas una caña de pescar. ${(t=>`${nombreCorto(t.npc)} las vende en ${ALDEA.id===ALDEA_BASE?"el "+t.nombre:t.nombre}`)(Object.values(ALDEA.tiendas).find(t=>t.tipo==="almacen"))} por ${dinero(OBJ.cana_pescar.precio)}.`,1);
  if(!U.usos(E,c,PESCA_LANCES))return c.aviso(o.texto+" Hoy ya has pescado aquí lo bastante. Los peces vuelven mañana.",1);
  JP.bloquear({});document.getElementById("aviso").hidden=true;MJ.act="pesca";MJ.actT=Infinity;
  const d=document.createElement("div"),nivel=()=>U.nivelOficio(U.oficio(E,"pesca").xp);d.id="escena";d.className="pesca listo";
