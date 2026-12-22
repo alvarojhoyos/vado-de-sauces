@@ -147,7 +147,10 @@ function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nive
  return{esp,nombre:S.nombre,N,a,vida,vidaMax:vida,mana:99,ene:99,dm:md,ataca:F.ataca,base:F.base,debil:F.debil,estados:{},mods:[],jefe:S.rango==="jefe",elite:S.rango==="elite"}}
 
 // ---------- personaje en combate ----------
-function atrFinal(pj,k){let v=pj.atr[k];Object.values(pj.equipo).forEach(it=>{if(it.atr===k)v=conEquipo(v,it)});return v}
+// Los puños del monje son su arma: valen como un arma de su propio nivel (Común hasta el 4, Poco común desde el 5, como las de tienda). Se calcula al vuelo: la pieza guardada no cambia.
+const PUNOS_POCO=5;
+function piezaReal(pj,it){return it&&it.tipo==="no"&&pj.clase==="monje"?{...it,nivel:pj.nivel,rareza:pj.nivel>=PUNOS_POCO?"Poco común":"Común",atr:CLASES.monje.ataca,valor:valor(it),d:"Arma del monje: sube de nivel contigo mientras pelees sin otra arma"}:it}
+function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.values(eq).forEach(x=>{const it=piezaReal(pj,x);if(it.atr===k)v=conEquipo(v,it)});return v}
 function combatientePJ(pj,flojera){const a={};ATR.forEach(k=>a[k]=atrFinal(pj,k));if(flojera)["des","dff","dfm"].forEach(k=>a[k]*=.8);const r=recursos(pj);
  return{pj:1,nombre:pj.nombre,N:pj.nivel,a,vida:pj.vida,vidaMax:r.vida,mana:pj.mana,manaMax:r.mana,ene:pj.energia,eneMax:r.energia,ataca:CLASES[pj.clase].ataca,
   base:TIPO_ARMA[pj.equipo.arma?pj.equipo.arma.tipo:"no"],debil:pj.raza==="tiflin"?{Fuego:.5}:{},estados:{},mods:[],dm:1,raza:pj.raza,talento:pj.talento,usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}

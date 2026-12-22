@@ -1115,6 +1115,16 @@ function rondaMulti(C,acc,rnd=Math.random){
  (C.diferido||[]).filter(d=>d.ronda===C.ronda).forEach(d=>{if(d.obj.vida>0&&!C.fin){golpe(C,P,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},P.ataca,d.t,log,rnd);finMulti(C)}});
  C.accsH={};return ev}
 //>>COMBATE-MULTI
+// Talento «Guardia del Vado»: una vez por turno y sin gastar la acción, golpe de Poder 10 al enemigo que ataca a un aliado (después de su ataque) o que intenta huir (antes de que se vaya).
+// Vale para el anfitrión y para los jugadores que se unen (alis con hum).
+{const am=accionMonstruo;accionMonstruo=function(C,m,log,rnd){
+ const P=C.pj,todos=[P,...(C.alis||[])],guardias=todos.filter(c=>c.talento==="Guardia del Vado");if(!guardias.length)return am(C,m,log,rnd);
+ const atacados=new Set();
+ const guardia=vale=>{for(const G of guardias){if(m.vida<=0)return;if(G.vida<=0||G.guardiaR===C.ronda||G.estados["Aturdido"]||G.estados["Sueño"]||!vale(G))continue;
+   G.guardiaR=C.ronda;const pega=()=>golpe(C,G,m,{p:10,nombre:"Guardia del Vado",basico:1},G.ataca,G.base,log,rnd);G.hum?conCtx(C,G,pega):pega()}};
+ const log2=(t,x={})=>{if(m.fuera==="huyó"){m.fuera=undefined;guardia(()=>true);if(m.vida<=0)return;m.fuera="huyó"}
+  if(x.obj&&todos.includes(x.obj))atacados.add(x.obj);log(t,x)};
+ am(C,m,log2,rnd);if(!m.fuera)guardia(G=>[...atacados].some(c=>c!==G))}}
 
 
 // Tablón vivo: se pone al día con la fecha del juego cada vez que se mira o pasa el tiempo.
@@ -1411,7 +1421,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <section><h3>Bolsa <small class="nota">${pj.inventario.length}/${BOLSA_MAX}</small></h3><div class="bolsa">${Array.from({length:BOLSA_MAX},(_,i)=>{const it=pj.inventario[i];return`<button class="celda${selInv&&selInv.b===i?" sel":""}" data-b="${i}"${it?"":" disabled"}>${it?ico(icoK(it))+(it.n>1?`<i>${it.n}</i>`:""):""}</button>`}).join("")}</div><p class="peso${cargaDe(pj)>capacidad(pj)?" alerta":" nota"}" id="pesoTot">Peso: <b>${fmtPeso(cargaDe(pj))}</b> / ${fmtPeso(capacidad(pj))} kg <small>(equipo incluido)</small>${cargaDe(pj)>capacidad(pj)?`<br>Vas pasado de peso por ${fmtPeso(cargaDe(pj)-capacidad(pj))} kg.`:""}</p></section>
    <section class="detalle" id="detalle"></section></div>`;
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
-  const it=selInv?(selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
+  const it=selInv?piezaReal(pj,selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
   if(!it)$("detalle").innerHTML=`<h3>Detalle</h3><p class="nota">Haz clic en un objeto de tu equipo o de la bolsa para ver qué hace.</p>`;
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP);
    const stat=it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
@@ -1669,7 +1679,7 @@ async function reproducir(C,x){const log=$("cbLog");if(x.txt){const p=document.c
  else{aplicarFoto(C,x.snap);await espera(x.txt?380:0)}
  // caídos: se desvanecen
  for(const a of (C.actAli||[]))if(a.a===1&&x.al&&x.al[C.alis.indexOf(a.c)]&&x.al[C.alis.indexOf(a.c)].f)anim(C,450,p=>{a.a=1-p;a.dy=p*12});
- for(const a of C.act)if(a.a===1&&((a.c.fuera)||(x.snap&&(a.c===C.pj?x.snap.p.v<=0:x.snap.e[C.enem.indexOf(a.c)]?.f)))){const ay=a.y;anim(C,450,p=>{a.a=1-p;a.dy=p*12;if(a.c.fuera&&a.c!==C.pj)a.dx=p*200})}}
+ for(const a of C.act)if(a.a===1&&(x.snap?(a.c===C.pj?x.snap.p.v<=0:x.snap.e[C.enem.indexOf(a.c)]?.f):a.c.fuera)){const ay=a.y;anim(C,450,p=>{a.a=1-p;a.dy=p*12;if(a.c.fuera&&a.c!==C.pj)a.dx=p*200})}}
 // La foto de cada evento: las barras bajan en el momento del golpe, no al final.
 function aplicarFoto(C,s){if(!s)return;C.foto=s;pintarYo();pintarCartas()}
 function barraMini(v,max,cls,pre=""){return`<div class="mini ${cls}"><i style="width:${Math.max(0,100*v/max)}%"></i><span>${pre}${Math.max(0,Math.round(v))}/${max}</span></div>`}
@@ -1813,12 +1823,12 @@ function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;cons
  if(o.vida)pj.vida=Math.min(r.vida,pj.vida+o.vida);if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP)));
  if(--it.n<=0)pj.inventario.splice(i,1);aviso(`Usas ${o.nombre}.`);registrar(`Usas ${o.nombre}.`);guardar();actualizarHUD();actualizarPanel()}
 function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anillo1":!e.anillo2?"anillo2":"anillo1"):it.ranura,salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&e.arma&&e.arma.dosManos)salen.push("arma");
- const eq2={...e};salen.forEach(k=>delete eq2[k]);eq2[r]=it;const p2={...pj,equipo:eq2},quita=salen.map(k=>e[k]).filter(Boolean);
+ const eq2={...e};salen.forEach(k=>delete eq2[k]);eq2[r]=it;const p2={...pj,equipo:eq2},quita=salen.map(k=>piezaReal(pj,e[k])).filter(Boolean);
  const filas=ATR.map(k=>[k,atrFinal(pj,k),atrFinal(p2,k)]).filter(([,a,b])=>Math.abs(a-b)>=.05);
  const arma=it.ranura==="arma"&&e.arma&&(TIPO_ARMA[e.arma.tipo]||"Contundente")!==(TIPO_ARMA[it.tipo]||"Contundente")?`<p class="nota">Daño: ${esc(TIPO_ARMA[e.arma.tipo]||"Contundente")} → ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:"";
  return`<div class="cmp"><h4>Frente a lo que llevas</h4><p class="nota">${quita.length?"Te quitarías: "+quita.map(x=>`${esc(x.nombre)} (${x.rareza}, nivel ${x.nivel})`).join(", "):"Esa ranura está libre."}</p>`+
   (filas.length?`<table>${filas.map(([k,a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const d=b-a;return`<tr><td>${ATR_NOMBRE[k]}</td><td>${a.toFixed(1)} → ${b.toFixed(1)}</td><td style="color:${d>0?"#7de07a":"#ff7a6a"};font-weight:700">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</td></tr>`}).join("")}</table>`:`<p class="nota">No cambia ninguna estadística.</p>`)+arma+`</div>`}
-const resumenPieza=(pj,it)=>it.ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
+const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
 const fmtPeso=p=>(Math.round(p*10)/10).toString().replace(".",",");
 // La caja es una sola para todo el grupo: cada compra o venta se avisa a los demás (n = movimientos ya contados).
 function moverCaja(id,d,ajeno){const c=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);c.c=Math.max(0,c.c+d);c.n=(c.n||0)+1;if(ajeno)verCaja(id);else mjEnviar("ca",{id,d})}
@@ -1997,7 +2007,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
