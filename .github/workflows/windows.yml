@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       ejecucion:
-        description: "Solo probar: número de una ejecución anterior ya construida (vacío = construir)"
+        description: "Solo probar y analizar: número de una ejecución anterior ya construida (vacío = construir)"
         default: ""
 
 permissions:
@@ -71,3 +71,47 @@ jobs:
         with:
           name: capturas-prueba
           path: escritorio/*.png
+
+  # Analiza el archivo tal como se entrega. Cada antivirus debe detectar antes el archivo de prueba EICAR (inofensivo).
+  antivirus:
+    needs: construir
+    if: always() && (needs.construir.result == 'success' || inputs.ejecucion != '')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vado-de-sauces-windows
+          path: juego
+          run-id: ${{ inputs.ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Microsoft Defender
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem juego -Recurse -File | Get-FileHash | Format-List Hash, Path
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $mp -SignatureUpdate
+          Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+          New-Item control -ItemType Directory | Out-Null
+          Set-Content control/eicar.txt -NoNewline -Value ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')
+          & $mp -Scan -ScanType 3 -File "$PWD\control" -DisableRemediation
+          if ($LASTEXITCODE -ne 2) { throw "Defender no detecta el archivo de prueba: el análisis no vale" }
+          & $mp -Scan -ScanType 3 -File "$PWD\juego" -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw "Defender ha detectado algo en el juego" }
+          exit 0
+      - name: ClamAV
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+          find juego -type f -exec sha256sum {} +
+          printf '%s%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > eicar.txt
+          codigo=0; clamscan eicar.txt || codigo=$?
+          [ "$codigo" = 1 ] || { echo "ClamAV no detecta el archivo de prueba"; exit 1; }
+          clamscan -r --max-filesize=200M --max-scansize=500M juego
