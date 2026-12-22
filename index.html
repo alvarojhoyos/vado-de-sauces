@@ -174,7 +174,7 @@ body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1p
 button.mas{min-height:0;padding:0 7px;font-size:14px;margin-left:6px;line-height:20px}
 #serv:empty{display:none}
 /* ---- parte 2b: escena de combate ---- */
-#aviso{bottom:96px!important;position:fixed!important;z-index:40!important} /* N12: los avisos van por encima de cualquier menú abierto (la forja, el inventario…) */
+#aviso{bottom:max(96px,var(--cbBar,0px))!important;position:fixed!important;z-index:40!important} /* N12: los avisos van por encima de cualquier menú abierto (la forja, el inventario…) */
 #dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:linear-gradient(#5a3e26,#3e2a18);border:3px solid #2a1c10;border-radius:10px;box-shadow:0 4px 0 #1a120a,0 8px 20px rgba(0,0,0,.5)}
 #dock button{display:grid;justify-items:center;gap:1px;background:linear-gradient(#7a5634,#5a3e26);border:2px solid #2a1c10;color:#f3e2b8;min-width:78px;padding:4px 8px;font-size:13px;position:relative;border-radius:6px}
 #dock button:hover{background:linear-gradient(#94693f,#6a4a2c)}#dock canvas{width:28px;height:28px;image-rendering:pixelated}
@@ -200,7 +200,7 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-yo{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-content:start;align-items:center}.esc-yo b{font-family:"Pixelify Sans"}.esc-yo label{font-size:.85em;color:#cdb88a}.esc-yo .chips{grid-column:1/-1;justify-content:start}
 .en-grupo.esc-pie{grid-template-columns:40% 1fr 32%}.en-grupo .esc-yo{grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}.cb-pj{display:grid;gap:3px;min-width:0}.cb-pj b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb-pj .mini{min-width:0;height:15px}.cb-pj .mini span{font-size:11px;line-height:15px;text-align:center}.cb-pj.caido{opacity:.45}
 #estTip{position:fixed;z-index:9;max-width:260px;background:#140e08f5;border:2px solid #d8b45a;border-radius:8px;padding:6px 10px;color:#f3e2b8;font-size:15px;pointer-events:none}#estTip b{display:block;color:#f6e39a}.chips em[data-est]{cursor:help}
-#cbInv{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:65;background:#24180cf7;border:3px solid #d8b45a;border-radius:10px;padding:10px 16px;color:#f3e2b8;text-align:center;box-shadow:0 6px 24px #000a;max-width:min(560px,92vw)}#cbInv p{margin:0 0 8px}#cbInv .botones{justify-content:center;margin:0}
+#cbBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:65;display:grid;gap:6px;background:#24180cf2;border:2px solid #d8b45a;border-radius:10px;padding:8px 14px;color:#f3e2b8;box-shadow:0 4px 16px #000a;width:max-content;max-width:calc(100vw - 130px)}#cbBar div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}#cbBar span{flex:1 1 auto}#cbBar button{padding:4px 14px}.op-auto{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.op-auto input{width:20px;height:20px;flex:none}#cbBar .op-auto{font-size:14px;min-height:32px}
 .esc-yo .mini i{transition:width .35s}.carta .mini i{transition:width .35s}
 .esc-info h4{margin:0 0 4px;font:700 1.15em "Pixelify Sans";color:#f6e39a}.esc-info p{margin:2px 0}.esc-info .efi{color:#ffd060;font-weight:700}
 .esc-menu{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;align-content:stretch}
@@ -887,7 +887,7 @@ $("vista").insertAdjacentHTML("beforeend",`<div id="tactil"><div class="cruz">${
 document.querySelectorAll("[data-dir]").forEach(b=>{const d=b.dataset.dir;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);teclas[d]=1};b.onpointerup=b.onpointercancel=()=>{teclas[d]=0}});
 $("tAccion").onclick=()=>{if(!bloqueo)interactuar()};
 // opciones del teléfono: tipo de mando y correr (se guardan aparte de la partida)
-const OPC_K="vado_opciones";let opc={mando:"cruceta",correr:0};try{Object.assign(opc,JSON.parse(localStorage.getItem(OPC_K)||"{}"))}catch(e){}
+const OPC_K="vado_opciones";let opc={mando:"cruceta",correr:0,autoUnir:0};try{Object.assign(opc,JSON.parse(localStorage.getItem(OPC_K)||"{}"))}catch(e){}
 function aplicarOpc(){document.body.classList.toggle("solo-tap",opc.mando==="tap");$("tCorrer").setAttribute("aria-pressed",!!opc.correr);try{localStorage.setItem(OPC_K,JSON.stringify(opc))}catch(e){}}
 aplicarOpc();
 // PC con pantalla ancha: los menús pasan a una columna a la izquierda, fuera del mapa.
@@ -899,8 +899,8 @@ addEventListener("keydown",e=>{if(!E||bloqueo||e.target.closest("input,textarea"
 $("tCorrer").onclick=()=>{opc.correr=opc.correr?0:1;aplicarOpc()};
 function abrirOpciones(){const b=(k,t)=>`<button data-mando="${k}"${opc.mando===k?' aria-pressed="true"':' class="sec" aria-pressed="false"'}>${t}</button>`;
  abrirModal(`<h2>Menú</h2><h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
-  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Descanso</h3><div class="botones"><button id="opcDescanso" class="sec">Descanso corto · 2 horas (tecla Z)</button></div><p class="nota">Solo si no hay monstruos cerca. Recuperas Vida, Maná y Energía como si dejaras pasar esas dos horas.</p><h3>Animaciones</h3><div class="botones"><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcDescanso").onclick=()=>{cerrarModal();descansoCorto()};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
- $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcOk").onclick=cerrarModal}
+  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Combates en grupo</h3><label class="op-auto"><input type="checkbox" id="opcAuto"${opc.autoUnir?" checked":""}> Unirse automáticamente a combates de aliados</label><p class="nota">En multijugador. Si está apagada, abajo verás qué aliados pelean y podrás entrar al próximo turno.</p><h3>Descanso</h3><div class="botones"><button id="opcDescanso" class="sec">Descanso corto · 2 horas (tecla Z)</button></div><p class="nota">Solo si no hay monstruos cerca. Recuperas Vida, Maná y Energía como si dejaras pasar esas dos horas.</p><h3>Animaciones</h3><div class="botones"><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcDescanso").onclick=()=>{cerrarModal();descansoCorto()};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
+ $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcAuto").onchange=e=>{opc.autoUnir=e.target.checked?1:0;aplicarOpc()};$("opcOk").onclick=cerrarModal}
 $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
 cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
  const sal=mapa.salidas.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h);
@@ -2207,7 +2207,7 @@ function misionCobrada(mid,x){if(!mjActivo())return;const i=misionesMias().inst[
 // ---- mensajes entrantes ----
 function redJuego(m){if(!E||!E.multi||!mjMiembro(m.de))return;
  if(m.k==="pos"){const R=MJ.rem[m.de]=MJ.rem[m.de]||{};
-  R.mapa=typeof m.mapa==="string"?m.mapa.slice(0,40):"";R.x=mjNum(m.x,0,999);R.y=mjNum(m.y,0,999);R.dir=["arriba","abajo","izq","der"].includes(m.dir)?m.dir:"abajo";R.min=Number.isFinite(+m.min)?+m.min:0;R.g=mjNum(m.g,0,9);R.b=m.b?1:0;R.cb=typeof m.cb==="string"?m.cb.slice(0,40):"";R.act=ACTIVIDAD[m.act]?m.act:"";R.hi=typeof m.hi==="string"?m.hi:"";R.jf=typeof m.jf==="string"?m.jf:"";R.co=Array.isArray(m.co)?m.co.slice(0,4):[];R.mh=m.mh;R.des=m.des?1:0;R.c=m.c?1:0;R.vis=Date.now();R.ms=Array.isArray(m.ms)?m.ms.slice(0,6):[];if(Array.isArray(m.en))R.en=m.en.slice(0,3);
+  R.mapa=typeof m.mapa==="string"?m.mapa.slice(0,40):"";R.x=mjNum(m.x,0,999);R.y=mjNum(m.y,0,999);R.dir=["arriba","abajo","izq","der"].includes(m.dir)?m.dir:"abajo";R.min=Number.isFinite(+m.min)?+m.min:0;R.g=mjNum(m.g,0,9);R.b=m.b?1:0;R.cb=typeof m.cb==="string"?m.cb.slice(0,40):"";R.act=ACTIVIDAD[m.act]?m.act:"";R.hi=typeof m.hi==="string"?m.hi:"";R.jf=typeof m.jf==="string"?m.jf:"";if(m.pe!==undefined)R.pe=m.pe&&typeof m.pe.id==="string"?{id:m.pe.id.slice(0,40),esp:ESPECIES[m.pe.esp]?m.pe.esp:"",h:m.pe.h?1:0,n:mjNum(m.pe.n,0,3)}:null;R.co=Array.isArray(m.co)?m.co.slice(0,4):[];R.mh=m.mh;R.des=m.des?1:0;R.c=m.c?1:0;R.vis=Date.now();R.ms=Array.isArray(m.ms)?m.ms.slice(0,6):[];if(Array.isArray(m.en))R.en=m.en.slice(0,3);
   if(m.a&&typeof m.a==="object"){let k="";try{k=JSON.stringify(m.a)}catch(e){}if(k&&k.length<3000&&k!==R.aK){try{spritePJ(m.a,"abajo",0);R.a=JSON.parse(k);R.aK=k}catch(e){}}}
   return}
  if(m.k==="pa"){const R=MJ.rem[m.de];if(!R)return;R.vis=Date.now();R.mapa=typeof m.mapa==="string"?m.mapa.slice(0,40):"";R.x=mjNum(m.x,0,999);R.y=mjNum(m.y,0,999);R.dir=DIRS[m.dir]?m.dir:"abajo";R.c=m.c?1:0;
@@ -2287,6 +2287,8 @@ const mjMio=k=>!E.multi||!mjPor(k)||mjPor(k)==="*"||mjPor(k)===E.multi.jid;
 function mjMiHistoria(b){if(!E.multi)return true;if(b.flag)return mjMio("f:"+b.flag);const u=(b.req||[]).slice(-1)[0],h=u&&histH().hechas[u];return!h||!h.por||h.por===E.multi.jid}
 const mjHistOcupada=id=>{const m=mjActivo()&&E.multi.miembros.find(m=>m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].hi===id);return m?mjNombre(m.jid):""};
 const mjCompaDe=id=>{const m=mjActivo()&&E.multi.miembros.find(m=>m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].co.includes(id));return m?mjNombre(m.jid):""};
+// Combate en el que estoy, para la barra de abajo de los demás: h = lo empecé yo, n = aliados que ya van dentro (caben 3).
+const mjPelea=()=>{const C=CB;return!C||C.fin?0:C.multi?{id:C.multi.id,esp:C.ent.esp,h:1,n:C.alis.length+C.pendHum.length}:C.remoto&&MJ.cbRem?{id:MJ.cbRem.id,esp:C.ent.esp}:0};
 const mjMiJefe=()=>{const e=CB&&!CB.remoto?CB.ent:MJ.cbHost&&MJ.cbHost.e;return e&&e.spawn&&e.spawn.jefe?e.esp:""};
 function mundoTxt(k){if(!MUNDO[k]||mjMio("m:"+k))return MUNDO[k]||"";return k==="gremio_secreto"?"":k==="remedios_anillo"?`Doña Remedios lleva al cuello el anillo que ${mjNombre(mjPor("m:"+k))} le trajo del Remanso.`:MUNDO[k]}
 function mjMundo(){const yo=E.multi.jid,H=histH(),Z=zonaUsos(),P=H.por=H.por||{},ahora=Date.now();
@@ -2347,7 +2349,7 @@ function dormirMsg(m){const S=MJ.dormir,yo=E.multi.jid;
  if(m.k==="so_ya"){MJ.dormir=null;dormirYa(Math.max(1,Math.min(600,(+m.hasta||0)-E.min||480)))}}
 // ---- latido de presencia ----
 function mjTick(){if(!mjActivo()){return}
- const ahora=Date.now(),d={mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,min:E.min,g:mjGremioN(),b:bloqueo||CB?1:0,act:ahora<MJ.actT?MJ.act:"",cb:MJ.cbRem&&!MJ.cbRem.fin?MJ.cbRem.id+":"+(MJ.cbRem.sig||0):"",hi:charla&&charla.hist?charla.hist.id:"",jf:mjMiJefe(),co:grupoIds(),des:MJ.des?1:0,c:teclas.correr||opc.correr?1:0};
+ const ahora=Date.now(),d={mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,min:E.min,g:mjGremioN(),b:bloqueo||CB?1:0,act:ahora<MJ.actT?MJ.act:"",cb:MJ.cbRem&&!MJ.cbRem.fin?MJ.cbRem.id+":"+(MJ.cbRem.sig||0):"",hi:charla&&charla.hist?charla.hist.id:"",jf:mjMiJefe(),pe:mjPelea(),co:grupoIds(),des:MJ.des?1:0,c:teclas.correr||opc.correr?1:0};
  mjMundo();d.mh=MJ.mh;misionesUnir();d.ms=misionesEstado();
  if(MJ.des&&!MJ.des.juntos&&E.multi.miembros.every(m=>m.jid===E.multi.jid||mjViva(m.jid)&&MJ.rem[m.jid].des)){MJ.des.juntos=1;mjEnviar("de_ya",{})}
  if(ahora-MJ.tAsp>2000){MJ.tAsp=ahora;try{d.a=aspectoPJ(E.pj)}catch(e){}d.en=encargosEstado()}
@@ -2419,7 +2421,7 @@ const cbAbrir=(C,id)=>{C.multi={id,mapa:E.mapa,ofertas:{}};C.accsH={};C.pendHum=
 iniciarCombate=function(e){
  if(!mjActivo()||bloqueo||CB||MJ.cbHost||MJ.cbRem)return MJ.ic0(e);
  const jefe=e.spawn.jefe,ya=jefe&&E.multi.miembros.find(m=>m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].jf===e.esp);
- if(ya){e.calma=4;mjEnviar("cb_pide",{a:ya.jid});return aviso(`${mjNombre(ya.jid)} ya está luchando contra ${ESPECIES[e.esp].nombre}. Podrás unirte en el próximo turno si queda sitio.`,1)}
+ if(ya){e.calma=4;mjEnviar("cb_pide",{a:ya.jid});return aviso(`${mjNombre(ya.jid)} ya está luchando contra ${ESPECIES[e.esp].nombre}. Únete desde la barra de abajo si queda sitio.`,1)}
  const otros=mjOtros(),libres=otros.filter(m=>!MJ.rem[m.jid].b),id=jidNuevo();if(otros.length)mjEnviar("cb_ini",{id,mapa:E.mapa,esp:e.esp,uid:e.uid});
  if(!libres.length){MJ.ic0(e);if(CB)cbAbrir(CB,id);return} // quien esté en un menú, o llegue luego, decide si entra al siguiente turno (cbTick)
  const H=MJ.cbHost={id,e,esperan:libres.map(m=>m.jid),pjs:{},no:{},ini:0};
@@ -2462,17 +2464,25 @@ function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.som
   const fin={a:h.jid,todos:n===E.multi.miembros.length,id:C.multi.id,res:C.fin,vida:h.vida>0?Math.round(h.vida):C.fin==="victoria"?Math.max(1,Math.ceil(h.vidaMax*.1)):0,mana:Math.round(h.mana),ene:Math.round(h.ene),usados,xp,cobre:rep[h.jid].cobre,items:rep[h.jid].items,caidos:caidos.map(m=>m.esp),lobunas:!!C.lobunas};MJ.fines[h.jid]=fin;mjEnviar("cb_fin",fin)});
  if(caidos.length)mjEnviar("mk",{esp:caidos.map(m=>m.esp),en:[E.multi.jid,...hum.map(h=>h.jid)]});
  mjEnviar("cb_x",{id:C.multi.id,motivo:"Ese combate ya ha terminado."});MJ.cbHost=null}}
-// ---- invitación a un combate: no te saca del menú hasta que aceptas ----
-const cbTrans=()=>!!bloqueo&&($("capa").hidden?!bloqueo.panel:!!bloqueo.fijo)||!!document.querySelector(".activ:not(.fuera)"); // cargando, descansando, caído…: aún no se puede preguntar
-function cbInvFuera(){MJ.inv=null;const d=$("cbInv");if(d)d.remove()}
-function cbInvitar(m){if(MJ.cbRem||CB||TITULO||PAUSA_RED||m.mapa!==E.mapa||cbTrans())return;if(MJ.inv&&MJ.inv.id===m.id){MJ.inv.t=Date.now();return}
- cbInvFuera();MJ.inv={id:m.id,host:m.de,mapa:m.mapa,t:Date.now()};const d=document.createElement("div");d.id="cbInv";d.setAttribute("role","alertdialog");
- d.innerHTML=`<p><b>${esc(mjNombre(m.de))}</b> está luchando${ESPECIES[m.esp]?` contra ${esc(ESPECIES[m.esp].nombre)}`:""}. ¿Entras en el siguiente turno?</p><div class="botones"><button id="cbSi">Entrar</button><button id="cbNo" class="sec">No</button></div>`;document.body.append(d);
- $("cbNo").onclick=()=>{mjEnviar("cb_no",{a:m.de,id:m.id,no:1});cbInvFuera()};
- $("cbSi").onclick=()=>{if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");cbInvFuera();
-  if(MJ.trato)tratoCancelar("",1);if(MJ.voto){if(!MJ.voto.mio)mjEnviar("vo_no",{a:MJ.voto.con,id:MJ.voto.id,motivo:"ha entrado en un combate"});votoFin("")}
-  if(MJ.dormir){const S=MJ.dormir;mjEnviar(S.mio?"so_x":"so_no",{a:S.con,id:S.id,motivo:"ha entrado en un combate"});dormirFin("")}
-  if(pestana)cerrarPanel();cerrarModal();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0};cbEspera(MJ.cbRem);cbEnviarPJ(m.de,m.id)}}
+// ---- barra de abajo: aliados en combate y entrar al próximo turno (nunca te saca de un menú) ----
+const cbTrans=()=>!!bloqueo&&($("capa").hidden?!bloqueo.panel:!!bloqueo.fijo)||!!document.querySelector(".activ:not(.fuera)"); // cargando, descansando, caído…: aún no se puede entrar
+function cbPeleas(){const l={};for(const {jid} of E.multi.miembros){const R=MJ.rem[jid];if(jid===E.multi.jid||!mjViva(jid)||!R.pe||R.pe.t&&Date.now()-R.pe.t>8000)continue;
+  const p=l[R.pe.id]=l[R.pe.id]||{id:R.pe.id,esp:R.pe.esp,mapa:R.mapa,quien:[]};p.quien.push(mjNombre(jid));if(R.pe.h){p.host=jid;p.n=R.pe.n}}return Object.values(l)}
+const cbCabe=p=>!!p.host&&p.mapa===E.mapa&&p.n<3;
+function cbUnirse(p){if(CB||MJ.cbRem||MJ.cbHost)return;if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");
+ if(MJ.trato)tratoCancelar("",1);if(MJ.voto){if(!MJ.voto.mio)mjEnviar("vo_no",{a:MJ.voto.con,id:MJ.voto.id,motivo:"ha entrado en un combate"});votoFin("")}
+ if(MJ.dormir){const S=MJ.dormir;mjEnviar(S.mio?"so_x":"so_no",{a:S.con,id:S.id,motivo:"ha entrado en un combate"});dormirFin("")}
+ if(pestana)cerrarPanel();cerrarModal();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:p.id,host:p.host,esp:p.esp,t:Date.now(),panel:0};cbEnviarPJ(p.host,p.id);cbBarra()}
+function cbBarra(){const R=MJ.cbRem,l=!mjActivo()||CB||MJ.cbHost||TITULO||PAUSA_RED?[]:R?R.panel?[]:[R]:cbPeleas(),contra=p=>ESPECIES[p.esp]?` contra ${esc(ESPECIES[p.esp].nombre)}`:"";
+ let d=$("cbBar");if(!l.length){if(d){d.remove();document.body.style.removeProperty("--cbBar")}return}
+ const html=(R?`<div><span>⚔ Entras al combate${contra(R)} en el próximo turno…</span><button id="cbDejar" class="sec">Dejar de esperar</button></div>`
+  :l.map(p=>`<div><span>⚔ <b>${p.quien.map(esc).join(", ")}</b> ${p.quien.length>1?"luchan":"lucha"}${contra(p)}</span>${cbCabe(p)?`<button data-u="${esc(p.id)}">Entrar al próximo turno</button>`:`<small>${p.mapa!==E.mapa?`en ${esc((MAPAS[p.mapa]||{}).nombre||"otro mapa")}`:p.host?"no queda sitio":""}</small>`}</div>`).join("")
+  +`<label class="op-auto"><input type="checkbox" id="cbAuto"${opc.autoUnir?" checked":""}> Unirse automáticamente a combates de aliados</label>`);
+ if(!d){d=document.createElement("div");d.id="cbBar";d.setAttribute("role","status");document.body.append(d)}
+ if(d.html===html)return;d.html=html;d.innerHTML=html;document.body.style.setProperty("--cbBar",d.offsetHeight+20+"px");
+ if(R)$("cbDejar").onclick=()=>{mjEnviar("cb_no",{a:R.host,id:R.id,no:1});cbRemCerrar("")};
+ else{d.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{const p=cbPeleas().find(x=>x.id===b.dataset.u);if(p&&cbCabe(p))cbUnirse(p)});
+  $("cbAuto").onchange=e=>{opc.autoUnir=e.target.checked?1:0;aplicarOpc()}}}
 // ---- mensajes ----
 function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
  if(k==="cb_pj"&&m.a===yo){const H=MJ.cbHost;
@@ -2482,13 +2492,13 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
  if(k==="cb_no"&&m.a===yo){const H=MJ.cbHost;if(H&&H.id===m.id&&!H.ini){if(m.no){H.no[m.de]="no";delete H.pjs[m.de]}H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar()}else if(m.no&&CB&&CB.multi&&CB.multi.id===m.id){CB.multi.ofertas[m.de]="no";CB.pendHum=CB.pendHum.filter(p=>p.jid!==m.de)}return}
  if(k==="cb_acc"&&m.a===yo){const C=CB;if(C&&C.multi&&C.multi.id===m.id&&m.sig===(C.ronda||0)+1&&C.alis.some(a=>a.hum&&a.jid===m.de&&a.vida>0)){C.accsH[m.de]=m.acc;cbHostIntentar(C)}return}
  if(k==="cb_pide"){if(m.a===yo&&CB&&CB.multi)delete CB.multi.ofertas[m.de];return}
- if(k==="cb_x"){if(m.a&&m.a!==yo)return;if(MJ.inv&&MJ.inv.id===m.id)cbInvFuera();if(MJ.cbRem&&MJ.cbRem.id===m.id&&!MJ.cbRem.panel)cbRemCerrar(typeof m.motivo==="string"?m.motivo.slice(0,80):"");return}
- if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel){R.ok=1;R.t=Date.now();cbEspera(R)}return}
- if(k==="cb_ini"){const H=MJ.cbHost;if(H&&!H.ini&&m.mapa===E.mapa&&(H.e.spawn.jefe?H.e.esp===m.esp:H.e.uid===m.uid)&&mjOrden(m.de)<mjOrden(yo)){clearTimeout(H.t);MJ.cbHost=null;bloqueo=null;mjEnviar("cb_x",{id:H.id})} // los dos a la vez contra el mismo: un solo combate
+ if(k==="cb_x"){if(m.a&&m.a!==yo)return;if(MJ.rem[m.de]&&(MJ.rem[m.de].pe||{}).id===m.id&&!m.a)MJ.rem[m.de].pe=null;if(MJ.cbRem&&MJ.cbRem.id===m.id&&!MJ.cbRem.panel)cbRemCerrar(typeof m.motivo==="string"?m.motivo.slice(0,80):"");return}
+ if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel){R.ok=1;R.t=Date.now()}return}
+ if(k==="cb_ini"){let choca=0;const H=MJ.cbHost;if(H&&!H.ini&&m.mapa===E.mapa&&(H.e.spawn.jefe?H.e.esp===m.esp:H.e.uid===m.uid)&&mjOrden(m.de)<mjOrden(yo)){clearTimeout(H.t);MJ.cbHost=null;bloqueo=null;mjEnviar("cb_x",{id:H.id});choca=1} // los dos a la vez contra el mismo: un solo combate
   if(m.mapa===E.mapa){const e=ents.find(z=>z.tipo==="monstruo"&&!z.spawn.jefe&&z.uid===m.uid);if(e)e.pelea=Date.now()}
-  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo){mjEnviar("cb_no",{a:m.de,id:m.id});cbInvitar(m);return} // en un menú no te arrastra: te pregunta
-  cbInvFuera();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0};cbEnviarPJ(m.de,m.id);return}
- if(k==="cb_oferta"&&m.a===yo)return cbInvitar(m);
+  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo||!opc.autoUnir&&!choca){mjEnviar("cb_no",{a:m.de,id:m.id});return} // en un menú, o con la opción apagada, no te arrastra: sale en la barra de abajo
+  bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,esp:m.esp,t:Date.now(),panel:0};cbEnviarPJ(m.de,m.id);return}
+ if(k==="cb_oferta"&&m.a===yo){const O=MJ.rem[m.de];if(O&&(!O.pe||O.pe.t)&&typeof m.id==="string")O.pe={id:m.id,esp:m.esp,h:1,n:0,t:Date.now()};return} // solo hace falta si el otro lleva la 0.3.0, que no manda «pe»
  if(m.a&&m.a!==yo)return;
  if(k==="cb_ronda"&&!MJ.cbRem&&!CB&&!TITULO&&Array.isArray(m.pide)&&m.pide.includes(yo)&&!cbTrans()){if(pestana)cerrarPanel();MJ.cbRem={id:m.id,host:m.de,t:Date.now(),panel:0}} // vuelve a un combate del que se había caído
  const R=MJ.cbRem;if(!R||R.id!==m.id||R.host!==m.de)return;
@@ -2501,9 +2511,8 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
   R.sig=nn(m.sig);remCola(R,()=>remRonda(R,{esp:m.esp,ev,pide:l(m.pide,4).map(t),st:{en:l(st.en,8).map(fc),al:l(st.al,3).map(fc),ho:fc(st.ho)}}));return}
  if(k==="cb_fin"&&m.a===yo&&!R.fin){R.fin=1;remCola(R,()=>remFinal(R,m))}}
 function cbEnviarPJ(host,id){try{mjEnviar("cb_pj",{a:host,id,pj:JSON.parse(JSON.stringify(E.pj)),ap:aspectoPJ(E.pj)})}catch(e){}}
-function cbEspera(R){if(R.espera)return;R.espera=1;abrirModal('<h2>Combate</h2><p>Entras al comienzo del próximo turno…</p><button id="cbDejar" class="sec">Dejar de esperar</button>');
- $("cbDejar").onclick=()=>{mjEnviar("cb_no",{a:R.host,id:R.id,no:1});cbRemCerrar("")}}
-function cbRemCerrar(msg){const R=MJ.cbRem;if(R&&R.C){if(CB===R.C)CB=null;cerrarEscena(R.C)}else if(R&&!$("capa").hidden)cerrarModal();MJ.cbRem=null;bloqueo=null;teclas={};if(msg)aviso(msg,1)}
+function cbRemCerrar(msg){const R=MJ.cbRem;if(R)MJ.noAuto=R.id; // de ese combate ya salió: la opción automática no vuelve a meterlo
+ if(R&&R.C){if(CB===R.C)CB=null;cerrarEscena(R.C)}else if(R&&!$("capa").hidden)cerrarModal();MJ.cbRem=null;bloqueo=null;teclas={};if(msg)aviso(msg,1)}
 function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
  pj.vida=num(m.vida,0,r.vida);pj.mana=num(m.mana,0,r.mana);pj.energia=num(m.ene,0,r.energia);
  const us=m.usados&&typeof m.usados==="object"?m.usados:{};for(const id in us){const it=pj.inventario.find(i=>i.id===id);if(it){it.n=(it.n||1)-num(us[id],0,99);if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}}
@@ -2558,7 +2567,8 @@ function cbTick(){if(!E||!E.multi)return;const C=CB,ahora=Date.now();
   cbEntran(C);
   if(!C.fin)for(const m of E.multi.miembros){const j=m.jid,O=C.multi.ofertas;if(j===E.multi.jid||C.alis.some(a=>a.jid===j)||C.pendHum.some(p=>p.jid===j))continue;
    if(!cbEnMapa(j)){delete O[j];continue}if(C.alis.length+C.pendHum.length>=3||O[j]==="no"||ahora-(O[j]||0)<3000)continue;O[j]=ahora;mjEnviar("cb_oferta",{a:j,id:C.multi.id,mapa:C.multi.mapa,esp:C.ent.esp})}} // se repite hasta que conteste: puede estar cargando o en otra cosa
- if(MJ.inv&&(ahora-MJ.inv.t>8000||CB||MJ.cbRem||MJ.inv.mapa!==E.mapa||!mjViva(MJ.inv.host)))cbInvFuera();
+ if(opc.autoUnir&&mjActivo()&&!CB&&!MJ.cbRem&&!MJ.cbHost&&!bloqueo&&!TITULO&&!PAUSA_RED&&!cbTrans()){const p=cbPeleas().find(p=>cbCabe(p)&&p.id!==MJ.noAuto);if(p)cbUnirse(p)}
+ cbBarra();
  for(const j in MJ.fines){const f=MJ.fines[j],r=MJ.rem[j];if(r&&mjViva(j)&&String(r.cb).startsWith(f.id+":")&&ahora-(f.t||0)>3000){if(f.t)mjEnviar("cb_fin",f);f.t=ahora}} // se le perdió el final
  const R=MJ.cbRem;if(R){if(!R.panel&&(ahora-R.t>(R.ok?90000:8000)||!mjViva(R.host,10000)))cbRemCerrar("No se pudo entrar al combate.");
   else if(R.panel&&(ahora-R.t>600000||!mjViva(R.host,10000)))cbRemCerrar("Se perdió la conexión con el combate.")}}
