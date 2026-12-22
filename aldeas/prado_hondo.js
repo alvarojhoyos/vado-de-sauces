@@ -13,7 +13,8 @@
   edificios:["ph_gremio","ph_taberna","ph_posada","ph_herreria","ph_templo","ph_tienda"],
   alrededores:["dehesa_1","dehesa_2","carrizo_1","carrizo_2","tumulos_1","tumulos_2","catacumba_1","catacumba_2"]},
 
- sauce:{mapa:"ph_plaza",edad:"unos 250 años en 412 ER"},
+ sauce:{mapa:"ph_plaza",edad:"unos 250 años en 412 ER",
+  talento:{nombre:"Rienda Suelta",desc:"En el primer turno de cada combate tienes +30 % de Velocidad y haces un 20 % más de daño.",frase:"Los de Prado Hondo aprenden a correr antes que a frenar.",velIni:30,danoIni:.2}},
  rito:{oficia:"lino",
   intro:"En Prado Hondo, cada joven llega al sauce guiando al potro que crió, y lo suelta antes de tocar el tronco.",
   mano:"El Hermano Lino apoya la mano en la frente de <b>{nombre}</b>.<br>\"Suelta la rienda. Que Aurel vea hacia dónde corres.\"",

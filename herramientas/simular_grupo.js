@@ -1,15 +1,16 @@
-// Mide el equilibrio de 1 a 4 jugadores (niveles 1 a 20) con las reglas reales del combate en red. Uso, desde la raíz del repo: node herramientas/simular_grupo.js [peleas por casilla] [clases]
+// Mide el equilibrio de 1 a 4 jugadores (niveles 1 a 20) con las reglas reales del combate en red. Uso, desde la raíz del repo: node herramientas/simular_grupo.js [peleas por casilla] [clases|sauces]
 // Con «clases» compara las trece: cada una va con 1, 2 y 3 compañeros al azar contra jefes y élites.
+// Con «sauces» compara el talento de cada aldea (y ninguno): todo el grupo nace en ella. Pelean contra todas las especies hasta nivel 20.
 // Cada jugador usa una táctica sencilla: cura a quien va mal, apoya en élites y jefes y, si no, elige el ataque que más daño hace. Las clases del grupo salen al azar.
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png','.css':'text/css','.json':'application/json'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 (async()=>{await new Promise(ok=>srv.listen(0,ok));const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>{console.log('ERROR',e.message);process.exitCode=1});
 await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
-const R=await p.evaluate(([N,equipos,porClase])=>{const D=_dbg,al=l=>l[Math.random()*l.length|0];
+const R=await p.evaluate(([N,equipos,porClase,porSauce])=>{let natal="";const D=_dbg,al=l=>l[Math.random()*l.length|0];
  // personaje entrenado de un nivel: puntos en su atributo de ataque y Vitalidad, habilidades aprendidas y equipo de tienda
  const personaje=(clase,nivel)=>{const pj=migrarPJ(crearPersonaje({nombre:clase,raza:"humano",clase,talento:"Buen Descanso",aspecto:{},personalidad:"",rasgos:[],azar:["vit","vel","vol"]})),A=CLASES[clase].ataca;
-  while(pj.nivel<nivel)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);let i=0;while(pj.libres)ponerLibre(pj,[A,"vit",A,clase==="custodio"?"dff":"vit","des"][i++%5]);
+  pj.natal=natal;while(pj.nivel<nivel)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);let i=0;while(pj.libres)ponerLibre(pj,[A,"vit",A,clase==="custodio"?"dff":"vit","des"][i++%5]);
   if(nivel>=12)asignarSubclase(pj,al(SUBCLASES[clase])[0]);
   const mias=Object.keys(HAB).filter(id=>HAB[id].c===clase&&!HAB[id].sub).sort((a,b)=>HAB[a].n-HAB[b].n);
   mias.forEach(id=>{if(!pj.hab[id])gastarHab(pj,id)});(PASIVAS[clase]||[]).forEach(x=>gastarPasiva(pj,x[0]));for(let k=0;k<2;k++)[...mias].reverse().forEach(id=>gastarHab(pj,id));
@@ -35,9 +36,11 @@ const R=await p.evaluate(([N,equipos,porClase])=>{const D=_dbg,al=l=>l[Math.rand
  const media=(l,k)=>l.reduce((s,x)=>s+ +x[k],0)/l.length,esps=Object.keys(ESPECIES).filter(e=>ESPECIES[e].nivel<=20&&FICHA[e]),clases=Object.keys(CLASES),out=[];
  const lote=(esp,j,cl)=>{const l=[];for(let i=0;i<N;i++)l.push(pelea(cl||Array.from({length:j},()=>al(clases)),ESPECIES[esp].nivel,esp));return{gana:media(l,"gana"),queda:media(l,"queda"),caidos:media(l,"caidos"),t:media(l,"t")}};
  if(porClase)return{clases:clases.map(X=>[X,...[2,3,4].map(j=>{const l=["grukk","huargo","osobuho","corteza","ogro","engendro"].flatMap(e=>Array.from({length:N},()=>pelea([...Array.from({length:j-1},()=>al(clases)),X],ESPECIES[e].nivel,e)));return[media(l,"gana"),media(l,"queda")]})])};
+ if(porSauce)return{sauces:["",...Object.keys(ALDEAS)].map(id=>{natal=id;return[id?ALDEAS[id].sauce.talento.nombre:"(ninguno)",...[1,2,4].map(j=>{const l=esps.map(e=>lote(e,j));return[media(l,"gana"),media(l,"queda")]})]})};
  for(const esp of esps.sort((a,b)=>ESPECIES[a].nivel-ESPECIES[b].nivel))out.push([esp,ESPECIES[esp].nivel,ESPECIES[esp].rango,...[1,2,3,4].map(j=>lote(esp,j))]);
  const eq=equipos.map(([n,cl])=>[n,...["lobo","grukk","juncia","huargo","corteza","gnoll","engendro"].map(e=>lote(e,cl.length,cl))]);
- return{out,eq}},[+process.argv[2]||150,[["guerrero solo",["guerrero"]],["mago solo",["mago"]],["custodio+clérigo+mago+pícaro",["custodio","clerigo","mago","picaro"]],["4 de daño",["mago","hechicero","barbaro","picaro"]],["custodio+clérigo",["custodio","clerigo"]],["bardo+mago",["bardo","mago"]],["2 clérigos",["clerigo","clerigo"]],["4 bardos",["bardo","bardo","bardo","bardo"]]],process.argv[3]==="clases"]);
+ return{out,eq}},[+process.argv[2]||150,[["guerrero solo",["guerrero"]],["mago solo",["mago"]],["custodio+clérigo+mago+pícaro",["custodio","clerigo","mago","picaro"]],["4 de daño",["mago","hechicero","barbaro","picaro"]],["custodio+clérigo",["custodio","clerigo"]],["bardo+mago",["bardo","mago"]],["2 clérigos",["clerigo","clerigo"]],["4 bardos",["bardo","bardo","bardo","bardo"]]],process.argv[3]==="clases",process.argv[3]==="sauces"]);
+if(R.sauces){console.log('Por talento del sauce: % de victorias / % de Vida que queda con 1, 2 y 4 jugadores');R.sauces.forEach(([n,...c])=>console.log(n.padEnd(20)+c.map(([g,q])=>`${(100*g).toFixed(1)}/${(100*q).toFixed(1)}`.padEnd(12)).join('')));await b.close();srv.close();return}
 if(R.clases){console.log('Por clase: % de victorias / % de Vida que queda en grupos de 2, 3 y 4');R.clases.sort((a,b)=>b[1][0]+b[2][0]+b[3][0]-a[1][0]-a[2][0]-a[3][0]).forEach(([n,...c])=>console.log(n.padEnd(12)+c.map(([g,q])=>`${Math.round(100*g)}/${Math.round(100*q)}`.padEnd(8)).join('')));await b.close();srv.close();return}
 const f=x=>`${String(Math.round(100*x.gana)).padStart(3)}% ${String(Math.round(100*x.queda)).padStart(3)} ${String(Math.round(100*x.caidos)).padStart(3)} ${x.t.toFixed(1).padStart(4)}`;
 console.log('Por casilla: % de victorias, % de Vida que queda, % de caídos, turnos\n'+'criatura'.padEnd(16)+'nv rango    '+[1,2,3,4].map(j=>(j+' jugador'+(j>1?'es':'')).padEnd(19)).join('| '));

@@ -18,7 +18,7 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - `id`, `nombre`, `tipo` (aldea_inicial, pueblo, ciudad, tribu…), `region`, `habitantes`.
 - `centro`: mapa donde empieza la partida y adonde se vuelve por defecto. El punto exacto es el `inicio` de ese mapa (se cambia en el editor).
 - `mapas`: ids de los mapas de la aldea (`aldea`, `edificios`, `alrededores`).
-- `sauce`: mapa del sauce del rito y su edad. Qué da cada sauce se decidirá en T51-T56.
+- `sauce`: mapa del sauce del rito, su edad y `talento` (`nombre`, `desc`, `frase` y un efecto). Lo reciben todos los nacidos en la aldea, además de su talento al azar; las 13 clases son iguales en todas. Efectos que entiende `combate.js`: `alivio`, `velIni`/`danoIni`, `muro`, `cuenco`, `rumbo`, `brasa`, `deshielo`. `desc` debe decir lo mismo que los números. La aldea natal se guarda en `pj.natal`. Prueba: `node herramientas/prueba_sauces.js`; equilibrio: `node herramientas/simular_sauces.js`.
 - `lugares`: descripción por id de mapa.
 - `npcs`: `{id: {nombre, papel, nacido, a, saludo, canon, secretos, regala}}`.
 - `tiendas`: `{id: {npc, nombre, capital?, vende:[grupos]}}`. Un grupo es `{objetos:[ids]}` o `{piezas:[tipos], niveles:[n], rareza}`, y puede llevar `si:"<historia>"` para salir solo cuando esa historia del pueblo ya pasó.

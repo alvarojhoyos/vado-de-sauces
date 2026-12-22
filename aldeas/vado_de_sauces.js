@@ -24,9 +24,10 @@
   edificios:["gremio","taberna","posada","herreria","templo","horno","almacen"],
   alrededores:["llanos_1","llanos_2","llanos_3","torre","ribera_1","ribera_2","ribera_3","bosque_1","bosque_2","bosque_3","faldas_1","faldas_2","mina_1","mina_2","cripta_1","cripta_2","cripta_3"]},
 
- // El sauce del rito. Su sitio es el objeto «sauce» del mapa del centro. Por ahora el rito reparte dones y clases igual en todas las aldeas
- // (qué cambia en cada sauce lo decide Alvaro: T51-T56).
- sauce:{mapa:"pueblo",edad:"casi 300 años en 412 ER"},
+ // El sauce del rito. Su sitio es el objeto «sauce» del mapa del centro. Las 13 clases son las mismas en todas las aldeas;
+ // «talento» es el del sauce: lo reciben todos los nacidos aquí, además del suyo al azar. Sus efectos se leen en combate.js (talentoSauce).
+ sauce:{mapa:"pueblo",edad:"casi 300 años en 412 ER",
+  talento:{nombre:"Agua Mansa",desc:"La primera vez en cada combate que tu Vida baja de la mitad, recuperas un 10 %.",frase:"El río del Vado se lleva lo que duele.",alivio:.1}},
 
  // El rito de los 16: quién lo oficia y lo que se lee mientras ocurre. {nombre} = el jugador.
  rito:{oficia:"ysolde",
