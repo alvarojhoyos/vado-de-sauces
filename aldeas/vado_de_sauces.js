@@ -161,6 +161,12 @@
   [20,"Un minero, Jonás Brenn, no ha vuelto. En los Llanos hay quien jura haber visto animales de ojos grises que no huyen ni se cansan."],
   [45,"El Corazón Oscuro del bosque Hondaverde se marchita. La alquimista Sareth bajó al pueblo, inquieta."],
   [75,"Algo salió de la Mina Honda. Animales, cosechas y gente cercana a la mina enferman de fiebre gris."]],
+ // Nivel del grupo al que cada historia de un vecino se abre aunque falten días, bajas o parte de la confianza (historiaLista, combate.js).
+ // Repartidas por los niveles de la comarca (1-20), para vivirlas todas sin tener que irse. Las que no están aquí (códices de regalo) solo dependen de la confianza.
+ ritmo:{nilo_ojos:1,fenna_empanadas:2,pip_miedo:2,hagen_prueba:3,varo_pueblo:3,mirelle_capital:4,tobias_deuda:4,brokk_pieza:5,teo_derrumbe:5,ysolde_fiebre:6,corvin_canaveral:6,
+  urga_clan:7,lia_archivo:7,remedios_anillo:8,corvin_oferta:8,hagen_verdad:9,pip_remanso:9,mirelle_juncia:10,teo_verdad:10,urga_huargo:10,brokk_noche:11,ysolde_semilla:12,
+  brokk_corazon:13,teo_lampara:15,hagen_catorce:17,corvin_jonas:17,veta_decidir:18,veta_corvin:18},
+
  // Lo que todo el pueblo sabe: cualquier NPC puede hablar de esto.
  rumores:"Rumores que todo el Vado conoce: Grukk el Tuerto, un jefe rapiñero grande y tuerto, se hizo fuerte en la Torre del Vigía en ruinas, al noreste de los Llanos de Trigoalto, con una banda de rapiñeros que asalta a viajeros junto a la charca del este; el gremio paga por acabar con él y es peligroso para novatos (mejor ir con nivel 4 o 5 y pociones). Las ratas se comen el granero de los Trigal. Lobos de pradera bajan de las colinas del noroeste. De noche salen zumbasangres que pican al ganado. A las 22:00 suena la Campana del Refugio; a medianoche llega el Tirón y todos buscan techo. Corvin Merlán quiere reabrir la Mina Honda y el pueblo está dividido."
 };
