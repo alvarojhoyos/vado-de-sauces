@@ -87,6 +87,9 @@ crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},a
  if(F.inmuneEst){m.inmuneA=m.inmuneA||{};F.inmuneEst.forEach(k=>m.inmuneA[k]=1e9)}
  if(F.petrificada)m.mods.push({id:"Petrificada",t:99,recibe:-50});
  return m};
+// Niveles 21-100: los enemigos de las zonas altas (nivel 12 o más, sin jefes) suben con el jugador. Hasta el 20 no cambia nada.
+function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],x=nivelPJ>20&&!S.jefe&&S.nivel>=12?nivelPJ-20:0,m=crearMonstruo(esp,noche+x);
+ if(x)m.vida=m.vidaMax=Math.round(m.vida/(1+.025*x));return m}
 // Turno de los monstruos nuevos: llamar refuerzos, furia, curarse o protegerse. Lo demás lo decide el turno de siempre.
 const _accion=accionMonstruo;
 accionMonstruo=function(C,m,log,rnd){const F=FICHA[m.esp]||{};
