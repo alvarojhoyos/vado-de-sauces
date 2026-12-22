@@ -227,7 +227,7 @@ function danioBase(at,def,poder,atr,tipo){const mag=MAGICOS.has(atr);
  if(mag&&def.talento==="Muro Andante"&&(def.escudoEq||def.manos))d*=.8;
  if(def.estados.Marcado)d*=1.25;let hace=modSum(at,"hace");if(at.estados.Miedo)hace-=30;d*=1+hace/100;d*=1+modSum(def,"recibe")/100;if(def.defiende)d*=.5;return d}
 function rangoDanio(at,def,poder,atr,tipo){const d=danioBase(at,def,poder,atr,tipo);return[Math.max(d>0?1:0,Math.round(d*.85)),Math.max(d>0?1:0,Math.round(d))]}
-function probEstado(at,def,est,base,atr){if(base>=100)return 100;if(def.mods.some(m=>m.inmune))return 0;if(def.inmuneA&&def.inmuneA[est]>0)return 0;
+function probEstado(at,def,est,base,atr){if(base>=100)return 100;if(def.mods.some(m=>m.inmune))return 0;if(def.inmuneA&&def.inmuneA[est]>0)return 0;if(def.duelo&&def.estados[est]&&["Aturdido","Sueño","Confusión"].includes(est))return 0; // en un duelo no se renueva hasta que se pasa
  let p=base*2*at.a[atr]/(at.a[atr]+def.a.vol*(def.talento==="Lomo Duro"?1.25:1));if(def.jefe&&["Aturdido","Sueño","Confusión"].includes(est))p/=2;if(est==="Veneno"&&def.raza==="enano")p/=2;return Math.min(95,p)}
 const DUR={Veneno:3,Quemadura:3,Sangrado:3,Ralentizado:2,Enredado:2,Aturdido:1,Sueño:3,Miedo:2,Ceguera:2,Debilitado:3,Confusión:2,Marcado:3,Provocado:2};
 const vivos=l=>l.filter(c=>c.vida>0&&!c.fuera);
@@ -261,7 +261,7 @@ function inicioTurno(C,c,log){c.defiende=0;const E=c.estados,max=c.vidaMax;
  if(E.Miedo&&Math.random()<.25){log(`${c.nombre} tiembla de miedo y no actúa.`);return false}
  return true}
 function finTurno(C,c,log){if(c.vida<=0)return;
- for(const k in c.estados){if(--c.estados[k].t<=0){delete c.estados[k];if(c.jefe&&["Aturdido","Sueño","Confusión"].includes(k))(c.inmuneA=c.inmuneA||{})[k]=3}}
+ for(const k in c.estados){if(--c.estados[k].t<=0){delete c.estados[k];if((c.jefe||c.duelo)&&["Aturdido","Sueño","Confusión"].includes(k))(c.inmuneA=c.inmuneA||{})[k]=3}}
  if(c.inmuneA)for(const k in c.inmuneA)c.inmuneA[k]--;
  c.mods.forEach(m=>{if(m.regen){const h=Math.round(m.regen);c.vida=Math.min(c.vidaMax,c.vida+h);log(`${c.nombre} recupera ${h} de Vida.`,{a:c,cura:h})}});
  c.mods=c.mods.filter(m=>--m.t>0);if(c.escudo&&--c.escudo.t<=0)c.escudo=null;
