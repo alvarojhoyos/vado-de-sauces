@@ -218,26 +218,16 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
 
 // ---------- T32: pesca y minería como oficios ----------
 // Dos oficios con su progreso (E.oficios.pesca / E.oficios.mineria = {xp}). Nivel de oficio 1–10 según la experiencia.
-// Pesca: en los juncos de la Ribera. Cada lance cuesta 30 min; 3 lances por sitio y día. Minería: en las rocas de las Faldas y la Mina Honda.
+// Pesca: en los juncos de la Ribera; caña, peces y ventana en pesca.js. Minería: en las rocas de las Faldas y la Mina Honda.
 // Cada golpe cuesta 6 de Energía y tiempo; 2 golpes por veta y día. Cuanto más nivel, más y mejores piezas y menos fallos. Todo sin IA.
-Object.assign(OBJ,{
- trucha:{nombre:"Trucha del Serena",icono:"pescado",precio:4,vida:14,d:"Cura 14 de Vida"},
- carpa:{nombre:"Carpa del Remanso",icono:"pescado",precio:8,vida:24,d:"Cura 24 de Vida"},
- barbo:{nombre:"Barbo dorado",icono:"pescado",precio:18,vida:36,eneP:.1,d:"Cura 36 de Vida y +10 % de Energía"},
- anguila:{nombre:"Anguila plateada",icono:"pescado",precio:32,vida:48,eneP:.2,d:"Cura 48 de Vida y +20 % de Energía"}});
-{const PECES=[[1,"trucha",.6,4],[2,"carpa",.3,7],[4,"barbo",.2,12],[6,"anguila",.12,18]]; // [nivel mínimo, id, peso, xp]
- const MENAS=[[1,"mena_cobre","Mena de cobre","mena",4,"Común",.6,4],[2,"mena_hierro","Mena de hierro","mena",9,"Común",.35,7],[5,"mena_plata","Mena de plata","mena",24,"Poco común",.2,13],[7,"gema_bruta","Gema en bruto","gema",48,"Poco común",.1,20]];
+{const MENAS=[[1,"mena_cobre","Mena de cobre","mena",4,"Común",.6,4],[2,"mena_hierro","Mena de hierro","mena",9,"Común",.35,7],[5,"mena_plata","Mena de plata","mena",24,"Poco común",.2,13],[7,"gema_bruta","Gema en bruto","gema",48,"Poco común",.1,20]];
  const nivelOficio=xp=>Math.min(10,1+Math.floor(Math.sqrt((xp||0)/6))),faltaXP=n=>6*n*n; // nivel n+1 desde 6·n² de XP
  const oficio=(E,k)=>{E.oficios=E.oficios||{};return E.oficios[k]=E.oficios[k]||{xp:0}};
  const usos=(E,c,max)=>{E.oficioUsos=E.oficioUsos||{};const dia=fecha(E.min).diaAbs,u=E.oficioUsos[c.k];if(!u||u.dia!==dia)E.oficioUsos[c.k]={dia,n:0};const r=E.oficioUsos[c.k];if(r.n>=max)return null;return r};
  const elegir=(lista,niv)=>{const ok=lista.filter(x=>x[0]<=niv),t=ok.reduce((s,x)=>s+x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1)),0);let r=Math.random()*Math.max(t,.01);for(const x of ok){r-=x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1));if(r<=0)return x}return ok[ok.length-1]};
  const subir=(E,k,xp,nom)=>{const o=oficio(E,k),a=nivelOficio(o.xp);o.xp+=xp;const b=nivelOficio(o.xp);return b>a?`Tu oficio de ${nom} sube al nivel ${b}.`:""};
  const estado=(E,k)=>{const o=oficio(E,k),n=nivelOficio(o.xp);return n>=10?"nivel 10 (máximo)":`nivel ${n} · ${o.xp}/${faltaXP(n)} XP`};
- function pescar(o,c){const E=c.E,u=usos(E,c,3);if(!u)return c.aviso(o.texto+" Hoy ya has pescado aquí lo bastante. Los peces vuelven mañana.",1);
-  u.n++;c.pasar(30);const niv=nivelOficio(oficio(E,"pesca").xp);
-  if(Math.random()<Math.max(.1,.4-niv*.035))return c.contarZona([`${o.texto} Lanzas el sedal y no pica nada. Pesca: ${estado(E,"pesca")}.`]);
-  const p=elegir(PECES,niv),n=1+(Math.random()<Math.min(.4,niv*.04)?1:0),sube=subir(E,"pesca",p[3]*n,"pescador");
-  return c.contarZona([`${o.texto} Algo tira del sedal.`,c.darZona(consumible(p[1],n)),`Pesca: ${estado(E,"pesca")}.`,sube].filter(Boolean))}
+ window.oficioUtil={oficio,nivelOficio,usos,subir,estado}; // los usa la pesca
  function minar(o,c){const E=c.E,pj=E.pj,u=usos(E,c,2);if(!u)return c.aviso(o.texto+" Ya has sacado de esta veta lo que se podía hoy.",1);
   if(pj.energia<6)return c.aviso("Estás sin fuerzas para golpear la piedra. Descansa o come algo.",1);
   pj.energia-=6;u.n++;c.pasar(25);const niv=nivelOficio(oficio(E,"mineria").xp);
@@ -249,7 +239,7 @@ Object.assign(OBJ,{
   ["faldas_1","faldas_2","mina_1","mina_2"].forEach(id=>{const M=MAPAS[id];if(!M)return;(M.objs||[]).filter(o=>o.tipo==="roca"&&!o.usar&&o.x>=3&&o.x<=M.w-4&&o.y>=3&&o.y<=M.h-4).forEach(o=>{o.usar="minar";o.texto=o.texto||"Una veta asoma en la roca."})})};
  decorarOficios();
  {const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();decorarOficios()}}
- {const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="pescar"?pescar(o,c):o.usar==="minar"?minar(o,c):ue?ue(o,c):undefined}
+ {const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="minar"?minar(o,c):ue?ue(o,c):undefined}
  window.oficiosEstado=E=>({pesca:estado(E,"pesca"),mineria:estado(E,"mineria")});
 }
 

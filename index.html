@@ -213,6 +213,8 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-menu .volver{grid-column:1/-1;min-height:0;padding:3px}
 .esc-menu:has(.lista-h){grid-template-rows:1fr auto}.esc-menu .pag~.volver{grid-column:2}
 .pag{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;white-space:nowrap}.pag button{padding:2px 12px;min-height:0}
+.pz-salir{position:absolute;top:12px;right:12px;z-index:3}.esc-yo .mini.ten i{background:#c98a2a}.esc-yo .mini.alta i{background:#d0453a}.esc-yo .mini.floja i{background:#7a8a94}.pesca .esc-yo .nota{grid-column:1/-1;margin:2px 0 0}.esc-menu .pz-tirar{grid-column:1/-1;font-size:clamp(18px,2vw,28px)}body:has(#escena.pesca) #cbBar{bottom:auto;top:10px}body:has(#escena.pesca:not(.sale)):has(#cbBar) .pz-salir{top:76px}
+.pz-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 20px}.pz-libro{max-width:1100px;margin:0 auto}.pz-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.pz-lista article{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:#e9d5a4;color:#2a1c10;border:2px solid #b8955a;border-radius:8px;padding:10px}.pz-lista article p{margin:3px 0}.pz-lista article .nota{color:#5a4226}.pz-lista .oculto{opacity:.8}.pz-lista canvas{image-rendering:pixelated}
 .esc-fin{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,7vw,90px) "Pixelify Sans";color:#ffd060;text-shadow:0 5px 0 #000,0 0 30px #d9572b;z-index:6;animation:titulo 1.3s forwards;pointer-events:none}.esc-fin.derrota{color:#d0453a}.esc-fin.huida{color:#cfd8c8}
 /* ---- paneles a pantalla completa ---- */
 #libro{position:fixed;inset:0;z-index:12;background:rgba(5,4,2,.7);display:grid;place-items:center;padding:2vh 2vw}
@@ -466,6 +468,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="laud.js"></script>
 <script src="zonas.js"></script>
 <script src="misiones.js"></script>
+<script src="pesca.js"></script>
 <script src="charlas.js"></script>
 <script src="biblioteca.js"></script>
 <script src="forja.js"></script>
@@ -765,7 +768,7 @@ function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
 function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.className="carga";d.innerHTML=`<p>${esc(nombre)}</p><div class="barra"><i></i></div>`;document.body.append(d);{const q=document.createElement("canvas");q.width=q.height=32;q.className="ico";q.getContext("2d").drawImage(ICONO("reloj_arena"),0,0);d.prepend(q)}
  setTimeout(()=>{fn();bloqueo=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)},350)}
 // Pantalla de actividad: tu personaje descansa, duerme o trabaja mientras el reloj corre. fn hace el cambio real (al terminar) si se da.
-const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes en la posada…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],cocina:["Cocinas…","icono_carne",2200]};
+const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes en la posada…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],cocina:["Cocinas…","icono_carne",2200],pesca:["Pescas…","icono_pescado",0]};
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
 function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k));
@@ -1105,7 +1108,7 @@ const finMulti=C=>{const hv=[C.pj,...C.alis.filter(a=>a.hum)];if(hv.every(x=>x.v
 function accHumano(C,H,a){const ok={tipo:"defender"};if(!a||typeof a!=="object")return ok;const r={tipo:a.tipo,obj:Number.isInteger(a.obj)?a.obj:0};
  if(a.tipo==="atacar"||a.tipo==="defender")return r;
  if(a.tipo==="hab"){if(typeof a.id!=="string"||!H.habs.includes(a.id))return ok;r.id=a.id}
- else if(a.tipo==="objeto"){if(typeof a.id!=="string"||!OBJ[a.id]||!H.inv.some(i=>i.id===a.id))return ok;r.id=a.id}else return ok;
+ else if(a.tipo==="objeto"){if(typeof a.id!=="string"||!OBJ[a.id]||OBJ[a.id].util||!H.inv.some(i=>i.id===a.id))return ok;r.id=a.id}else return ok;
  if(a.dest&&typeof a.dest==="object"){if(a.dest.k==="h")r.dest="h";else if(a.dest.k==="a"&&Number.isInteger(a.dest.i)&&C.alis[a.dest.i])r.dest=a.dest.i}
  return r}
 function ataqueAliadoNPC(C,A,log,rnd){const vv=vivos(C.enem);if(!vv.length)return;const o=vv[rnd()*vv.length|0];
@@ -1447,7 +1450,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   if(!it)$("detalle").innerHTML=`<h3>Detalle</h3><p class="nota">Haz clic en un objeto de tu equipo o de la bolsa para ver qué hace.</p>`;
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP||it.id==="vendas"&&pj.talento==="Manos de Sanador");
    const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=zur?`<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella. No suma a tus atributos.</p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
-   $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:"Consumible"}</p></div></div>
+   $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:OBJ[it.id]&&OBJ[it.id].util?"Para pescar":"Consumible"}</p></div></div>
     ${stat}${!selInv.r&&it.ranura?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
     ${it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
     ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`<button id="accion">Equipar</button>${puedeZurda(pj,it)?`<button id="zurda">En la otra mano</button>`:""}`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
@@ -1466,6 +1469,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=mjParte(premioMision(m));return`<div class="encargo">${m.esp&&ESPECIES[m.esp]?`<canvas class="mon-mis" data-mon="${m.esp}" width="64" height="64" title="${esc(ESPECIES[m.esp].nombre)}"></canvas>`:""}<span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p><p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con Lía en el gremio.":""}</p>${n>=m.n?"":`<p class="nota">Plazo: ${textoPlazo(diasPlazo(m.id))}. Si lo dejas vencer, ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"} confiará menos en ti. Abandonarlo pronto cuesta menos.</p>`}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p>${misionDeQuien(m.id)}</div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con Lía en el gremio para tomar trabajos."}</p>`)+
    (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=mjParte(premioMision(x)),n=x.tipo==="cazar"?x.prog:x.tipo==="entregar"?(pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n:0;return`<div class="encargo">${x.esp&&ESPECIES[x.esp]?`<canvas class="mon-mis" data-mon="${x.esp}" width="64" height="64" title="${esc(ESPECIES[x.esp].nombre)}"></canvas>`:""}<span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${x.tipo!=="recado"&&n>=x.n?`<p class="prog">¡Parece que ya está! Vuelve con ${esc(NPCS[x.npc].nombre)}.</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p></div>`}).join(""):"")+encargosAjenosHTML()+
    histDiarioHTML()+(M.hechas.length?`<h3>Cumplidos</h3><ul>${Object.entries(M.hechas.reduce((a,id)=>(a[id]=(a[id]||0)+1,a),{})).filter(([id])=>MISIONES.some(m=>m.id===id)).map(([id,n])=>`<li>${esc(MISIONES.find(m=>m.id===id).titulo)}${n>1?` ×${n}`:""}</li>`).join("")}</ul>`:"")+`</div>`}
+ if(pestana==="bestiario"&&libroPeces(el))return;
  if(pestana==="bestiario"){const ks=Object.keys(ESPECIES).filter(k=>E.bestiario[k]);
   if(!ks.length){el.innerHTML=`<div class="libro-b"><div class="pag"><h2>Bestiario</h2><p>Aún no has visto ningún monstruo. Lo que aprendas de cada especie se irá anotando en estas páginas.</p></div><div class="pag"></div></div>`;return}
   pagBest=(pagBest%ks.length+ks.length)%ks.length;const k=ks[pagBest],x=bestDe(k),S=ESPECIES[k],F=FICHA[k];
@@ -1748,7 +1752,7 @@ function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");if(C.fin||C.ocupado){el.i
   info("<h4>¿A quién?</h4><p>Elige quién recibe la acción.</p>");$("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const acc={...C.pend};if(b.dataset.t!=="yo")acc.aliado=+b.dataset.t;C.pend=null;turno(acc)});return}
  let filas=[],datos={},vacia="";
- if(C.menu==="obj"){const l=(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]);l.forEach(i=>datos[i.id]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(OBJ[i.id].d)}. Gasta tu turno.</p>`);
+ if(C.menu==="obj"){const l=(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]&&!OBJ[i.id].util);l.forEach(i=>datos[i.id]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(OBJ[i.id].d)}. Gasta tu turno.</p>`);
   filas=l.map(i=>`<button class="fila-h" data-o="${i.id}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia="No llevas objetos que se puedan usar."}
  else{const g=C.menu==="tec"?"ene":"mana",ids=habilidadesDe(E.pj).filter(id=>HAB[id].g===g);
   filas=ids.map(id=>{const h=HAB[id],rg=C.rangos[id],c=costoHab(h,P.N),pw=h.p&&h.p+3*(rg-1),falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
@@ -1904,6 +1908,8 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
 function serviciosNPC(id){return({lia:E.gremio?[]:[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2><p><b>Lía:</b> —¡Listo! Tu nombre ya está en el libro. Los trabajos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves aquí a cobrar. Empieza por algo fácil, ¿eh? Las ratas del granero de los Trigal no muerden tan fuerte.</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones}]],
  corvin:[["Comerciar",()=>abrirTienda("almacen")]],brokk:[["Comerciar",()=>abrirTienda("herreria")],["Usar la forja",usarMesa("forja")]],fenna:[["Comprar provisiones",()=>abrirTienda("horno")]],
  ysolde:[...(histMundo("ysolde_remedio")?[["Pedir el remedio de la Llama (gratis)",remedioYsolde]]:[]),["Preparar remedios (alquimia)",usarMesa("alquimia")]],remedios:[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]],tobias:[["Comer un guiso (3 c)",comer],["Usar la cocina",usarMesa("cocina")]]})[id]||[]}
+// Ventana de pesca (pesca.js): vive fuera de este bloque, así que recibe aquí lo que usa del juego.
+JP={W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
 // Mesa de trabajo (forja.js, T09): se le pasan las utilidades del juego.
 const usarMesa=m=>()=>abrirMesa(m,{E,abrirModal,cerrarModal,aviso,guardar,pasar:n=>{animarActividad(m,n);pasar(n)},registrar,esc,conf:confDe,actualizar:()=>{actualizarHUD();actualizarPanel()}});
 
@@ -2262,7 +2268,7 @@ function mjSincEnts(){if(!mjActivo())return;const ahora=Date.now();
   if(!e){ents.push({tipo:"jugador",jid,id:"jl_"+jid,nombre:mjNombre(jid),a:R.a,x:R.x,y:R.y,dir:R.dir,sol:0,mov:null,cam:[],ocupado:R.b,act:R.act});continue}
   e.a=R.a;e.ocupado=R.b;e.act=R.act;e.nombre=mjNombre(jid);mjPaso(e,R.x,R.y,R.dir,R.c)}
  ents.filter(z=>z.tipo==="jugador"&&!MJ.rem[z.jid]).forEach(z=>{ents=ents.filter(q=>q!==z)})}
-function etiquetaJ(e,x,y){ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";const n=e.nombre+({descanso:" · descansa",dormir:" · duerme",forja:" · en la forja",alquimia:" · prepara remedios",cocina:" · cocina"}[e.act]||""),w=ctx.measureText(n).width+8;ctx.fillStyle="rgba(10,12,8,.72)";ctx.fillRect(x+16-w/2,y-22,w,14);ctx.fillStyle="#f3e7c4";ctx.fillText(n,x+16,y-11);ctx.restore()}
+function etiquetaJ(e,x,y){ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";const n=e.nombre+({descanso:" · descansa",dormir:" · duerme",forja:" · en la forja",alquimia:" · prepara remedios",cocina:" · cocina",pesca:" · pesca"}[e.act]||""),w=ctx.measureText(n).width+8;ctx.fillStyle="rgba(10,12,8,.72)";ctx.fillRect(x+16-w/2,y-22,w,14);ctx.fillStyle="#f3e7c4";ctx.fillText(n,x+16,y-11);ctx.restore()}
 // ---- reloj compartido: todos convergen al reloj más adelantado ----
 function mjRelojAlcanzar(){if(!mjLibre())return;let max=E.min;for(const m of E.multi.miembros){if(m.jid===E.multi.jid||!mjViva(m.jid))continue;const R=MJ.rem[m.jid];if(R.min>max)max=R.min}
  const d=max-E.min;if(d<.5)return;pasar(Math.min(d,Math.max(15,d/4)))}
@@ -2492,14 +2498,14 @@ const cbTrans=()=>!!bloqueo&&($("capa").hidden?!bloqueo.panel:!!bloqueo.fijo)||!
 function cbPeleas(){const l={};for(const {jid} of E.multi.miembros){const R=MJ.rem[jid];if(jid===E.multi.jid||!mjViva(jid)||!R.pe||R.pe.t&&Date.now()-R.pe.t>8000)continue;
   const p=l[R.pe.id]=l[R.pe.id]||{id:R.pe.id,esp:R.pe.esp,mapa:R.mapa,quien:[]};p.quien.push(mjNombre(jid));if(R.pe.h){p.host=jid;p.n=R.pe.n}}return Object.values(l)}
 const cbCabe=p=>!!p.host&&p.mapa===E.mapa&&p.n<3;
-function cbUnirse(p){if(CB||MJ.cbRem||MJ.cbHost)return;if(MJ.des)MJ.des.parar();if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");
+function cbUnirse(p){if(CB||MJ.cbRem||MJ.cbHost)return;if(MJ.des)MJ.des.parar();if(PESCA)PESCA.cerrar(1);if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");
  if(MJ.trato)tratoCancelar("",1);if(MJ.voto){if(!MJ.voto.mio)mjEnviar("vo_no",{a:MJ.voto.con,id:MJ.voto.id,motivo:"ha entrado en un combate"});votoFin("")}
  if(MJ.dormir){const S=MJ.dormir;mjEnviar(S.mio?"so_x":"so_no",{a:S.con,id:S.id,motivo:"ha entrado en un combate"});dormirFin("")}
  if(pestana)cerrarPanel();cerrarModal();bloqueo={};teclas={};ruta=[];MJ.cbRem={id:p.id,host:p.host,esp:p.esp,t:Date.now(),panel:0};cbEnviarPJ(p.host,p.id);cbBarra()}
 function cbBarra(){const R=MJ.cbRem,l=!mjActivo()||CB||MJ.cbHost||TITULO||PAUSA_RED?[]:R?R.panel?[]:[R]:cbPeleas(),contra=p=>ESPECIES[p.esp]?` contra ${esc(ESPECIES[p.esp].nombre)}`:"";
  let d=$("cbBar");if(!l.length){if(d){d.remove();document.body.style.removeProperty("--cbBar")}return}
  const html=(R?`<div><span>⚔ Entras al combate${contra(R)} en el próximo turno…</span><button id="cbDejar" class="sec">Dejar de esperar</button></div>`
-  :l.map(p=>`<div><span>⚔ <b>${p.quien.map(esc).join(", ")}</b> ${p.quien.length>1?"luchan":"lucha"}${contra(p)}</span>${cbCabe(p)?`<button data-u="${esc(p.id)}">${MJ.des?"Levantarte y entrar":"Entrar al próximo turno"}</button>`:`<small>${p.mapa!==E.mapa?`en ${esc((MAPAS[p.mapa]||{}).nombre||"otro mapa")}`:p.host?"no queda sitio":""}</small>`}</div>`).join("")
+  :l.map(p=>`<div><span>⚔ <b>${p.quien.map(esc).join(", ")}</b> ${p.quien.length>1?"luchan":"lucha"}${contra(p)}</span>${cbCabe(p)?`<button data-u="${esc(p.id)}">${PESCA?"Dejar la pesca y entrar":MJ.des?"Levantarte y entrar":"Entrar al próximo turno"}</button>`:`<small>${p.mapa!==E.mapa?`en ${esc((MAPAS[p.mapa]||{}).nombre||"otro mapa")}`:p.host?"no queda sitio":""}</small>`}</div>`).join("")
   +`<label class="op-auto"><input type="checkbox" id="cbAuto"${opc.autoUnir?" checked":""}> Unirse automáticamente a combates de aliados</label>`);
  if(!d){d=document.createElement("div");d.id="cbBar";d.setAttribute("role","status");document.body.append(d)}
  if(d.html===html)return;d.html=html;d.innerHTML=html;document.body.style.setProperty("--cbBar",d.offsetHeight+20+"px");

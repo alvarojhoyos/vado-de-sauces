@@ -333,6 +333,8 @@ const ICONO=(()=>{const ac="#c9ced6",acO="#7d8592",acB="#eef1f5",ma="#8a5a32",ma
  pergamino(t){t.r(3,2,10,12,"#e8d6a8");t.r(2,1,12,2,"#c9b07a");t.r(2,13,12,2,"#c9b07a");for(let y=4;y<12;y+=2)t.r(5,y,6,1,"#8a6a3a")},
  libro(t){t.r(2,2,12,12,"#7a3a2a");t.r(3,3,10,10,"#9a4a32");t.r(12,2,2,12,"#e8d6a8");t.r(5,5,5,4,"#d8b45a");t.p(7,6,"#7a3a2a")},
  mapa(t){t.r(1,3,14,10,"#e8d6a8");t.r(5,3,1,10,"#c9b07a");t.r(10,3,1,10,"#c9b07a");for(let i=0;i<8;i++)t.p(3+i,10-Math.round(i/2),"#b84a3a");t.p(12,5,"#b84a3a");t.p(11,6,"#b84a3a");t.p(13,6,"#b84a3a")},
+ cana_pescar(t){diag(t,2,14,12,ma,1);diag(t,2,15,4,maO,2);for(let y=3;y<11;y++)t.p(14,y,"#ece6d6");t.p(13,11,acO);t.p(14,12,acO);t.p(13,12,ac);t.r(5,10,2,2,oro)},
+ lombrices(t){for(let i=0;i<11;i++){t.r(2+i,5+Math.round(Math.sin(i/1.6)*2),2,2,i===4?"#e8a8a0":"#c0605a");t.r(3+i,11+Math.round(Math.cos(i/1.8)*2),2,2,i===6?"#e8a8a0":"#a84c48")}},
  moneda(t){t.el(8,8,6,6,oro);t.el(8,8,4,4,"#f0d27a");t.r(7,5,2,6,"#b8902e")}};
  const cache={};return k=>{const e=typeof ARTE!=="undefined"&&ARTE["icono_"+k];if(e)return e;if(!f[k])k="racion";if(!cache[k]){const t=new Px(16,16);f[k](t);t.borde();cache[k]=doble(lienzoDe(t.g))}return cache[k]}})(); // iconos de 32 px: los PNG tal cual y los de código ampliados x2
 
