@@ -187,7 +187,7 @@ function probAcierto(at,def,h){if(h&&h.nofalla)return 100;if(def.estados.Enredad
 // Daño sin azar ni crítico: sirve para el daño estimado del bestiario.
 function danioBase(at,def,poder,atr,tipo){const mag=MAGICOS.has(atr);
  let d=poder*.7*atkDe(at,atr)/defDe(def,mag)*(at.N+9)/10*clamp(1+.05*(at.N-def.N),.5,1.5)*relacion(def,tipo)*at.dm;
- if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")d*=1.1;if(at.talento==="Cortadones"&&(def.esp||def.duelo)&&at!==def&&MAGICOS.has(def.ataca))d*=1.2;
+ if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")d*=1.1;if(at.talento==="Cortadones"&&def.esp&&MAGICOS.has(def.ataca))d*=1.2;
  if(mag&&def.talento==="Muro Andante"&&def.escudoEq)d*=.8;
  if(def.estados.Marcado)d*=1.25;let hace=modSum(at,"hace");if(at.estados.Miedo)hace-=30;d*=1+hace/100;d*=1+modSum(def,"recibe")/100;if(def.defiende)d*=.5;return d}
 function rangoDanio(at,def,poder,atr,tipo){const d=danioBase(at,def,poder,atr,tipo);return[Math.max(d>0?1:0,Math.round(d*.85)),Math.max(d>0?1:0,Math.round(d))]}

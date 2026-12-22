@@ -2711,7 +2711,7 @@ function dueloMsg(m){const k=m.k,D=MJ.duelo;if(typeof m.id!=="string"||!/^[a-z0-
   return dueloVer(D,{sig:m.sig,ev,st:ff(m.st),fin:m.fin&&typeof m.fin==="object"?{g:l.includes(m.fin.g)?m.fin.g:"",mot:t(m.fin.mot)}:null})}}
 function dueloAceptar(){const D=MJ.duelo;if(!D)return;D.fase="lista";D.t=Date.now();mjEnviar("du_si",{a:D.con,id:D.id,...dueloAp()});
  abrirModal("<h2>Duelo de entrenamiento</h2><p>Preparando el duelo…</p>")}
-function dueloEscena(D,yo,el){cerrarModal();$("aviso").hidden=true;ruta=[];MJ.ic0({spawn:{}},{duelo:D,pj:yo,enem:[el]});D.C=CB;D.fase="pelea";D.tReq=Date.now();D.cola=D.C.entrada}
+function dueloEscena(D,yo,el){cerrarModal();$("aviso").hidden=true;ruta=[];[[yo,el],[el,yo]].forEach(([c,o])=>{if(c.talento==="Cortadones"&&MAGICOS.has(o.ataca))c.dm*=1.2});MJ.ic0({spawn:{}},{duelo:D,pj:yo,enem:[el]});D.C=CB;D.fase="pelea";D.tReq=Date.now();D.cola=D.C.entrada}
 // Solo quien reta: cierra la ronda, la manda y la enseña.
 function dueloManda(D,ev,fin){const C=D.C,ref=c=>c===C.pj?"h":c===C.enem[0]?"r":"";
  const m={id:D.id,sig:D.sig+1,ev:ev.map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),q:ref(x.q),f:x.f}}),st:[fotoC(C.pj),fotoC(C.enem[0])],fin:fin||null};
