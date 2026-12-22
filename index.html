@@ -711,18 +711,18 @@ function descansoCorto(){
  animarActividad("descanso",DESCANSO_MIN,()=>{pasar(DESCANSO_MIN);listo(DESCANSO_MIN)})}
 const duracion=min=>{const m=Math.max(0,Math.round(min)),h=Math.floor(m/60),q=m%60;return h&&!q?`${h} ${h>1?"horas":"hora"}`:h?`${h} h ${q} min`:`${q} ${q===1?"minuto":"minutos"}`};
 // Descansar o dormir en grupo: te quedas hasta que pasa de verdad ese tiempo de juego. Tu reloj corre como si estuvieras quieto y sigue al del grupo;
-// si todos descansan o duermen a la vez, pasa rápido hasta que acaba el último. fin(min) recibe los minutos que han pasado: puedes levantarte antes.
+// si todos descansan o duermen a la vez, pasa rápido hasta que se levanta el primero (quien acaba con menos de una hora de diferencia se levanta con él). A quien le quede más, como al que duerme en la posada, sigue acostado. fin(min) recibe los minutos que han pasado: puedes levantarte antes.
 function reposoGrupo(tipo,min,fin){const otros=()=>E.multi.miembros.filter(m=>m.jid!==E.multi.jid).map(m=>mjViva(m.jid)?MJ.rem[m.jid]:null),ini=Math.max(E.min,...otros().map(R=>R?R.min:0));
  const D=MJ.des={fin:ini+min,juntos:0};let acum=0,vel=0;
  animarActividad(tipo,min,()=>{MJ.des=null;fin(Math.max(0,Math.min(min,E.min-ini)))},{D,
   avanza(seg){if(PAUSA_RED||!mjActivo())return 0;
-   const l=otros(),hasta=Math.max(D.fin,...l.map(R=>R?R.des:0)),juntos=l.every(R=>R&&(R.des||R.min>=hasta-1));
+   const l=otros(),fines=[D.fin,...l.map(R=>R?R.des:0).filter(Boolean)],hasta=Math.max(...fines.filter(f=>f<=Math.min(...fines)+60)),juntos=l.every(R=>R&&(R.des||R.min>=hasta-1));
    if(juntos&&!D.juntos)vel=Math.max(24,(hasta-E.min)/5);D.juntos=juntos;acum+=seg*(juntos?vel:RITMO_QUIETO);
-   const meta=juntos?hasta:D.fin,d=Math.min(juntos?meta:Infinity,Math.max(E.min+acum,...l.map(R=>R?R.min:0)))-E.min;
-   if(d>=(juntos?5:1)||d>0&&E.min+d>=meta){acum=0;pasar(d)}
+   const tope=juntos?hasta:Infinity,meta=juntos&&D.fin<=hasta?hasta:D.fin,d=Math.min(tope,Math.max(E.min+acum,...l.map(R=>R?R.min:0)))-E.min;
+   if(d>=(juntos?5:1)||d>0&&E.min+d>=Math.min(tope,meta)){acum=0;pasar(d)}
    return E.min>=meta-.01?1:0},
-  txt:()=>D.juntos?(tipo==="dormir"?"Descansáis todos: la noche pasa rápido…":"Descansáis todos: el tiempo pasa rápido…"):(tipo==="dormir"?"Duermes":"Descansas")+" mientras los demás siguen…",
-  nota:()=>D.juntos?"":`Faltan ${duracion(Math.ceil(D.fin-E.min))}. Si descansan todos, el tiempo pasa rápido.`})}
+  txt:()=>D.juntos?"Descansáis todos: el tiempo pasa rápido…":(tipo==="dormir"?"Duermes":"Descansas")+" mientras los demás siguen…",
+  nota:()=>`Faltan ${duracion(Math.ceil(D.fin-E.min))}.${D.juntos?"":" Si descansan todos, el tiempo pasa rápido."}`})}
 addEventListener("keydown",e=>{if(e.code==="KeyZ"&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!(e.target.closest&&e.target.closest("input,textarea")))descansoCorto()});
 // Lo que el cuerpo recupera en ese tiempo, sin mover el reloj.
 function recuperar(min){
