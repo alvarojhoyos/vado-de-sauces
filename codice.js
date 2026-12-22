@@ -11,7 +11,7 @@
 Object.assign(RAR_COSTO,{E:13,L:16});Object.assign(RAR_NOM,{E:"Épico",L:"Legendario"});Object.assign(RAR_PTS,{E:4,L:5});
 const RAR_LARGO={C:"Común",P:"Poco común",R:"Raro",E:"Épico",L:"Legendario"};
 
-// Hoja activa: los mismos campos que HAB (p, t, est, todos, cura, escudo, mej…). Dos campos nuevos que resuelve este archivo:
+// Hoja activa: los mismos campos que HAB (p, t, est, todos, cura, escudo, mej…). Dos campos nuevos que resuelve este archivo (y sirve también para las subclases):
 //  y: segundo efecto tras el principal {est:[estado,%] al objetivo, mej:{…} sobre sí, limpia:1 quita sus estados, debil:1 descubre una debilidad}
 //  vidaCosto: fracción de la Vida máxima que paga al usarla (nunca baja de 1).
 // Hoja pasiva: {pas:{…}} con las claves del rasgo (crit, dmg, recibe, evade, cura, oro, matarCura…) y tres nuevas:
@@ -172,7 +172,7 @@ const horaJuego=()=>{const v=window.vivo&&window.vivo();return v?v.f.h:12};
 {const _so=salvaOrco;salvaOrco=function(c,log){if(_so(c,log))return true;
  if(c.pj&&(c.rz||{}).enPie&&!c.usado.enPie){c.usado.enPie=1;log("Último en pie: el juramento del vigía te mantiene con 1 de Vida.");return true}return false}}
 // Segundo efecto (y) y precio en Vida (vidaCosto). Solo si la hoja llegó a usarse (se pagó su costo).
-{const _acc=accionPJ;accionPJ=function(C,acc,log,rnd){const h=acc.tipo==="hab"&&HAB[acc.id];if(!h||h.c!=="codice"||!(h.y||h.vidaCosto))return _acc(C,acc,log,rnd);
+{const _acc=accionPJ;accionPJ=function(C,acc,log,rnd){const h=acc.tipo==="hab"&&HAB[acc.id];if(!h||!(h.y||h.vidaCosto))return _acc(C,acc,log,rnd);
  const P=C.pj,rec=h.g==="mana"?"mana":"ene",antes=P[rec],vivoAntes=P.vida;_acc(C,acc,log,rnd);
  if(!(P[rec]<antes||costoHab(h,P.N)===0)||P.vida<=0&&vivoAntes>0&&h.vidaCosto)return;
  if(h.vidaCosto){const d=Math.min(P.vida-1,Math.round(P.vidaMax*h.vidaCosto));if(d>0){P.vida-=d;log(`${h.nombre}: pagas ${d} de Vida.`,{a:P,dano:d})}}

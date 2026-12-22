@@ -163,7 +163,7 @@ body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1p
 .chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;min-height:4px}.chips em{font-style:normal;font-size:11px;background:#5a3a6a;border-radius:3px;padding:0 4px}
 .registro{background:var(--bg);border-radius:8px;padding:8px 12px;height:120px;overflow:auto;font-size:15px}.registro p{margin:2px 0!important}.registro .crit{color:#f6b04a;font-weight:700}
 .menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.menu .lista-h{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:210px;overflow:auto}.menu #cbVolver{grid-column:1/-1}
-.fila-h{display:grid;text-align:left;background:var(--pan2);border:1px solid var(--line);color:var(--ink);gap:2px}.fila-h small{font-weight:400;color:var(--mut);font-size:13px}.fila-h:disabled{opacity:.45;cursor:default}
+.fila-h{display:grid;text-align:left;background:var(--pan2);border:1px solid var(--line);color:var(--ink);gap:2px}.fila-h small{font-weight:400;color:var(--mut);font-size:13px}.fila-h:disabled,.fila-h[aria-disabled]{opacity:.45;cursor:default}
 .efi{color:#f6e39a;font-size:13px;font-weight:700}
 .flota{position:absolute;top:20%;left:50%;transform:translateX(-50%);font:700 26px "Pixelify Sans";color:#ff6a50;text-shadow:0 2px 0 #000;pointer-events:none;animation:flota .9s forwards}.flota.cura{color:#7de07a}
 @keyframes flota{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-40px)}}
@@ -199,7 +199,6 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-yo,.esc-info{background:linear-gradient(#3e2a18ee,#24180cee);border:3px solid #6a4a2c;border-radius:8px;padding:6px 10px;color:#f3e2b8;overflow:auto;font-size:clamp(12px,1.1vw,15px)}
 .esc-yo{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-content:start;align-items:center}.esc-yo b{font-family:"Pixelify Sans"}.esc-yo label{font-size:.85em;color:#cdb88a}.esc-yo .chips{grid-column:1/-1;justify-content:start}
 .en-grupo.esc-pie{grid-template-columns:40% 1fr 32%}.en-grupo .esc-yo{grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}.cb-pj{display:grid;gap:3px;min-width:0}.cb-pj b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb-pj .mini{min-width:0;height:15px}.cb-pj .mini span{font-size:11px;line-height:15px;text-align:center}.cb-pj.caido{opacity:.45}
-#estTip{position:fixed;z-index:9;max-width:260px;background:#140e08f5;border:2px solid #d8b45a;border-radius:8px;padding:6px 10px;color:#f3e2b8;font-size:15px;pointer-events:none}#estTip b{display:block;color:#f6e39a}.chips em[data-est]{cursor:help}
 #cbBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:65;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;background:#24180cf2;border:2px solid #d8b45a;border-radius:10px;padding:4px 14px;color:#f3e2b8;box-shadow:0 4px 16px #000a;width:max-content;max-width:calc(100vw - 130px)}#cbBar div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}#cbBar span{flex:1 1 auto}#cbBar button{padding:4px 14px}.op-auto{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.op-auto input{width:20px;height:20px;flex:none}#cbBar .op-auto{font-size:14px;min-height:36px}#cbBar button{min-height:36px}@media(pointer:coarse){#cbBar button,#cbBar .op-auto{min-height:44px}}body:has(#modal.m-charla) #cbBar{top:10px;bottom:auto}#modal{max-height:min(90vh,calc(100vh - 2*var(--cbBar,0px)))!important}#modal.m-charla{max-height:none!important}
 .esc-yo .mini i{transition:width .35s}.carta .mini i{transition:width .35s}
 .esc-info h4{margin:0 0 4px;font:700 1.15em "Pixelify Sans";color:#f6e39a}.esc-info p{margin:2px 0}.esc-info .efi{color:#ffd060;font-weight:700}
@@ -209,10 +208,10 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-menu>button:hover:not(:disabled),.esc-menu>button:focus-visible{filter:brightness(1.18);transform:translateY(-1px)}.esc-menu>button i{font-style:normal;font-size:1.2em}
 .esc-menu .lista-h{grid-column:1/-1;display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(2,1fr);gap:4px;overflow:auto;max-height:100%}
 .esc-menu .fila-h{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;text-align:left;background:linear-gradient(#4a3420,#33230f);border:2px solid #6a4a2c;color:#f3e2b8;padding:3px 6px;min-height:0;font-size:clamp(12px,1.05vw,14px)}
-.esc-menu .fila-h:hover:not(:disabled){border-color:#f6d860}.esc-menu .fila-h small{color:#cdb88a}.esc-menu .fila-h canvas{width:24px;height:24px;border:0;padding:0;background:none}
+.esc-menu .fila-h:hover:not(:disabled,[aria-disabled]){border-color:#f6d860}.esc-menu .fila-h small{color:#cdb88a}.esc-menu .fila-h canvas{width:24px;height:24px;border:0;padding:0;background:none}
 .esc-menu .volver{grid-column:1/-1;min-height:0;padding:3px}
 .esc-menu:has(.lista-h){grid-template-rows:1fr auto}.esc-menu .pag~.volver{grid-column:2}
-.pag{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;white-space:nowrap}.pag button{padding:2px 12px;min-height:0}
+.esc-menu .pag{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;white-space:nowrap}.esc-menu .pag button{padding:2px 12px;min-height:0}
 .pz-salir{position:absolute;top:12px;right:12px;z-index:3}.pesca .mini{height:17px;min-width:0}.pesca .mini span{font-size:12px;line-height:17px}.esc-yo .mini.ten i{background:#c98a2a}.esc-yo .mini.alta i{background:#d0453a}.esc-yo .mini.floja i{background:#7a8a94}.pesca .esc-yo .nota{grid-column:1/-1;margin:2px 0 0}.esc-menu .pz-tirar{grid-column:1/-1;font-size:clamp(18px,2vw,28px)}body:has(#escena.pesca) #cbBar{bottom:auto;top:10px}body:has(#escena.pesca:not(.sale)):has(#cbBar) .pz-salir{top:76px}
 .pz-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 20px}.pz-libro{max-width:1100px;margin:0 auto}.pz-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.pz-lista article{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:#e9d5a4;color:#2a1c10;border:2px solid #b8955a;border-radius:8px;padding:10px}.pz-lista article p{margin:3px 0}.pz-lista article .nota{color:#5a4226}.pz-lista .oculto{opacity:.8}.pz-lista canvas{image-rendering:pixelated}
 .esc-fin{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,7vw,90px) "Pixelify Sans";color:#ffd060;text-shadow:0 5px 0 #000,0 0 30px #d9572b;z-index:6;animation:titulo 1.3s forwards;pointer-events:none}.esc-fin.derrota{color:#d0453a}.esc-fin.huida{color:#cfd8c8}
@@ -493,6 +492,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="forja.js"></script>
 <script src="arbol.js"></script>
 <script src="codice.js"></script>
+<script src="glosario.js"></script>
 
 <script src="arreglos-combate.js"></script>
 <script src="red.js"></script>
@@ -726,18 +726,18 @@ function descansoCorto(){
  animarActividad("descanso",DESCANSO_MIN,()=>{pasar(DESCANSO_MIN);listo(DESCANSO_MIN)})}
 const duracion=min=>{const m=Math.max(0,Math.round(min)),h=Math.floor(m/60),q=m%60;return h&&!q?`${h} ${h>1?"horas":"hora"}`:h?`${h} h ${q} min`:`${q} ${q===1?"minuto":"minutos"}`};
 // Descansar o dormir en grupo: te quedas hasta que pasa de verdad ese tiempo de juego. Tu reloj corre como si estuvieras quieto y sigue al del grupo;
-// si todos descansan o duermen a la vez, pasa rápido hasta que acaba el último. fin(min) recibe los minutos que han pasado: puedes levantarte antes.
+// si todos descansan o duermen a la vez, pasa rápido hasta que se levanta el primero (quien acaba con menos de una hora de diferencia se levanta con él). A quien le quede más, como al que duerme en la posada, sigue acostado. fin(min) recibe los minutos que han pasado: puedes levantarte antes.
 function reposoGrupo(tipo,min,fin){const otros=()=>E.multi.miembros.filter(m=>m.jid!==E.multi.jid).map(m=>mjViva(m.jid)?MJ.rem[m.jid]:null),ini=Math.max(E.min,...otros().map(R=>R?R.min:0));
  const D=MJ.des={fin:ini+min,juntos:0};let acum=0,vel=0;
  animarActividad(tipo,min,()=>{MJ.des=null;fin(Math.max(0,Math.min(min,E.min-ini)))},{D,
   avanza(seg){if(PAUSA_RED||!mjActivo())return 0;
-   const l=otros(),hasta=Math.max(D.fin,...l.map(R=>R?R.des:0)),juntos=l.every(R=>R&&(R.des||R.min>=hasta-1));
+   const l=otros(),fines=[D.fin,...l.map(R=>R?R.des:0).filter(Boolean)],hasta=Math.max(...fines.filter(f=>f<=Math.min(...fines)+60)),juntos=l.every(R=>R&&(R.des||R.min>=hasta-1));
    if(juntos&&!D.juntos)vel=Math.max(24,(hasta-E.min)/5);D.juntos=juntos;acum+=seg*(juntos?vel:RITMO_QUIETO);
-   const meta=juntos?hasta:D.fin,d=Math.min(juntos?meta:Infinity,Math.max(E.min+acum,...l.map(R=>R?R.min:0)))-E.min;
-   if(d>=(juntos?5:1)||d>0&&E.min+d>=meta){acum=0;pasar(d)}
+   const tope=juntos?hasta:Infinity,meta=juntos&&D.fin<=hasta?hasta:D.fin,d=Math.min(tope,Math.max(E.min+acum,...l.map(R=>R?R.min:0)))-E.min;
+   if(d>=(juntos?5:1)||d>0&&E.min+d>=Math.min(tope,meta)){acum=0;pasar(d)}
    return E.min>=meta-.01?1:0},
-  txt:()=>D.juntos?(tipo==="dormir"?"Descansáis todos: la noche pasa rápido…":"Descansáis todos: el tiempo pasa rápido…"):(tipo==="dormir"?"Duermes":"Descansas")+" mientras los demás siguen…",
-  nota:()=>D.juntos?"":`Faltan ${duracion(Math.ceil(D.fin-E.min))}. Si descansan todos, el tiempo pasa rápido.`})}
+  txt:()=>D.juntos?"Descansáis todos: el tiempo pasa rápido…":(tipo==="dormir"?"Duermes":"Descansas")+" mientras los demás siguen…",
+  nota:()=>`Faltan ${duracion(Math.ceil(D.fin-E.min))}.${D.juntos?"":" Si descansan todos, el tiempo pasa rápido."}`})}
 addEventListener("keydown",e=>{if(e.code==="KeyZ"&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!(e.target.closest&&e.target.closest("input,textarea")))descansoCorto()});
 // Lo que el cuerpo recupera en ese tiempo, sin mover el reloj.
 function recuperar(min){
@@ -1114,7 +1114,7 @@ const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&((acc.tipo==="ha
   return ev};
  // 2) Los enemigos reparten sus golpes entre el jugador y los aliados vivos.
  accionMonstruo=function(C,m,log,rnd){const al=(C.alis||[]).filter(a=>a.vida>0);if(!al.length)return am0(C,m,log,rnd);
-  const log2=(t,x={})=>log(t,{...x,al:fotosAli(C)}),cand=(C.pj.vida>0?[null]:[]).concat(al),k=cand[rnd()*cand.length|0];
+  const log2=(t,x={})=>log(t,{...x,al:fotosAli(C)}),cand=(C.pj.vida>0?[null]:[]).concat(al),g=cand.find(c=>(c||C.pj).mods.some(m=>m.id==="Interponerse")),k=g!==undefined?g:cand[rnd()*cand.length|0]; // Interponerse: quien lo usa recibe los ataques de todos
   if(!k)return am0(C,m,log2,rnd);
   const P=C.pj;C.pj=k;try{am0(C,m,log2,rnd)}finally{C.pj=P}};
  // 3) Habilidades de apoyo y objetos de curación pueden dirigirse a un aliado (acc.aliado = índice en C.alis).
@@ -1744,14 +1744,6 @@ function barraMini(v,max,cls,pre=""){return`<div class="mini ${cls}"><i style="w
 const EST_COLOR={Veneno:["#2f7a34"],Quemadura:["#c2561e"],Sangrado:["#a02828"],Aturdido:["#d6b51f","#1a120a"],Sueño:["#3a5fb0"],Enredado:["#7a6a2c"],Miedo:["#6c3a94"],Confusión:["#b03a82"],Ceguera:["#6a6a6a"],Ralentizado:["#2a86a6"],Debilitado:["#5c6e82"],Marcado:["#c23a5a"],Provocado:["#a0602a"]};
 const chVivo=c=>Object.keys(c.estados||{}).concat((c.mods||[]).map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[]);
 const chipsDe=l=>(l||[]).map(s=>{const c=EST_COLOR[s]||(/^Escudo/.test(s)?["#2f5fa0"]:["#2f7f6f"]);return`<em style="background:${c[0]};color:${c[1]||"#fff"}" data-est="${esc(s)}">${esc(s)}</em>`}).join("");
-const MOD_EFECTO={Pureza:"No le entra ningún estado negativo.","Piel de bestia":"Transformado en bestia: su ataque básico pega el doble y usa la Magia.",Regeneración:"Recupera Vida en cada turno.",Ánimo:"Hace más daño.",Protección:"Más defensa física y mágica.",Presteza:"Más Velocidad."};
-function estDesc(s){const e=/^Escudo (\d+)/.exec(s);if(e)return`Absorbe los próximos ${e[1]} puntos de daño.`;
- if(EST_EFECTO[s]){const t=EST_EFECTO[s],d=DUR[s];return`${t[0].toUpperCase()+t.slice(1)}.${d?` Dura ${d} turno${d>1?"s":""}.`:""}`}
- const h=Object.values(HAB).find(h=>h.mej&&h.mej.id===s);return h&&h.d?h.d+".":MOD_EFECTO[s]||"Mejora temporal."}
-// Al pasar el ratón (o tocar) un estado en combate se explica qué hace.
-addEventListener("pointerover",e=>{const q=e.target.closest&&e.target.closest("#escena [data-est]");let t=$("estTip");if(!q){if(t)t.remove();return}
- if(!t){t=document.createElement("div");t.id="estTip";t.setAttribute("role","tooltip")}q.closest("#escena").append(t);t.innerHTML=`<b>${esc(q.dataset.est)}</b>${esc(estDesc(q.dataset.est))}`;
- const r=q.getBoundingClientRect(),y=(q.closest(".esc-yo")||q).getBoundingClientRect().top,w=t.getBoundingClientRect();t.style.left=Math.max(6,Math.min(innerWidth-w.width-6,r.left+r.width/2-w.width/2))+"px";t.style.top=(y-w.height-6>0?y-w.height-6:r.bottom+6)+"px"});
 function pintarYo(){const C=CB;if(!C)return;const P=C.pj,f=C.foto?C.foto.p:{v:P.vida,m:P.mana,e:P.ene,ch:chVivo(P)};
  const al=C.alis||[],q=$("cbYo"),col=(n,g,c)=>`<div class="cb-pj${g.v<=0?" caido":""}"><b>${esc(n)}</b>${barraMini(g.v,c.vidaMax,"v","Vida ")}${c.manaMax?barraMini(g.m,c.manaMax,"m","Maná "):""}${c.eneMax?barraMini(g.e,c.eneMax,"e","En. "):""}<div class="chips">${chipsDe(g.ch)}</div></div>`;
  q.parentNode.classList.toggle("en-grupo",!!al.length);q.style.setProperty("--n",1+al.length);
@@ -1764,19 +1756,22 @@ function estimado(h,pw,atr,tipo){const C=CB,m=C.enem[C.sel];if(!m||!pw)return"";
  if(!et)return`<p class="nota">Aún no sabes cómo le afecta ${esc(tipo.toLowerCase())} a ${esc(m.nombre.toLowerCase())}.</p>`;
  const[a,z]=rangoDanio(C.pj,m,pw,atr,tipo),g=h&&h.golpes||1;return`<p class="efi">Contra ${esc(m.nombre.toLowerCase())}: ${et} · ${a*g}–${z*g} de daño</p>`}
 function infoReg(){const L=[...$("cbLog").children].map(p=>`<p${p.className?` class="${p.className}"`:""}>${p.innerHTML}</p>`).join("");return`<div class="cb-reg">${L||"<p>…</p>"}</div>`}
-function info(html){const q=$("cbInfo");q.dataset.reg=html?"":"1";q.innerHTML=html||infoReg();q.scrollTop=html?0:q.scrollHeight} // T-registro (V): sin habilidad señalada, el panel muestra el registro del combate
+function info(html){const q=$("cbInfo");clearTimeout(CB&&CB.tInfo);q.dataset.reg=html?"":"1";q.innerHTML=html||infoReg();q.scrollTop=html?0:q.scrollHeight} // T-registro (V): sin habilidad señalada, el panel muestra el registro del combate
+// Al señalar una acción: su descripción y, encima, qué significa cada palabra clave que nombra. Al salir, la descripción espera un momento y no se va mientras el ratón esté en ella, para poder pasar por sus palabras.
+function verAccion(html){info(html);const q=$("cbInfo"),g=glosaDe(q.textContent);g?ponerTip(g,q):quitarTip();q.onmouseleave=dejarAccion}
+function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C.tInfo);C.tInfo=setTimeout(()=>{if(CB===C&&$("cbInfo")&&!$("cbInfo").matches(":hover"))info("")},400)}
 // Listas largas del combate (técnicas, hechizos, objetos): 6 por página. La página se recuerda por menú durante el combate.
 const POR_PAG=6;
 function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
 const botonesPag=g=>g.n<2?"":`<div class="pag"><button class="sec volver" data-pag="${g.p-1}" aria-label="Página anterior">◀</button><span>Página ${g.p+1} de ${g.n}</span><button class="sec volver" data-pag="${g.p+1}" aria-label="Página siguiente">▶</button></div>`;
-function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");if(C.fin||C.ocupado){el.innerHTML="";return}
+function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.ocupado){el.innerHTML="";return}
  const atrDe=h=>h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(C.clase)?"mag":P.ataca);
  if(C.menu==="principal"){const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0);
   const B=[["atacar","Atacar","⚔"],["tec","Técnicas","✦"],["hech","Hechizos","✧"],["obj","Objetos","⚗"],["defender","Defender","⛨"],["huir","Huir","➜"]];
   el.innerHTML=B.map(([k,t,ic],i)=>`<button data-a="${k}" class="${k==="defender"||k==="huir"?"sec":""}"${k==="huir"&&jefe?" disabled":""}><i>${ic}</i>${t}<kbd>${i+1}</kbd></button>`).join("");
   const desc=k=>{if(k==="atacar")return`<h4>Atacar</h4><p>${ACC_DESC.atacar} Tipo: ${esc(P.base)}.</p>${estimado(null,10,P.ataca,P.base)}`;if(k==="huir"&&jefe)return`<h4>Huir</h4><p>${C.remoto?`Solo ${esc(C.alis[0].nombre)}, que empezó el combate, puede decidir la huida.`:"No se puede huir de un jefe."}</p>`;return`<h4>${{tec:"Técnicas",hech:"Hechizos",obj:"Objetos",defender:"Defender",huir:"Huir"}[k]}</h4><p>${ACC_DESC[k]}</p>`};
   info("");
-  el.querySelectorAll("[data-a]").forEach(b=>{const k=b.dataset.a;if(!TACTIL){b.onmouseenter=b.onfocus=()=>info(desc(k));b.onmouseleave=b.onblur=()=>info("")}b.onclick=()=>{if(["tec","hech","obj"].includes(k)){C.menu=k;pintarMenu()}else confirmar(C,b,desc(k),()=>turno({tipo:k,obj:C.sel}))}});return}
+  el.querySelectorAll("[data-a]").forEach(b=>{const k=b.dataset.a;if(!TACTIL){b.onmouseenter=b.onfocus=()=>verAccion(desc(k));b.onmouseleave=b.onblur=dejarAccion}b.onclick=()=>{if(["tec","hech","obj"].includes(k)){C.menu=k;pintarMenu()}else confirmar(C,b,desc(k),()=>turno({tipo:k,obj:C.sel}))}});return}
  if(C.menu==="objetivo"){const vivosA=C.alis.map((A,i)=>[A,i]).filter(([A])=>A.vida>0);
   el.innerHTML=`<div class="lista-h"><button class="fila-h" data-t="yo"><b>${esc(P.nombre)} (tú)</b><small>${Math.max(0,Math.round(P.vida))}/${P.vidaMax}</small></button>`+vivosA.map(([A,i])=>`<button class="fila-h" data-t="${i}"><b>${esc(A.nombre)}</b><small>${Math.round(A.vida)}/${A.vidaMax}</small></button>`).join("")+`</div><button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
   info("<h4>¿A quién?</h4><p>Elige quién recibe la acción.</p>");$("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
@@ -1786,19 +1781,19 @@ function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");if(C.fin||C.ocupado){el.i
   filas=l.map(i=>`<button class="fila-h" data-o="${i.id}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia="No llevas objetos que se puedan usar."}
  else{const g=C.menu==="tec"?"ene":"mana",ids=habilidadesDe(E.pj).filter(id=>HAB[id].g===g);
   filas=ids.map(id=>{const h=HAB[id],rg=C.rangos[id],c=costoHab(h,P.N),pw=h.p&&h.p+3*(rg-1),falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
-   datos[id]=`<h4>${esc(h.nombre)}${rg>1?" "+["","I","II","III"][rg]:""}</h4><p>${esc(habDesc(h))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
-   return`<button class="fila-h" data-h="${id}"${falta||sinArma?" disabled":""}><canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><b>${esc(h.nombre)}</b><small>${c} ${g==="ene"?"En.":"Maná"}</small></button>`});vacia=`No conoces ${g==="ene"?"técnicas":"hechizos"}.`}
+   datos[id]=`<h4>${esc(h.nombre)}${rg>1?" "+["","I","II","III"][rg]:""}</h4><p>${esc(habDesc(h,P.base))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
+   return`<button class="fila-h" data-h="${id}"${falta||sinArma?' aria-disabled="true"':""}><canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><b>${esc(h.nombre)}</b><small>${c} ${g==="ene"?"En.":"Maná"}</small></button>`});vacia=`No conoces ${g==="ene"?"técnicas":"hechizos"}.`}
  C.pags=C.pags||{};const pg=paginar(filas,C.pags[C.menu]);
  el.innerHTML=`<div class="lista-h">${pg.l.join("")||`<p class="nota">${vacia}</p>`}</div>${botonesPag(pg)}<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
  el.querySelectorAll("canvas[data-ic]").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.ic),0,0));el.querySelectorAll("canvas[data-hab]").forEach(c=>c.getContext("2d").drawImage(iconoHab(HAB[c.dataset.hab]),0,0));
  info("");
  $("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
  el.querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{C.pags[C.menu]=+b.dataset.pag;C.armado=null;pintarMenu()});
- el.querySelectorAll("[data-h],[data-o]").forEach(b=>{const k=b.dataset.h||b.dataset.o;if(!TACTIL){b.onmouseenter=b.onfocus=()=>info(datos[k]);b.onmouseleave=b.onblur=()=>info("")}b.onclick=()=>confirmar(C,b,datos[k],()=>{const acc=b.dataset.h?{tipo:"hab",id:k,obj:C.sel}:{tipo:"objeto",id:k};if(apoyoAli(C,acc)){C.pend=acc;C.menu="objetivo";pintarMenu()}else turno(acc)})})}
+ el.querySelectorAll("[data-h],[data-o]").forEach(b=>{const k=b.dataset.h||b.dataset.o;if(!TACTIL){b.onmouseenter=b.onfocus=()=>verAccion(datos[k]);b.onmouseleave=b.onblur=dejarAccion}b.onclick=()=>b.getAttribute("aria-disabled")?verAccion(datos[k]):confirmar(C,b,datos[k],()=>{const acc=b.dataset.h?{tipo:"hab",id:k,obj:C.sel}:{tipo:"objeto",id:k};if(apoyoAli(C,acc)){C.pend=acc;C.menu="objetivo";pintarMenu()}else turno(acc)})})}
 // En pantallas táctiles no hay "pasar el ratón": el primer toque muestra qué hace la acción y el segundo la usa.
 const TACTIL=matchMedia("(pointer:coarse)").matches;
 function confirmar(C,b,texto,fn){if(!TACTIL||C.armado===b.dataset.a+"|"+(b.dataset.h||b.dataset.o||"")){C.armado=null;return fn()}
- C.armado=b.dataset.a+"|"+(b.dataset.h||b.dataset.o||"");$("cbMenu").querySelectorAll(".armado").forEach(x=>x.classList.remove("armado"));b.classList.add("armado");info((texto||"")+`<p class="nota">Toca otra vez para usarla.</p>`)}
+ C.armado=b.dataset.a+"|"+(b.dataset.h||b.dataset.o||"");$("cbMenu").querySelectorAll(".armado").forEach(x=>x.classList.remove("armado"));b.classList.add("armado");verAccion((texto||"")+`<p class="nota">Toca otra vez para usarla.</p>`)}
 addEventListener("keydown",e=>{const C=CB;if(!C||C.ocupado||C.fin)return;
  if(e.code==="Escape"&&C.menu!=="principal"){C.menu="principal";pintarMenu();return}
  if(e.code==="ArrowLeft"||e.code==="ArrowRight"){const b=$("cbMenu").querySelectorAll("[data-pag]")[e.code==="ArrowLeft"?0:1];if(b){b.click();e.preventDefault();return}}
@@ -1862,7 +1857,7 @@ async function revisarSubclase(){const pj=E.pj;if(pj.subclase||pj.nivel<10||(E.s
  const lista=SUBCLASES[pj.clase]||[];if(!lista.length||Math.random()>=probSubclase(pj.nivel))return;
  const enc=(E.misiones||{hechas:[]}).hechas.length+(E.encargos||[]).filter(x=>x.hecho==="cumplido").length,nom=elegirSubclase(pj.clase,metricasEstilo(E.estilo||{},pj.nivel,enc)),narr="";
  if(!nom||!asignarSubclase(pj,nom))return;const s=lista.find(l=>l[0]===nom),h=HAB[SUBRASGO[nom].hab];evento(`${pj.nombre} descubrió su camino: ${nom}.`);guardar();actualizarPanel();
- abrirModal(`<div class="cronica"><h2>${esc(nom)}</h2><p class="nota">Tu camino como ${esc(CLASES[pj.clase].nombre)}</p><p class="cr-t"></p><p><b>Rasgo:</b> ${esc(s[2])}</p><p><b>Nueva habilidad:</b> ${esc(h.nombre)}: ${esc(habDesc(h))}</p><div class="botones"><button id="ok">Seguir</button></div></div>`,1);
+ abrirModal(`<div class="cronica"><h2>${esc(nom)}</h2><p class="nota">Tu camino como ${esc(CLASES[pj.clase].nombre)}</p><p class="cr-t"></p><p><b>Rasgo:</b> ${esc(s[2])}</p><p><b>Nueva habilidad:</b> ${esc(h.nombre)}: ${esc(habDesc(h,baseDe(pj)))}</p><div class="botones"><button id="ok">Seguir</button></div></div>`,1);
  $("modal").querySelector(".cr-t").textContent=narr||`Algo cambia en tu forma de pelear. Lo notas en el cuerpo antes que en la cabeza: tu camino es el de ${nom}.`;$("ok").onclick=cerrarModal}
 // Contadores de estilo (los usará T05 para elegir subclase con reglas fijas).
 function estiloPJ(){const t=E.estilo||{};return{habilidades_mas_usadas:Object.entries(t.hab||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,n])=>`${HAB[id]?HAB[id].nombre:id} (${n})`),combates:t.combates||0,huidas:t.huidas||0,frases_con_npcs:t.charlas||0,salidas_de_noche:t.noche||0,encargos_cumplidos:(E.misiones||{hechas:[]}).hechas.length+(E.encargos||[]).filter(x=>x.hecho==="cumplido").length}}
@@ -2079,7 +2074,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={esApoyo,iniciarCombate,pintarYo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
@@ -2121,7 +2116,7 @@ function rito(pj,fin){
  function cuadro(now){if(!vivo)return;requestAnimationFrame(cuadro);
   t=Math.min(t+Math.min(.1,(now-antes)/1000),hasta<ult?guion[hasta+1][0]-.001:Infinity);antes=now;sig.hidden=paso!==hasta||hasta>=ult;
   const W=cv2.width=innerWidth,H=cv2.height=innerHeight;x.imageSmoothingEnabled=false;
-  while(paso<hasta&&t>=guion[paso+1][0]){paso++;txt.innerHTML=guion[paso][1];txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")}
+  while(paso<hasta&&t>=guion[paso+1][0]){paso++;txt.innerHTML=guion[paso][1];marcarGlosario(txt);txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")}
   const esc_=Math.max(3,Math.min(6,Math.floor(H/150))),cx=W/2,suelo=H*.62;
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#05070d");g.addColorStop(1,"#141a24");x.fillStyle=g;x.fillRect(0,0,W,H);
   const vis=Math.min(1,Math.max(0,(t-3)/2));x.globalAlpha=vis;
