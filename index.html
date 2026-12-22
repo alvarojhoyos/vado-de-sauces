@@ -534,6 +534,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="glosario.js"></script>
 
 <script src="arreglos-combate.js"></script>
+<script src="probador.js"></script>
 <script src="red.js"></script>
 <script>/* juego.js incrustado con el cambio T29 (NPC con rutina) T08 (compañeros) y T31 (escoltas); el juego.js suelto queda sin uso mientras no se pase al repositorio */
 // Espera al arte y a los mapas guardados desde el editor (T92), y aplica estos antes de empezar.
@@ -552,6 +553,7 @@ const dibMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);
 const origenMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);return it?`<p class="nota">Objeto: <b>${esc(it.nombre)}</b>${e?` · Lo suelta: <b>${esc(ESPECIES[e].nombre)}</b>`:""}</p>`:""};
 const CLAVE="vado_partida_v1";
 let E=null; // estado guardado
+let PROBADOR=null; // probador de animaciones abierto (probador.js): no se guarda nada y el mundo se detiene
 let TITULO=false; // pantalla de título abierta: el juego queda en pausa detrás
 // Arte al doble: lo dibujado a 64 px (esc 2) va tal cual; lo viejo de 32 px se amplía x2.
 const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
@@ -950,7 +952,7 @@ function dibujar(){
 }
 let pausaHasta=0,quieto=0;
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
-function bucle(t){requestAnimationFrame(bucle);const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
+function bucle(t){requestAnimationFrame(bucle);if(PROBADOR)return;const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
  if(bloqueo||TITULO||PAUSA_RED)pausaHasta=reloj+.8;
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
@@ -1601,13 +1603,13 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.querySelectorAll("g[data-z]").forEach(g=>g.onclick=()=>{mapaAbierto=mapaDeZona(g.dataset.z,E.mapa,E.visto);actualizarPanel()})}}
 
 // ---------- guardar ----------
-function guardar(){if(!E)return;E.t=Date.now();E.id=E.id||Date.now().toString(36);try{localStorage.setItem(CLAVE,JSON.stringify(E))}catch(e){}nubeGuardar()}
+function guardar(){if(!E||PROBADOR)return;E.t=Date.now();E.id=E.id||Date.now().toString(36);try{localStorage.setItem(CLAVE,JSON.stringify(E))}catch(e){}nubeGuardar()}
 // ---------- guardado en la cuenta de Claude (privado de cada jugador) ----------
 // La partida vive en el navegador y se copia a la cuenta cada pocos segundos; al abrir en otro equipo se trae la más reciente.
 let nube=null,nubeT=null,nubeOcupada=0;
 const nubeLista=(async()=>{try{if(!window.claude||!window.claude.use)return null;const[db,u]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);if(!db||!u)return null;
  const id=await u.id();if(!id)return null;return nube=db.doc("data/users/"+id+"/partida")}catch(e){return null}})();
-function nubeGuardar(){if(!nube||nubeT)return;nubeT=setTimeout(async()=>{nubeT=null;if(nubeOcupada||!E)return nubeGuardar();nubeOcupada=1;try{await nube.set({t:E.t,id:E.id,json:JSON.stringify(E)})}catch(e){}nubeOcupada=0},8000)}
+function nubeGuardar(){if(!nube||nubeT||PROBADOR)return;nubeT=setTimeout(async()=>{nubeT=null;if(PROBADOR)return;if(nubeOcupada||!E)return nubeGuardar();nubeOcupada=1;try{await nube.set({t:E.t,id:E.id,json:JSON.stringify(E)})}catch(e){}nubeOcupada=0},8000)}
 async function nubeRevisar(){const d=await nubeLista;if(!d)return;let snap;try{snap=await d.get()}catch(e){return}
  if(!snap.exists||snap.metadata&&snap.metadata.fromCache){if(E)nubeGuardar();return}const r=snap.data();if(!r||!r.json)return;
  const usar=()=>{try{localStorage.setItem(CLAVE,r.json)}catch(e){}location.reload()};
@@ -1872,7 +1874,7 @@ function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C
 const POR_PAG=6;
 function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
 const botonesPag=g=>g.n<2?"":`<div class="pag"><button class="sec volver" data-pag="${g.p-1}" aria-label="Página anterior">◀</button><span>Página ${g.p+1} de ${g.n}</span><button class="sec volver" data-pag="${g.p+1}" aria-label="Página siguiente">▶</button></div>`;
-function pintarMenu(){const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.ocupado){el.innerHTML="";return}
+function pintarMenu(){if(PROBADOR)return PROBADOR.menu();const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.ocupado){el.innerHTML="";return}
  const atrDe=h=>h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(C.clase)?"mag":P.ataca);
  if(C.menu==="principal"){const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0);
   const B=[["atacar","Atacar","⚔"],["tec","Técnicas","✦"],["hech","Hechizos","✧"],["obj","Objetos","⚗"],["defender","Defender","⛨"],["huir","Huir","➜"]];
@@ -2246,7 +2248,10 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+// Probador de animaciones: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
+function abrirProbador(){const aspecto=E?E.pj.aspecto:{};if(E)guardar();PROBADOR={menu(){}};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
+ PROBADOR=crearProbador({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,ponMapa:m=>mapa=m,get CB(){return CB}},aspecto);PROBADOR.abrir()}
+window._dbg={get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  usarAldea(aldeaNueva());if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
@@ -2975,11 +2980,12 @@ function mostrarTitulo(){
   d.innerHTML=`<div class="tt-caja"><h1>Los Sauces de Eredia</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button><button id="ttMulti" class="sec">Multijugador local</button>
-   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button><button id="ttEditor" class="sec" hidden>Editor de mapas</button></div>
+   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button>${ESCRITORIO?"":`<button id="ttProbar" class="sec">Probar animaciones</button>`}<button id="ttEditor" class="sec" hidden>Editor de mapas</button></div>
    ${ESCRITORIO?"":`<label class="tt-aldea">Aldea de la partida nueva (para probar)<select id="ttAldea"><option value="">La normal del juego</option>${Object.values(ALDEAS).map(a=>`<option value="${a.id}"${a.id===aldeaPrueba()?" selected":""}>${esc(a.nombre)}</option>`).join("")}</select></label>`}<p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
   esEditor.then(ok=>{const b=$("ttEditor");if(ok&&b){b.hidden=false;b.onclick=()=>{location.href="editor-mapas.html"}}}); // solo quien puede editar el prototipo
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();$("ttMulti").onclick=()=>menuMulti(cerrar);
+  if($("ttProbar"))$("ttProbar").onclick=abrirProbador;
   if(ESCRITORIO)avisoVersion();else $("ttAldea").onchange=e=>{try{sessionStorage.setItem("vado_aldea",e.target.value)}catch(_){}};
   $("ttCont").onclick=()=>{if(E)return cerrar();
    if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar
