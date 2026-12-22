@@ -339,7 +339,16 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
  pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);
  pon("templo","mesa_alquimia",9,3,3);pon("templo","caldero",1,3);pon("torre","cofre",10,3)}
 // Piezas para armar los mapas de otras aldeas (aldeas/<id>-mapas.js).
-window.UTIL_MAPA={cerco,arboles,salida,zonaN,arboleda,salpica,pngProp};
+window.UTIL_MAPA={cerco,arboles,salida,zonaN,arboleda,salpica,pngProp,
+ pon:(m,tipo,l,f)=>l.forEach(([x,y],i)=>obj(m,tipo,x,y,f?f(x,y,i):{})),fijo:(x,y)=>({solido:[[x,y]]}),
+ campo:(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(40,30,suelo),zona,fondo);m.nombre=nombre;m.como=como;return MAPAS[id]=m},
+ dentro:fuera=>(id,como,nombre,suelo,pared,cosas,npcs)=>{const m=interior(id,nombre,suelo,pared,cosas,npcs);m.fuera=fuera;m.como=como;MAPAS[id]=m}, // interiores de una aldea
+ leer:(mapa,t)=>MAPAS[mapa].objs.forEach(o=>{if(t[o.tipo]&&!o.texto)Object.assign(o,typeof t[o.tipo]==="string"?{texto:t[o.tipo]}:t[o.tipo])}),
+ picar:l=>l.forEach(id=>{const M=MAPAS[id];M.objs.filter(o=>o.tipo==="roca"&&!o.texto&&o.x>2&&o.x<M.w-3&&o.y>2&&o.y<M.h-3).forEach(o=>{o.usar="minar";o.texto="Una veta asoma en la roca."})}),
+ pescar:(l,tipo,texto)=>l.forEach(id=>MAPAS[id].objs.filter(o=>o.tipo===tipo&&!o.texto).slice(0,3).forEach(o=>{o.usar="pescar";o.texto=texto}))};
+// Piezas cortas para escribir encargos e historias de una aldea.
+window.UTIL_HIST={venc:(S,e)=>!!(S.vencido&&S.vencido(e)),F:k=>S=>!!S.flags[k],hallo:k=>S=>!!S.flags["hallo_"+k],
+ caza:(especie,cantidad,K,titulo,objetivo)=>({meta:"cazar",especie,cantidad,K,titulo,objetivo}),trae:(material,cantidad,K,titulo,objetivo)=>({meta:"entregar",material,cantidad,K,titulo,objetivo})};
 }
 
 // Zonas hechas con el Editor de mapas: cada archivo mapas/mapa_<id>.js reemplaza esa zona entera (mismo id, nada se borra).
