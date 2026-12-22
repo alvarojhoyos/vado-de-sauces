@@ -4,7 +4,7 @@
  id:"mesa_quebrada",
  nombre:"Mesa Quebrada",
  tipo:"aldea_inicial",
- // sin «lista»: no entra en el sorteo de partidas nuevas hasta que Alvaro la apruebe. Se prueba con ?aldea=mesa_quebrada
+ // aprobada por Alvaro (22-12-2026). Sin «lista» hasta tener sus dibujos: de momento se elige en la pantalla de título, no sale al azar
  region:"Cañones del sur",
  habitantes:240,
  centro:"mq_plaza",

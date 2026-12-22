@@ -4,7 +4,7 @@
  id:"pena_del_sauce",
  nombre:"Peña del Sauce",
  tipo:"aldea_inicial",
- // sin «lista»: no entra en el sorteo de partidas nuevas hasta que Alvaro la apruebe. Se prueba con ?aldea=pena_del_sauce
+ // aprobada por Alvaro (22-12-2026). Sin «lista» hasta tener sus dibujos: de momento se elige en la pantalla de título, no sale al azar
  region:"Tierras altas de la Peña",
  habitantes:220,
  centro:"ps_plaza",

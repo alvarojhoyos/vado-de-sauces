@@ -4,7 +4,7 @@
  id:"prado_hondo",
  nombre:"Prado Hondo",
  tipo:"aldea_inicial",
- // sin «lista»: no entra en el sorteo de partidas nuevas hasta que Alvaro la apruebe. Se prueba con ?aldea=prado_hondo
+ // aprobada por Alvaro (22-12-2026). Sin «lista» hasta tener sus dibujos: de momento se elige en la pantalla de título, no sale al azar
  region:"Praderas de Prado Hondo",
  habitantes:260,
  centro:"ph_plaza",

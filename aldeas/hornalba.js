@@ -4,7 +4,7 @@
  id:"hornalba",
  nombre:"Hornalba",
  tipo:"aldea_inicial",
- // sin «lista»: no entra en el sorteo de partidas nuevas hasta que Alvaro la apruebe. Se prueba con ?aldea=hornalba
+ // aprobada por Alvaro (22-12-2026). Sin «lista» hasta tener sus dibujos: de momento se elige en la pantalla de título, no sale al azar
  region:"Ladera del volcán",
  habitantes:260,
  centro:"ho_plaza",
