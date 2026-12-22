@@ -1,6 +1,6 @@
 // Fase 2 del prototipo: Ribera del Serena, Bosque Hondaverde, Faldas de los Dientes Grises y Mina Honda.
 // Cada zona nueva tiene varias partes (mapas): al cruzar un borde cambias de mapa aunque sigas en la misma zona.
-// Monstruos con las fichas de la Parte 2c del motor (aprobadas). El Espinoso y el Hongo andante esperan su arte: aún no salen.
+// Monstruos con las fichas de la Parte 2c del motor (aprobadas). El Espinoso y el Hongo andante ya tienen arte (T48) y salen en el Bosque.
 {
 // ---------- monstruos ----------
 Object.assign(ESPECIES,{
@@ -23,8 +23,15 @@ Object.assign(ESPECIES,{
  escarbador:{nombre:"Escarbador",nivel:17,rango:"elite",vista:3},
  catorce:{nombre:"Sombra de minero (Los Catorce)",nivel:17,rango:"esbirro",vista:4},
  engendro:{nombre:"Engendro de la Veta",nivel:20,rango:"jefe",vista:0,jefe:1}});
+Object.assign(ESPECIES,{ // T48: propuesta de A (arte de Alvaro); Alvaro puede ajustar nivel y fichas
+ espinoso:{nombre:"Espinoso",nivel:9,rango:"normal",vista:3,lenta:1},
+ hongo:{nombre:"Hongo andante",nivel:8,rango:"normal",vista:2,lenta:1}});
 // Habilidades con apoyo:1 o info:1 no las elige el turno normal: las de apoyo (cura o protección) las usa a veces; las info solo explican algo en el bestiario.
 Object.assign(FICHA,{
+ espinoso:{altos:["dff","vit"],bajos:["vel"],ataca:"fue",base:"Perforante",debil:{Fuego:2,Cortante:1.5,Naturaleza:.5,Agua:.5,Perforante:.5},
+  habs:[{nombre:"Espinas",p:12,t:"Perforante",est:["Sangrado",30]},{nombre:"Zarcillo",p:10,t:"Contundente",est:["Enredado",30]}],mat:[["espina_zarza","Espina de zarza","colmillo"],["zarcillo","Zarcillo flexible","hierba"],["baya_espinosa","Baya espinosa","gema"]]},
+ hongo:{altos:["vol","vit"],bajos:["vel","des"],ataca:"mag",base:"Naturaleza",debil:{Fuego:1.5,Cortante:1.5,Naturaleza:.5,Agua:.5},
+  habs:[{nombre:"Esporas",p:8,t:"Naturaleza",est:["Sueño",30]},{nombre:"Sombrerazo",p:15,t:"Contundente"},{nombre:"Brotar",apoyo:1,cura:15,d:"Cura Poder 15 a sí mismo"}],mat:[["sombrero_moteado","Sombrero moteado","hongo"],["esporas_dormidas","Esporas dormidas","pocion"],["pie_hongo","Pie de hongo","carne"]]},
  sapo:{altos:["vit"],ataca:"fue",base:"Contundente",debil:{Fuego:1.5,Hielo:1.5,Agua:0},animal:1,
   habs:[{nombre:"Lengua",p:10,t:"Contundente",est:["Enredado",30]},{nombre:"Engullir",p:15,t:"Ácido"}],mat:[["piel_sapo","Piel de sapo","piel"],["lengua_sapo","Lengua pegajosa","carne"],["ojo_sapo","Ojo dorado de sapo","gema"]]},
  cangrejo:{altos:["dff","vit"],bajos:["vel"],ataca:"fue",base:"Cortante",debil:{Contundente:1.5,Rayo:1.5,Cortante:.5,Perforante:.5,Agua:.5},animal:1,
@@ -65,8 +72,8 @@ Object.assign(FICHA,{
  engendro:{altos:["fue","vit","vol"],ataca:"fue",base:"Roca",debil:{Luz:1.5,Contundente:1.5,Necrótico:0,Sombra:.5,Ácido:.5},inmuneEst:["Veneno"],
   llama:{esp:"catorce",n:2,umbral:.5,txt:"ruge: ¡dos sombras de mineros salen de la veta!"},
   habs:[{nombre:"Pulso",p:15,t:"Necrótico"},{nombre:"Garra de piedra sed",p:25,t:"Roca",roba:.3},{nombre:"Grito",est:["Miedo",60]},{nombre:"Fase 2",info:1,d:"A media Vida llama a 2 sombras de mineros"}],mat:[["cristal_sed","Cristal de piedra sed","gema"],["carne_palida","Carne pálida petrificada","carne"],["corazon_veta","Corazón de la Veta","gema"]]}});
-Object.assign(GRUPO,{sapo:[1,2],cangrejo:[1,2],serpiente:[1,2],cieno:[1,3],contrabandista:[2,3],ahogado:[1,2],juncia:[1,1],arana:[1,2],huargo:[1,1],osobuho:[1,1],driade:[1,1],corteza:[1,1],arpia:[1,2],gnoll:[2,4],gargola:[1,1],ogro:[1,1],escarbador:[1,1],catorce:[2,4],engendro:[1,1]});
-Object.assign(TAM,{sapo:2,cangrejo:2,serpiente:2.2,cieno:2,contrabandista:3,ahogado:3,juncia:3.8,arana:2.5,huargo:3.8,osobuho:3.6,driade:3.2,corteza:4.5,arpia:3,gnoll:3.2,gargola:3.4,ogro:4.2,escarbador:3.4,catorce:3,engendro:4.6});
+Object.assign(GRUPO,{espinoso:[1,2],hongo:[1,2],sapo:[1,2],cangrejo:[1,2],serpiente:[1,2],cieno:[1,3],contrabandista:[2,3],ahogado:[1,2],juncia:[1,1],arana:[1,2],huargo:[1,1],osobuho:[1,1],driade:[1,1],corteza:[1,1],arpia:[1,2],gnoll:[2,4],gargola:[1,1],ogro:[1,1],escarbador:[1,1],catorce:[2,4],engendro:[1,1]});
+Object.assign(TAM,{espinoso:2.4,hongo:2.2,sapo:2,cangrejo:2,serpiente:2.2,cieno:2,contrabandista:3,ahogado:3,juncia:3.8,arana:2.5,huargo:3.8,osobuho:3.6,driade:3.2,corteza:4.5,arpia:3,gnoll:3.2,gargola:3.4,ogro:4.2,escarbador:3.4,catorce:3,engendro:4.6});
 // Inmunidades a estados y gárgola petrificada al empezar el combate.
 // Ajuste de dificultad (18-12-2026, todo lo abierto para niveles 1-20; el Engendro es el tope y pide nivel 20 bien entrenado): [vida, daño] sobre lo normal de su rango.
 const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.6,.45],engendro:[.45,.55]};
@@ -286,7 +293,7 @@ MAPAS.llanos_3=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  m.salidas.push(salida(23,29,2,1,"llanos_2",[23,1],"abajo"),salida(23,0,2,1,"faldas_1",[23,28],"arriba"));
  m.spawns=[{especie:"trasgo",area:[26,2,38,9],n:3},{especie:"lobo",area:[2,2,20,22],n:2,noche:1},{especie:"chupasangre",area:[3,3,38,27],n:2,noche:1}];
  m.inicio=[23,28];return m})();
-delete MAPAS.llanos;MAPAS.torre.fuera="llanos_3"; // el mapa único de mapas.js se sustituye por las tres partes; la torre sale a la última
+delete MAPAS.llanos;MAPAS.torre.fuera="llanos_3"; MAPAS.torre.fondo="torre"; /* T89: fondo de combate propio dentro de la Torre (arte/fondos/fondo_torre.png) */ // el mapa único de mapas.js se sustituye por las tres partes; la torre sale a la última
 {const sp=MAPAS.pueblo.salidas.find(s=>s.destino==="llanos");if(sp)Object.assign(sp,{destino:"llanos_1",horas:0,llegada:[23,28],dir:"arriba"})}
 
 // Se abren las salidas de Vado de Sauces y de los Llanos (el resto de esas dos zonas no cambia).
@@ -325,6 +332,7 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
  pon("pueblo","puesto_mercado",20,17,3);
  pon("llanos_2","molino",16,12,3);
  pon("llanos_1","tienda_campana",24,14,3);pon("llanos_1","fogata",28,15);pon("llanos_1","lena",30,16);
+ MAPAS.bosque_1.spawns.push({especie:"hongo",area:[2,3,18,12],n:2},{especie:"espinoso",area:[22,17,37,27],n:1});MAPAS.bosque_2.spawns.push({especie:"hongo",area:[24,15,37,27],n:1},{especie:"espinoso",area:[2,3,14,12],n:2});MAPAS.bosque_3.spawns.push({especie:"espinoso",area:[2,14,18,27],n:1}); // T48
  pon("bosque_1","cepo",18,17);pon("bosque_2","hongos",14,12);pon("bosque_2","lapida",26,18);pon("bosque_3","monolito",20,14);
  pon("ribera_2","bote",24,20,3);pon("faldas_1","fogata",20,18);
  pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);

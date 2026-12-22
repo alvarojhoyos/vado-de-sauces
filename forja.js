@@ -6,6 +6,7 @@
 // Las piezas no tienen números inventados: su fuerza sale de rareza y nivel (conEquipo) y su precio de precioEquipo.
 // Guardado: solo añade pj.oficios {herreria,alquimia,cocina} y pj.recetas [ids]. Las partidas viejas cargan igual.
 
+const icoK2=it=>typeof window.icoK==="function"?window.icoK(it):(it.tipo||it.id); // icono propio del objeto si lo tiene
 const MESAS=ALDEA.mesas; // de la ficha de la aldea (T40)
 const MESA_ALQUILER=5; // cobre por usar una mesa ajena; gratis con el talento de la mesa o confianza 3 con su dueño
 
@@ -14,6 +15,13 @@ Object.assign(BIB.materiales,{
  lingote_hierro:{nombre:"Lingote de hierro",tipo:"gema",valor:8,d:"Se compra en la herrería"},
  frasco:{nombre:"Frasco de vidrio",tipo:"pocion",valor:2,d:"Se compra en el almacén"}});
 const COMPRADOS=["lingote_hierro","frasco"];
+// T90: iconos nuevos (32 px, arte/iconos) para materiales y objetos de tienda. Solo cambia el dibujo; los ids no se tocan.
+{const IC_MAT={lingote_hierro:"lingote",frasco:"frasco",frasquito:"frasco",baba_verde:"frasco",savia:"frasco",
+ musgo_viejo:"hierba",alga_podrida:"hierba",trenza_junco:"hierba",semilla_driade:"hierba",corteza_seca:"lena",nudo_corteza:"lena",
+ pluma_real:"pluma",pluma_arpia:"pluma",plumon:"pluma",seda:"hilo",panuelo:"hilo",cuerno_entero:"cuerno",colmillo_cornudo:"cuerno",
+ polvo_minero:"carbon",polvo_piedra:"mena",lampara_apagada:"antorcha",craneo_pez:"pescado"};
+ for(const F of Object.values(FICHA))for(const m of [...(F.mat||[]),F.extra])if(m&&IC_MAT[m[0]])m[1]=IC_MAT[m[0]];
+ for(const[id,k]of Object.entries(IC_MAT))if(BIB.materiales[id])BIB.materiales[id].tipo=k}
 // Platos nuevos (mismo precio por punto que la empanada).
 Object.assign(OBJ,{
  guiso_cangrejo:{nombre:"Guiso de cangrejo",icono:"racion",precio:16,vida:40,eneP:.2,d:"Cura 40 de Vida y +20 % de Energía"},
@@ -131,7 +139,7 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
  const sale=r=>{const d=r.da;if(!d.pieza){const it=itemBib(d.objeto||d.material||d.equipo);return`${d.n||1} × ${esc(it.nombre)}${OBJ[it.id]?` (${esc(OBJ[it.id].d)})`:""}`}
   const muestra=piezaForjada(r,d.pieza[0],"normal",pj),k=muestra.atr,b=conEquipo(pj.atr[k],muestra)-pj.atr[k];return`Una pieza a elegir (${d.pieza.map(t=>SUST[t][0]).join(", ")}) · ${d.rareza.toLowerCase()} de nivel ${d.nivel} · ${ATR_NOMBRE[k]} +${b.toFixed(1)} · vale ${dinero(precioEquipo(d.rareza,d.nivel))}`};
  // T81: iconos de lo que sale, y nombre sin pistas de materiales (en Aprender no se dice qué pide la receta)
- const icoR=r=>{const d=r.da;if(d.pieza)return d.pieza.map(t=>ico(t)).join("");const it=itemBib(d.objeto||d.material||d.equipo);return ico(it.tipo||it.id)};
+ const icoR=r=>{const d=r.da;if(d.pieza)return d.pieza.map(t=>ico(t)).join("");const it=itemBib(d.objeto||d.material||d.equipo);return ico(icoK2(it))};
  const nomAprender=r=>r.da.pieza&&ESPECIES[r.da.esp]?`${r.nombre.split(" de ")[0]} del ${ESPECIES[r.da.esp].nombre.toLowerCase()}`:r.nombre;
  const cabR=r=>`<div style="display:flex;gap:2px;flex-wrap:wrap;margin-bottom:2px">${icoR(r)}</div>`;
  const mias=Object.keys(RECETAS).filter(id=>RECETAS[id].mesa===mesa&&conoce(pj,id)).sort((a,b)=>RECETAS[a].nivel-RECETAS[b].nivel);
@@ -143,7 +151,7 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
   ${r.da.pieza?`<select data-t="${id}">${r.da.pieza.map(t=>`<option value="${t}">${SUST[t][0]}</option>`).join("")}</select> <input data-n="${id}" maxlength="28" placeholder="Nombre propio (opcional)" style="width:180px">`:""}
   <button data-h="${id}"${ok?"":' disabled style="opacity:.45"'}>${M.verbo} (${r.minutos||M.min} min)</button></div>`}).join(""):`<p class="nota">No conoces recetas de esta mesa.</p>`;
  if(pest==="experimentar")cuerpo=`<p class="nota">Elige de 1 a 3 materiales. Si forman una receta que no conoces, la descubres sin gastarlos. Si no, pierdes 1 de cada uno. Tarda 30 minutos.</p>`+
-  (mats.length?mats.map((it,i)=>`<label class="art" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-x="${esc(it.id)}">${ico(it.tipo||it.id)} ${esc(it.nombre)} ×${it.n||1}</label>`).join("")+`<div class="botones"><button id="exp">Probar la mezcla</button></div>`:`<p class="nota">No llevas materiales.</p>`);
+  (mats.length?mats.map((it,i)=>`<label class="art" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-x="${esc(it.id)}">${ico(icoK2(it))} ${esc(it.nombre)} ×${it.n||1}</label>`).join("")+`<div class="botones"><button id="exp">Probar la mezcla</button></div>`:`<p class="nota">No llevas materiales.</p>`);
  if(pest==="aprender")cuerpo=`<p class="nota">${esc(NPCS[M.npc].nombre)} te enseña recetas con materiales de monstruos que ya has vencido. Aquí ves qué sale de cada una; lo que pide solo lo sabrás al aprenderla.</p>`+(ens.length?ens.map(id=>{const r=RECETAS[id];return`<div class="mision">${cabR(r)}<b>${esc(nomAprender(r))}</b> <small>nivel ${r.nivel}</small><p class="nota">Sale: ${sale(r)}</p><button data-a="${id}"${pj.cobre<precioEnsenar(r)?' disabled style="opacity:.45"':""}>Aprender (${dinero(precioEnsenar(r))})</button></div>`}).join(""):`<p class="nota">Ahora no tiene nada nuevo que enseñarte. Vence a otros monstruos y vuelve.</p>`);
  ctx.abrirModal(`<h2>${esc(M.nombre)}</h2><p class="papel">${M.oficioN} ${oficioDe(pj,mesa)}/100 · Sale mal ${ch.def} % · Sale lograda ${ch.log} % · ${libre?"Uso libre":`Uso: ${dinero(MESA_ALQUILER)}`} · Llevas ${dinero(pj.cobre)}</p>
   <div class="botones">${tab("recetas","Recetas")}${tab("experimentar","Experimentar")}${tab("aprender","Aprender")}</div>${cuerpo}<div class="botones"><button id="ok" class="sec">Salir</button></div>`,1);
