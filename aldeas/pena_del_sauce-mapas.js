@@ -15,7 +15,7 @@ Object.assign(FICHA,{
   habs:[{nombre:"Mordisco",p:10,t:"Perforante",est:["Sangrado",25]},{nombre:"Chillido",est:["Confusión",35]}],mat:[["ala_murcielago","Ala de murciélago","ala"],["guano_seco","Guano seco","harapo"],["oido_plata","Oído de plata","gema"]]},
  lagarto_pizarra:{altos:["dff","des"],bajos:["mag"],ataca:"fue",base:"Cortante",debil:{Hielo:1.5,Contundente:1.5,Cortante:.5,Fuego:.5},animal:1,
   habs:[{nombre:"Coletazo",p:15,t:"Contundente"},{nombre:"Lomo afilado",p:14,t:"Cortante",est:["Sangrado",30]}],mat:[["escama_pizarra","Escama de pizarra","cuero"],["una_lagarto","Uña de lagarto","colmillo"],["ojo_pizarra","Ojo de pizarra","gema"]]},
- golem_escombros:{altos:["fue","dff"],bajos:["vel","int"],ataca:"fue",base:"Contundente",debil:{Contundente:1.5,Agua:1.5,Perforante:.5,Cortante:.5,Veneno:0},inmuneEst:["Veneno","Sangrado","Miedo"],
+ golem_escombros:{altos:["fue","dff"],bajos:["vel","int"],ataca:"fue",base:"Contundente",debil:{Contundente:1.5,Agua:1.5,Perforante:.5,Cortante:.5,Veneno:0},inmuneEst:["Veneno","Sangrado","Miedo"],ajuste:[.85,.85],
   habs:[{nombre:"Derrumbe",p:18,t:"Roca",est:["Aturdido",20]},{nombre:"Rehacerse",apoyo:1,cura:12,d:"Cura Poder 12 a sí mismo"}],mat:[["escombro_vivo","Escombro vivo","harapo"],["grapa_hierro","Grapa de hierro","maza"],["nucleo_golem","Núcleo de gólem","gema"]]},
  abuela_pizarra:{altos:["fue","dff","vit"],bajos:["vel"],ataca:"fue",base:"Contundente",debil:{Hielo:1.5,Contundente:1.5,Cortante:.5,Perforante:.5,Fuego:.5},inmuneEst:["Aturdido","Miedo"],ajuste:[.46,.55],
   llama:{esp:"lagarto_pizarra",n:2,umbral:.5,txt:"golpea el suelo con la cola: ¡dos lagartos salen de las grietas!"},
