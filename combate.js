@@ -322,7 +322,7 @@ const fxPropio=id=>{const h=HAB[id];return h?!h.p&&!h.est&&h.esp!=="calmar":["co
 // Envuelve el registro: marca cada golpe y, si no pega, solo el primer suceso de cada objetivo.
 function conFx(log,id,yo,obj){const h=HAB[id]||{},propio=fxPropio(id),ya=new Set();return(t,x={})=>{
  const c=propio?(x.obj?null:x.a||(ya.size?null:yo)):x.obj||(h.esp==="calmar"?obj:null);
- if(c&&(x.golpe||x.fallo||!ya.has(c))){ya.add(c);x={...x,[propio?"a":"obj"]:c,fx:id};if(propio&&h.grupo&&x.mejora)x.fxG=1}
+ if(c&&(x.golpe||x.fallo||!ya.has(c))){ya.add(c);x={...x,[propio?"a":"obj"]:c,fx:id,por:yo};if(propio&&h.grupo&&x.mejora)x.fxG=1}
  return log(t,x)}}
 function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=en[0];
  if(P.estados.Confusión&&rnd()<.3){log("Confundido, te golpeas a ti mismo.");golpe(C,P,P,{p:10,nombre:"Golpe torpe",nofalla:1,basico:1},P.ataca,P.base,log,rnd);return}

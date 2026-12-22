@@ -1,0 +1,35 @@
+// Gestos del cuerpo en combate: 8 animaciones compartidas por todas las habilidades, dibujadas en PixelLab una vez por maniquí y solo de lado.
+// Cuadros: arte/gestos/gesto_<g>_<cuerpo>_<gesto>_<n>.png, de 128×96 (pies en y=92, centro en x=64). Los puntos de cada cuadro están en arte/gestos.js:
+// GESTOS.<g>_<cuerpo>.<gesto>={golpe:n,c:[[dx,dy,mx,my,ang],…]}: lo que se movió la cabeza respecto al maniquí quieto, la mano del arma y el ángulo del arma
+// (0 = hacia arriba, 90 = hacia delante). Los calcula herramientas/gestos.py y se pueden corregir a mano. Sin maniquí o sin gesto, el combate se ve como siempre.
+const GESTOS_8=["tajo","mazazo","estocada","punetazo","patada","embate","disparo","conjuro"];
+// Las habilidades que no están aquí usan «conjuro».
+const GESTO_HAB=Object.fromEntries(Object.entries({
+ tajo:"golpe_barrido hachazo_giratorio sed_de_sangre tajo sub_sangre_caliente sub_espada_letrada sub_cuchillo_de_noche cod_vigia_22 cod_contrabandista_21 cod_contrabandista_22 cod_contrabandista_23 cod_garra_23 cod_garra_22 golpe_divino sub_cercado_de_la_luna sub_cosecha sub_vigilia_armada cod_garra_33",
+ mazazo:"golpe_brutal golpe_imparable golpe_pesado castigo_atronador castigo_luminoso sub_primer_brazo cod_forja_21 cod_forja_22 cod_forja_23",
+ estocada:"acometida ataque_furtivo punalada golpe_mortal cod_vigia_21 cod_garra_31 sub_senda_del_canaveral sub_rapinero",
+ punetazo:"rafaga_de_golpes golpe_aturdidor palma_temblorosa punetazo sub_palma_mansa",patada:"paso_del_viento sub_veterano_de_frontera sub_los_cuatro_vientos",
+ embate:"embestida golpe_de_escudo embate_de_escudo empujon muro interponerse bastion postura_defensiva sub_baluarte esquiva esquiva_asombrosa cod_vigia_11 cod_vigia_12 cod_garra_12 cod_forja_31 cod_forja_33",
+ disparo:"disparo_certero lluvia_de_flechas flecha_de_escarcha disparo_doble sub_montero"}).flatMap(([g,l])=>l.split(" ").map(i=>[i,g])));
+const GESTO_ARMA={espada:"tajo",hacha:"tajo",maza:"mazazo",baculo:"mazazo",laud:"mazazo",daga:"estocada",lanza:"estocada",arco:"disparo"};
+// Gesto de una acción según su efecto y el arma que se ve. "" = sin gesto (pociones, guardia).
+function gestoDe(fx,arma,magico){if(!fx)return"";const a=nadaEq(arma)?"":arma;
+ if(fx.startsWith("com_"))return["com_curarse","com_animo","com_guardia"].includes(fx)?"":fx==="com_garras"?"tajo":magico?"conjuro":GESTO_ARMA[a]||"punetazo";
+ const g=GESTO_HAB[fx]||"conjuro";return["tajo","mazazo","estocada"].includes(g)?a==="arco"?"disparo":a?g:"punetazo":g}
+// El gesto montado para un personaje: {n, golpe, img(k)}, o null si le falta el maniquí, su peinado o algún cuadro.
+const G_AN=160,G_AL=128; // lienzo montado: cabe un arma larga por encima de la cabeza y por delante
+const _gesto={},_armaSola={};
+function armaSola(a){if(_armaSola[a])return _armaSola[a];const t=new Lienzo(96,96);arma64(t,a,47,47,9);return _armaSola[a]=lienzoDe(t.contorno().g)}
+function escudoSolo(e,canto){const k=e+canto;if(_armaSola[k])return _armaSola[k];const t=new Lienzo(64,64);escudo64(t,e,32,30,1,canto);return _armaSola[k]=lienzoDe(t.contorno().g)}
+function gestoPJ(o,gesto,dir="der"){if(!o||o.arte||!gesto)return null;const{g,c,cols}=datosPJ(o),D=typeof GESTOS!=="undefined"&&(GESTOS[`${g}_${c}`]||{})[gesto],L=D&&capasManiqui(o,"lado",g,c);if(!L)return null;
+ const q=k=>`gesto_${g}_${c}_${gesto}_${k}`;if(!D.c.length||D.c.some((_,k)=>!ARTE[q(k)]))return null;
+ const img=k=>{const n=q(k),K=[n,L.detras,...L.encima,o.arma,o.escudo,dir,cols].join("|");if(_gesto[K])return _gesto[K];
+  const[dx,dy,mx,my,ang]=D.c[k],cv=document.createElement("canvas");cv.width=G_AN;cv.height=G_AL;const x=cv.getContext("2d");x.imageSmoothingEnabled=false;
+  if(dir==="izq"){x.translate(G_AN,0);x.scale(-1,1)}
+  const X=mx+16,Y=my+32,alFrente=gesto==="embate"&&!nadaEq(o.escudo),capa=n=>x.drawImage(tenirVarios(n,cols),48+dx,48+dy);
+  if(!nadaEq(o.escudo)&&!alFrente)x.drawImage(escudoSolo(o.escudo,true),48+22-32+dx,48+42-30+dy);
+  if(L.detras)capa(L.detras);x.drawImage(tenirVarios(n,cols),16,32);L.encima.forEach(capa);
+  if(!nadaEq(o.arma)&&!alFrente){x.save();x.translate(X,Y);x.rotate(ang*Math.PI/180);x.drawImage(armaSola(o.arma),-48,-48);x.restore()}
+  if(alFrente)x.drawImage(escudoSolo(o.escudo,false),X-32,Y-32);
+  return _gesto[K]=cv};
+ return{n:D.c.length,golpe:Math.max(1,Math.min(D.golpe,D.c.length-1)),img}}
