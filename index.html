@@ -213,7 +213,7 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-menu .volver{grid-column:1/-1;min-height:0;padding:3px}
 .esc-menu:has(.lista-h){grid-template-rows:1fr auto}.esc-menu .pag~.volver{grid-column:2}
 .pag{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;white-space:nowrap}.pag button{padding:2px 12px;min-height:0}
-.pz-salir{position:absolute;top:12px;right:12px;z-index:3}.esc-yo .mini.ten i{background:#c98a2a}.esc-yo .mini.alta i{background:#d0453a}.esc-yo .mini.floja i{background:#7a8a94}.pesca .esc-yo .nota{grid-column:1/-1;margin:2px 0 0}.esc-menu .pz-tirar{grid-column:1/-1;font-size:clamp(18px,2vw,28px)}body:has(#escena.pesca) #cbBar{bottom:auto;top:10px}body:has(#escena.pesca:not(.sale)):has(#cbBar) .pz-salir{top:76px}
+.pz-salir{position:absolute;top:12px;right:12px;z-index:3}.pesca .mini{height:17px;min-width:0}.pesca .mini span{font-size:12px;line-height:17px}.esc-yo .mini.ten i{background:#c98a2a}.esc-yo .mini.alta i{background:#d0453a}.esc-yo .mini.floja i{background:#7a8a94}.pesca .esc-yo .nota{grid-column:1/-1;margin:2px 0 0}.esc-menu .pz-tirar{grid-column:1/-1;font-size:clamp(18px,2vw,28px)}body:has(#escena.pesca) #cbBar{bottom:auto;top:10px}body:has(#escena.pesca:not(.sale)):has(#cbBar) .pz-salir{top:76px}
 .pz-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 20px}.pz-libro{max-width:1100px;margin:0 auto}.pz-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.pz-lista article{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:#e9d5a4;color:#2a1c10;border:2px solid #b8955a;border-radius:8px;padding:10px}.pz-lista article p{margin:3px 0}.pz-lista article .nota{color:#5a4226}.pz-lista .oculto{opacity:.8}.pz-lista canvas{image-rendering:pixelated}
 .esc-fin{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,7vw,90px) "Pixelify Sans";color:#ffd060;text-shadow:0 5px 0 #000,0 0 30px #d9572b;z-index:6;animation:titulo 1.3s forwards;pointer-events:none}.esc-fin.derrota{color:#d0453a}.esc-fin.huida{color:#cfd8c8}
 /* ---- paneles a pantalla completa ---- */
@@ -1933,11 +1933,12 @@ const clavObj=o=>E.mapa+":"+o.x+","+o.y;
 function contarZona(lineas){lineas.forEach(t=>registrar(t));aviso(lineas.join(" "),1);guardar();actualizarHUD();actualizarPanel()}
 function darZona(it){if(aBolsa(E.pj,it))return`Recoges ${it.nombre}${it.n>1?" ×"+it.n:""}.`;return"Tu bolsa está llena."}
 function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(o),hoy=fecha(E.min).diaAbs,H=histH(),diario=()=>{if(Z.dia[k]===hoy)return false;Z.dia[k]=hoy;return true},unico=()=>{if(Z.hecho[k])return false;Z.hecho[k]=1;return true};
+ if(o.usar==="perla"&&Z.hecho["ribera_3:perla"])o={...o,usar:"pescar",texto:"Juncos espesos junto al agua negra. Ya no brilla nada."}; // sin la perla, el Remanso queda como sitio de pesca
  switch(o.usar){
   case"redes":if(!diario())return aviso(o.texto+" Hoy ya miraste las redes.",1);pasar(TIEMPO.charla);return contarZona([`${o.texto} Sacas algo de lo que cayó.`,darZona(material("cangrejo","extra",1))]);
   case"setas":if(!diario())return aviso(o.texto+" Ya recogiste las buenas; mañana habrá más.",1);pasar(TIEMPO.charla);return contarZona([darZona(consumible("seta_bosque",2))]);
   case"tronco":if(!unico())return aviso(o.texto+" Ya no queda nada dentro.",1);E.pj.cobre+=18;return contarZona(["Dentro del tronco hueco alguien escondió un hatillo: vendas y unas monedas.",darZona(consumible("vendas",2)),`Recibes ${dinero(18)}.`]);
-  case"perla":if(Z.hecho["ribera_3:perla"])return aviso("Juncos espesos junto al agua negra. Ya no brilla nada.",1);Z.hecho["ribera_3:perla"]=1;return contarZona(["Apartas los juncos y sacas del lodo una perla de río.",darZona(material("cangrejo",2,1))]);
+  case"perla":Z.hecho["ribera_3:perla"]=1;return contarZona(["Apartas los juncos y sacas del lodo una perla de río.",darZona(material("cangrejo",2,1))]);
   case"cajas_contra":if(!unico())return aviso(o.texto+" Ya las abriste.",1);H.flags.cajas_sello=1;E.pj.cobre+=30;
    return contarZona(["Abres una caja: especias, pólvora y un sello de lacre igual al de la casa Merlán. Te guardas el sello y lo que hay suelto.",`Recibes ${dinero(30)}.`]);
   case"vagoneta_faldas":if(!unico())return aviso(o.texto,1);H.flags.mineros_noche=1;return contarZona(["En la vagoneta hay un pico con la marca de la casa Merlán y un jornal sin cobrar a nombre de «J. Brenn». Alguien trabaja aquí de noche."]);
