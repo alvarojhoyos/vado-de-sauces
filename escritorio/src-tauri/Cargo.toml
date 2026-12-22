@@ -1,6 +1,6 @@
 [package]
 name = "vado-de-sauces"
-version = "0.2.3"
+version = "0.3.0"
 edition = "2021"
 
 [build-dependencies]
@@ -14,3 +14,5 @@ tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tokio-tungstenite = "0.28"
 futures-util = "0.3"
 local-ip-address = "0.6"
+sha2 = "0.10"
+ureq = { version = "3", default-features = false, features = ["native-tls"] }

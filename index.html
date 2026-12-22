@@ -2580,15 +2580,24 @@ function mostrarTitulo(){
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
  // El Editor de mapas solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan).
  const esEditor=(async()=>{try{const u=window.claude&&await window.claude.use("user");return!!(u&&await u.canEdit())}catch(e){return false}})();
+ // Versión descargable: número de versión y, si hay otra publicada, botón para bajarla y abrirla (escritorio/src-tauri/src/actualizar.rs).
+ const avisoVersion=async()=>{const{invoke,Channel}=window.__TAURI__.core;let v;try{v=await invoke("buscar_actualizacion")}catch(e){return}
+  if(!$("ttVer"))return;$("ttVer").textContent=" Versión "+v.actual+".";if(!v.nueva)return;
+  const b=document.createElement("button");b.id="ttAct";b.innerHTML=`Actualizar a la versión ${esc(v.nueva)}<small>Tus partidas se conservan. En multijugador, todos necesitáis la misma versión.</small>`;
+  d.querySelector(".tt-bot").prepend(b);
+  b.onclick=async()=>{const antes=b.innerHTML,bs=[...d.querySelectorAll(".tt-bot button:enabled")],canal=new Channel();$("ttErr").textContent="";
+   bs.forEach(x=>x.disabled=true);b.textContent="Descargando…";canal.onmessage=p=>{b.textContent=p<100?`Descargando… ${p} %`:"Abriendo la versión nueva…"};guardar();
+   try{await invoke("actualizar",{avance:canal})}catch(e){canal.onmessage=()=>{};b.innerHTML=antes;bs.forEach(x=>x.disabled=false);$("ttErr").textContent=String(e)}}};
  const pintar=()=>{const u=ultima();
   d.innerHTML=`<div class="tt-caja"><h1>Los Sauces de Eredia</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button><button id="ttMulti" class="sec">Multijugador local</button>
    <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button><button id="ttEditor" class="sec" hidden>Editor de mapas</button></div>
-   <p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.</p></div>`;
+   <p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
   esEditor.then(ok=>{const b=$("ttEditor");if(ok&&b){b.hidden=false;b.onclick=()=>{location.href="editor-mapas.html"}}}); // solo quien puede editar el prototipo
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();$("ttMulti").onclick=()=>menuMulti(cerrar);
+  if(ESCRITORIO)avisoVersion();
   $("ttCont").onclick=()=>{if(E)return cerrar();
    if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar
    const l=listaPartidas()[0],g=l&&localStorage.getItem("vado_p_"+l.id);if(!g)return abrirPartidas();

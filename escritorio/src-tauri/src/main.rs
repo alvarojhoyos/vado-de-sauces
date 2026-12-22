@@ -1,6 +1,7 @@
 // Sin consola negra al abrir el juego en Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod actualizar;
 mod rele;
 
 use std::net::{IpAddr, Ipv4Addr};
@@ -50,8 +51,20 @@ async fn iniciar_servidor() -> Result<Servidor, String> {
 }
 
 fn main() {
+    actualizar::al_arrancar();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![iniciar_servidor])
-        .run(tauri::generate_context!())
-        .expect("no se pudo abrir Los Sauces de Eredia");
+        .invoke_handler(tauri::generate_handler![
+            iniciar_servidor,
+            actualizar::buscar_actualizacion,
+            actualizar::actualizar
+        ])
+        .build(tauri::generate_context!())
+        .expect("no se pudo abrir Los Sauces de Eredia")
+        .run(|_, evento| {
+            if let tauri::RunEvent::Exit = evento {
+                if let Some(exe) = actualizar::REABRIR.lock().unwrap().take() {
+                    let _ = std::process::Command::new(exe).arg(actualizar::TRAS_ACTUALIZAR).spawn();
+                }
+            }
+        });
 }
