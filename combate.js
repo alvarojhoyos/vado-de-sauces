@@ -304,16 +304,19 @@ function valor(it){if(it.valor)return it.valor;if(it.id&&OBJ[it.id])return OBJ[i
 const precioVenta=it=>Math.max(1,Math.floor(valor(it)/2));
 const MAT_F=[.5,1.5,5];
 function material(esp,k,n=1){const F=FICHA[esp],m=k==="extra"?F.extra:F.mat[k],N=ESPECIES[esp].nivel;return{id:m[0],nombre:m[1],tipo:m[2],n,material:1,valor:Math.max(1,Math.round(MAT_F[k==="extra"?0:k]*V(N))),rareza:["Común","Poco común","Raro"][k==="extra"?0:k]}}
+// Suerte y Velocidad favorecen el botín poco común y raro: +0,3 % por punto de Suerte y +0,15 % por punto de Velocidad, tope +25 % (N14). En grupo cuenta la media.
+let BONO_BOTIN=0;
+const bonoBotin=l=>BONO_BOTIN=Math.min(.25,l.reduce((s,c)=>s+c.a.sue*.003+c.a.vel*.0015,0)/l.length);
 // Botín de un monstruo derrotado (tabla de la Parte 3).
 function botin(m,rnd=Math.random){const S=ESPECIES[m.esp],F=FICHA[m.esp],r=S.rango,N=S.nivel,out=[];let cobre=0;const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
  const nCom={esbirro:rnd()<.6?1:0,normal:ri(1,3),elite:ri(2,4),jefe:ri(4,6)}[r];
  if(F.mat[0]&&nCom)out.push(material(m.esp,0,F.humano?Math.max(1,nCom>>1):nCom));
  if(F.extra&&nCom)out.push(material(m.esp,"extra",ri(1,2)));
- if(F.mat[1]&&rnd()<{esbirro:.08,normal:.25,elite:.5,jefe:1}[r])out.push(material(m.esp,1));
- if(F.mat[2]&&rnd()<{esbirro:.01,normal:.03,elite:.15,jefe:1}[r])out.push(material(m.esp,2));
+ if(F.mat[1]&&rnd()<{esbirro:.08,normal:.25,elite:.5,jefe:1}[r]*(1+BONO_BOTIN))out.push(material(m.esp,1));
+ if(F.mat[2]&&rnd()<{esbirro:.01,normal:.03,elite:.15,jefe:1}[r]*(1+BONO_BOTIN))out.push(material(m.esp,2));
  if(F.humano)cobre=Math.round((.5+rnd())*V(N)*RANGO[r][2]);
  if(m.esp==="grukk"){out.push({nombre:"Hacha de Grukk",ranura:"arma",tipo:"hacha",rareza:"Poco común",nivel:4,atr:"fue",prueba:"grukk"},{nombre:"Ojo de vidrio",ranura:"cuello",tipo:"amuleto",rareza:"Raro",nivel:4,atr:"per",prueba:"grukk"})}
- else if(r==="normal"&&rnd()<.02)out.push(pieza("espada",N,"Común","fue"));
+ else if(r==="normal"&&rnd()<.02*(1+BONO_BOTIN))out.push(pieza("espada",N,"Común","fue"));
  return{items:out,cobre}}
 
 // ---------- niveles y muerte (Doc Parte 1) ----------
@@ -580,8 +583,8 @@ const TAM={rata:1.5,chupasangre:1.5,jabali:2.5,lobo:3.5,trasgo:2.5,grukk:3.8};
 // Vida que se recupera por hora fuera de combate (depende de la Vitalidad).
 const regenVida=pj=>Math.round((1+Math.floor(pj.atr.vit/5)+recursos(pj).vida*.05)*10)/10;
 // Para qué sirve cada atributo (ayuda al pasar el ratón).
-const ATR_DESC={fue:"Daño de las armas pesadas y de las técnicas de Fuerza (guerrero, bárbaro, paladín).",des:"Daño de armas finas y a distancia. Acertar tus golpes y esquivar los del rival.",mag:"Daño de los hechizos y cuánto curan. También tu Maná máximo (2 por punto).",sue:"Probabilidad de crítico (5 % + Suerte ÷ 2, máximo 40 %). Desempata quién actúa primero.",
- vel:"Quién actúa primero en cada ronda y la probabilidad de huir.",dff:"Reduce el daño de golpes físicos y de armas.",dfm:"Reduce el daño de hechizos y ataques mágicos.",vit:"Vida máxima (3 por punto) y cuánta Vida recuperas por hora.",
+const ATR_DESC={fue:"Daño de las armas pesadas y de las técnicas de Fuerza (guerrero, bárbaro, paladín).",des:"Daño de armas finas y a distancia. Acertar tus golpes y esquivar los del rival.",mag:"Daño de los hechizos y cuánto curan. También tu Maná máximo (2 por punto).",sue:"Probabilidad de crítico (5 % + Suerte ÷ 2, máximo 40 %). Desempata quién actúa primero. Mejora un poco el botín poco común y raro.",
+ vel:"Quién actúa primero en cada ronda y la probabilidad de huir. Mejora un poco el botín poco común y raro.",dff:"Reduce el daño de golpes físicos y de armas.",dfm:"Reduce el daño de hechizos y ataques mágicos.",vit:"Vida máxima (3 por punto) y cuánta Vida recuperas por hora.",
  agu:"Energía máxima (2 por punto) y cuánta recuperas cada turno (Aguante ÷ 5). Defender te da más.",vol:"Resistir estados alterados (veneno, sueño, miedo…) y recuperar Maná cada turno (Voluntad ÷ 5).",int:"Oficios como la alquimia y la herrería, y entender lo que ves.",car:"Fuerza de tus apoyos (Ánimo, Protección: +10 % + Carisma ÷ 4) y trato con la gente.",per:"Notar trampas, objetos ocultos y mentiras."};
 const ACC_DESC={atacar:"Golpe básico con tu arma (Poder 10). No gasta nada.",tec:"Habilidades que gastan Energía.",hech:"Habilidades que gastan Maná.",obj:"Pociones, tónicos y remedios de tu bolsa. Usar uno gasta tu turno.",
  defender:"Recibes la mitad del daño hasta tu próximo turno y recuperas Energía extra (Aguante ÷ 5).",huir:"Intentas escapar. Depende de tu Velocidad contra la del enemigo más rápido. Si fallas, te atacan."};
