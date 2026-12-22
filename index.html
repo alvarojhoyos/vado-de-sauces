@@ -490,6 +490,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="charlas.js"></script>
 <script src="biblioteca.js"></script>
 <script src="conversaciones.js"></script>
+<script src="saludos.js"></script>
 <script src="aldeas/vado_de_sauces-mina.js"></script>
 <script src="explorar.js"></script>
 <script src="forja.js"></script>
@@ -1219,14 +1220,19 @@ function misionLista(m){const pj=E.pj;return m.entrega?(pj.inventario.find(i=>i.
 const genSal=t=>E.pj.aspecto.genero==="femenino"?t.replace(/muchacho/g,"muchacha").replace(/Novato/g,"Novata").replace(/¡Bienvenido/g,"¡Bienvenida"):t;
 // Lo que ese vecino tiene presente al verte (conversaciones.js): primero un suceso que no te ha comentado; si no, y es otro día, lo último que hablasteis o los días sin verte.
 function saludoMemoria(id){const S=histEstado(),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},V=r.nov=r.nov||{},hoy=S.dia,falta=r.visto===undefined?0:hoy-r.visto,u=r.ult;r.visto=hoy;
- const l=NOVEDADES.filter(([k,si,q])=>q[id]&&!V[k]&&si(S));if(l.length){l.forEach(([k])=>V[k]=1);return l[l.length-1][2][id][0]}
+ const l=NOVEDADES.filter(([k,si,q])=>q[id]&&!V[k]&&si(S));if(l.length){l.forEach(([k])=>V[k]=1);gestoSaludo=l[l.length-1][2][id][1]||gestoSaludo;return l[l.length-1][2][id][0]}
  const M=MEMORIA[id];if(!M||S.rel(id)<-1)return"";
  if(M.falta&&falta>=5)return M.falta.replace("{n}",falta);
  if(M.tema&&u&&u.dia<hoy&&!u.dicho){u.dicho=1;const t=(TEMAS_VIVOS[id]||[]).find(t=>t.id===u.id);if(t)return M.tema.replace("{t}",t.cita).replace(/ de el /," del ")}
  return""}
-function saludoNPC(id){const mem=DIALOGO[id]?saludoMemoria(id):"";let s=mem&&!listosDe(id)[0]&&!(esRecep(id)&&E.gremio&&misionActiva()&&misionLista(misionActiva()))?genSal(mem):saludoBase(id);if(esRecep(id)&&ALDEA.gremio.consejo&&E.relaciones[id]&&!E.relaciones[id].consejoPosada){E.relaciones[id].consejoPosada=1;s+=" "+ALDEA.gremio.consejo}return s}
-function saludoBase(id){const hs=histSaludo(id);if(hs&&!listosDe(id)[0])return hs;const lx=listosDe(id)[0];if(lx)return`—¡Ah, eres tú! ¿Ya está lo de «${lx.titulo}»?`;const m=esRecep(id)&&E.gremio&&misionActiva();
- if(m)return misionLista(m)?`—¡Volviste! Por tu cara, diría que traes buenas noticias de «${m.titulo}». ¿Vienes a entregarlo?`:`—¿Qué tal va «${m.titulo}»? Cuando lo termines, ven a verme y te pago.`;
+let gestoSaludo="sonrie"; // gesto del último saludo
+function saludoNPC(id){gestoSaludo="sonrie";const mem=DIALOGO[id]?saludoMemoria(id):"";let s=mem&&!listosDe(id)[0]&&!(esRecep(id)&&E.gremio&&misionActiva()&&misionLista(misionActiva()))?genSal(mem):saludoBase(id);if(esRecep(id)&&ALDEA.gremio.consejo&&E.relaciones[id]&&!E.relaciones[id].consejoPosada){E.relaciones[id].consejoPosada=1;s+=" "+ALDEA.gremio.consejo}return s}
+function saludoBase(id){const lx=listosDe(id)[0];if(lx)return`—¡Ah, eres tú! ¿Ya está lo de «${lx.titulo}»?`;const m=esRecep(id)&&E.gremio&&misionActiva();
+ if(m&&misionLista(m))return`—¡Volviste! Por tu cara, diría que traes buenas noticias de «${m.titulo}». ¿Vienes a entregarlo?`;
+ const va=m&&`—¿Qué tal va «${m.titulo}»? Cuando lo termines, ven a verme y te pago.`;
+ if(SALUDOS[id]&&((E.relaciones[id]||{}).saludado||((E.relaciones[id]||{}).recuerdos||[]).length)){const C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},x=elegirSaludo([...(va?[["mision:"+m.id,va]]:[]),...saludosDe(id,histEstado(),b=>(histH().hechas[b]||{}).dia||0)],r.sal=r.sal||[]);gestoSaludo=x[1];return genSal(x[0])}
+ if(E.relaciones[id])E.relaciones[id].saludado=1; // la primera vez, el saludo de su ficha; después, saludos.js
+ const hs=histSaludo(id);if(hs)return hs;if(va)return va;
  if(esRecep(id)&&E.gremio)return"—¡Hola de nuevo! ¿Vienes por trabajo? Los avisos están en el tablón; elige uno y me lo pides.";
  return genSal(NPCS[id].saludo)}
 function hablar(npc){const N=NPCS[npc.id];
@@ -1238,7 +1244,7 @@ function hablar(npc){const N=NPCS[npc.id];
   <div class="opc" id="opc"></div><div class="botones" id="serv"></div>
   <div class="escribir"><button id="cerrar" class="sec">Despedirse</button></div></div></div>`,1);
  $("modal").className="m-charla";
- charla={id:npc.id,saludo:saludoNPC(npc.id)};contar("charlas");escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:"sonrie",t0:performance.now()};
+ charla={id:npc.id,saludo:saludoNPC(npc.id)};contar("charlas");escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:gestoSaludo,t0:performance.now()};
  serviciosNPC(npc.id).forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;$("serv").append(b)});
  opciones(opcionesBase(npc.id));pintarRel(npc.id);
  $("cerrar").onclick=()=>{charla=null;cerrarModal()};

@@ -10,6 +10,7 @@ combate.js
 conversaciones.js
 creador.js
 datos.js
+saludos.js
 explorar.js
 externos.js
 forja.js
