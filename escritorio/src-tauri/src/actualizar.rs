@@ -198,6 +198,16 @@ mod pruebas {
         assert!(comprobar(b"abc", None).is_err());
     }
 
+    /// Contra la versión publicada de verdad: cargo test -- --ignored
+    #[test]
+    #[ignore]
+    fn version_publicada() {
+        let (v, a) = buscar("0.0.1").unwrap().expect("no hay versión publicada");
+        let datos = bajar(&a, |_| ()).unwrap();
+        comprobar(&datos, a.digest.as_deref()).unwrap();
+        println!("{v}: {} bytes", datos.len());
+    }
+
     #[test]
     fn cambio_de_archivo() {
         let d = std::env::temp_dir().join(format!("sauces-{}", std::process::id()));
