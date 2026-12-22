@@ -279,7 +279,7 @@ Object.assign(OPCIONES_NPC,{
 const yaFinal=S=>!!(S.flags.ps_final_cortar||S.flags.ps_final_mudar||S.flags.ps_final_coser);
 const tema=(id,tema,cita,pregunta,si,v)=>({id,tema,cita,pregunta,si,v});
 Object.assign(TEMAS_VIVOS,{
- dorna:[tema("v_dorna_pena","Cómo aguanta la peña","la peña","¿Cómo está la peña?",S=>S.gremio,[
+ dorna:[tema("v_dorna_pena","Cómo aguanta la peña","la peña","¿Cómo está la peña?",S=>S.rel("dorna")>=1,[
    [F("ps_final_cortar"),"Quieta. Quieta del todo. Me despierto por la noche porque no cruje.","pensativo","Quieta. Todavía me levanto a comprobarlo."],[F("ps_final_mudar"),"Se han caído dos casas. Vacías. Hicieron un ruido como de alguien que se sienta por fin.","serio","Quedan seis. Vacías. Vacías, y eso es lo que importa."],
    [F("ps_final_coser"),"Doce puntos. Ni un pelo de holgura. Runa los mide los lunes y yo los jueves. Coincidimos siempre.","sonrie","Runa ha pedido medir también los jueves. Le he dicho que sí."],[S=>S.mia("ps_dorna_regla"),"Un dedo más desde que lo sabes. No es culpa tuya. Es solo que ahora lo cuento en voz alta.","serio","Medio dedo más. Baja a la gruta."],
    [0,"Aguanta. Pregunta siguiente.","serio","Sigue aguantando."]])],

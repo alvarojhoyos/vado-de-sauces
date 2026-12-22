@@ -343,7 +343,7 @@ window.UTIL_MAPA={cerco,arboles,salida,zonaN,arboleda,salpica,pngProp,
  pon:(m,tipo,l,f)=>l.forEach(([x,y],i)=>obj(m,tipo,x,y,f?f(x,y,i):{})),fijo:(x,y)=>({solido:[[x,y]]}),
  campo:(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(40,30,suelo),zona,fondo);m.nombre=nombre;m.como=como;return MAPAS[id]=m},
  dentro:fuera=>(id,como,nombre,suelo,pared,cosas,npcs)=>{const m=interior(id,nombre,suelo,pared,cosas,npcs);m.fuera=fuera;m.como=como;MAPAS[id]=m}, // interiores de una aldea
- leer:(mapa,t)=>MAPAS[mapa].objs.forEach(o=>{if(t[o.tipo]&&!o.texto)Object.assign(o,typeof t[o.tipo]==="string"?{texto:t[o.tipo]}:t[o.tipo])}),
+ leer:(mapa,t)=>MAPAS[mapa].objs.forEach(o=>{const M=MAPAS[mapa];if(t[o.tipo]&&!o.texto&&o.x>0&&o.y>0&&o.x<M.w-1&&o.y<M.h-1)Object.assign(o,typeof t[o.tipo]==="string"?{texto:t[o.tipo]}:t[o.tipo])}),
  picar:l=>l.forEach(id=>{const M=MAPAS[id];M.objs.filter(o=>o.tipo==="roca"&&!o.texto&&o.x>2&&o.x<M.w-3&&o.y>2&&o.y<M.h-3).forEach(o=>{o.usar="minar";o.texto="Una veta asoma en la roca."})}),
  pescar:(l,tipo,texto)=>l.forEach(id=>MAPAS[id].objs.filter(o=>o.tipo===tipo&&!o.texto).slice(0,3).forEach(o=>{o.usar="pescar";o.texto=texto}))};
 // Piezas cortas para escribir encargos e historias de una aldea.
