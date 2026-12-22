@@ -1,5 +1,5 @@
 // Ficha de la aldea Vado de Sauces (T40). Todo lo que hace de Vado una aldea concreta vive aquí, en datos.
-// Una aldea nueva = otra ficha igual en aldeas/<id>.js, cargada en index.html antes de datos.js.
+// Una aldea nueva = otra ficha igual en aldeas/<id>.js, cargada en index.html antes de datos.js (guía: docs/ficha-aldea.md).
 //
 // Qué va aquí y qué va en los mapas:
 //  - DÓNDE está cada cosa (casas, puertas, NPC, sauce, objetos, salidas, monstruos, punto de inicio) vive en los
@@ -12,6 +12,7 @@
  id:"vado_de_sauces",
  nombre:"Vado de Sauces",
  tipo:"aldea_inicial", // aldea_inicial · pueblo · ciudad · tribu (canon 14-12)
+ lista:1, // terminada: entra en el sorteo de la aldea donde empieza una partida
  region:"Valle del Serena", // zona verde: valles
  habitantes:300,
 
@@ -21,11 +22,33 @@
  mapas:{
   aldea:["pueblo"],
   edificios:["gremio","taberna","posada","herreria","templo","horno","almacen"],
-  alrededores:["llanos_1","llanos_2","llanos_3","torre","ribera_1","ribera_2","ribera_3","bosque_1","bosque_2","bosque_3","faldas_1","faldas_2","mina_1","mina_2"]},
+  alrededores:["llanos_1","llanos_2","llanos_3","torre","ribera_1","ribera_2","ribera_3","bosque_1","bosque_2","bosque_3","faldas_1","faldas_2","mina_1","mina_2","cripta_1","cripta_2","cripta_3"]},
 
  // El sauce del rito. Su sitio es el objeto «sauce» del mapa del centro. Por ahora el rito reparte dones y clases igual en todas las aldeas
  // (qué cambia en cada sauce lo decide Alvaro: T51-T56).
  sauce:{mapa:"pueblo",edad:"casi 300 años en 412 ER"},
+
+ // El rito de los 16: quién lo oficia y lo que se lee mientras ocurre. {nombre} = el jugador.
+ rito:{oficia:"ysolde",
+  intro:"Al cumplir dieciséis años, cada joven del Valle se arrodilla bajo el sauce de la plaza.",
+  mano:"Madre Ysolde apoya la mano en la frente de <b>{nombre}</b>.<br>\"Que Aurel diga lo que llevas dentro.\"",
+  otros:"Pip, Teo, Mirelle y Varo también recibieron su Don hoy."},
+ // Tras el rito, este compañero se acerca y te lleva al gremio. {nombre} y {clase} = los del jugador.
+ bienvenida:{npc:"pip",lineas:[
+  "—¡{nombre}! ¡¿Viste esa luz?! ¡{clase}, nada menos! A mí casi se me caen las rodillas cuando Madre Ysolde me tocó la frente.",
+  "—Oye, ahora que tenemos el Don, podemos inscribirnos en el Gremio de Aventureros. Lía, la de la recepción, apunta a los nuevos y les da los primeros trabajos.",
+  "—Es la casa de piedra con techo azul y la espada en el letrero, ahí al noroeste de la plaza. ¡Vamos antes de que Teo se lleve las misiones buenas!"]},
+ companeroHistoria:"pip", // quien te propone viajar en grupo hacia el nivel 10
+ // Gremio: su edificio, quién apunta y paga los encargos, y quién manda. tablon = encargos del primer día (ids de MISIONES).
+ gremio:{mapa:"gremio",recepcion:"lia",maestro:"hagen",
+  senas:"La Casa del Gremio es la de piedra con techo azul, al noroeste de la plaza.",
+  alta:"—¡Listo! Tu nombre ya está en el libro. Los trabajos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves aquí a cobrar. Empieza por algo fácil, ¿eh? Las ratas del granero de los Trigal no muerden tan fuerte.",
+  consejo:"Y un consejo de amiga: cuando acabes molido de pelear, ve a la Posada de la Vela. Doña Remedios tiene camas limpias y te deja como nuevo."},
+ tablon:["ratas","chupa","carne","lobos","trasgos","grukk"],
+ // Posada donde se duerme y donde despiertas si caes en combate (despierta = casilla), y quién sirve comida caliente.
+ posada:{mapa:"posada",npc:"remedios",nombre:"la Posada de la Vela",cuida:"Doña Remedios te cuidó toda la noche.",despierta:[6,7]},
+ comida:"tobias",
+ sello:" de Yunquehondo", // lo que añade el herrero de aquí al nombre de sus piezas Poco común
 
  // Lo que se cuenta de cada lugar (por id de mapa).
  lugares:{
@@ -40,7 +63,7 @@
   llanos:"Llanos de Trigoalto: trigales, colinas bajas, granjas y la Torre del Vigía en ruinas."},
 
  // Gente de la aldea. a = aspecto en el mapa; nacido = año (ER); canon = ficha de la biblia; secretos = [texto, confianza que pide];
- // regala = objetos que puede dar (lo demás se compra en su tienda). Dónde está cada uno lo dice el mapa.
+ // corto = cómo se le llama si no es la primera palabra de su nombre; regala = objetos que puede dar (lo demás se compra en su tienda). Dónde está cada uno lo dice el mapa.
  npcs:{
   hagen:{nombre:"Hagen Duro",papel:"Maestro del gremio",nacido:361,
    a:{raza:"humano",piel:"clara",complexion:"robusto",altura:"alta",rostro:"cuadrado",pelo:"rapado",peloColor:"negro",ropa:"verde",armadura:"cuero",arma:"nada",escudo:"no",capa:"verde",genero:"masculino",cara:"cuadrada",ojos:{forma:"almendra",color:"marron"},cejas:"rectas",nariz:"recta",boca:"media",orejas:"normales",marcas:[],accesorios:[],canas:null,ajustes:{anchoCara:0,altoOjos:0},v:2,arte:"hagen"},
@@ -59,7 +82,7 @@
    canon:"Tabernero de El Sauce Torcido, humano, 46 años, padre de Lía. Campechano, exagera cada historia y se ríe antes del final. Amigo de infancia de Hagen. Su esposa Clara se fue a Aurelia en 408 ER y no volvió. Quiere salvar la taberna y que Lía deje la idea de ser aventurera. Vende guiso caliente (3 cobres).",
    secretos:[["Debe 300 de oro a la Casa Merlán. Corvin lo presiona para que apoye la reapertura de la mina.",6]],
    regala:["racion"]},
-  remedios:{nombre:"Doña Remedios Alba",papel:"Posadera",nacido:338,
+  remedios:{nombre:"Doña Remedios Alba",corto:"Remedios",papel:"Posadera",nacido:338,
    a:{raza:"humano",piel:"clara",complexion:"mediano",altura:"baja",rostro:"redondo",pelo:"largo",peloColor:"blanco",ropa:"morado",armadura:"tela",arma:"nada",escudo:"no",genero:"masculino",cara:"redonda",ojos:{forma:"almendra",color:"marron"},cejas:"rectas",nariz:"recta",boca:"media",orejas:"normales",marcas:[],accesorios:[],canas:null,ajustes:{anchoCara:0,altoOjos:0},v:2,arte:"remedios"},
    saludo:"—Ay, criatura, ya tienes tu Don. Aquí siempre habrá una cama para ti. Al que lo pilla la medianoche en el camino…",
    canon:"Posadera de la Posada de la Vela, humana, 74 años. Dulce, con refranes; a todos les dice 'criatura'. Fue clériga aventurera de Aurel en su juventud. Escribe la Crónica del Vado año por año. Fenna le cuenta todos los rumores. Quiere encontrar a alguien digno de heredar lo que guarda. Cama por 8 cobres la noche.",
@@ -83,7 +106,7 @@
    canon:"Comerciante humano, 32 años, agente de la Casa Merlán en el Almacén Merlán. Cortés, de ciudad, todo lo convierte en números; encantador. Tercer hijo de una casa mercante de Aurelia al borde de la ruina; lo mandaron al Vado a demostrar que vale. Quiere reabrir la Mina Honda. No es cruel; se le puede hacer cambiar de rumbo. Media hermana: Mirelle.",
    secretos:[["Ya tiene mineros cavando de noche en la mina, entre ellos Jonás Brenn. Tiene la deuda de Tobías.",7]],
    regala:[]},
-  ysolde:{nombre:"Madre Ysolde",papel:"Sacerdotisa de Aurel",nacido:359,
+  ysolde:{nombre:"Madre Ysolde",corto:"Ysolde",papel:"Sacerdotisa de Aurel",nacido:359,
    a:{raza:"humano",piel:"morena",complexion:"mediano",altura:"media",rostro:"ovalado",pelo:"largo",peloColor:"negro",ropa:"blanco",armadura:"tela",arma:"nada",escudo:"no",genero:"masculino",cara:"ovalada",ojos:{forma:"almendra",color:"marron"},cejas:"rectas",nariz:"recta",boca:"media",orejas:"normales",marcas:[],accesorios:[],canas:null,ajustes:{anchoCara:0,altoOjos:0},v:2,arte:"ysolde"},
    saludo:"—Que la Llama Quieta te guarde. Recuerda: cuando suene la campana, busca techo.",
    canon:"Madre Ysolde, sacerdotisa de Aurel, humana, 53 años. Serena y firme; escucha más de lo que habla. Lleva 20 años en el templo y curó a los heridos del Derrumbe. Crió a Varo. Quiere proteger al pueblo y entender de dónde viene la fiebre gris. Desconfía de Sareth la alquimista.",
@@ -124,25 +147,26 @@
 
  // Tiendas: quién atiende, nombre y qué vende. objetos = consumibles por id; piezas = tipos de equipo × niveles con esa rareza;
  // si = solo cuando esa historia del pueblo ya pasó. capital = dinero de la caja (si falta, el de una aldea: 10 oro).
+ // tipo («herreria», «almacen») = recibe además lo que otros sistemas suman a ese tipo; accion = texto del botón (si falta, «Comerciar»).
  // Otros sistemas suman cosas encima (lingote y frasco de la forja, laúd del bardo, equipo de nivel 8-20 de las zonas).
  tiendas:{
-  almacen:{npc:"corvin",nombre:"Almacén Merlán",vende:[
+  almacen:{tipo:"almacen",npc:"corvin",nombre:"Almacén Merlán",vende:[
    {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
    {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
    {piezas:["tela"],niveles:[5],rareza:"Común"}]},
-  herreria:{npc:"brokk",nombre:"Herrería Yunquehondo",vende:[
+  herreria:{tipo:"herreria",npc:"brokk",nombre:"Herrería Yunquehondo",vende:[
    {piezas:["espada","hacha","maza","lanza","daga","cuero","malla","redondo"],niveles:[1,3,5],rareza:"Común"},
    {piezas:["espada","hacha","maza","malla","cometa"],niveles:[3,5],rareza:"Poco común"},
    {piezas:["espada","hacha","maza","malla","cometa"],niveles:[7],rareza:"Poco común",si:"herreria_7"}]},
-  horno:{npc:"fenna",nombre:"Horno y Despensa Trigal",vende:[
+  horno:{accion:"Comprar provisiones",npc:"fenna",nombre:"Horno y Despensa Trigal",vende:[
    {objetos:["racion"]},
    {objetos:["empanada"],si:"empanadas"}]}},
 
  // Mesas de trabajo (forja, alquimia, cocina): de quién son y qué oficio suben.
  mesas:{
-  forja:{nombre:"Forja de Yunquehondo",npc:"brokk",oficio:"herreria",oficioN:"Herrería",atr:["fue","des"],talento:"Manos de Forja",min:60,verbo:"Forjar"},
-  alquimia:{nombre:"Mesa de remedios del templo",npc:"ysolde",oficio:"alquimia",oficioN:"Alquimia",atr:["int","per"],talento:"Nariz de Alquimista",min:30,verbo:"Preparar"},
-  cocina:{nombre:"Cocina del Sauce Torcido",npc:"tobias",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar"}},
+  forja:{nombre:"Forja de Yunquehondo",npc:"brokk",oficio:"herreria",oficioN:"Herrería",atr:["fue","des"],talento:"Manos de Forja",min:60,verbo:"Forjar",accion:"Usar la forja"},
+  alquimia:{nombre:"Mesa de remedios del templo",npc:"ysolde",oficio:"alquimia",oficioN:"Alquimia",atr:["int","per"],talento:"Nariz de Alquimista",min:30,verbo:"Preparar",accion:"Preparar remedios (alquimia)"},
+  cocina:{nombre:"Cocina del Sauce Torcido",npc:"tobias",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
 
  // Zonas alrededor de la aldea, como salen en el mapa del valle (x, y en % del pergamino) y caminos entre ellas [a, b, horas].
  // El id de cada zona es el «zona» de sus mapas.

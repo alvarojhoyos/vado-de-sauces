@@ -79,8 +79,8 @@ Object.assign(TAM,{espinoso:2.4,hongo:2.2,sapo:2,cangrejo:2,serpiente:2.2,cieno:
 const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.6,.45],engendro:[.45,.55]};
 // Equipo hasta nivel 20: la herrería y el almacén venden piezas Poco común de nivel 8, 11, 14, 17 y 20 cuando te acercas a ese nivel (2 niveles antes).
 {const tramos=pj=>[8,11,14,17,20].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
- const h0=TIENDAS.herreria.vende;TIENDAS.herreria.vende=pj=>{const a=CLASES[pj.clase].ataca,l=h0(pj);tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l};
- const a0=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>{const a=CLASES[pj.clase].ataca,l=a0(pj);tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}}
+ ampliarTiendas("herreria",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l});
+ ampliarTiendas("almacen",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l})}
 const _crear=crearMonstruo;
 crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp];
  if(aj){m.vida=m.vidaMax=Math.round(m.vida*aj[0]);m.dm*=aj[1]}
@@ -303,7 +303,7 @@ for(const[m,x,y,destino,llegada,dir]of[["pueblo",39,15,"ribera_1",[1,15],"der"],
 
 // Mapa del valle: las zonas (abiertas, con sus niveles y la Mina Honda) y sus caminos están en la ficha de la aldea (T40).
 // Partes de una zona y qué parte se abre al pulsar la zona en el mapa del valle.
-window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||"pueblo")===z);
+window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||(ALDEAS[aldeaDeMapa(k)]||ALDEAS[ALDEA_BASE]).centro)===z);
 window.spawnsZona=z=>partesZona(z).flatMap(k=>MAPAS[k].spawns||[]);
 window.mapaDeZona=(z,actual,visto)=>{const p=partesZona(z);return p.includes(actual)?actual:p.find(k=>(visto||{})[k])||p[0]||z};
 window.navPartes=(id,visto)=>{const z=(MAPAS[id]||{}).zona,p=z?partesZona(z).filter(k=>(visto||{})[k]):[];
