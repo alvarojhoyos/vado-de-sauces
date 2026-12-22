@@ -47,7 +47,15 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - `ALDEA` es la ficha del lugar donde está el jugador; la cambia `entrarMapa`. `E.aldea` es la aldea natal y no cambia. Las partidas sin ese dato son de Vado.
 - Tablón, historias, trama, rumores, mapa de la comarca, posada, gremio, mesas y nombre de las piezas del herrero salen de la aldea donde estás.
 - En red, la aldea inicial sale del código de la sala: todo el grupo empieza en la misma.
-- Pendiente: viajar de una aldea a otra. Entonces hará falta un tablón guardado por aldea.
+- El tablón también es de cada aldea (`tablonDeAqui`); los encargos aceptados van con el jugador.
+
+## Caminos entre aldeas (22-12-2026, PROPUESTO, de prueba)
+
+`continente.js` enlaza los alrededores de unas aldeas con los de otras: ocho caminos, según el mapa total aprobado (T42). `SITIOS` es el sitio de cada aldea en ese mapa y `RUTAS` los enlaces: cada fila tiene dos bocas (mapa, lado y casilla del borde, ancho, cartel y suelo que se pinta). El juego abre el cerco, pinta el camino, pone el cartel y la salida, también sobre los mapas guardados desde el editor.
+
+- Hoy se cruza de una comarca a otra directamente y el viaje cuesta lo mismo que cambiar de zona; las distancias reales no se cobran.
+- Para ampliar: al crear zonas intermedias, la fila `[A, B]` se cambia por `[A, zona]` y `[zona, B]`. Una aldea, pueblo o ciudad nuevos necesitan su ficha, su sitio en `SITIOS` y sus filas en `RUTAS`.
+- Prueba: `node herramientas/prueba_caminos.js`.
 
 ## Explorar abre historias (22-12-2026)
 
