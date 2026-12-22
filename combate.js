@@ -3,6 +3,7 @@ const TIPO_ARMA={espada:"Cortante",hacha:"Cortante",maza:"Contundente",lanza:"Pe
 const RAR_COSTO={C:5,P:7,R:10},RAR_NOM={C:"Común",P:"Poco común",R:"Raro"},RAR_PTS={C:1,P:2,R:3};
 // Habilidades de clase niveles 1-10 (Doc Parte 2a). g: ene|mana. Sin p = solo efecto.
 // mej: mejora sobre sí mismo {id,t, atk,def,hace,recibe,evade,vel,huida (en %)}; anima/protege/presteza usan +(10+Car/4) %.
+// canto: coplas del bardo; multiplica anima/protege/presteza y duran un turno más.
 const HAB={
  golpe_brutal:{c:"barbaro",n:1,nombre:"Golpe de trilla",r:"C",g:"ene",p:17},
  furia:{c:"barbaro",n:1,nombre:"Arrebato",r:"C",g:"ene",mej:{id:"Arrebato",t:3,atk:25,def:-15}},
@@ -35,11 +36,11 @@ const HAB={
  embate_de_escudo:{c:"custodio",n:7,nombre:"Embate de escudo",r:"P",g:"ene",p:12,t:"Contundente",atr:"dff",todos:1},
  bastion:{c:"custodio",n:10,nombre:"Bastión",r:"R",g:"ene",grupo:1,mej:{id:"Bastión",t:3,recibe:-30}},
  burla_hiriente:{c:"bardo",n:1,nombre:"Pulla afilada",r:"C",g:"mana",p:13,t:"Psíquico",est:["Debilitado",30]},
- cancion_de_animo:{c:"bardo",n:1,nombre:"Copla de ánimo",r:"C",g:"mana",anima:1,grupo:1},
+ cancion_de_animo:{c:"bardo",n:1,nombre:"Copla de ánimo",r:"C",g:"mana",anima:1,grupo:1,canto:1.5},
  nana:{c:"bardo",n:3,nombre:"Arrullo",r:"C",g:"mana",est:["Sueño",60]},
  acorde_atronador:{c:"bardo",n:5,nombre:"Acorde de tormenta",r:"P",g:"mana",p:12,t:"Rayo",todos:1},
- cancion_de_descanso:{c:"bardo",n:7,nombre:"Copla de hogar",r:"P",g:"mana",cura:12},
- himno_heroico:{c:"bardo",n:10,nombre:"Himno del Vado",r:"R",g:"mana",anima:1,protege:1,grupo:1},
+ cancion_de_descanso:{c:"bardo",n:7,nombre:"Copla de hogar",r:"P",g:"mana",cura:12,grupo:1},
+ himno_heroico:{c:"bardo",n:10,nombre:"Himno del Vado",r:"R",g:"mana",anima:1,protege:1,grupo:1,canto:1.5},
  descarga_sobrenatural:{c:"brujo",n:1,nombre:"Saeta de sombra",r:"C",g:"mana",p:15,t:"Sombra"},
  maleficio:{c:"brujo",n:1,nombre:"Mal de ojo",r:"C",g:"mana",est:["Marcado",100]},
  brazo_de_las_sombras:{c:"brujo",n:3,nombre:"Zarpa de la sombra",r:"C",g:"mana",p:10,t:"Sombra",est:["Debilitado",30]},
@@ -120,7 +121,7 @@ function mejRango(m,k){m={...m};if(!k)return m;
 function habRango(h,rg=1){const k=Math.max(1,Math.min(RANGO_MAX,rg||1))-1,r={...h},E=ESP_RANGO[h.esp];
  for(const c of["p","cura","escudo","regen"])if(h[c])r[c]=h[c]+(h.paso||3)*k;
  if(E)r.v=E[0]+E[1]*k;if(h.est)r.est=estRango(h.est,k);if(h.mej)r.mej=mejRango(h.mej,k);
- if(h.anima||h.protege||h.presteza){r.apoyo=1+.1*k;r.apoyoT=k>=2?4:3}
+ if(h.anima||h.protege||h.presteza){r.apoyo=(h.canto||1)*(1+.1*k);r.apoyoT=(k>=2?4:3)+(h.canto?1:0)}
  if(h.y){r.y={...h.y};if(h.y.est)r.y.est=estRango(h.y.est,k);if(h.y.mej)r.y.mej=mejRango(h.y.mej,k);if(h.y.limpia&&!h.mej&&k)r.cura=5*k} // Rezo breve: además cura
  return r}
 // base = tipo de daño del arma que lleva el personaje, para decirlo entre paréntesis.
@@ -692,7 +693,7 @@ const SUBCLASES={
  custodio:[["Baluarte","Protege a otros, se pone delante","Recibe −10 % de daño",{recibe:-10},{nombre:"Escudo compartido",escudo:12,atr:"dff"}],
   ["Atalaya","Vigila refugios, caravanas y la noche","Recibe −10 % de daño mágico",{recibeMag:-10},{nombre:"Voz de alarma",est:["Marcado",60],todos:1}]],
  bardo:[["Juglar de Archivo","Pregunta, investiga, colecciona historias","+10 % de daño",{dmg:.1},{nombre:"Verso cortante",p:10,t:"Psíquico",est:["Confusión",30]}],
-  ["Juglar de Estandarte","Anima y lidera a otros en combate","Sus curaciones curan un 10 % más",{cura:.1},{nombre:"Canto de marcha",anima:1,presteza:1,grupo:1}]],
+  ["Juglar de Estandarte","Anima y lidera a otros en combate","Sus curaciones curan un 10 % más",{cura:.1},{nombre:"Canto de marcha",anima:1,presteza:1,grupo:1,canto:1.5}]],
  brujo:[["Pacto de la Niebla","Engaña, seduce, hace tratos","Los enemigos tienen −10 % de acierto contra él",{evade:10},{nombre:"Presencia de la niebla",est:["Miedo",50],todos:1}],
   ["Pacto de la Ceniza","Es agresivo y no perdona","Al derrotar a un enemigo gana un escudo",{matarEscudo:10},{nombre:"Castigo de ceniza",p:17,t:"Fuego",est:["Quemadura",40]}],
   ["Pacto del Pozo","Persigue secretos y lo prohibido","+10 % de daño",{dmg:.1},{nombre:"Susurros del pozo",p:15,t:"Psíquico",est:["Miedo",30]}]],

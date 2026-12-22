@@ -1,11 +1,12 @@
-// Mide el equilibrio de 1 a 4 jugadores (niveles 1 a 20) con las reglas reales del combate en red. Uso, desde la raíz del repo: node herramientas/simular_grupo.js [peleas por casilla]
+// Mide el equilibrio de 1 a 4 jugadores (niveles 1 a 20) con las reglas reales del combate en red. Uso, desde la raíz del repo: node herramientas/simular_grupo.js [peleas por casilla] [clases]
+// Con «clases» compara las trece: cada una va con 1, 2 y 3 compañeros al azar contra jefes y élites.
 // Cada jugador usa una táctica sencilla: cura a quien va mal, apoya en élites y jefes y, si no, elige el ataque que más daño hace. Las clases del grupo salen al azar.
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png','.css':'text/css','.json':'application/json'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 (async()=>{await new Promise(ok=>srv.listen(0,ok));const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>{console.log('ERROR',e.message);process.exitCode=1});
 await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
-const R=await p.evaluate(([N,equipos])=>{const D=_dbg,al=l=>l[Math.random()*l.length|0];
+const R=await p.evaluate(([N,equipos,porClase])=>{const D=_dbg,al=l=>l[Math.random()*l.length|0];
  // personaje entrenado de un nivel: puntos en su atributo de ataque y Vitalidad, habilidades aprendidas y equipo de tienda
  const personaje=(clase,nivel)=>{const pj=migrarPJ(crearPersonaje({nombre:clase,raza:"humano",clase,talento:"Buen Descanso",aspecto:{},personalidad:"",rasgos:[],azar:["vit","vel","vol"]})),A=CLASES[clase].ataca;
   while(pj.nivel<nivel)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);let i=0;while(pj.libres)ponerLibre(pj,[A,"vit",A,clase==="custodio"?"dff":"vit","des"][i++%5]);
@@ -21,7 +22,7 @@ const R=await p.evaluate(([N,equipos])=>{const D=_dbg,al=l=>l[Math.random()*l.le
   if(f<.45){const h=hs.filter(([,h])=>h.cura).sort((a,b)=>b[1].cura*(b[1].grupo?vivosA.filter(x=>x.vida<x.vidaMax*.7).length:1)-a[1].cura*(a[1].grupo?vivosA.filter(x=>x.vida<x.vidaMax*.7).length:1))[0];if(h)return{tipo:"hab",id:h[0],obj:0,...dest(herido)};
    const inv=yo===C.pj?C.inv:yo.inv,o=inv.find(i=>OBJ[i.id]&&OBJ[i.id].vida&&i.n>0);if(f<.35&&o)return{tipo:"objeto",id:o.id,obj:0,...dest(herido)};
    if(yo.vida<yo.vidaMax*.4&&!yo.usado.aliento&&hs.some(([id])=>id==="segundo_aliento"))return{tipo:"hab",id:"segundo_aliento",obj:0}}
-  if(fuerte){const s=hs.find(([id,h])=>(h.anima||h.protege||h.grupo&&h.mej)&&!h.p&&!yo["u"+id]);if(s){yo["u"+s[0]]=1;const T=vivosA.filter(x=>x!==yo)[0]||yo;return{tipo:"hab",id:s[0],obj:0,...(D.esApoyo(HAB[s[0]])?dest(T):{})}}
+  if(fuerte){const s=hs.find(([id,h])=>(h.anima||h.protege||h.grupo&&h.mej)&&!h.p&&!yo.mods.some(m=>m.id==="Ánimo"||m.id==="Protección"||h.mej&&m.id===h.mej.id));if(s){const T=vivosA.filter(x=>x!==yo)[0]||yo;return{tipo:"hab",id:s[0],obj:0,...(D.esApoyo(HAB[s[0]])?dest(T):{})}}
    const e=hs.find(([id,h])=>h.est&&!h.p&&["Marcado"].includes(h.est[0])&&!en[0][0].estados.Marcado);if(e)return{tipo:"hab",id:e[0],obj:en[0][1]}}
   const meta=en.sort((a,b)=>a[0].vida-b[0].vida)[0];let mejor={v:0,a:{tipo:"atacar",obj:meta[1]}};
   const est=(m,pw,atr,t,h)=>Math.min(m.vida,danioBase(yo,m,pw,atr,t)*.92*probAcierto(yo,m,h)/100);mejor.v=est(meta[0],10,yo.ataca,yo.base)*1.15;
@@ -33,9 +34,11 @@ const R=await p.evaluate(([N,equipos])=>{const D=_dbg,al=l=>l[Math.random()*l.le
   const l=[P,...C.alis];return{gana:C.fin==="victoria",queda:l.reduce((s,a)=>s+Math.max(0,a.vida)/a.vidaMax,0)/l.length,caidos:l.filter(a=>a.vida<=0).length/l.length,t}};
  const media=(l,k)=>l.reduce((s,x)=>s+ +x[k],0)/l.length,esps=Object.keys(ESPECIES).filter(e=>ESPECIES[e].nivel<=20&&FICHA[e]),clases=Object.keys(CLASES),out=[];
  const lote=(esp,j,cl)=>{const l=[];for(let i=0;i<N;i++)l.push(pelea(cl||Array.from({length:j},()=>al(clases)),ESPECIES[esp].nivel,esp));return{gana:media(l,"gana"),queda:media(l,"queda"),caidos:media(l,"caidos"),t:media(l,"t")}};
+ if(porClase)return{clases:clases.map(X=>[X,...[2,3,4].map(j=>{const l=["grukk","huargo","osobuho","corteza","ogro","engendro"].flatMap(e=>Array.from({length:N},()=>pelea([...Array.from({length:j-1},()=>al(clases)),X],ESPECIES[e].nivel,e)));return[media(l,"gana"),media(l,"queda")]})])};
  for(const esp of esps.sort((a,b)=>ESPECIES[a].nivel-ESPECIES[b].nivel))out.push([esp,ESPECIES[esp].nivel,ESPECIES[esp].rango,...[1,2,3,4].map(j=>lote(esp,j))]);
  const eq=equipos.map(([n,cl])=>[n,...["lobo","grukk","juncia","huargo","corteza","gnoll","engendro"].map(e=>lote(e,cl.length,cl))]);
- return{out,eq}},[+process.argv[2]||150,[["guerrero solo",["guerrero"]],["mago solo",["mago"]],["custodio+clérigo+mago+pícaro",["custodio","clerigo","mago","picaro"]],["4 de daño",["mago","hechicero","barbaro","picaro"]],["custodio+clérigo",["custodio","clerigo"]],["bardo+mago",["bardo","mago"]],["2 clérigos",["clerigo","clerigo"]],["4 bardos",["bardo","bardo","bardo","bardo"]]]]);
+ return{out,eq}},[+process.argv[2]||150,[["guerrero solo",["guerrero"]],["mago solo",["mago"]],["custodio+clérigo+mago+pícaro",["custodio","clerigo","mago","picaro"]],["4 de daño",["mago","hechicero","barbaro","picaro"]],["custodio+clérigo",["custodio","clerigo"]],["bardo+mago",["bardo","mago"]],["2 clérigos",["clerigo","clerigo"]],["4 bardos",["bardo","bardo","bardo","bardo"]]],process.argv[3]==="clases"]);
+if(R.clases){console.log('Por clase: % de victorias / % de Vida que queda en grupos de 2, 3 y 4');R.clases.sort((a,b)=>b[1][0]+b[2][0]+b[3][0]-a[1][0]-a[2][0]-a[3][0]).forEach(([n,...c])=>console.log(n.padEnd(12)+c.map(([g,q])=>`${Math.round(100*g)}/${Math.round(100*q)}`.padEnd(8)).join('')));await b.close();srv.close();return}
 const f=x=>`${String(Math.round(100*x.gana)).padStart(3)}% ${String(Math.round(100*x.queda)).padStart(3)} ${String(Math.round(100*x.caidos)).padStart(3)} ${x.t.toFixed(1).padStart(4)}`;
 console.log('Por casilla: % de victorias, % de Vida que queda, % de caídos, turnos\n'+'criatura'.padEnd(16)+'nv rango    '+[1,2,3,4].map(j=>(j+' jugador'+(j>1?'es':'')).padEnd(19)).join('| '));
 R.out.forEach(([e,n,r,...c])=>console.log(e.padEnd(16)+String(n).padStart(2)+' '+r.padEnd(9)+c.map(f).join(' | ')));
