@@ -351,7 +351,7 @@ NOVEDADES.push(
 
 // ---------- sucesos: historias pequeñas de las zonas, con elección y consecuencias (explorar.js) ----------
 A.sucesos=[
- {id:"ps_s_mojon",mapa:"terrazas_1",tipo:"piedra_firmada",x:27,y:13,pone:1,queda:1,nivel:1,tema:"El mojón que anda",
+ {id:"ps_s_mojon",mapa:"terrazas_1",tipo:"piedra_firmada",x:27,y:13,pone:1,queda:1,nivel:1,tema:"El mojón que anda",cita:"el mojón",pregunta:"La piedra de la linde se mueve sola. ¿Sabes algo?",
   pista:"En los bancales hay una linde que se mueve. Un palmo cada noche. Las piedras no andan, así que alguien anda por ellas.",
   cuenta:["Es un mojón, la piedra que separa dos bancales. La tierra de alrededor está removida: lo han corrido un palmo hacia el campo de los Pizarra.","Al pie hay una corteza de queso mordida. Solo conoces a una persona que deja cortezas así."],
   op:[["Devolverlo a su sitio y callar",{flag:"ps_s_mojon_vuelve",rel:[["tome",1,"Devolvió el mojón sin contárselo a nadie"]]},"Lo empujas un palmo. Pesa muchísimo. Hace falta estar muy desesperado, o muy enfadado, para mover esto de noche."],
@@ -362,7 +362,7 @@ A.sucesos=[
   dicen:{tome:[[F("ps_s_mojon_vuelve"),"El mojón. Sí. Si arriba se cae mi casa, necesito un trozo de abajo donde ponerla. Pensé: un palmo cada noche. Qué vergüenza. Cof. Gracias por el silencio.","triste","El queso era para ti, por cierto. Se lo llevó una cabra."],[F("ps_s_mojon_fermin"),"Podías haberme preguntado a mí. Te habría mentido, pero podías haberme preguntado.","enfadado","Hay pan. Queso, no."],[0,"¿El mojón? ¿Qué mojón? Cof, cof.","nervioso","Cof."]],
    fermin:[[F("ps_s_mojon_fermin"),"No es el palmo. El palmo me da igual. Es que él sabía que me daría igual, y aun así vino de noche.","triste","De noche. Con lo que le cuesta madrugar."],[0,"El otro día medí el bancal y me faltaba tierra. Luego volví a medir y me sobraba queso. La marea hace cosas raras.","pensativo","Me sigue sobrando queso."]]}},
 
- {id:"ps_s_cepo",mapa:"pinar_1",tipo:"cepo",x:26,y:21,pone:1,nivel:4,tema:"El cepo del pinar",
+ {id:"ps_s_cepo",mapa:"pinar_1",tipo:"cepo",x:26,y:21,pone:1,nivel:4,tema:"El cepo del pinar",cita:"el cepo del pinar",pregunta:"Había un cepo en el pinar con una loba dentro. ¿Lo sabías?",ya:"La tierra removida donde estuvo el cepo.",
   pista:"En el Pinar del Viento aúlla un lobo a mediodía. Los lobos no aúllan a mediodía si pueden evitarlo.",
   cuenta:["Una loba joven tiene la pata en un cepo. Gruñe sin ganas. Detrás, entre las raíces, hay tres pares de ojos muy pequeños.","El cepo es de buen hierro. En el muelle hay una marca: Z. Borin no vende cepos. Los prohibió el concejo."],
   op:[["Abrir el cepo",{flag:"ps_s_cepo_abre",evento:"Alguien soltó a una loba con crías en el Pinar del Viento."},"Te muerde. Claro que te muerde. Luego se da cuenta de que la pata es suya otra vez, y se va con sus tres sombras. No mira atrás. La más pequeña, sí."],
@@ -372,7 +372,7 @@ A.sucesos=[
   dicen:{borin:[[F("ps_s_cepo_borin"),"Kili me ha preguntado de qué son tantas bisagras. Le he dicho que de cosas que sonaban mal. No le he mentido.","sonrie","Once bisagras. Ninguna chirría."],[0,"¿Un cepo? ¿Con una zeta? …Hay muchas zetas. Baja la voz, que está el crío.","nervioso","Hay muchas zetas."]],
    hilda:[[F("ps_s_cepo_mata"),"Trueno, Migaja y Don Pelo. Me han comido una zapatilla. No te guardo rencor. Las zapatillas, sí.","serio","Otra zapatilla."],[0,"Dicen que hay una loba coja que cuida los bancales. A veces, lo que se suelta vuelve a dar las gracias a su manera.","sonrie","Le dejo un hueso. No se lo digas a las cabras."]]}},
 
- {id:"ps_s_nieto",mapa:"cantera_1",tipo:"tienda_campana",x:10,y:24,pone:1,queda:"ps_s_nieto_calla",nivel:9,tema:"El que trabaja de noche en la cantera",
+ {id:"ps_s_nieto",mapa:"cantera_1",tipo:"tienda_campana",x:10,y:24,pone:1,queda:"ps_s_nieto_calla",nivel:9,tema:"El que trabaja de noche en la cantera",cita:"el cincel de la cantera",pregunta:"De noche suena un cincel en la cantera. ¿Quién es?",
   pista:"En la Cantera Vieja se oye un cincel. De noche. Lleva catorce años cerrada y los fantasmas no cobran por piedra.",
   cuenta:["Un cantero joven tiene la herramienta en orden y seis sillares recién cortados. Al verte deja el cincel en el suelo, despacio.","«Me llamo Lope Cascajo. Mi padre murió ahí, debajo de esa viga. Vendo la piedra en Puerto Poniente. Sé que está prohibido. No le digas a nadie mi apellido. Sobre todo, no a la gnoma.»"],
   op:[["Guardarle el secreto",{flag:"ps_s_nieto_calla",dar:["pocion",1]},"Te da una poción de las caras. «No es un pago. Es que tienes cara de caerte.» Al irte, el cincel vuelve a sonar. Tiene muy buen compás."],
@@ -383,7 +383,7 @@ A.sucesos=[
   dicen:{nela:[[F("ps_s_nieto_nela"),"Primero, se parece a él. Segundo, no me odia. Tercero, no sé qué hacer con el segundo.","triste","Hoy ha traído pan. Primero, pan."],[F("ps_s_nieto_dorna"),"Dicen que echaron a un cantero del Tajo. ¿Cómo se llamaba? …Nadie me quiere decir cómo se llamaba.","nervioso","Pregunto y cambian de tema."],[0,"De noche se oye un cincel. Tres golpes y una pausa. Yo conocía a alguien que picaba así.","pensativo","Tres golpes y una pausa."]],
    dorna:[[F("ps_s_nieto_dorna"),"Era un Cascajo. Lo supe por cómo dejó la herramienta. Lo eché igual. Una norma es una norma. Hoy no me gusta esa pared.","triste","Una norma es una norma."],[0,"Falta piedra en el Tajo. Bien cortada. Demasiado bien. Si sabes algo, no me lo digas: tendría que hacer algo.","serio","No me lo digas."]]}},
 
- {id:"ps_s_luz",mapa:"gruta_1",tipo:"farol",x:22,y:5,pone:1,nivel:14,tema:"El farol de la gruta",
+ {id:"ps_s_luz",mapa:"gruta_1",tipo:"farol",x:22,y:5,pone:1,nivel:14,tema:"El farol de la gruta",cita:"la luz de la gruta",pregunta:"En la gruta había un farol que se ve desde el mar. ¿Para quién era?",ya:"El gancho vacío donde colgaba un farol.",
   pista:"Algunas noches hay una luz bajo la peña que se ve desde el mar. Desde el pueblo, no. Fermín lo ha leído en un libro y nadie le cree.",
   cuenta:["Un farol grande, con espejo, apunta a la salida del mar. Está encendido. Fuera, muy lejos, contesta otra luz: un barco se acerca.","Al pie hay un papel: «Tres destellos, atracar. Uno, esperar. Apagado, rocas». La letra es de contrabandista. El barco no tiene la culpa."],
   op:[["Hacer un destello: que espere al alba",{flag:"ps_s_luz_espera",rel:[["fermin",1,"Salvó a un barco desde la gruta"]],evento:"Un barco esperó al alba frente a la peña y no se perdió."},"Un destello. Fuera, la otra luz se queda quieta. Pasas la noche ahí, sujetando un farol para gente que nunca sabrá tu nombre."],

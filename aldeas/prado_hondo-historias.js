@@ -492,7 +492,7 @@ NOVEDADES.push(
 
 // ---------- sucesos: historias pequeñas de las zonas, con elección y consecuencias (explorar.js) ----------
 ALDEAS.prado_hondo.sucesos=[
- {id:"ph_s_potro",mapa:"dehesa_1",tipo:"valla_v",x:25,y:12,pone:1,queda:1,nivel:1,tema:"El potro de las dos marcas",
+ {id:"ph_s_potro",mapa:"dehesa_1",tipo:"valla_v",x:25,y:12,pone:1,queda:1,nivel:1,tema:"El potro de las dos marcas",cita:"el potro",pregunta:"Había un potro con dos marcas en la Majada. ¿De quién era?",
   pista:"En la Majada hay un potro que relincha de noche, enganchado en un cercado. Los Varga dicen que no es suyo. Lo dicen muy deprisa.",
   cuenta:["Un potro se ha enganchado en una valla rota. Tiene en el anca la marca de los Varga. Debajo, medio borrada, hay otra: la del pueblo.","Alguien marca como propios los potros de todos. El potro te mira y no entiende de propiedades. Le duele la pata."],
   op:[["Soltarlo y no decir nada",{flag:"ph_s_potro_suelto",rel:[["osric",1,"Calló lo de las marcas de su familia"]]},"El potro sale cojeando, se para a diez pasos y te mira. Luego corre. Alguien más ha visto la escena desde la loma: un muchacho que estornuda."],
@@ -503,7 +503,7 @@ ALDEAS.prado_hondo.sucesos=[
   dicen:{osric:[[F("ph_s_potro_suelto"),"Eras tú, en la valla. No lo cuentes. Lo estoy arreglando yo, potro a potro, con grasa y muchos pañuelos. Achís. Es lo primero que hago bien con un caballo.","nervioso","Van seis. No lo cuentes."],[F("ph_s_potro_aldara"),"Mi padre no me habla. Tampoco me hablaba antes, pero ahora es a propósito. Hiciste bien. Me fastidia muchísimo.","triste","Hiciste bien. Sigue fastidiándome."],[0,"Sesenta cobres. Es lo que vale mi apellido. Me esperaba más, la verdad.","enfadado","Sesenta. Lo tengo apuntado."]],
    aldara:[[F("ph_s_potro_aldara"),"Once potros. Y el padre de Osric era mi amigo. Las dos cosas pesan. Llévate la buena.","serio","Once potros."],[0,"Faltan potros del común. Cada primavera, alguno. Si ves uno con el anca rara, quiero saberlo.","pensativo","Un anca rara. Fíjate en eso."]]}},
 
- {id:"ph_s_herido",mapa:"carrizo_1",tipo:"tienda_campana",x:26,y:22,pone:1,queda:1,nivel:4,tema:"El cuatrero de la tienda",
+ {id:"ph_s_herido",mapa:"carrizo_1",tipo:"tienda_campana",x:26,y:22,pone:1,queda:1,nivel:4,tema:"El cuatrero de la tienda",cita:"el cuatrero herido",pregunta:"Encontré a un cuatrero herido en la Cañada. ¿Lo conocías?",
   pista:"En la Cañada del Carrizo hay humo de una hoguera pequeña. Los cuatreros las hacen grandes. Este tiene miedo o tiene frío.",
   cuenta:["Un muchacho con chaqueta de cuatrero se aprieta el costado. No llega a los dieciocho. No saca el cuchillo: te lo da por el mango.","«Me salí. Me han pillado saliéndome. Si me llevas al pueblo me cuelgan, y si me dejas me encuentran ellos. Tú verás. Yo ya no veo mucho.»"],
   op:[["Vendarlo y darle tu comida",{flag:"ph_s_herido_cura",rel:[["rosalba",1,"Curó a un muchacho en la cañada"]],evento:"Alguien curó a un desertor de los cuatreros en la Cañada del Carrizo."},"Aprieta los dientes y no se queja. «Me llamo Chano», dice cuando terminas, como quien paga con lo único que lleva. «Te debo una. Yo las cuento.»"],
@@ -514,7 +514,7 @@ ALDEAS.prado_hondo.sucesos=[
   dicen:{rosalba:[[F("ph_s_herido_espera"),"Chano come por tres y barre por medio. Se despierta gritando. Le pongo la mano en la espalda y se calla. Con mi Andrés hacía lo mismo.","sonrie","Hoy ha barrido por dos tercios."],[F("ph_s_herido_entrega"),"Diecisiete años tenía. No te digo nada. Yo tampoco sé qué habría hecho, y eso que siempre sé.","triste","No te digo nada."],[0,"Dicen que alguien curó a un crío en la cañada, con chaqueta de los malos. Quien fuera, aquí tiene la sopa pagada.","sonrie","La sopa, pagada."]],
    lino:[[F("ph_s_herido_entrega"),"Lo acompañé hasta el camino. Me preguntó si los nombres de los desterrados también se escriben en algún sitio. Perdón. Es que no supe qué decirle.","triste","He empezado una lista. De momento tiene uno."],[0,"Un muchacho ha venido a preguntarme si se puede dejar de ser algo. Le dije que sí. Creo que sí. ¿Sí?","pensativo","Sí. Cada vez lo tengo más claro."]]}},
 
- {id:"ph_s_dientes",mapa:"tumulos_1",tipo:"puesto_mercado",x:24,y:18,pone:1,nivel:8,tema:"El vendedor de los túmulos",
+ {id:"ph_s_dientes",mapa:"tumulos_1",tipo:"puesto_mercado",x:24,y:18,pone:1,nivel:8,tema:"El vendedor de los túmulos",cita:"el vendedor de los túmulos",pregunta:"Hay alguien vendiendo cosas entre las tumbas. ¿Lo sabías?",ya:"La hierba aplastada donde hubo un puesto.",
   pista:"En las Colinas de los Túmulos hay un puesto. Un puesto de vender. Entre las tumbas. Con toldo.",
   cuenta:["Un hombre muy sonriente ha montado un puesto entre las tumbas: «Dientes de jinete auténticos. Dan suerte en las apuestas».","Los dientes son de cabra. La hebilla que usa de pisapapeles, no: es de plata, y lleva grabado «Riendalarga»."],
   op:[["Comprarle la hebilla y devolverla al túmulo",{flag:"ph_s_hebilla_vuelve",oro:-30,rel:[["lino",2,"Devolvió una hebilla a su tumba"]]},"Pagas treinta cobres. La dejas en su sitio y el viento, que llevaba todo el rato soplando, para un momento. Será casualidad. Aquí hay muchas."],
@@ -524,7 +524,7 @@ ALDEAS.prado_hondo.sucesos=[
   dicen:{lino:[[F("ph_s_hebilla_vuelve"),"Sé lo de la hebilla. Perdón, vi las huellas. ¿Le dijiste algo al dejarla? Yo siempre les digo buenas tardes.","sonrie","Buenas tardes, les digo."],[F("ph_s_puesto_parte"),"Setenta cobres. No voy a decirte nada. Perdón. Sí: era Ramiro Riendalarga, tenía cuarenta años y le gustaban las peras.","triste","Peras."],[0,"Los dientes eran de cabra, gracias a Aurel. He tenido que mirarlos todos. Uno por uno. Perdón, cabras.","pensativo","Ciento seis dientes."]],
    quico:[[F("ph_s_puesto_abajo"),"¡Ese hombre me debía un porcentaje! De cabras, digo. De cabras, que conste. Trato honrado.","nervioso","De cabras."],[0,"¿Un puesto en las colinas? ¿Con toldo? Qué falta de… ¿Y vendía? Pregunto por preguntar.","pensativo","Por preguntar."]]}},
 
- {id:"ph_s_dados",mapa:"catacumba_1",tipo:"mesa",x:20,y:15,pone:1,queda:1,nivel:12,tema:"La partida de los muertos",
+ {id:"ph_s_dados",mapa:"catacumba_1",tipo:"mesa",x:20,y:15,pone:1,queda:1,nivel:12,tema:"La partida de los muertos",cita:"la partida de los muertos",pregunta:"Hay esqueletos jugando a los dados en las catacumbas. ¿Qué te parece?",
   pista:"Dicen que en las catacumbas se oyen dados. Que no se juega con los muertos, dicen también. Se refieren justo a eso.",
   cuenta:["Dos esqueletos de jinete juegan a los dados. No se levantan. No sacan las lanzas. Uno empuja hacia ti la tercera silla.","En la mesa hay un montón de monedas viejas y una pulsera de crin trenzada. Los dados están gastados de cuatrocientos años de sacar lo mismo."],
   op:[["Sentarte y jugar una mano",{flag:"ph_s_dados_juega",oro:55},"Pierdes. Vuelves a perder. A la tercera, el de la izquierda mira sus dados, te mira a ti y les da la vuelta con un dedo, muy despacio, para que ganes. Luego los dos se quedan quietos del todo. Llevaban tiempo queriendo levantarse de la mesa."],
