@@ -4,7 +4,10 @@ Uso, desde la raíz del repo: python3 -I herramientas/gestos.py <m|f> <cuerpo> e
 Escribe arte/gestos/gesto_<g>_<cuerpo>_<gesto>_<n>.png y sus puntos en arte/gestos.js: cabeza, mano del arma y ángulo del arma.
 La cabeza se busca comparando con la del maniquí quieto y la mano por el color de la piel; el ángulo sale de ANGULO. Hoja para revisar
 a ojo: /tmp/gestos_<g>_<cuerpo>.png (cruz roja = cabeza, línea amarilla = arma). Si algo queda mal, se corrige a mano en arte/gestos.js.
-No redibuja nada: escala con vecino más cercano y coloca. Después: líneas en arte/lista.js y herramientas/hacer_atlas.py."""
+No redibuja nada: escala con vecino más cercano y coloca.
+También los deja listos para la web: hoja arte/hojas/gestos_<g>_<cuerpo>.png y sus líneas en arte/hojas/atlas.js y arte/lista.js.
+En una copia del prototipo web solo hacen falta esos tres .js (arte/gestos.js incluido) y arte/hojas/base_*.png, y se suben esos mismos
+.js y la hoja nueva, no los PNG sueltos."""
 import sys, re, json, os, numpy as np
 from PIL import Image, ImageDraw, ImageSequence
 
@@ -50,8 +53,33 @@ def manos(a, piel, cab):
         if len(g) >= 5: out.append(tuple(np.mean(g, 0).round().astype(int).tolist()))
     return out
 
+RE_HOJAS = re.compile(r"(ARTE_HOJAS=)(\[.*\])(;)", re.S)
+
+def de_hoja(ruta):
+    """Un dibujo del juego: su PNG o, si solo está dentro de una hoja, recortado de ella."""
+    if os.path.exists(f"arte/{ruta}"): return Image.open(f"arte/{ruta}").convert("RGBA")
+    for h in json.loads(RE_HOJAS.search(open("arte/hojas/atlas.js", encoding="utf-8").read())[2]):
+        if ruta in h["p"]:
+            x, y, w, a = h["p"][ruta]; return Image.open(f"arte/{h['f']}").convert("RGBA").crop((x, y, x + w, y + a))
+    sys.exit(f"falta arte/{ruta}: primero hay que subir ese maniquí al juego")
+
+def publicar(pre, hechos):
+    """Hoja con todos los gestos del maniquí (los de ahora y los que ya estuvieran) y sus líneas en atlas.js y lista.js."""
+    t = open("arte/hojas/atlas.js", encoding="utf-8").read(); H = json.loads(RE_HOJAS.search(t)[2]); mio = re.compile(rf"gestos/gesto_{pre}_([a-z]+)_\d+\.png")
+    for r in [r for h in H for r in h["p"] if (m := mio.fullmatch(r)) and m[1] not in hechos]: de_hoja(r).save(f"arte/{r}")
+    for h in H: h["p"] = {r: v for r, v in h["p"].items() if not mio.fullmatch(r)}
+    L = sorted((r for f in os.listdir("arte/gestos") if mio.fullmatch(r := f"gestos/{f}")), key=lambda r: (mio.fullmatch(r)[1], int(re.findall(r"\d+", r)[-1])))
+    f = f"hojas/gestos_{pre}.png"; hoja = Image.new("RGBA", (15 * (AN + 1), (len(L) + 14) // 15 * (AL + 1))); P = {}
+    for i, r in enumerate(L): P[r] = [i % 15 * (AN + 1), i // 15 * (AL + 1), AN, AL]; hoja.paste(Image.open(f"arte/{r}"), P[r][:2])
+    hoja.save(f"arte/{f}"); H = [h for h in H if h["p"] and h["f"] != f] + [{"f": f, "tarde": True, "p": P}]
+    js = json.dumps(H, ensure_ascii=False, separators=(",", ":")).replace('{"f"', '\n{"f"')
+    open("arte/hojas/atlas.js", "w", encoding="utf-8").write(RE_HOJAS.sub(lambda m: m[1] + js + m[3], t))
+    t = re.sub(rf'^ "gestos/gesto_{pre}_[a-z]+_\d+\.png",?\n', "", open("arte/lista.js", encoding="utf-8").read(), flags=re.M); i = t.rindex('.png"') + 5
+    open("arte/lista.js", "w", encoding="utf-8").write(t[:i] + "".join(f',\n "{r}"' for r in L) + "\n];\n")
+    print(f"Para subir al prototipo: arte/{f}, arte/hojas/atlas.js, arte/lista.js y arte/gestos.js")
+
 def main(g, c, este, pares):
-    pre = f"{g}_{c}"; quieto = Image.new("RGBA", (AN, AL)); quieto.paste(Image.open(f"arte/personajes/maniqui_{pre}_lado_0.png").convert("RGBA"), (32, 16))
+    pre = f"{g}_{c}"; quieto = Image.new("RGBA", (AN, AL)); quieto.paste(de_hoja(f"personajes/maniqui_{pre}_lado_0.png"), (32, 16))
     q = arr(quieto); qx, qy = caja(q); e = Image.open(este).convert("RGBA"); ex, ey = caja(arr(e))
     k = (qy[-1] - qy[0] + 1) / (ey[-1] - ey[0] + 1); oy = qy[-1] + 1 - round((ey[-1] + 1) * k); ox = round((qx[0] + qx[-1] + 1) / 2 - (ex[0] + ex[-1] + 1) / 2 * k)
     top = qy[0]; hx = np.nonzero((q[top:top + 12, :, 3] > 128).any(0))[0]; x0, x1, y1 = hx[0], hx[-1], top + 15; mo = q[top:y1 + 1, x0:x1 + 1]
@@ -86,6 +114,7 @@ def main(g, c, este, pares):
         filas.append(fila)
     s = open("arte/gestos.js", encoding="utf-8").read(); i = s.index("const GESTOS="); T = json.loads(s[i + 13:].strip().rstrip(";")); T.setdefault(pre, {}).update(datos)
     open("arte/gestos.js", "w", encoding="utf-8").write(s[:i] + "const GESTOS={" + ",".join(f"\n{json.dumps(m)}:" + json.dumps(v, separators=(",", ":")) for m, v in T.items()) + "};\n")
+    publicar(pre, datos)
     hoja = Image.new("RGBA", (max(f.width for f in filas), sum(f.height for f in filas)), "#4a6a3a"); y = 0
     for f in filas: hoja.paste(f, (0, y)); y += f.height
     hoja.save(f"/tmp/gestos_{pre}.png"); print(f"escala {k:.3f}. Para revisar: /tmp/gestos_{pre}.png")
