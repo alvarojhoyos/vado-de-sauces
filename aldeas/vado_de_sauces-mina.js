@@ -1,10 +1,10 @@
 // La Mina Honda en toda la comarca del Vado: hallazgos en cada zona, historias que abren y lo que cambia en los mapas (campos de explorar.js).
 // Trama secundaria aprobada el 14-12-2026 (piedra sed, tres finales). Aquí no se cambia ni el canon ni los finales; los textos son PROPUESTOS hasta que Alvaro los apruebe.
-if(ALDEA_ID==="vado_de_sauces"){
+{const A=ALDEAS.vado_de_sauces;
 const vetaQuieta=S=>S.flags.veta_sellada||S.flags.veta_destruida;
-ALDEA.hallazgos=[
+A.hallazgos=[
  {id:"trigo_gris",mapa:"llanos_1",tipo:"espantapajaros",x:32,y:18,nivel:1,tema:"El trigo gris",cita:"el trigo gris",pregunta:"Hay trigo gris al pie de un espantapájaros. ¿Lo has visto?",
-  cuenta:["Al pie del espantapájaros el trigo es gris. Lo tocas y se deshace en ceniza. La tierra está seca, aunque ayer llovió."],ya:"El trigo de alrededor sigue gris y quebradizo.",
+  cuenta:["Al pie del espantapájaros el trigo es gris. Lo tocas y se deshace en ceniza. Aquí la tierra está seca. A dos pasos, está húmeda."],ya:"El trigo de alrededor sigue gris y quebradizo.",
   pista:"Dicen que un espantapájaros de los Campos de Trigo guarda un trozo que nadie quiere segar.",
   dicen:{ysolde:[[vetaQuieta,"La tierra de los Trigal ha vuelto a beber agua. Varo trajo una espiga verde. La guardo en el altar.","sonrie","La espiga sigue verde, criatura."],[0,"Ceniza en el trigo y ceniza en la piel de mis enfermos. No me gusta que se parezcan tanto.","serio","Sigo pensando en esa ceniza. En las dos."]],
    fenna:[[0,"De ese trozo no muelo ni un grano, cielo. Nilo dice que es una plaga. Yo conozco las plagas, y esta no tiene bichos.","nervioso","Ni un grano de ahí, cielo. Tu pan es de trigo bueno."]],
@@ -52,6 +52,7 @@ ALDEA.hallazgos=[
    teo:[[0,"Yo conozco a dos de ésos. Se compraron botas nuevas y no dijeron de dónde salía el dinero. Debí preguntar.","serio","Le pregunté a uno. Miró sus botas y se fue."]],
    remedios:[[0,"Una manta doblada es peor que una vacía, criatura. Alguien la dobló con cuidado. Alguien espera.","triste","He cosido otra manta. Por si la sexta vuelve con frío."]]}}];
 
+A.hallazgos.forEach(h=>{if(h.id!=="catorce_rayas")h.hasta=["veta_sellada","veta_destruida"]}); // con la Veta quieta ya no corren esos rumores
 Object.assign(MUNDO,{
  velas_catorce:"En la Posada de la Vela arde una luz por los catorce del Derrumbe.",
  ronda_norte:"El gremio enciende un fuego de guardia en el camino de las Faldas.",
@@ -59,7 +60,7 @@ Object.assign(MUNDO,{
  trigal_limpio:"Nilo quemó el trigo gris y cavó una zanja alrededor.",
  linde_marcada:"Urga marca los árboles enfermos de la Linde para que nadie duerma debajo."});
 
-const siHallo=id=>S=>!!S.flags["hallo_"+id];
+const siHallo=id=>S=>!!S.flags["hallo_"+id]&&!vetaQuieta(S);
 HISTORIAS.push(
  {id:"nilo_trigo",npc:"nilo",arco:"mina",busca:1,tema:"Nilo mira el trigo gris",aviso:"Nilo te hace señas desde el trigal: quiere enseñarte algo.",c:siHallo("trigo_gris"),
   esc:{inicio:{dice:"Tú también lo has visto, ¿verdad? Lo segué el mes pasado y volvió a salir gris. Cada semana crece un palmo hacia la casa. Fenna no lo sabe. Dime qué harías tú.",accion:"Nilo desmenuza una espiga entre los dedos.",gesto:"nervioso",
@@ -83,9 +84,9 @@ HISTORIAS.push(
      ["Tírala lejos y no lo cuentes",{rel:[["pip",0,"Le pidió callar lo de la piedra"]],flag:"pip_piedra_fuera"},"tira"]]},
    templo:{dice:"No fue culpa tuya. Bueno, un poquito. ¿Me llevas a caballito? Es broma. …¿O sí?",gesto:"sonrie",fin:1},
    tira:{dice:"La he lanzado con la honda. Ha sido mi mejor tiro. Lástima que no se lo pueda contar a nadie.",gesto:"pensativo",fin:1}}},
- {id:"remedios_catorce",npc:"remedios",arco:"mina",tema:"Doña Remedios y las flores de la piedra",c:siHallo("catorce_rayas"),
+ {id:"remedios_catorce",npc:"remedios",arco:"mina",tema:"Doña Remedios y las flores de la piedra",c:S=>!!S.flags.hallo_catorce_rayas,
   esc:{inicio:{dice:"Las flores son mías, criatura. Las llevo cada semana desde el 392. En este pueblo se habla de la mina en voz baja, o no se habla. Yo dormí a esos catorce en mis camas. ¿Tú crees que callar los honra?",accion:"Doña Remedios corta el hilo con los dientes.",gesto:"serio",
-    op:[["Encienda una luz por ellos, a la vista de todos",{rel:[["remedios",2,"Le animó a recordar a los catorce a la vista de todos"],["teo",1,"Hizo que el pueblo recordara a los del Derrumbe"]],mundo:"velas_catorce",evento:"Doña Remedios encendió en la posada una luz por los catorce del Derrumbe."},"luz"],
+    op:[["Encienda una luz por ellos, a la vista de todos",{rel:[["remedios",2,"Le animó a recordar a los catorce a la vista de todos"],["teo",1,"Hizo que el pueblo recordara a los del Derrumbe"]],mundo:"velas_catorce",flag:"remedios_luz",evento:"Doña Remedios encendió en la posada una luz por los catorce del Derrumbe."},"luz"],
      ["Quizá la gente aún no esté lista",{rel:[["remedios",0,"Le aconsejó esperar antes de hablar del Derrumbe"]],flag:"remedios_espera"},"espera"],
      ["Cuénteme cómo eran",{rel:[["remedios",2,"Le preguntó cómo eran los catorce"]],flag:"remedios_nombres"},"nombres"]]},
    luz:{dice:"A la vista de todos… Sí. Que pregunten. Y yo les diré los nombres, uno a uno, mientras cenan.",gesto:"asiente",fin:1},
@@ -116,7 +117,7 @@ HISTORIAS.push(
    tala:{dice:"Es lo que haría mi padre. No siempre es un elogio. Empiezo mañana.",gesto:"asiente",fin:1},
    montana:{dice:"Por fin alguien mira hacia donde apuntan las raíces. Cuando vayas, ve con fuerza. Ahora aún no.",gesto:"asiente",fin:1}}},
  {id:"varo_pagina",npc:"varo",arco:"mina",busca:1,tema:"Varo encontró la página que faltaba",aviso:"Varo te busca con un papel arrugado en la mano.",c:siHallo("monolito"),
-  esc:{inicio:{dice:"La página arrancada estaba doblada dentro de otro libro. Habla de la piedra que bebe. Dice: «Tapada, duerme. Vendida, crece. Con el agua de la Llama, muere». Alguien lo sabía antes del Derrumbe y la escondió. ¿A quién se lo doy?",accion:"Varo alisa el papel con mucho cuidado.",gesto:"nervioso",
+  esc:{inicio:{dice:"A un libro del templo le faltaba una página. La he encontrado doblada dentro de otro. Habla de la piedra que bebe. Dice: «Tapada, duerme. Vendida, crece. Con el agua de la Llama, muere». Alguien lo sabía antes del Derrumbe y la escondió. ¿A quién se lo doy?",accion:"Varo alisa el papel con mucho cuidado.",gesto:"nervioso",
     op:[["A Madre Ysolde",{rel:[["varo",1,"Le ayudó a decidir qué hacer con la página"],["ysolde",1,"Le hizo llegar la página arrancada"]],flag:"varo_pagina_ysolde"},"ysolde"],
      ["A Hagen",{rel:[["varo",1,"Le ayudó a decidir qué hacer con la página"],["hagen",1,"Le hizo llegar la página arrancada"]],flag:"varo_pagina_hagen"},"hagen"],
      ["Léela en la plaza",{rel:[["varo",2,"Le animó a leer la página delante de todos"],["corvin",-1,"Hizo pública la página de la piedra sed"]],flag:"varo_pagina_plaza",evento:"Varo leyó en la plaza la página perdida sobre la piedra que bebe."},"plaza"]]},
@@ -131,7 +132,7 @@ HISTORIAS.push(
    guarda:{dice:"En el estante de arriba, limpia. Y la primera, por cuenta de la casa. Y la segunda. Que tarde poco, que me arruina.",gesto:"sonrie",fin:1},
    paga:{dice:"Uno que me tiene a mí por el cuello con trescientas piezas de oro. No me hagas decir el nombre, que las paredes son de madera.",gesto:"nervioso",fin:1},
    familia:{dice:"Su madre, en los Llanos. Vivía de lo que él traía. Fenna la conoce. Fenna conoce a todo el que come pan.",gesto:"pensativo",fin:1}}},
- {id:"fenna_brenn",npc:"fenna",arco:"mina",busca:1,req:["tobias_jarra"],tema:"Fenna piensa en la madre de Jonás",aviso:"Fenna te llama desde el horno: Tobías le ha contado lo de Jonás.",c:S=>true,
+ {id:"fenna_brenn",npc:"fenna",arco:"mina",busca:1,req:["tobias_jarra"],tema:"Fenna piensa en la madre de Jonás",aviso:"Fenna te llama desde el horno: Tobías le ha contado lo de Jonás.",c:S=>!vetaQuieta(S),
   esc:{inicio:{dice:"La madre de Jonás lleva dos semanas sin venir a por pan. Hoy fui yo. Tenía la mesa puesta para dos, cielo. No supe qué decirle. ¿Qué se le dice a una madre que espera?",accion:"Fenna amasa con más fuerza de la necesaria.",gesto:"triste",
     op:[["Que lo estamos buscando",{rel:[["fenna",2,"Prometió buscar a Jonás Brenn"]],mundo:"pan_brenn",flag:"fenna_busca"},"busca"],
      ["Llévale pan. Yo lo pago (12 cobres)",{rel:[["fenna",3,"Pagó el pan de la madre de Jonás"]],oro:-12,mundo:"pan_brenn",flag:"fenna_pan"},"pan",S=>S.oro>=12],
@@ -140,8 +141,19 @@ HISTORIAS.push(
    pan:{dice:"Guárdate… no. Lo cojo. Porque ella preguntará quién lo manda, y quiero decirle que alguien se acuerda.",gesto:"sonrie",fin:1},
    verdad:{dice:"Duele, pero se puede masticar. Las mentiras no, cielo. Las mentiras se atragantan.",gesto:"pensativo",fin:1}}});
 
+// Lo que te dicen una vez al verte después de lo que has hecho (van delante: si hay un suceso mayor, se comenta ese).
+NOVEDADES.unshift(
+ ["m_trigal",S=>S.flags.nilo_quema,{fenna:["—Nilo huele a humo y duerme como un niño. Algo tendrás que ver tú, cielo.","sonrie"],urga:["—Vi humo en los Llanos. Fuego pequeño, bien rodeado. Alguien piensa.","asiente"]}],
+ ["m_pip",S=>S.flags.pip_piedra_templo,{fenna:["—Mi Pip ha subido la escalera corriendo. Hacía días que no lo oía correr. Gracias, cielo.","sonrie"]}],
+ ["m_luz",S=>S.flags.remedios_luz,{teo:["—Han encendido una luz por los catorce. Mi padre salió a verla. Hacía años que no salía de noche.","triste"],hagen:["—He visto la luz de la posada. …Remedios nunca pide permiso. Hace bien.","asiente"],tobias:["—Anoche brindamos por los catorce. En voz alta. Se me olvidó hasta contar el chiste.","pensativo"],corvin:["—Catorce nombres en una pared. Paso por delante cada mañana. No hay columna donde apuntar eso.","serio"]}],
+ ["m_colgante",S=>S.flags.mirelle_colgante_fuera,{ysolde:["—La joven Merlán ha venido por su propio pie. Dice que «se cansó del color». Tiene mejor cara.","sonrie"]}],
+ ["m_ronda",S=>S.flags.hagen_norte,{lia:["—He apuntado los turnos del fuego del norte. Hagen se ha puesto el primero. Con esa rodilla.","pensativo"],corvin:["—Un fuego de guardia en el camino. Qué acogedor. ¿Quién paga la leña?","serio"],nilo:["—Desde que arde el fuego del gremio ya no oigo ruedas. Anoche dormí del tirón.","sonrie"]}],
+ ["m_linde",S=>S.flags.urga_marca,{varo:["—He visto las cintas en los árboles. Uno ha echado una hoja. Solo una. La he contado tres veces.","sonrie"]}],
+ ["m_pagina",S=>S.flags.varo_pagina_plaza,{pip:["—¡Varo leyó en la plaza y no se desmayó! Bueno, casi. ¡«La piedra que bebe»! Se me pusieron los pelos de punta.","sorprendido"],corvin:["—Lectura pública en la plaza. Ahora medio pueblo me mira las cajas. Muy instructivo.","enfadado"]}],
+ ["m_brenn",S=>S.flags.fenna_pan||S.flags.fenna_busca,{remedios:["—Fenna me ha contado lo del pan para la madre de Jonás. Eso también va a la Crónica, criatura.","sonrie"]}]);
+
 // Qué abre cada historia al explorar. Las de la mina, con sus pistas; las demás de la aldea, con visitar la zona de la que hablan.
-ALDEA.explora={
+A.explora={
  nilo_trigo:["trigo_gris"],pip_piedra:["rodadas"],pip_ojeras:["colgantes"],remedios_catorce:["catorce_rayas"],mirelle_colgante:["colgantes"],hagen_ronda:["barril_gris"],urga_raices:["tocon_gris"],varo_pagina:["monolito"],tobias_jarra:["fogata"],fenna_brenn:["fogata"],
  teo_derrumbe:["catorce_rayas"],lia_archivo:["catorce_rayas","barril_gris"],hagen_verdad:["barril_gris","tocon_gris"],teo_verdad:["barril_gris","tocon_gris"],corvin_oferta:["rodadas","barril_gris"],ysolde_fiebre:["trigo_gris","colgantes"],
  brokk_pieza:["mapa:llanos_2"],brokk_noche:["tocon_gris","colgantes"],teo_lampara:["fogata","mineros_noche"],hagen_catorce:["mapa:mina_1"],corvin_jonas:["jonas_pista"],
@@ -149,7 +161,7 @@ ALDEA.explora={
  corvin_canaveral:["mapa:ribera_2"],remedios_anillo:["mapa:ribera_3"],pip_remanso:["mapa:ribera_3"],mirelle_juncia:["mapa:ribera_3"],urga_huargo:["mapa:bosque_1"],ysolde_semilla:["mapa:bosque_2"],brokk_corazon:["mapa:bosque_3"]};
 
 // Lo que se ve en los mapas (solo dibujos que ya existen).
-ALDEA.cambios=[
+A.cambios=[
  {mundo:"velas_catorce",mapa:"posada",tipo:"antorcha",x:4,y:1,texto:"Una luz que no se apaga. Debajo, catorce nombres escritos con la letra de Doña Remedios."},
  {mundo:"velas_catorce",mapa:"pueblo",tipo:"farol",x:14,y:27,texto:"Un farol encendido junto a la posada, por los catorce del Derrumbe."},
  {mundo:"trigal_limpio",mapa:"llanos_1",tipo:"fogata",x:30,y:17,texto:"Restos del fuego con el que Nilo quemó el trigo gris. La zanja de alrededor está recién cavada."},

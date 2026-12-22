@@ -25,6 +25,11 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - `mesas`: forja, alquimia, cocina (dueño, oficio, atributos, talento, minutos, verbo).
 - `zonas` (para el mapa del valle, con `x`, `y` en %) y `caminos` `[a, b, horas]`.
 - `trama` `[[día, texto]]` y `rumores`.
+- `lista`: 1 cuando la aldea está terminada. `ritmo`: nivel al que se abre cada historia.
+- `rito` (`oficia`, `intro`, `mano`, `otros`), `bienvenida` (`npc`, `lineas` con `{nombre}` y `{clase}`), `companeroHistoria`.
+- `gremio` (`mapa`, `recepcion`, `maestro`, `senas`, `alta`, `consejo`), `tablon` (encargos del primer día), `posada` (`mapa`, `npc`, `nombre`, `cuida`, `despierta`), `comida` (quién sirve el guiso), `sello` (lo que añade su herrero a las piezas).
+- `rutinas`, `companeros` (con `clase`), `escoltas`: mismas filas que `RUTINAS`, `COMPANEROS`/`COMP_CLASE` y `ESCOLTAS` de `index.html`. `pistas`: rumores sobre sus zonas.
+- En `tiendas`, `tipo` (`herreria` o `almacen`) recibe el surtido común y `accion` cambia el texto del botón. En un mapa, `como:"<id de un mapa de Vado>"` le da el mismo sonido.
 
 ## Aldea nueva
 
@@ -32,7 +37,17 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 2. Hacer sus mapas con el editor (cuando el editor cree mapas desde cero; hoy edita los que existen).
 3. Añadir `<script src="aldeas/<id>.js"></script>` en `index.html` y en `editor-mapas.html`, antes de `datos.js`.
 
-Hoy el juego usa una sola aldea (`ALDEA_ID` en `datos.js`). Elegir la aldea al azar al empezar (aparición) es trabajo aparte, cuando haya una segunda ficha.
+4. El contenido que no es ficha (mapas, misiones, historias, charlas) va en `aldeas/<id>-*.js`, cargado después de `conversaciones.js`.
+5. Probarla abriendo el juego con `?aldea=<id>` y pasar `node herramientas/prueba_aldeas.js`.
+6. Cuando esté terminada, poner `lista:1`: desde entonces entra en el sorteo de las partidas nuevas.
+
+## Varias aldeas a la vez (22-12-2026)
+
+- Todas las fichas cargadas forman un solo mundo: gente, tiendas, zonas y mapas existen a la vez, así que **ningún id se repite** (el juego avisa en la consola si pasa).
+- `ALDEA` es la ficha del lugar donde está el jugador; la cambia `entrarMapa`. `E.aldea` es la aldea natal y no cambia. Las partidas sin ese dato son de Vado.
+- Tablón, historias, trama, rumores, mapa de la comarca, posada, gremio, mesas y nombre de las piezas del herrero salen de la aldea donde estás.
+- En red, la aldea inicial sale del código de la sala: todo el grupo empieza en la misma.
+- Pendiente: viajar de una aldea a otra. Entonces hará falta un tablón guardado por aldea.
 
 ## Partidas guardadas
 

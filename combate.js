@@ -417,7 +417,7 @@ function corregirArmas(pj){[...Object.values(pj.equipo||{}),...(pj.inventario||[
 function soltarArmas(pj){if(pj.clase!=="monje"||!pj.equipo)return;for(const r of["arma","secundaria"]){const it=pj.equipo[r];if(!armaVetada(pj,it))continue;delete pj.equipo[r];
   const i=r==="arma"?pj.inventario.findIndex(x=>x.ranura==="arma"&&x.tipo==="no"):-1;if(i>=0)pj.equipo.arma=pj.inventario.splice(i,1)[0];pj.inventario.push(it);pj.avisoPunos=1}}
 function pieza(tipo,nivel,rareza,atrArma){const ran=RANURA_DE(tipo),i=nivel>=5?2:nivel>=3?1:0;
- return{nombre:NOMBRE_PIEZA[tipo][i]+(rareza==="Poco común"&&ran!=="cuello"&&["espada","hacha","maza","lanza","daga","malla","redondo","cometa"].includes(tipo)?" de Yunquehondo":""),ranura:ran,tipo,rareza,nivel,
+ return{nombre:NOMBRE_PIEZA[tipo][i]+(rareza==="Poco común"&&ran!=="cuello"&&["espada","hacha","maza","lanza","daga","malla","redondo","cometa"].includes(tipo)?ALDEA.sello:""),ranura:ran,tipo,rareza,nivel,
   atr:ran==="arma"?(ATR_ARMA[tipo]||atrArma):ran==="cuello"?"dfm":"dff",dosManos:ran==="arma"&&DOS_MANOS.includes(tipo)}}
 // ---------- historias de los NPC: pasos que se abren según lo que haces, sin IA ----------
 // Cada paso (beat) pertenece a un NPC y se abre cuando se cumple su condición (confianza, encargos hechos, monstruos derrotados, días, pasos anteriores).
@@ -427,10 +427,10 @@ var histMundo=()=>false; // lo reemplaza el juego: ¿ya cambió esto en el puebl
 const HIST={pausa:1,esperaNpc:2,maxPend:4,pausaMin:60,esperaMin:240}; // pausa y esperaNpc en días; las historias que ya tocan por nivel solo esperan pausaMin y esperaMin (minutos de juego)
 // Ritmo de las historias: cuando el grupo llega al nivel que la ficha de la aldea da a una historia, deja de esperar días, hace falta una sola baja donde pedía varias
 // y basta con cerca de la mitad de la confianza (nunca con alguien a quien le caes mal). Lo que cuenta la historia (jefe vencido, pista hallada, encargo cumplido) se sigue exigiendo.
-const tocaPorNivel=(b,S)=>S.grupo>=((ALDEA.ritmo||{})[b.id]||Infinity);
+const RITMO=juntarAldeas("ritmo"),tocaPorNivel=(b,S)=>S.grupo>=(RITMO[b.id]||Infinity);
 const estadoRelajado=S=>({...S,dia:Infinity,etapa:Infinity,rel:id=>{const r=S.rel(id);return r<0?r:1+2*r},mat:e=>S.mat(e)?Infinity:0});
 // Explorar también abre historias (ALDEA.explora, explorar.js): con una pista hallada o la zona pisada no se pide confianza, salvo que le caigas mal.
-const tocaPorExplorar=(b,S)=>((ALDEA.explora||{})[b.id]||[]).some(k=>k.startsWith("mapa:")?!!(S.fue&&S.fue(k.slice(5))):!!(S.flags[k]||S.flags["hallo_"+k]));
+const tocaPorExplorar=(b,S)=>(EXPLORA[b.id]||[]).some(k=>k.startsWith("mapa:")?!!(S.fue&&S.fue(k.slice(5))):!!(S.flags[k]||S.flags["hallo_"+k]));
 const estadoExplorado=S=>({...estadoRelajado(S),rel:id=>S.rel(id)<0?S.rel(id):Infinity});
 const historiaLista=(b,S)=>{try{return!!b.c(S)&&!(b.dia&&S.dia<b.dia)||tocaPorExplorar(b,S)&&!!b.c(estadoExplorado(S))||tocaPorNivel(b,S)&&!!b.c(estadoRelajado(S))}catch(e){return false}};
 const MUNDO={empanadas:"Fenna vende empanadas de jabalí en el Horno y Despensa Trigal.",herreria_7:"Brokk ofrece piezas más finas en la herrería (nivel 7).",ysolde_remedio:"Madre Ysolde te da su remedio de la Llama una vez al día, sin cobrar.",gremio_secreto:"Hagen y tú compartís el secreto de la Mina Honda."};
@@ -587,7 +587,8 @@ const HISTORIAS=[
 // Pasos que se abren ahora (función pura: sirve para pruebas).
 // H = {hechas, pend, flags, ult, ultNpc, ultMin, ultNpcMin}; S = estado de la partida (min = reloj, grupo = nivel medio del grupo); vivos = encargos de la gente en curso.
 function histProximos(H,S,vivos){const r=[],hace=(t,n)=>S.min-(t===undefined?-Infinity:t)>=n;
- for(const b of HISTORIAS){if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
+ for(const b of HISTORIAS){if(aldeaDeNpc(b.npc)!==ALDEA.id)continue; // cada aldea cuenta sus historias
+  if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
   if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.usaEnc&&vivos>=3)continue;
   if(tocaPorNivel(b,S)||tocaPorExplorar(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)
    :S.dia-(H.ult===undefined?-99:H.ult)<HIST.pausa||((H.ultNpc||{})[b.npc]===undefined?-99:H.ultNpc[b.npc])+HIST.esperaNpc>S.dia)continue;
@@ -599,7 +600,9 @@ const CAPITAL={aldea:1000,pueblo:2000,ciudad:30000,lujo:300000};
 // Tiendas de la ficha de la aldea (T40): su surtido se arma con los grupos de «vende» (objetos, piezas × niveles, si = historia del pueblo).
 function surtido(grupos,pj){const a=CLASES[pj.clase].ataca,l=[];
  grupos.forEach(g=>{if(g.si&&!histMundo(g.si))return;(g.objetos||[]).forEach(id=>l.push(consumible(id)));(g.niveles||[]).forEach(n=>(g.piezas||[]).forEach(t=>l.push(pieza(t,n,g.rareza,a))))});return l}
-const TIENDAS=Object.fromEntries(Object.entries(ALDEA.tiendas).map(([id,t])=>[id,{...t,vende:pj=>surtido(t.vende,pj)}]));
+const TIENDAS=Object.fromEntries(Object.entries(juntarAldeas("tiendas")).map(([id,t])=>[id,{...t,vende:pj=>surtido(t.vende,pj)}]));
+// Suma surtido a todas las tiendas de un tipo («herreria», «almacen») de cualquier aldea. f(lista, pj) → lista.
+const ampliarTiendas=(tipo,f)=>Object.values(TIENDAS).filter(t=>t.tipo===tipo).forEach(t=>{const v=t.vende;t.vende=pj=>f(v(pj),pj)});
 // cajas = lo que guarda la partida ({id:{c,dia}}). Lo que compras entra en la caja y lo que vendes sale de ella.
 // Cada día la caja se acerca 1/5 de su capital a ese capital (aldea: 2 plata) (repone o gasta en surtido). Sin caja guardada, empieza llena.
 function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=cajas[id]||(cajas[id]={c:base,dia}),d=dia-c.dia;
@@ -625,14 +628,17 @@ const premioMision=m=>({xp:m.K*3*m.nivel,cobre:m.K*2*V(m.nivel)});
 // ---------- tablón vivo: lo renueva el motor con los días, sin IA ----------
 // Cada aviso dura de 5 a 9 días; si nadie lo toma, caduca. Al cumplir un encargo, vuelve a salir a los 3 días. Cada día puede llegar uno nuevo (hasta 6 a la vez).
 // Todo sale de la fecha del juego (diaAbs) con un azar fijo por día, así el resultado no depende de cuántas veces se mire.
-const TABLON={max:6,minDur:5,maxDur:9,enfria:3,pausa:2},plazoMision=m=>m.plazo||4+m.nivel,urgencia=m=>plazoMision(m)<=4?"Urgente":plazoMision(m)<=6?"Con algo de prisa":"Sin prisa",pesoRel=m=>m.K>=3?2:1,INICIALES=["ratas","chupa","carne","lobos","trasgos","grukk"];
+const TABLON={max:6,minDur:5,maxDur:9,enfria:3,pausa:2},plazoMision=m=>m.plazo||4+m.nivel,urgencia=m=>plazoMision(m)<=4?"Urgente":plazoMision(m)<=6?"Con algo de prisa":"Sin prisa",pesoRel=m=>m.K>=3?2:1;
+// Cada aldea tiene su tablón: solo salen los encargos que pide su gente, y la ficha dice cuáles salen el primer día (tablon).
+// atajo: la partida guarda un solo tablón; cuando se pueda viajar de una aldea a otra habrá que guardar uno por aldea.
+const deAqui=m=>aldeaDeNpc(m.pide)===ALDEA.id;
 function rngDia(dia,sal){let s=(Math.imul(dia,2654435761)^Math.imul(sal+1,40503))>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const durAviso=r=>TABLON.minDur+Math.floor(r()*(TABLON.maxDur-TABLON.minDur+1));
-// Primer tablón (partida nueva o guardada antes de que existiera): los seis encargos de siempre; los ya cumplidos esperan su turno.
+// Primer tablón (partida nueva o guardada antes de que existiera): los encargos iniciales de la aldea; los ya cumplidos esperan su turno.
 function iniciarTablon(M,dia){M.activas=M.activas||{};M.hechas=M.hechas||[];M.enfria=M.enfria||{};M.plazo=M.plazo||{};M.tablon=[];M.dia=dia;
  Object.keys(M.activas).forEach(id=>{const m=MISIONES.find(x=>x.id===id);if(M.plazo[id]===undefined)M.plazo[id]=dia+(m?plazoMision(m):6)});
  const r=rngDia(dia,1);M.hechas.forEach(id=>{M.enfria[id]=dia+TABLON.enfria});
- INICIALES.forEach(id=>{if(M.activas[id]===undefined&&M.hechas.includes(id))return;M.tablon.push({id,desde:dia,hasta:dia+durAviso(r)})});
+ (ALDEA.tablon||[]).forEach(id=>{if(M.activas[id]===undefined&&M.hechas.includes(id))return;M.tablon.push({id,desde:dia,hasta:dia+durAviso(r)})});
  Object.keys(M.activas).forEach(id=>{if(!M.tablon.some(p=>p.id===id))M.tablon.push({id,desde:dia,hasta:dia+durAviso(r)})})}
 // Un día del tablón: caducan los avisos que nadie tomó, vencen los encargos tomados que no se cumplieron a tiempo (listo(id): ya está cumplido, solo falta cobrar, y no vence) y puede llegar uno nuevo.
 // Devuelve {nuevos, vencidas}.
@@ -643,8 +649,8 @@ function diaTablon(M,dia,listo){const r=rngDia(dia,2),nuevos=[],vencidas=[];M.pl
  M.tablon=M.tablon.filter(p=>{if(M.activas[p.id]!==undefined||p.hasta>dia)return true;M.enfria[p.id]=dia+TABLON.pausa;return false});
  const visibles=()=>M.tablon.filter(p=>M.activas[p.id]===undefined).length,
   poner=m=>{M.tablon.push({id:m.id,desde:dia,hasta:dia+durAviso(r)});nuevos.push(m.id)};
- if(visibles()<TABLON.max&&(visibles()<=2||r()<.6)){const l=MISIONES.filter(m=>!M.tablon.some(p=>p.id===m.id)&&M.activas[m.id]===undefined&&(M.enfria[m.id]||0)<=dia&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])}
- if(!visibles()){const l=MISIONES.filter(m=>M.activas[m.id]===undefined&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])} // el tablón nunca se queda vacío
+ if(visibles()<TABLON.max&&(visibles()<=2||r()<.6)){const l=MISIONES.filter(m=>!M.tablon.some(p=>p.id===m.id)&&M.activas[m.id]===undefined&&(M.enfria[m.id]||0)<=dia&&deAqui(m)&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])}
+ if(!visibles()){const l=MISIONES.filter(m=>M.activas[m.id]===undefined&&deAqui(m)&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])} // el tablón nunca se queda vacío
  return{nuevos,vencidas}}
 // Pone el tablón al día hasta la fecha dada (máximo 40 días atrás). Devuelve {nuevos, vencidas}: avisos que salieron y encargos tomados que vencieron.
 function avanzarTablon(M,dia,listo){if(!M.tablon){iniciarTablon(M,dia);return{nuevos:[],vencidas:[]}}

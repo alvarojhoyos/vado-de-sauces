@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const raiz=path.join(__dirname,'..'),A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+t),capt=process.argv[2],tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 (async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
-p.on('console',m=>{if(m.type()==='error'&&/conversaciones/.test(m.text()))errs.push(m.text())});
+p.on('console',m=>{if(m.type()==='error'&&/conversaciones|explorar/.test(m.text()))errs.push(m.text())});
 await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
 await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]}));
  window.nueva=()=>{const D=_dbg,E=D.E;D.cerrarModal();E.guia=null;E.hist=undefined;E.charlas=undefined;E.vencidos=[];E.visto={};E.bestiario={};E.relaciones={};E.eventos=[];E.registro=[];E.min=240;E.pj.nivel=1;E.multi=undefined;D.H;D.H.pend=[];return E};
@@ -17,6 +17,7 @@ ok(Object.values(r).every(l=>!l.length),'al empezar no aparece ningún tema por 
 const usosTxt=fs.readFileSync(path.join(raiz,'index.html'),'utf8').match(/H\.flags\.\w+=1/g).join();
 r=await p.evaluate(usosTxt=>{const mal=[];const flags=new Set(),hist=new Set();const src=JSON.stringify(Object.values(TEMAS_VIVOS).flat().map(t=>[t.si+"",...t.v.map(v=>v[0]+"")]))+NOVEDADES.map(n=>n[1]+"").join();
  for(const m of src.matchAll(/flags\.(\w+)|mio\(\\?"(\w+)/g))flags.add(m[1]||m[2]);for(const m of src.matchAll(/(?:hecha|mia)\(\\?"(\w+)/g))hist.add(m[1]);
+ HALLAZGOS.forEach(h=>{flags.add("hallo_"+h.id);usosTxt+=`flags.hallo_${h.id}=`});
  [...hist].forEach(h=>HISTORIAS.some(b=>b.id===h)||mal.push("no existe la historia "+h));
  const fuente=HISTORIAS.map(b=>JSON.stringify(b)+b.c).join()+usosTxt;[...flags].forEach(f=>/_ok$/.test(f)?HISTORIAS.some(b=>b.id===f.slice(0,-3))||mal.push("marca "+f):fuente.includes('"'+f+'"')||usosTxt.includes("flags."+f+"=")||f.startsWith("veta_")||mal.push("nadie pone la marca "+f));
  for(const[id,l]of Object.entries(TEMAS_VIVOS))for(const t of l)t.v.forEach((v,i)=>{let visto=0;

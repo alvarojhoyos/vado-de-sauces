@@ -490,7 +490,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="charlas.js"></script>
 <script src="biblioteca.js"></script>
 <script src="conversaciones.js"></script>
-<script src="aldeas/vado_de_sauces_mina.js"></script>
+<script src="aldeas/vado_de_sauces-mina.js"></script>
 <script src="explorar.js"></script>
 <script src="forja.js"></script>
 <script src="arbol.js"></script>
@@ -577,7 +577,8 @@ const acompana=id=>!!(enGrupo(id)||(E.escolta&&E.escolta.id===id)); // va contig
 const RUTINAS={
  pip:{mapa:"pueblo",puesto:[18,17],radio:5,casa:[15,9]},
  teo:{mapa:"pueblo",puesto:[28,14],radio:4,casa:[24,9],tarde:{desde:19,hasta:22,mapa:"taberna",pos:[8,6]}},
- nilo:{mapa:"llanos_1",puesto:[8,15],radio:6,casa:[7,13]}};
+ nilo:{mapa:"llanos_1",puesto:[8,15],radio:6,casa:[7,13]},
+ ...juntarAldeas("rutinas")}; // las de las demás aldeas van en su ficha
 const RUT_DORMIR=22,RUT_LEVANTAR=6; // horas del reloj de juego
 function dondeNPC(id){const r=RUTINAS[id];if(!r)return"puesto";const h=fecha(E.min).h;
  if(h>=RUT_DORMIR||h<RUT_LEVANTAR)return"casa";
@@ -658,7 +659,7 @@ function reaparecer(){if(!mapa||!mjGuia())return;const l=(E.muertos||{})[E.mapa]
 function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&e.tipo!=="monstruo"&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
- cambiosMapa(E,id);mapa=prepararMapa(id);E.mapa=id;
+ cambiosMapa(E,id,solidosDe);mapa=prepararMapa(id);E.mapa=id;usarAldea(aldeaDeMapa(id)||E.aldea);
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
@@ -772,7 +773,7 @@ function intentarPaso(d){
  return true}
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
- if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS.pueblo).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
+ if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
  if(s.destino&&!s.horas){pasar(s.parte?TIEMPO.paso*4:TIEMPO.zona);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
  if(s.destino)pedirViaje(s)}
 // niebla: cada mapa exterior guarda qué casillas ya viste (cadena de 0/1)
@@ -815,7 +816,7 @@ function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACT
   if(p>=1)acabar()};
  const iv=setInterval(cuadro,50);cuadro()}
 function entrarEdificio(p){E.bajoTecho=true;pasar(TIEMPO.puerta);entrarMapa(p.destino,6,7,"arriba");
- if(E.guia===p.destino){E.guia=null;guardar();actualizarPanel();aviso("Lía te espera tras el mostrador. Habla con ella (E) para inscribirte.",1)}}
+ if(E.guia===p.destino){E.guia=null;guardar();actualizarPanel();aviso(recN()+" te espera tras el mostrador. Habla con "+recN()+" (E) para inscribirte.",1)}}
 const esMostrador=(x,y)=>mapa.objs.some(o=>o.tipo==="mostrador"&&solidosDe(o).some(([a,b])=>a===x&&b===y));
 function interactuar(){
  const[dx,dy]=DIRS[jugador.dir],tx=jugador.x+dx,ty=jugador.y+dy;
@@ -975,11 +976,12 @@ const COMPANEROS={
  pip:{conf:3,poder:9,si:"—¡Claro que voy! Los del Rito tenemos que apoyarnos.",no:"—Mmm… ¿y si primero nos conocemos un poco más?",adios:"—Vale, vuelvo al pueblo. ¡Me cuentas luego!"},
  teo:{conf:3,poder:10,si:"—Voy contigo. Alguien tiene que vigilarte la espalda.",no:"—Todavía no me fío tanto de ti.",adios:"—Me vuelvo. Si me necesitas, ya sabes dónde estoy."},
  mirelle:{conf:3,poder:9,si:"—Iré contigo. Con calma y con cuidado, ¿eh?",no:"—Aún no estoy segura de ti, perdona.",adios:"—Gracias por cuidar de mí. Me vuelvo a mis cosas."},
- varo:{conf:3,poder:10,si:"—Si es por una buena causa, cuenta conmigo.",no:"—No te conozco bien. Quizá más adelante.",adios:"—Vuelvo al templo. Que Aurel te guíe."}};
+ varo:{conf:3,poder:10,si:"—Si es por una buena causa, cuenta conmigo.",no:"—No te conozco bien. Quizá más adelante.",adios:"—Vuelvo al templo. Que Aurel te guíe."},
+ ...juntarAldeas("companeros")}; // los de las demás aldeas van en su ficha, con su clase en «clase» (como en COMP_CLASE)
 const CONF_COMPANERO=id=>(E.relaciones[id]||{confianza:0}).confianza;
 const FAVOR_HECHO=id=>{const R=E.relaciones[id]||{};return R.favor||(R.recuerdos||[]).some(t=>/Cumpli/.test(t))||(R.favores||[]).length>0};
 // ---------- Grupos: hasta 4 contando al líder; el tamaño crece con el nivel (5→2, 10→3, 15→4) ----------
-const TAM_GRUPO_MAX=4,COMPANERO_HISTORIA="pip"; // los compañeros de historia los decide Alvaro
+const TAM_GRUPO_MAX=4; // los compañeros de historia los decide Alvaro (companeroHistoria en la ficha de la aldea natal)
 // Por cada compañero los enemigos ganan [Vida, daño]. El daño sube porque los golpes se reparten entre todos. Medido con simulaciones (22-12-2026): en grupo se pierde algo menos de Vida que en solitario, no la mitad.
 const ESCALA_GRUPO=[.7,.4],ESCALA_GRUPO_ESP={juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]};
 // Multiplica Vida y daño del enemigo al pasar de «antes» a «ahora» compañeros.
@@ -994,7 +996,8 @@ const puntEq=it=>1+Math.max(0,RAR_EQ.indexOf(it.rareza))*2+Math.floor((it.nivel|
 const equipoDe=id=>Object.values((E.equipoNPC||{})[id]||{});
 // Clase de cada compañero (la historia es de Alvaro: aquí solo hay una propuesta). La subclase se muestra desde el nivel 10, como en el jugador.
 const COMP_CLASE={urga:{c:"explorador",arma:"arco",arm:"cuero"},hagen:{c:"guerrero",sub:"Veterano de Frontera",arma:"espada",arm:"malla"},brokk:{c:"custodio",sub:"Baluarte",arma:"maza",arm:"malla"},
- pip:{c:"bardo",sub:"Juglar de Estandarte",arma:"daga",arm:"tela"},teo:{c:"guerrero",sub:"Primer Brazo",arma:"espada",arm:"cuero"},mirelle:{c:"mago",sub:"Escuela de la Guarda",arma:"baculo",arm:"tela"},varo:{c:"clerigo",sub:"Llama del Hogar",arma:"maza",arm:"tela"}};
+ pip:{c:"bardo",sub:"Juglar de Estandarte",arma:"daga",arm:"tela"},teo:{c:"guerrero",sub:"Primer Brazo",arma:"espada",arm:"cuero"},mirelle:{c:"mago",sub:"Escuela de la Guarda",arma:"baculo",arm:"tela"},varo:{c:"clerigo",sub:"Llama del Hogar",arma:"maza",arm:"tela"},
+ ...Object.fromEntries(Object.entries(juntarAldeas("companeros")).map(([id,c])=>[id,c.clase]))};
 const BASE_CLASE={mago:"Fuego",hechicero:"Fuego",brujo:"Fuego",clerigo:"Luz",druida:"Contundente",bardo:"Perforante",explorador:"Perforante",picaro:"Perforante",monje:"Contundente",custodio:"Contundente",barbaro:"Cortante",guerrero:"Cortante",paladin:"Cortante"};
 const claseDe=id=>(COMP_CLASE[id]||{c:"guerrero"}).c;
 // Equipo propio del compañero (lo que lleva al unirse). Si le das algo mejor, te entrega esto y luego te lo exigirá de vuelta.
@@ -1063,6 +1066,7 @@ function revisarGrupo(){if(!E||!E.pj)return;const d=fecha(E.min).diaAbs;if(E.gru
   if(c<0)irseDelGrupo(id,"ya no se fía de ti");
   else if(dias>=3&&Math.random()<Math.max(.01,.09-.01*c))irseDelGrupo(id,"tiene asuntos propios que atender")}
  // Cerca del nivel 10 la historia te da un compañero para mostrarte que existe el grupo (no sale si ya empezasteis 4 juntos).
+ const COMPANERO_HISTORIA=(ALDEAS[E.aldea]||ALDEA).companeroHistoria;
  if(!E.histGrupo&&E.pj.nivel>=10&&grupoIds().length===0&&(E.multi?E.multi.n:1)<TAM_GRUPO_MAX&&cupoGrupo()>0&&!mjCompaDe(COMPANERO_HISTORIA)&&NPCS[COMPANERO_HISTORIA]&&COMPANEROS[COMPANERO_HISTORIA]){const id=COMPANERO_HISTORIA;
   E.histGrupo=1;E.grupo=[id];(E.grupoDesde=E.grupoDesde||{})[id]=d;cambiarRel(id,1,"Te acompañó cuando lo necesitabas");ponerCerca(id);
   const t=`${primerNombre(id)} te alcanza en el camino y te propone explorar juntos, entrenar o que lo lleves a la próxima aventura. Ahora puedes viajar en grupo: habla con quien confía en ti y pídele que venga.`;aviso(t,1);registrar(t);evento(`${E.pj.nombre} viaja ahora con ${NPCS[id].nombre}.`)}}
@@ -1075,7 +1079,8 @@ const ESCOLTAS={
  mirelle:{titulo:"Acompañar a Mirelle al estanque",destino:{mapa:"llanos_2",x:27,y:14,r:2,lugar:"el estanque de los Cerros"},horas:5,K:2,nivelMin:2,
   pide:"—Quiero dibujar el estanque de los Cerros, pero hay jabalíes por ahí. ¿Vendrías conmigo?",gracias:"—Es precioso. Gracias por cuidarme el camino."},
  corvin:{titulo:"Escoltar a Corvin hasta la Torre del Vigía",destino:{mapa:"llanos_3",x:33,y:13,r:2,lugar:"la Torre del Vigía"},horas:8,K:3,nivelMin:3,
-  pide:"—Tengo un pedido para la Torre del Vigía y el camino está lleno de bichos. Te pagaré bien si me llevas hasta allí.",gracias:"—Entregado. Hacéis buen trabajo, jóvenes."}};
+  pide:"—Tengo un pedido para la Torre del Vigía y el camino está lleno de bichos. Te pagaré bien si me llevas hasta allí.",gracias:"—Entregado. Hacéis buen trabajo, jóvenes."},
+ ...juntarAldeas("escoltas")};
 const escoltaDe=()=>E.escolta&&encargosVivos().find(y=>y.id===E.escolta.enc);
 function escoltaFin(x,ok,motivo){const id=x.npc,R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),N=NPCS[id];E.escolta=null;
  if(ok){const out={lineas:[]};accionMision({accion:"completar",id:x.id},id,out);notas(out);cambiarRel(id,2,`La acompañaste hasta ${ESCOLTAS[id].destino.lugar}`);
@@ -1184,7 +1189,9 @@ function rondaMulti(C,acc,rnd=Math.random){
 
 
 // Tablón vivo: se pone al día con la fecha del juego cada vez que se mira o pasa el tiempo.
-const primerNombre=id=>NPCS[id].nombre.split(" ")[id==="ysolde"||id==="remedios"?1:0];
+const primerNombre=id=>NPCS[id].corto||NPCS[id].nombre.split(" ")[0];
+// Gremio de la aldea donde estás: quien apunta y paga los encargos (recepción), y si alguien trabaja en el gremio de cualquier aldea.
+const esRecep=id=>id===ALDEA.gremio.recepcion,recN=()=>primerNombre(ALDEA.gremio.recepcion),delGremio=id=>Object.values(ALDEAS).some(A=>A.gremio&&(id===A.gremio.recepcion||id===A.gremio.maestro));
 // Las relaciones se tejen poco a poco. d = peso del gesto (1-5). Lo cotidiano (comun: charlar, halagar, regalar, dormir en la posada) suma décimas, y menos cuanto más cerca estáis;
 // los encargos y decisiones suman según su peso: solo lo que de verdad marca a alguien (4-5) da un salto grande. La escala sigue siendo -10 a 10.
 const REL_SUBE=[0,.4,.9,1.8,3,4.5],REL_BAJA=[0,.5,1.5,3,4,5];
@@ -1217,10 +1224,10 @@ function saludoMemoria(id){const S=histEstado(),C=E.charlas=E.charlas||{},r=C[id
  if(M.falta&&falta>=5)return M.falta.replace("{n}",falta);
  if(M.tema&&u&&u.dia<hoy&&!u.dicho){u.dicho=1;const t=(TEMAS_VIVOS[id]||[]).find(t=>t.id===u.id);if(t)return M.tema.replace("{t}",t.cita).replace(/ de el /," del ")}
  return""}
-function saludoNPC(id){const mem=DIALOGO[id]?saludoMemoria(id):"";let s=mem&&!listosDe(id)[0]&&!(id==="lia"&&E.gremio&&misionActiva()&&misionLista(misionActiva()))?genSal(mem):saludoBase(id);if(id==="lia"&&E.relaciones.lia&&!E.relaciones.lia.consejoPosada){E.relaciones.lia.consejoPosada=1;s+=" Y un consejo de amiga: cuando acabes molido de pelear, ve a la Posada de la Vela. Doña Remedios tiene camas limpias y te deja como nuevo."}return s}
-function saludoBase(id){const hs=histSaludo(id);if(hs&&!listosDe(id)[0])return hs;const lx=listosDe(id)[0];if(lx)return`—¡Ah, eres tú! ¿Ya está lo de «${lx.titulo}»?`;const m=id==="lia"&&E.gremio&&misionActiva();
+function saludoNPC(id){const mem=DIALOGO[id]?saludoMemoria(id):"";let s=mem&&!listosDe(id)[0]&&!(esRecep(id)&&E.gremio&&misionActiva()&&misionLista(misionActiva()))?genSal(mem):saludoBase(id);if(esRecep(id)&&ALDEA.gremio.consejo&&E.relaciones[id]&&!E.relaciones[id].consejoPosada){E.relaciones[id].consejoPosada=1;s+=" "+ALDEA.gremio.consejo}return s}
+function saludoBase(id){const hs=histSaludo(id);if(hs&&!listosDe(id)[0])return hs;const lx=listosDe(id)[0];if(lx)return`—¡Ah, eres tú! ¿Ya está lo de «${lx.titulo}»?`;const m=esRecep(id)&&E.gremio&&misionActiva();
  if(m)return misionLista(m)?`—¡Volviste! Por tu cara, diría que traes buenas noticias de «${m.titulo}». ¿Vienes a entregarlo?`:`—¿Qué tal va «${m.titulo}»? Cuando lo termines, ven a verme y te pago.`;
- if(id==="lia"&&E.gremio)return"—¡Hola de nuevo! ¿Vienes por trabajo? Los avisos están en el tablón; elige uno y me lo pides.";
+ if(esRecep(id)&&E.gremio)return"—¡Hola de nuevo! ¿Vienes por trabajo? Los avisos están en el tablón; elige uno y me lo pides.";
  return genSal(NPCS[id].saludo)}
 function hablar(npc){const N=NPCS[npc.id];
  const dd={arriba:"abajo",abajo:"arriba",izq:"der",der:"izq"}[jugador.dir];npc.dir=dd;
@@ -1275,7 +1282,7 @@ function pruebaMision(m){if(!m||!m.esp||!ESPECIES[m.esp]||!(m.n===1||ESPECIES[m.
  const F=FICHA[m.esp]||{},ids=(F.mat||[]).filter(Boolean).map(x=>x[0]).concat(F.extra?[F.extra[0]]:[]),nom=ESPECIES[m.esp].nombre.split(" ")[0].toLowerCase();
  return[...E.pj.inventario,...Object.values(E.pj.equipo||{})].find(i=>i&&(i.prueba===m.esp||(i.id&&ids.includes(i.id))||String(i.nombre||"").toLowerCase().includes(nom)))||null}
 function mostrarPrueba(m,it){E.misiones.activas[m.id]=m.n;linea("yo",`Ya está hecho. Mira: ${it.nombre}.`);setTimeout(()=>entregarMision(m),900)}
-function opcionesBase(id){const m=id==="lia"&&E.gremio&&misionActiva(),pr=m&&!misionLista(m)&&pruebaMision(m);
+function opcionesBase(id){const m=esRecep(id)&&E.gremio&&misionActiva(),pr=m&&!misionLista(m)&&pruebaMision(m);
  return[...histOpciones(id),...opcionesCompania(id),...opcionesEscolta(id),...(m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]),...(pr?[[`Ya lo hice: mostrarle ${pr.nombre}`,()=>mostrarPrueba(m,pr)]]:[]),...listosDe(id).map(x=>[`Vengo a entregar «${x.titulo}»`,()=>entregarEncargo(x)])]}
 const listosDe=id=>encargosVivos().filter(x=>x.npc===id&&x.tipo!=="recado"&&encListo(x));
 // Entregar un encargo de la gente: frase fija, paga el motor y queda en la memoria.
@@ -1302,8 +1309,8 @@ function completarMision(mid,out){const M=E.misiones||{activas:{},hechas:[]},m=M
  if(!m||M.activas[mid]===undefined)return M.hechas.includes(mid)&&!enTablon(mid)?null:"no lleva ese encargo";if(!misionLista(m))return"aún no está cumplido";
  if(m.entrega){const it=pj.inventario.find(i=>i.id===m.entrega);it.n-=m.n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
  const pr=mjParte(premioMision(m));misionCobrada(mid,pr);delete M.activas[mid];if(M.plazo)delete M.plazo[mid];misionHecha(mid);pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo del gremio «${m.titulo}».`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
- out.lineas.push([`Lía te paga ${dinero(pr.cobre)}. +${pr.xp} XP${mjNotaPago()}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Pagado"]);
- const cr=NPCS[m.pide]?cambiarRel(m.pide,pesoRel(m),`Cumplió el encargo «${m.titulo}»`):0;if(cr>0)out.lineas.push([aprecia(m.pide,cr)]);if(m.pide!=="lia")cambiarRel("lia",2,"",1);return null}
+ out.lineas.push([`${recN()} te paga ${dinero(pr.cobre)}. +${pr.xp} XP${mjNotaPago()}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Pagado"]);
+ const cr=NPCS[m.pide]?cambiarRel(m.pide,pesoRel(m),`Cumplió el encargo «${m.titulo}»`):0;if(cr>0)out.lineas.push([aprecia(m.pide,cr)]);if(!esRecep(m.pide))cambiarRel(ALDEA.gremio.recepcion,2,"",1);return null}
 // ---------- encargos de la gente del pueblo (los crean las historias de los NPC; el motor pone la paga) ----------
 const ESP_MISION=()=>Object.keys(ESPECIES).filter(k=>!ESPECIES[k].jefe);
 function matsMision(){const r={};Object.values(FICHA).forEach(F=>{(F.mat||[]).forEach(m=>{if(m)r[m[0]]=m[1]});if(F.extra)r[F.extra[0]]=F.extra[1]});return r}
@@ -1318,7 +1325,7 @@ function accionMision(a,id,out){const h=String(a.id||"").startsWith("h");
  const pj=E.pj;if(x.tipo==="entregar"){const it=pj.inventario.find(i=>i.id===x.entrega);it.n-=x.n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
  const pr=mjParte(premioMision(x));if(mjActivo())mjEnviar("mi_enc",{titulo:x.titulo,x:pr});x.hecho="cumplido";histEncargo(x,true);pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo «${x.titulo}» de ${NPCS[x.npc].nombre}.`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
  out.lineas.push([`${primerNombre(x.npc)} te paga ${dinero(pr.cobre)}. +${pr.xp} XP${mjNotaPago()}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Cumplido"]);return null}
-function crearEncargo(a,id,out){if((id==="lia"||id==="hagen")&&!E.gremio)return"no es miembro del gremio: el gremio solo da encargos a sus miembros (que se inscriba con Lía)";if(encargosVivos().length>=3)return"ya lleva 3 encargos de gente del pueblo";
+function crearEncargo(a,id,out){if(delGremio(id)&&!E.gremio)return`no es miembro del gremio: el gremio solo da encargos a sus miembros (que se inscriba con ${recN()})`;if(encargosVivos().length>=3)return"ya lleva 3 encargos de gente del pueblo";
  const K=clamp(Math.round(+a.K)||1,1,5),tipo=["cazar","entregar","recado"].includes(a.meta)?a.meta:a.especie?"cazar":a.material?"entregar":"recado",x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:String(a.titulo||"Un favor").slice(0,60),objetivo:String(a.objetivo||"").slice(0,200),K,nivel:E.pj.nivel,tipo,prog:0,dia:fecha(E.min).diaAbs};
  if(tipo==="cazar"){if(!ESP_MISION().includes(a.especie))return"especie no válida";x.esp=a.especie;x.n=clamp(a.cantidad|0||3,1,8)}
  if(tipo==="entregar"){if(!matsMision()[a.material])return"material no válido";x.entrega=a.material;x.n=clamp(a.cantidad|0||1,1,5)}
@@ -1390,15 +1397,15 @@ function histDiarioHTML(){const H=E.hist;if(!H)return"";
   ((m.length||l.length)?`<h3>Lo que ha cambiado en el pueblo</h3><ul>${m.map(k=>`<li>${esc(mundoTxt(k))}</li>`).join("")}${l.map(x=>`<li><small>${esc(x.t)}</small></li>`).join("")}</ul>`:"")}
 
 function hablarCon(id){const e=ents.find(x=>x.id===id);if(e)hablar(e);return e}
-function pedirMision(m,igual){if(!(igual&&charla&&charla.id==="lia")&&!hablarCon("lia"))return;
- if(!igual&&m.nivel>E.pj.nivel){linea("yo",`Vengo a pedir el encargo «${m.titulo}».`);linea("lia",`—Uy… ese encargo es de nivel ${m.nivel} y tú vas por el ${E.pj.nivel}. Puede salirte caro. Si aun así lo quieres, te lo apunto.`);opciones([["Tomarlo igual",()=>pedirMision(m,1)],["Mejor elijo otro",()=>{cerrarModal();abrirMisiones()}]]);return}
- const out={lineas:[]},err=aceptarMision(m.id,out);if(err){linea("lia","—Uy, ahora mismo no puedo darte ese: "+err+".");return}
+function pedirMision(m,igual){const rec=ALDEA.gremio.recepcion;if(!(igual&&charla&&charla.id===rec)&&!hablarCon(rec))return;
+ if(!igual&&m.nivel>E.pj.nivel){linea("yo",`Vengo a pedir el encargo «${m.titulo}».`);linea(rec,`—Uy… ese encargo es de nivel ${m.nivel} y tú vas por el ${E.pj.nivel}. Puede salirte caro. Si aun así lo quieres, te lo apunto.`);opciones([["Tomarlo igual",()=>pedirMision(m,1)],["Mejor elijo otro",()=>{cerrarModal();abrirMisiones()}]]);return}
+ const out={lineas:[]},err=aceptarMision(m.id,out);if(err){linea(rec,"—Uy, ahora mismo no puedo darte ese: "+err+".");return}
  guardar();actualizarPanel();conLia(`Vengo a pedir el encargo «${m.titulo}».`,{mision_aceptada:m.id,titulo:m.titulo},`—¡«${m.titulo}»! Buena elección. Te lo apunto… listo, es tuyo. Ten cuidado ahí fuera y vuelve a contarme.`,out)}
-function entregarMision(m){const out={lineas:[]},err=completarMision(m.id,out);if(err){linea("lia","—Mmm, todavía no está: "+err+".");return}
+function entregarMision(m){const out={lineas:[]},err=completarMision(m.id,out);if(err){linea(ALDEA.gremio.recepcion,"—Mmm, todavía no está: "+err+".");return}
  guardar();actualizarHUD();actualizarPanel();conLia("Vengo a entregar el encargo.",{mision_completada:m.id,titulo:m.titulo,pagado:true},`—¡Lo lograste! «${m.titulo}», cumplido. Aquí tienes lo tuyo, bien ganado.`,out)}
-// Pedir y entregar encargos: Lía responde con frases fijas y queda en la memoria para las charlas siguientes.
-function conLia(texto,motor,fijo,out){if(!charla)return;linea("yo",texto);linea("lia",fijo);notas(out);pasar(TIEMPO.charla);
- E.memoria.ultimos=[...E.memoria.ultimos,{jugador:`(a Lía) ${texto}`,master:fijo}].slice(-4);guardar();opciones(opcionesBase("lia"))}
+// Pedir y entregar encargos: la recepción (Lía, en Vado) responde con frases fijas y queda en la memoria para las charlas siguientes.
+function conLia(texto,motor,fijo,out){if(!charla)return;const rec=ALDEA.gremio.recepcion;linea("yo",texto);linea(rec,fijo);notas(out);pasar(TIEMPO.charla);
+ E.memoria.ultimos=[...E.memoria.ultimos,{jugador:`(a ${recN()}) ${texto}`,master:fijo}].slice(-4);guardar();opciones(opcionesBase(rec))}
 function pedirViaje(s){
  const min=s.horas*60;const dest=MAPAS[s.destino].nombre;
  abrirModal(`<h2>Viajar a ${esc(dest)}</h2><p>El camino toma <b>${s.horas} hora${s.horas>1?"s":""}</b> de juego. El viaje es inmediato: el reloj del juego avanza ese tiempo y llegas al instante.</p>
@@ -1439,12 +1446,12 @@ const relAbiertos=new Set();
 // Panel de Relaciones: la gente que conoces, agrupada por lugar y desplegable (se abre el lugar donde estás).
 function relacionesPanelHTML(){
  const conocidos=Object.entries(E.relaciones||{}).filter(([id,R])=>NPCS[id]&&(R.confianza||(R.recuerdos||[]).length));
- // T-relaciones (V): por aldea o zona. Vado de Sauces = el pueblo y sus edificios (ficha de la aldea); fuera, la zona es lo que va antes de « · » en el nombre del mapa.
- const A=(globalThis.ALDEAS||{}).vado_de_sauces,enAldea=mid=>!!A&&[...(A.mapas.aldea||[]),...(A.mapas.edificios||[])].includes(mid);
- const claveDe=mid=>enAldea(mid)?"aldea":String(mid).split("_")[0],nomZona=mid=>mid==="torre"?"Llanos de Trigoalto":String(MAPAS[mid]&&MAPAS[mid].nombre||mid).split(" · ")[0];
- const lugarDe=id=>{for(const[mid,m]of Object.entries(MAPAS))if(m.npcs&&m.npcs.some(n=>n.id===id))return enAldea(mid)?["aldea",A.nombre,m.nombre]:[claveDe(mid==="torre"?"llanos_3":mid),mid==="torre"?"Llanos de Trigoalto":nomZona(mid),m.nombre];return["otros","Otros lugares",""]};
+ // T-relaciones (V): por aldea o zona. Aldea = el pueblo y sus edificios (ficha de la aldea); fuera, la zona es lo que va antes de « · » en el nombre del mapa.
+ const enAldea=mid=>Object.values(ALDEAS).find(A=>[...(A.mapas.aldea||[]),...(A.mapas.edificios||[])].includes(mid));
+ const claveDe=mid=>enAldea(mid)?"aldea "+enAldea(mid).id:String(mid).split("_")[0],nomZona=mid=>mid==="torre"?"Llanos de Trigoalto":String(MAPAS[mid]&&MAPAS[mid].nombre||mid).split(" · ")[0];
+ const lugarDe=id=>{for(const[mid,m]of Object.entries(MAPAS))if(m.npcs&&m.npcs.some(n=>n.id===id))return enAldea(mid)?[claveDe(mid),enAldea(mid).nombre,m.nombre]:[claveDe(mid==="torre"?"llanos_3":mid),mid==="torre"?"Llanos de Trigoalto":nomZona(mid),m.nombre];return["otros","Otros lugares",""]};
  const grupos=new Map();for(const[id,R]of conocidos){const[mid,nom,sitio]=lugarDe(id);if(!grupos.has(mid))grupos.set(mid,{nom,l:[]});grupos.get(mid).l.push([id,R,sitio])}
- const ORD=["aldea","llanos","ribera","bosque","faldas","mina"],aqui=claveDe(E.mapa==="torre"?"llanos_3":E.mapa),pos=k=>ORD.includes(k)?ORD.indexOf(k):99;
+ const ORD=["aldea "+ALDEA.id,...ALDEA.zonas.map(z=>z.id)],aqui=claveDe(E.mapa==="torre"?"llanos_3":E.mapa),pos=k=>ORD.includes(k)?ORD.indexOf(k):99;
  const orden=[...grupos.entries()].sort((a,b)=>(b[0]===aqui)-(a[0]===aqui)||pos(a[0])-pos(b[0]));
  if(!orden.length)return`<div class="reg-p"><h2>Relaciones</h2><p class="nota">Aún no conoces a nadie. Habla con la gente: lo que les digas y hagas cambia cómo te tratan.</p></div>`;
  const sinElegir=relAbiertos.size===0;
@@ -1506,8 +1513,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(!eq[b.dataset.r])return;selInv={r:b.dataset.r};actualizarPanel()});
   el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{selInv={b:+b.dataset.b};actualizarPanel()})}
  if(pestana==="misiones"){const M=E.misiones||{activas:{},hechas:[]},act=MISIONES.filter(m=>M.activas[m.id]!==undefined);
-  el.innerHTML=`<div class="diario"><h2>Diario de encargos</h2>`+(E.guia==="gremio"?`<div class="encargo"><b>Inscríbete en el gremio</b><p>Pip quiere que se inscriban juntos. La Casa del Gremio es la de piedra con techo azul, al noroeste de la plaza. Sigue la flecha.</p></div>`:"")+
-   (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=mjParte(premioMision(m));return`<div class="encargo">${dibMision(m)}<span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p>${origenMision(m)}<p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con Lía en el gremio.":""}</p>${n>=m.n?"":`<p class="nota">Plazo: ${textoPlazo(diasPlazo(m.id))}. Si lo dejas vencer, ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"} confiará menos en ti. Abandonarlo pronto cuesta menos.</p>`}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p>${misionDeQuien(m.id)}</div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con Lía en el gremio para tomar trabajos."}</p>`)+
+  el.innerHTML=`<div class="diario"><h2>Diario de encargos</h2>`+(E.guia===ALDEA.gremio.mapa?`<div class="encargo"><b>Inscríbete en el gremio</b><p>${esc(primerNombre(ALDEA.bienvenida.npc))} quiere que se inscriban juntos. ${ALDEA.gremio.senas} Sigue la flecha.</p></div>`:"")+
+   (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=mjParte(premioMision(m));return`<div class="encargo">${dibMision(m)}<span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p>${origenMision(m)}<p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con "+recN()+" en el gremio.":""}</p>${n>=m.n?"":`<p class="nota">Plazo: ${textoPlazo(diasPlazo(m.id))}. Si lo dejas vencer, ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"} confiará menos en ti. Abandonarlo pronto cuesta menos.</p>`}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p>${misionDeQuien(m.id)}</div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con "+recN()+" en el gremio para tomar trabajos."}</p>`)+
    (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=mjParte(premioMision(x)),n=x.tipo==="cazar"?x.prog:x.tipo==="entregar"?(pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n:0;return`<div class="encargo">${dibMision(x)}<span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${origenMision(x)}${x.tipo!=="recado"&&n>=x.n?`<p class="prog">¡Parece que ya está! Vuelve con ${esc(NPCS[x.npc].nombre)}.</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p></div>`}).join(""):"")+encargosAjenosHTML()+
    histDiarioHTML()+(M.hechas.length?`<h3>Cumplidos</h3><ul>${Object.entries(M.hechas.reduce((a,id)=>(a[id]=(a[id]||0)+1,a),{})).filter(([id])=>MISIONES.some(m=>m.id===id)).map(([id,n])=>`<li>${esc(MISIONES.find(m=>m.id===id).titulo)}${n>1?` ×${n}`:""}</li>`).join("")}</ul>`:"")+`</div>`}
  if(pestana==="bestiario"&&libroPeces(el))return;
@@ -1525,8 +1532,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   $("bAnt").onclick=()=>{pagBest--;actualizarPanel()};$("bSig").onclick=()=>{pagBest++;actualizarPanel()}}
  if(pestana==="mapa"){if(mapaAbierto)return mapaLocal(mapaAbierto);const zs=E.zonas||[ALDEA.centro],aqui=MAPAS[E.mapa].interior?ALDEA.centro:(MAPAS[E.mapa].zona||ALDEA.centro);
   const nivelDe=id=>{const n=[...new Set(spawnsZona(id).filter(sp=>E.bestiario[sp.especie]&&E.bestiario[sp.especie].derrotados).map(sp=>ESPECIES[sp.especie].nivel))];return n.length?`nivel ${Math.min(...n)}${n.length>1?"–"+Math.max(...n):""}`:""};
-  el.innerHTML=`<div class="pergamino"><h2>Valle del Serena</h2><svg viewBox="0 0 100 80" class="valle">${CAMINOS.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const A=ZONAS_VALLE.find(z=>z.id===a),B=ZONAS_VALLE.find(z=>z.id===b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>${h?`<text x="${(A.x+B.x)/2+1}" y="${(A.y+B.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
-   ${ZONAS_VALLE.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
+  el.innerHTML=`<div class="pergamino"><h2>${esc(ALDEA.region)}</h2><svg viewBox="0 0 100 80" class="valle">${ALDEA.caminos.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const A=ALDEA.zonas.find(z=>z.id===a),B=ALDEA.zonas.find(z=>z.id===b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>${h?`<text x="${(A.x+B.x)/2+1}" y="${(A.y+B.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
+   ${ALDEA.zonas.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
    <text x="92" y="10" class="rosa">N</text><path d="M92 12 L90 18 L92 16.5 L94 18 Z" class="rosa"/></svg>
    <p>Solo aparecen los lugares donde ya estuviste. Haz clic en uno para desplegar su mapa.</p></div>`;
   el.querySelectorAll("g[data-z]").forEach(g=>g.onclick=()=>{mapaAbierto=mapaDeZona(g.dataset.z,E.mapa,E.visto);actualizarPanel()})}}
@@ -1571,8 +1578,12 @@ function abrirPartidas(){const l=listaPartidas();
 window.abrirPartidas=abrirPartidas;window.listaPartidas=listaPartidas;
 // Misma preparación al cargar y al importar: migraciones existentes y campos que faltan.
 // Versión de los datos de la partida (sube cuando cambie el formato) y aldea inicial. Las partidas sin aldea son de Vado de Sauces.
-const PARTIDA_V=1,ALDEA_INICIAL=ALDEA_ID; // la aldea sale de datos.js (ficha en aldeas/)
-function prepararPartida(g){g.aldea=g.aldea||ALDEA_INICIAL;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
+const PARTIDA_V=1;
+// Aldea donde empieza un personaje nuevo: al azar entre las terminadas. ?aldea=<id> fuerza una, para probarla antes de darla por lista.
+// En red sale del código de la sala, así todo el grupo empieza en la misma.
+function aldeaNueva(){const q=new URLSearchParams(location.search).get("aldea"),l=aldeasDeInicio();if(ALDEAS[q]&&!MULTI)return q;
+ return l[MULTI?[...String(MULTI.codigo)].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,0)%l.length:Math.floor(Math.random()*l.length)]||ALDEA_BASE}
+function prepararPartida(g){g.aldea=g.aldea||ALDEA_BASE;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
 // ---------- exportar e importar partidas (formato en docs/formato-partida.md) ----------
 // La huella (FNV-1a de 32 bits) solo detecta archivos dañados o editados por accidente; no autentica nada.
 const FORMATO="vado-partida",FORMATO_V=1,IMPORT_MAX=2e6;
@@ -1837,13 +1848,13 @@ function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;bonoBotin([P,...(C.alis
  pj.vida=Math.max(0,Math.round(P.vida));pj.mana=Math.round(P.mana);pj.energia=Math.round(P.ene);
  const caidos=C.enem.filter(m=>m.vida<=0&&!m.fuera);
  if(C.fin==="derrota"){narrarCombate(C,"derrota").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t});evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`);const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);ents=ents.filter(x=>x!==C.ent);E.bajoTecho=true;(mjActivo()&&(C.alis||[]).filter(a=>a.hum).length+1<E.multi.miembros.length?recuperar:pasar)(8*60);
-  abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en la Posada de la Vela. Doña Remedios te cuidó toda la noche.</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:" y ninguna experiencia, porque no tenías"}. ${pj.nivelesPerdidos?`Bajas al nivel ${pj.nivel} y te faltan ${xpSubir(pj.nivel)-pj.xp} XP para volver al ${pj.nivel+1}.`:"Conservas tu nivel."} Conservas tus atributos. Te queda un cuarto de tu Vida.</p>${pj.sinEquipo&&pj.sinEquipo.length?`<p>Ya no tienes nivel para llevar puesto: ${pj.sinEquipo.map(esc).join(", ")}. Quedó en tu bolsa.</p>`:""}${pj.nivelesPerdidos?`<p class="nota">Al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos; solo los ganas al superar tu nivel más alto (${pj.nivelMax}).</p>`:""}<p class="cb-n"></p><div class="botones"><button id="ok">Levantarse</button></div>`);
-  bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa("posada",6,7,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
+  abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en ${ALDEA.posada.nombre}. ${ALDEA.posada.cuida}</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:" y ninguna experiencia, porque no tenías"}. ${pj.nivelesPerdidos?`Bajas al nivel ${pj.nivel} y te faltan ${xpSubir(pj.nivel)-pj.xp} XP para volver al ${pj.nivel+1}.`:"Conservas tu nivel."} Conservas tus atributos. Te queda un cuarto de tu Vida.</p>${pj.sinEquipo&&pj.sinEquipo.length?`<p>Ya no tienes nivel para llevar puesto: ${pj.sinEquipo.map(esc).join(", ")}. Quedó en tu bolsa.</p>`:""}${pj.nivelesPerdidos?`<p class="nota">Al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos; solo los ganas al superar tu nivel más alto (${pj.nivelMax}).</p>`:""}<p class="cb-n"></p><div class="botones"><button id="ok">Levantarse</button></div>`);
+  bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa(ALDEA.posada.mapa,...ALDEA.posada.despierta,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
  contar("combates");if(esNoche())contar("noche");if(C.fin==="huida"){contar("huidas");registrar(`Huyes de ${ESPECIES[C.ent.esp].nombre.toLowerCase()} en ${mapa.nombre}.`);C.ent.calma=6;pasar(TIEMPO.huida);actualizarPanel();return}
  // victoria
  let xp=0,cobre=0;const items=[],avisos=[];
  caidos.forEach(m=>{xp+=Math.round(3*(ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
-  const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con Lía al gremio a cobrar.`)}});
+  const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con ${recN()} al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
  {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
  morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length;if(jefe){(E.vencidos=E.vencidos||[]).push(C.ent.esp);evento(`${pj.nombre} derrotó a ${ESPECIES[C.ent.esp].nombre}.`);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
@@ -1878,7 +1889,7 @@ function contar(k,sub){const t=E.estilo=E.estilo||{};if(sub){t[k]=t[k]||{};t[k][
 // ---------- servicios del pueblo ----------
 function cobrar(c){if(E.pj.cobre<c){if(charla&&$("chLog")){linea(charla.id,"—Lo siento, no te alcanza el dinero: son "+dinero(c)+".");linea("","No te alcanza el dinero.")}else aviso("No te alcanza el dinero.");return false}E.pj.cobre-=c;return true}
 function restaurar(f=1){const r=recursos(E.pj);E.pj.vida=Math.max(E.pj.vida,Math.round(r.vida*f));E.pj.mana=Math.max(E.pj.mana,Math.round(r.mana*f));E.pj.energia=Math.max(E.pj.energia,Math.round(r.energia*f))}
-const precioCama=()=>Math.max(1,Math.round(8*(1+grupoIds().length)*factorEconomia("posada")));
+const precioCama=()=>Math.max(1,Math.round(8*(1+grupoIds().length)*factorEconomia(ALDEA.posada.mapa)));
 function dormir(){if(mjActivo())return mjDormir();dormirYa(8*60)}
 function dormirYa(min,solo){const n=1+grupoIds().length;if(!cobrar(precioCama())){if(mjActivo())cerrarModal();return}charla=null;if(bloqueo)cerrarModal();if(solo){const pj=E.pj,a=[pj.vida,pj.mana,pj.energia];return reposoGrupo("dormir",min,h=>h>=min-1?dormido(n,min,1):despertar(h,h/min,a))}animarActividad("dormir",min,()=>dormido(n,min))}
 // Te levantas antes de las ocho horas: recuperas la parte que has dormido.
@@ -1930,25 +1941,29 @@ function abrirTienda(id){const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];const lista=T
  if($("vMat"))$("vMat").onclick=()=>{let n=0,t=0;pj.inventario.filter(x=>x.material).forEach(it=>{const[k,p]=vende(it,it.n||1);n+=k;t+=p});hecho(n?`Vendes ${n} materiales por ${dinero(t)}.${pj.inventario.some(x=>x.material)?" La caja no da para más.":""}`:`${N.nombre} no tiene dinero en caja para tus materiales.`)};
  $("ok").onclick=cerrarModal}
 function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.min).diaAbs;
- if(!E.gremio){abrirModal(`<h2>Tablón del gremio</h2><p>Los avisos tienen el sello del gremio: solo los miembros pueden aceptarlos. Habla con Lía en el mostrador para inscribirte.</p><div class="botones"><button id="ok">Entendido</button></div>`,1);$("ok").onclick=cerrarModal;return}
+ if(!E.gremio){abrirModal(`<h2>Tablón del gremio</h2><p>Los avisos tienen el sello del gremio: solo los miembros pueden aceptarlos. Habla con ${recN()} en el mostrador para inscribirte.</p><div class="botones"><button id="ok">Entendido</button></div>`,1);$("ok").onclick=cerrarModal;return}
  const listo=m=>m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n>=m.n:M.activas[m.id]>=m.n;
  const quien=m=>{const N=NPCS[m.pide];return N?`${esc(N.nombre)} · ${esc(N.papel)}`:"El pueblo"};
  const cad=p=>{if(p.hasta-dia>1e6)return"sin fecha límite";const u=p.hasta-1,d=u-dia,f=fecha((u-1)*1440);return d<=0?"fecha límite: hoy":d===1?`fecha límite: mañana (${f.dia} de ${f.mes})`:`fecha límite: ${f.dia} de ${f.mes} (en ${d} días)`};
  const fila=m=>{const pr=mjParte(premioMision(m)),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1;
   return`<div class="mision">${dibMision(m)}<b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small>${nuevo?' <span class="sello">Nuevo</span>':""}<p>${esc(m.desc)}</p>${origenMision(m)}<p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
-   ${act?(listo(m)?`<span class="nota">¡Cumplido! Ve a entregárselo a Lía en el mostrador.</span>`:`<button class="sec" data-x="${m.id}">Abandonar</button><span class="nota"> Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</span>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a Lía</button><span class="nota"> Solo puedes llevar un encargo a la vez.</span>`:`<button data-a="${m.id}">Pedírselo a Lía</button>`}</div>`};
+   ${act?(listo(m)?`<span class="nota">¡Cumplido! Ve a entregárselo a ${recN()} en el mostrador.</span>`:`<button class="sec" data-x="${m.id}">Abandonar</button><span class="nota"> Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</span>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a ${recN()}</button><span class="nota"> Solo puedes llevar un encargo a la vez.</span>`:`<button data-a="${m.id}">Pedírselo a ${recN()}</button>`}</div>`};
  const activas=MISIONES.filter(m=>M.activas[m.id]!==undefined),
   libres=M.tablon.filter(p=>M.activas[p.id]===undefined).sort((x,y)=>y.desde-x.desde||x.hasta-y.hasta).map(p=>MISIONES.find(m=>m.id===p.id)).filter(Boolean);
- abrirModal(`<h2>Tablón del gremio</h2><p class="nota">Aquí se apuntan las necesidades del pueblo. Elige un aviso y pídeselo a Lía; solo puedes llevar un encargo a la vez y, al cumplirlo, vuelves con ella a cobrar. Los avisos que nadie toma caducan y con los días llegan otros nuevos.</p>${activas.length?`<h3>Aceptadas</h3>${activas.map(fila).join("")}`:""}<h3>Disponibles</h3>${libres.length?libres.map(fila).join(""):'<p class="nota">No queda trabajo en el tablón por ahora. Vuelve en unos días.</p>'}<div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
+ abrirModal(`<h2>Tablón del gremio</h2><p class="nota">Aquí se apuntan las necesidades del pueblo. Elige un aviso y pídeselo a ${recN()}; solo puedes llevar un encargo a la vez y, al cumplirlo, vuelves con ella a cobrar. Los avisos que nadie toma caducan y con los días llegan otros nuevos.</p>${activas.length?`<h3>Aceptadas</h3>${activas.map(fila).join("")}`:""}<h3>Disponibles</h3>${libres.length?libres.map(fila).join(""):'<p class="nota">No queda trabajo en el tablón por ahora. Vuelve en unos días.</p>'}<div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
  $("modal").classList.add("tablon-m");
  const q=s=>$("modal").querySelectorAll(s);
  q("[data-a]").forEach(b=>b.onclick=()=>{cerrarModal();pedirMision(MISIONES.find(x=>x.id===b.dataset.a))});
  q("[data-x]").forEach(b=>b.onclick=()=>{const id=b.dataset.x,p=M.tablon.find(x=>x.id===id);abandonarMision(id);if(p)p.hasta=Math.max(p.hasta,dia+2);guardar();actualizarPanel();abrirMisiones()});
  $("ok").onclick=cerrarModal}
-// Botones de cada NPC según su oficio.
-function serviciosNPC(id){return({lia:E.gremio?[]:[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2><p><b>Lía:</b> —¡Listo! Tu nombre ya está en el libro. Los trabajos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves aquí a cobrar. Empieza por algo fácil, ¿eh? Las ratas del granero de los Trigal no muerden tan fuerte.</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones}]],
- corvin:[["Comerciar",()=>abrirTienda("almacen")]],brokk:[["Comerciar",()=>abrirTienda("herreria")],["Usar la forja",usarMesa("forja")]],fenna:[["Comprar provisiones",()=>abrirTienda("horno")]],
- ysolde:[...(histMundo("ysolde_remedio")?[["Pedir el remedio de la Llama (gratis)",remedioYsolde]]:[]),["Preparar remedios (alquimia)",usarMesa("alquimia")]],remedios:[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]],tobias:[["Comer un guiso (3 c)",comer],["Usar la cocina",usarMesa("cocina")]]})[id]||[]}
+// Botones de cada NPC según su oficio, que sale de la ficha de su aldea: recepción del gremio, posada, comida, tiendas y mesas.
+function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entries(o||{}).filter(([,x])=>x.npc===id).map(f);return[
+ ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2><p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones}]]:[]),
+ ...(id==="ysolde"&&histMundo("ysolde_remedio")?[["Pedir el remedio de la Llama (gratis)",remedioYsolde]]:[]),
+ ...(A.posada.npc===id?[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]]:[]),
+ ...(A.comida===id?[["Comer un guiso (3 c)",comer]]:[]),
+ ...de(A.tiendas,([k,t])=>[t.accion||"Comerciar",()=>abrirTienda(k)]),
+ ...de(A.mesas,([k,m])=>[m.accion||m.verbo,usarMesa(k)])]}
 // Ventana de pesca (pesca.js): vive fuera de este bloque, así que recibe aquí lo que usa del juego.
 JP={W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
 // Mesa de trabajo (forja.js, T09): se le pasan las utilidades del juego.
@@ -2022,6 +2037,8 @@ const nivelMat=()=>{const r={};Object.keys(FICHA).forEach(e=>{const F=FICHA[e];(
 function rumoresDe(id){const pj=E.pj,l=[],H=histH(),v=E.vencidos||[];
  l.push(...hallazgoRumores(E));if(!vetaCallada())l.push(tramaDia(fecha(E.min).diaAbs).visible);
  const M=E.misiones||{};(M.tablon||[]).filter(p=>M.activas&&M.activas[p.id]===undefined).slice(0,3).forEach(p=>{const m=MISIONES.find(x=>x.id===p.id);if(m)l.push(`En el tablón del gremio hay un aviso: «${m.titulo}». Paga bien, dicen.`)});
+ // Lo que se cuenta de las zonas de Vado; las demás aldeas ponen lo suyo en «pistas» de su ficha.
+ if(ALDEA.id!==ALDEA_BASE){l.push(...(ALDEA.pistas||[]));return l}
  [["juncia","Dicen que alguien venció a Madre Juncia en el Remanso. El río huele menos a lodo.","Dicen que en el Remanso, al norte del Cañaveral, vive una bruja de juncos. Nadie que haya ido a verla volvió contento."],
   ["corteza","Cuentan que el roble que andaba en el Corazón del bosque ya no anda.","Urga jura que en el Corazón del bosque hay un roble viejo que se mueve y bebe de la tierra."],
   ["engendro","Desde que cayó lo que había en la Veta, la campana del templo ya no vibra sola.","En la Mina Honda algo respira. Los que pasan cerca de la boca dicen que huele a fruta pasada."]].forEach(([e,si,no])=>l.push(v.includes(e)?si:no));
@@ -2057,7 +2074,7 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
   ["◀ Volver",()=>opciones(opcionesBase(id))]])}
 // T02: temas repetibles por NPC (BIB.charlas en biblioteca.js). La respuesta depende de la confianza y, si hay palabra clave, de lo que el NPC recuerda de ti.
 // Los temas vivos (TEMAS_VIVOS, conversaciones.js) aparecen al descubrir cosas. temas[id] guarda la versión que ya oíste: si la partida la cambia, vuelve a salir como nuevo (✦).
-const vetaCallada=()=>{const F=((E.hist||{}).flags)||{};return!!(F.veta_sellada||F.veta_destruida)}; // sin la Veta despierta, la trama de fondo por días ya no avanza
+const vetaCallada=()=>{if(ALDEA.id!==ALDEA_BASE)return false;const F=((E.hist||{}).flags)||{};return!!(F.veta_sellada||F.veta_destruida)}; // sin la Veta despierta, la trama de fondo por días ya no avanza
 function temasDe(id){const c=confDe(id),S=histEstado(),T=(((E.charlas||{})[id])||{}).temas||{},oido=(t,ver)=>T[t.id]===1||T[t.id]===ver;
  return[...(TEMAS_VIVOS[id]||[]).filter(t=>c>=-1&&t.si(S)).map(t=>{const i=t.v.findIndex(v=>!v[0]||v[0](S)),v=t.v[i];return{t,ver:"v"+i,nuevo:!oido(t,"v"+i),txt:v[1],g:v[2],luego:v[3]}}),
   ...(((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]||[]).filter(t=>!t.retirado&&c>=(t.min===undefined?-1:t.min)).map(t=>{const tr=tramoConf(c),ver="t"+tr;return{t,ver,nuevo:!oido(t,ver),txt:Array.isArray(t.t)?t.t[tr]:t.t,g:t.g?t.g[tr]:["serio","neutral","sonrie","sonrie"][tr]}})]}
@@ -2100,22 +2117,20 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
- E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
+ usarAldea(aldeaNueva());E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
  rito(pj,invitarGremio)};
-// Tras el rito, Pip se acerca y te lleva al gremio (objetivo marcado con una flecha).
-function invitarGremio(){const pip=ents.find(e=>e.id==="pip");if(pip){pip.x=jugador.x-1;pip.y=jugador.y;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir="der"}jugador.dir="izq";
- const N=NPCS.pip,n=esc(E.pj.nombre),C=CLASES[E.pj.clase];
+// Tras el rito, un compañero del rito (bienvenida en la ficha; Pip, en Vado) se acerca y te lleva al gremio (objetivo marcado con una flecha).
+function invitarGremio(){const B=ALDEA.bienvenida,pip=ents.find(e=>e.id===B.npc);if(pip){pip.x=jugador.x-1;pip.y=jugador.y;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir="der"}jugador.dir="izq";
+ const N=NPCS[B.npc],v={nombre:esc(E.pj.nombre),clase:esc(CLASES[E.pj.clase].nombre)};
  abrirModal(`<div class="charla"><div class="retratos"><canvas id="rA" width="64" height="80"></canvas><canvas id="rB" width="64" height="80"></canvas></div>
   <h2>${esc(N.nombre)}</h2><p class="papel">${esc(N.papel)}</p>
-  <div class="historial"><p><b>Pip:</b> —¡${n}! ¡¿Viste esa luz?! ¡${esc(C.nombre)}, nada menos! A mí casi se me caen las rodillas cuando Madre Ysolde me tocó la frente.</p>
-  <p><b>Pip:</b> —Oye, ahora que tenemos el Don, podemos inscribirnos en el Gremio de Aventureros. Lía, la de la recepción, apunta a los nuevos y les da los primeros trabajos.</p>
-  <p><b>Pip:</b> —Es la casa de piedra con techo azul y la espada en el letrero, ahí al noroeste de la plaza. ¡Vamos antes de que Teo se lleve las misiones buenas!</p></div>
+  <div class="historial">${B.lineas.map(l=>`<p><b>${esc(primerNombre(B.npc))}:</b> ${l.replace(/\{(nombre|clase)\}/g,(_,k)=>v[k])}</p>`).join("")}</div>
   <div class="botones"><button id="vamos">Vamos al gremio</button></div></div>`);
  $("rA").getContext("2d").drawImage(spritePJ(aspectoPJ(E.pj),"der",0),0,0);$("rB").getContext("2d").drawImage(spritePJ(N.a,"izq",0),0,0);
- $("vamos").onclick=()=>{cerrarModal();E.guia="gremio";guardar();actualizarPanel();aviso(matchMedia("(pointer:coarse)").matches?"Sigue la flecha hasta la Casa del Gremio. Toca el suelo para caminar, y toca a alguien o una puerta para hablar o entrar. En ⚙ puedes elegir cruceta o solo tocar.":"Sigue la flecha hasta la Casa del Gremio. Camina con WASD o las flechas (Mayús para correr), o haz clic. E para hablar o entrar.",1)}}
+ $("vamos").onclick=()=>{cerrarModal();E.guia=ALDEA.gremio.mapa;guardar();actualizarPanel();aviso(matchMedia("(pointer:coarse)").matches?"Sigue la flecha hasta la Casa del Gremio. Toca el suelo para caminar, y toca a alguien o una puerta para hablar o entrar. En ⚙ puedes elegir cruceta o solo tocar.":"Sigue la flecha hasta la Casa del Gremio. Camina con WASD o las flechas (Mayús para correr), o haz clic. E para hablar o entrar.",1)}}
 
 // ---------- cinemática del rito ----------
 const COLOR_DON={barbaro:"#e0503a",bardo:"#e070c0",brujo:"#9a5ae0",clerigo:"#f6d860",druida:"#6ad060",explorador:"#a0d070",guerrero:"#e0a040",hechicero:"#f08040",mago:"#5aa0f0",monje:"#70e0d0",paladin:"#fff0a0",picaro:"#a0a0c0",custodio:"#c0d8f0"};
@@ -2123,15 +2138,15 @@ function rito(pj,fin){
  const C=CLASES[pj.clase],col=COLOR_DON[pj.clase]||"#f6d860";bloqueo={};
  const cap=document.createElement("div");cap.className="cine";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="sec cine-saltar">Saltar</button><button class="cine-sig">Siguiente ▸</button>`;document.body.append(cap);
  const cv2=cap.querySelector("canvas"),x=cv2.getContext("2d"),txt=cap.querySelector(".cine-txt");
- const comun=spritePJ(vestir({...pj.aspecto,clase:"ninguna"}),"arriba",0),don=spritePJ(aspectoPJ(pj),"abajo",0),ys=spritePJ(NPCS.ysolde.a,"izq",0),sauceA=objArte({tipo:"sauce"});
+ const comun=spritePJ(vestir({...pj.aspecto,clase:"ninguna"}),"arriba",0),don=spritePJ(aspectoPJ(pj),"abajo",0),ys=spritePJ(NPCS[ALDEA.rito.oficia].a,"izq",0),sauceA=objArte({tipo:"sauce"});
  const parts=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:.05+Math.random()*.12,s:1+Math.random()*3}));
- const guion=[[0,`<p class="cine-f">1 de Siembra, 412 ER · Vado de Sauces</p>`],
-  [3,`<p>Al cumplir dieciséis años, cada joven del Valle se arrodilla bajo el sauce de la plaza.</p>`],
-  [6.5,`<p>Madre Ysolde apoya la mano en la frente de <b>${esc(pj.nombre)}</b>.<br>"Que Aurel diga lo que llevas dentro."</p>`],
+ const guion=[[0,`<p class="cine-f">1 de Siembra, 412 ER · ${esc(ALDEA.nombre)}</p>`],
+  [3,`<p>${ALDEA.rito.intro}</p>`],
+  [6.5,`<p>${ALDEA.rito.mano.replace("{nombre}",()=>esc(pj.nombre))}</p>`],
   [10,`<p>Un calor sube desde el pecho...</p>`],
   [12.5,`<p class="cine-don" style="color:${col}">${esc(C.don)}</p>`],
   [14.6,`<p class="cine-don" style="color:${col}">${esc(C.don)}</p><h1 class="cine-clase">${esc(C.nombre)}</h1>`],
-  [17,`<h1 class="cine-clase" style="font-size:44px">${esc(C.nombre)}</h1><p>Y algo más despierta en ti: <b style="color:${col}">${esc(pj.talento)}</b></p><p class="cine-desc">${esc(TALENTO_DESC[pj.talento]||"")}</p>${pj.ritoTexto?`<div class="cine-narr">${esc(pj.ritoTexto).replace(/\n+/g,"<br>")}</div>`:`<p class="cine-desc">Pip, Teo, Mirelle y Varo también recibieron su Don hoy.</p>`}<button class="cine-ok">Comenzar</button>`]];
+  [17,`<h1 class="cine-clase" style="font-size:44px">${esc(C.nombre)}</h1><p>Y algo más despierta en ti: <b style="color:${col}">${esc(pj.talento)}</b></p><p class="cine-desc">${esc(TALENTO_DESC[pj.talento]||"")}</p>${pj.ritoTexto?`<div class="cine-narr">${esc(pj.ritoTexto).replace(/\n+/g,"<br>")}</div>`:`<p class="cine-desc">${ALDEA.rito.otros}</p>`}<button class="cine-ok">Comenzar</button>`]];
  // El reloj corre hasta justo antes del siguiente texto y se detiene: el jugador avanza con Siguiente, clic, toque, flecha, Enter o espacio.
  let t=0,antes=performance.now(),paso=-1,hasta=0,vivo=true;const ult=guion.length-1,sig=cap.querySelector(".cine-sig");
  const avanzar=()=>{if(paso===hasta&&hasta<ult)hasta++};
@@ -2250,10 +2265,10 @@ const mjViva=(jid,ms)=>{const R=MJ.rem[jid];return!!R&&Date.now()-R.vis<(ms||400
 function mjEnviar(k,d){try{if(MULTI&&MULTI.sala&&MULTI.jugando)MULTI.sala.enviar(k,d)}catch(e){}}
 const mjActivo=()=>!!(E&&E.multi&&MULTI&&MULTI.jugando&&mapa&&jugador&&!TITULO);
 const mjLibre=()=>!bloqueo&&!CB&&!TITULO&&!PAUSA_RED&&!charla;
-function mjGremioN(){let n=0;try{n+=encargosVivos().filter(x=>x.npc==="lia"||x.npc==="hagen").length;if(typeof misionActiva==="function"&&misionActiva())n++}catch(e){}return n}
+function mjGremioN(){let n=0;try{n+=encargosVivos().filter(x=>delGremio(x.npc)).length;if(typeof misionActiva==="function"&&misionActiva())n++}catch(e){}return n}
 function mjGremioOtro(){if(!E||!E.multi)return null;for(const m of E.multi.miembros){if(m.jid===E.multi.jid||!mjViva(m.jid,6000))continue;if(MJ.rem[m.jid].g>0)return`otro miembro del grupo (${mjNombre(m.jid)}) ya tiene un encargo del gremio: solo se permite uno por grupo`}return null}
 {const ce0=crearEncargo,am0=aceptarMision;
- crearEncargo=function(a,id,out){if(id==="lia"||id==="hagen"){const o=mjGremioOtro();if(o)return o}return ce0(a,id,out)};
+ crearEncargo=function(a,id,out){if(delGremio(id)){const o=mjGremioOtro();if(o)return o}return ce0(a,id,out)};
  aceptarMision=function(mid,out){const M=E.misiones;if(!(M&&M.activas&&M.activas[mid]!==undefined)){const o=mjGremioOtro();if(o)return o}return am0(mid,out)}}
 // ---- misiones del grupo: la que acepta uno en el gremio es de todos, las bajas de cualquiera cuentan, el dinero se reparte y todos ganan la experiencia ----
 // M.inst[misión]={i: número único, de: quién la aceptó, c: bajas aportadas por cada jugador}; M.cerr[i] recuerda las ya cerradas para que no vuelvan.
@@ -2280,7 +2295,7 @@ function misionesUnir(){const M=misionesMias(),nuevos=[];let cambia=0;
   if(!I){renovarTablon();const dia=fecha(E.min).diaAbs;I=M.inst[mid]={i,de,c:{}};M.activas[mid]=0;(M.plazo=M.plazo||{})[mid]=Number.isFinite(plazo)?plazo:dia+plazoMision(m);
    if(!enTablon(mid))M.tablon.push({id:mid,desde:dia,hasta:dia+TABLON.minDur});cambia=1;nuevos.push(`${mjNombre(de)} ha aceptado «${m.titulo}» para todo el grupo. Está en tu diario (J).`)}
   if(c&&typeof c==="object")for(const j in c)if(mjMiembro(j))I.c[j]=Math.max(I.c[j]||0,mjNum(c[j],0,99));
-  const t=m.entrega?0:instTotal(I,m);if(t>M.activas[mid]){M.activas[mid]=t;cambia=1;if(t>=m.n)nuevos.push(`Misión cumplida: ${m.titulo}. Volved con Lía al gremio a cobrar.`)}}
+  const t=m.entrega?0:instTotal(I,m);if(t>M.activas[mid]){M.activas[mid]=t;cambia=1;if(t>=m.n)nuevos.push(`Misión cumplida: ${m.titulo}. Volved con ${recN()} al gremio a cobrar.`)}}
  if(cambia){nuevos.forEach(registrar);if(nuevos.length)aviso(nuevos.join(" "),1);guardar();actualizarPanel()}}
 function misionPago(jid,titulo,x){const xp=mjNum(x&&x.xp,0,1e6),cobre=mjNum(x&&x.cobre,0,1e7),pj=E.pj;pj.cobre+=cobre;const sube=ganarXP(pj,xp),t=`${mjNombre(jid)} ha cobrado «${titulo}». Tu parte: +${xp} XP y ${dinero(cobre)}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`;
  registrar(t);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);aviso(t,1);guardar();actualizarHUD();actualizarPanel()}
@@ -2410,7 +2425,7 @@ function mundoMsg(m){const H=histH(),Z=zonaUsos(),P=H.por=H.por||{},l=x=>(Array.
  const quien=p=>p==="*"||mjMiembro(p)?p:m.de,une=(t,k,p)=>{p=quien(p);if(!P[t+k]||p<P[t+k])P[t+k]=p},nuevos=[];
  l(m.v).forEach(([k,p])=>{if(!id(k)||!Object.hasOwn(ESPECIES,k)||!ESPECIES[k].jefe)return;une("v:",k,p);if((E.vencidos=E.vencidos||[]).includes(k))return;
   E.vencidos.push(k);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.spawn.jefe&&e.esp===k));evento(`${mjNombre(quien(p))} derrotó a ${ESPECIES[k].nombre}.`);nuevos.push(`${mjNombre(quien(p))} ha derrotado a ${ESPECIES[k].nombre}. Ha caído para todos.`);
-  const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===k&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]=mi.n;nuevos.push(`Misión cumplida: ${mi.titulo}. Vuelve con Lía al gremio a cobrar.`)}})});
+  const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===k&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]=mi.n;nuevos.push(`Misión cumplida: ${mi.titulo}. Vuelve con ${recN()} al gremio a cobrar.`)}})});
  l(m.f).forEach(([k,p])=>{if(!id(k)||PERSONAL.includes(k))return;une("f:",k,p);H.flags[k]=H.flags[k]||1});
  l(m.m).forEach(([k,p])=>{if(!id(k)||!Object.hasOwn(MUNDO,k))return;une("m:",k,p);if(H.mundo[k])return;H.mundo[k]=1;const t=mundoTxt(k);if(t)nuevos.push("En el pueblo: "+t)});
  l(m.h).forEach(([k,dia,t,p])=>{const b=HISTORIAS.find(b=>b.id===k);if(!b)return;const h={dia:+dia||0,eleccion:typeof t==="string"?t.slice(0,200):"",por:quien(p)},mia=H.hechas[k];
@@ -2437,13 +2452,13 @@ function votoMsg(m){const S=MJ.voto,yo=E.multi.jid;
  if(m.k==="vo_x")return votoFin("Al final no se decide nada sobre la Veta.");
  if(m.k==="vo_ya"){MJ.voto=null;cerrarVeta(S.v,E.multi.miembros.length,1)}}
 // ---- posada: si están todos y quieren, duermen a la vez y pasan ocho horas; si no, duerme quien quiera y se queda en la cama hasta que pasen de verdad (reposoGrupo). Cada uno paga su cama ----
-function mjDormir(){if(E.multi.miembros.some(m=>m.jid!==E.multi.jid&&!(mjViva(m.jid)&&MJ.rem[m.jid].mapa==="posada"&&!MJ.rem[m.jid].des)))return dormirYa(480,1);
+function mjDormir(){if(E.multi.miembros.some(m=>m.jid!==E.multi.jid&&!(mjViva(m.jid)&&MJ.rem[m.jid].mapa===E.mapa&&!MJ.rem[m.jid].des)))return dormirYa(480,1);
  if(E.pj.cobre<precioCama())return cobrar(precioCama());
  MJ.dormir={id:Math.random().toString(36).slice(2,9),mio:1,t:Date.now(),esperan:E.multi.miembros.filter(m=>m.jid!==E.multi.jid).map(m=>m.jid)};mjEnviar("so_prop",{id:MJ.dormir.id});
  charla=null;abrirModal(`<h2>Hora de dormir</h2><p>Esperando a que los demás se acuesten…</p><div class="botones"><button id="soSolo">Dormir solo</button><button id="soX" class="sec">Cancelar</button></div>`);const deja=()=>{mjEnviar("so_x",{id:MJ.dormir.id});dormirFin("")};$("soX").onclick=deja;$("soSolo").onclick=()=>{deja();dormirYa(480,1)}}
 function dormirFin(t){MJ.dormir=null;cerrarModal();if(t)aviso(t,1)}
 function dormirMsg(m){const S=MJ.dormir,yo=E.multi.jid;
- if(m.k==="so_prop"){if(S||!mjLibre()&&!(charla&&!CB&&!PAUSA_RED)||E.mapa!=="posada"||E.pj.cobre<precioCama())return mjEnviar("so_no",{a:m.de,id:m.id,motivo:E.mapa!=="posada"?"no está en la posada":E.pj.cobre<precioCama()?"no tiene dinero para la cama":"está ocupado"});
+ if(m.k==="so_prop"){if(S||!mjLibre()&&!(charla&&!CB&&!PAUSA_RED)||E.mapa!==ALDEA.posada.mapa||E.pj.cobre<precioCama())return mjEnviar("so_no",{a:m.de,id:m.id,motivo:E.mapa!==ALDEA.posada.mapa?"no está en la posada":E.pj.cobre<precioCama()?"no tiene dinero para la cama":"está ocupado"});
   MJ.dormir={id:m.id,con:m.de,t:Date.now()};charla=null;abrirModal(`<h2>¿Dormís ya?</h2><p>${esc(mjNombre(m.de))} propone dormir ocho horas. Dormiréis todos a la vez y tu cama cuesta ${dinero(precioCama())}.</p><div class="botones"><button id="soSi">Dormir</button><button id="soNo" class="sec">Todavía no</button></div>`);
   $("soSi").onclick=()=>{mjEnviar("so_si",{a:m.de,id:m.id});MJ.dormir.t=Date.now();abrirModal("<h2>Hora de dormir</h2><p>Esperando al resto del grupo…</p>")};$("soNo").onclick=()=>{mjEnviar("so_no",{a:m.de,id:m.id,motivo:"no quiere dormir todavía"});dormirFin("")};return}
  if(!S||S.id!==m.id)return;
@@ -2624,8 +2639,8 @@ function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
  const us=m.usados&&typeof m.usados==="object"?m.usados:{};for(const id in us){const it=pj.inventario.find(i=>i.id===id);if(it){it.n=(it.n||1)-num(us[id],0,99);if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}}
  cbRemCerrar("");const res=m.res;
  if(res==="derrota"){try{evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`)}catch(e){}const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);E.bajoTecho=true;(m.todos?pasar:recuperar)(8*60);
-  abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en la Posada de la Vela.</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:""}. Te queda un cuarto de tu Vida.</p><div class="botones"><button id="ok">Levantarse</button></div>`);
-  bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa("posada",6,7,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
+  abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en ${ALDEA.posada.nombre}.</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:""}. Te queda un cuarto de tu Vida.</p><div class="botones"><button id="ok">Levantarse</button></div>`);
+  bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa(ALDEA.posada.mapa,...ALDEA.posada.despierta,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
  if(res!=="victoria"){registrar("El grupo huye del combate.");guardar();actualizarPanel();aviso("Escapáis del combate.",1);return}
  const cobre=num(m.cobre,0,1e7),xp=num(m.xp,0,1e6),items=(Array.isArray(m.items)?m.items:[]).slice(0,40).map(trLimpia).filter(Boolean);
  pj.cobre+=cobre;const sin=items.filter(it=>!aBolsa(pj,it)),sube=ganarXP(pj,xp);
@@ -2889,8 +2904,8 @@ function audPista(claves){const x=AUD.ctx;if(!x)return;const P=window.AUDIO_PIST
  pr.then(b=>{if(AUD.pistaAct!==clave)return;const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(AUD.mus);s.start();g.gain.setTargetAtTime(1,x.currentTime,1);AUD.musica={s,g}}).catch(e=>console.warn("audio",e))}
 function audEstado(){const t=document.getElementById("titulo");if(t&&t.offsetParent)return{k:"titulo",capas:[],pista:["titulo"]};
  const D=window._dbg;if(!D||!D.E||!D.mapa)return{k:"",capas:[],pista:[]};if(D.CB)return{k:"combate",capas:[],pista:["combate"]};
- const id=D.E.mapa,z=String(id).split("_")[0];
- if(D.mapa.interior){const fu=["taberna","posada","herreria","horno"].includes(id);return{k:"i|"+id,capas:fu?["sala","fuego"]:["sala"],pista:[["taberna","posada"].includes(id)?"taberna":id==="herreria"?"herreria":id==="templo"?"templo":"gremio","gremio"]}}
+ const id=D.E.mapa,como=D.mapa.como||id,z=String(como).split("_")[0]; // como = id de un mapa de Vado al que suena igual (mapas de otras aldeas)
+ if(D.mapa.interior){const fu=["taberna","posada","herreria","horno"].includes(como);return{k:"i|"+id,capas:fu?["sala","fuego"]:["sala"],pista:[["taberna","posada"].includes(como)?"taberna":como==="herreria"?"herreria":como==="templo"?"templo":"gremio","gremio"]}}
  const hh=fecha(D.E.min).h,n=hh>=20||hh<5;
  if(z==="mina")return{k:"m|"+id,capas:["sala","goteo"],pista:["mina","noche"]};
  const base={ribera:["viento","agua"],faldas:["viento"],bosque:["viento"]}[z]||["viento"];
