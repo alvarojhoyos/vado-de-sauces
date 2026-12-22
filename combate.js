@@ -152,15 +152,15 @@ function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nive
 // ---------- personaje en combate ----------
 // Los puños del monje son su arma: valen como un arma de su propio nivel (Común hasta el 4, Poco común desde el 5, como las de tienda). Se calcula al vuelo: la pieza guardada no cambia.
 const PUNOS_POCO=5;
-function piezaReal(pj,it){return it&&it.tipo==="no"&&pj.clase==="monje"?{...it,nivel:pj.nivel,rareza:pj.nivel>=PUNOS_POCO?"Poco común":"Común",atr:CLASES.monje.ataca,valor:valor(it),d:"Arma del monje: sube de nivel contigo"}:it}
-function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.entries(eq).forEach(([r,x])=>{const it=piezaReal(pj,x);if(it.atr===k&&!(r==="secundaria"&&it.ranura==="arma"))v=conEquipo(v,it)});return v}
+function piezaReal(pj,it){return it&&it.tipo==="no"&&pj.clase==="monje"?{...it,nivel:pj.nivel,rareza:pj.nivel>=PUNOS_POCO?"Poco común":"Común",atr:CLASES.monje.ataca,valor:valor(it),d:"Arma del monje: sube de nivel contigo"}:it&&it.tipo==="tela"&&pj.clase==="monje"?{...it,k:TUNICA_MONJE}:it}
+function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.entries(eq).forEach(([r,x])=>{const it=piezaReal(pj,x);if(it.atr===k&&!(r==="secundaria"&&it.ranura==="arma"))v=conEquipo(v,it)});Object.values(e).forEach(it=>v*=1+(modEquipo(pj,it)[k]||0));return v}
 // Mano Zurda: tipo de daño y ataque del segundo golpe, como si llevaras esa arma en la principal. El monje sin armas usa el otro puño. null = no hay segundo golpe.
 function zurdaDe(pj,flojera){if(pj.talento!=="Mano Zurda")return null;const{arma,secundaria:s,...resto}=pj.equipo,k=CLASES[pj.clase].ataca,f=flojera&&k==="des"?.8:1;
  if(!s&&pj.clase==="monje"&&(!arma||arma.tipo==="no"))return{base:TIPO_ARMA.no,atk:atrFinal(pj,k)*f};
  if(!s||s.ranura!=="arma"||!arma||!ARMAS_ZURDA.includes(arma.tipo))return null;return{base:TIPO_ARMA[s.tipo],atk:atrFinal({...pj,equipo:{...resto,arma:s}},k)*f}}
 function combatientePJ(pj,flojera){const a={};ATR.forEach(k=>a[k]=atrFinal(pj,k));if(flojera)["des","dff","dfm"].forEach(k=>a[k]*=.8);const r=recursos(pj);
  return{pj:1,nombre:pj.nombre,N:pj.nivel,a,vida:pj.vida,vidaMax:r.vida,mana:pj.mana,manaMax:r.mana,ene:pj.energia,eneMax:r.energia,ataca:CLASES[pj.clase].ataca,
-  base:TIPO_ARMA[pj.equipo.arma?pj.equipo.arma.tipo:"no"],debil:pj.raza==="tiflin"?{Fuego:.5}:{},estados:{},mods:[],dm:1,raza:pj.raza,talento:pj.talento,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
+  base:TIPO_ARMA[pj.equipo.arma?pj.equipo.arma.tipo:"no"],debil:pj.raza==="tiflin"?{Fuego:.5}:{},estados:{},mods:[],dm:1,maes:maestriaDe(pj,pj.equipo.arma?pj.equipo.arma.tipo:"no")/100,manos:pj.clase==="monje",raza:pj.raza,talento:pj.talento,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
 
 // ---------- reglas de combate (Doc Parte 1 y 2a) ----------
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -175,9 +175,9 @@ function probAcierto(at,def,h){if(h&&h.nofalla)return 100;if(def.estados.Enredad
  let p=95*(.5+at.a.des/(at.a.des+def.a.des));p*=1-((def.rz||{}).evade||0)/100;if(at.estados.Ceguera)p*=.7;if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")p*=1.15;if(h&&h.acierto)p*=1+h.acierto/100;p*=1-modSum(def,"evade")/100;return clamp(p,25,100)}
 // Daño sin azar ni crítico: sirve para el daño estimado del bestiario.
 function danioBase(at,def,poder,atr,tipo){const mag=MAGICOS.has(atr);
- let d=poder*.7*atkDe(at,atr)/defDe(def,mag)*(at.N+9)/10*clamp(1+.05*(at.N-def.N),.5,1.5)*relacion(def,tipo)*at.dm;
+ let d=poder*.7*atkDe(at,atr)/defDe(def,mag)*(at.N+9)/10*clamp(1+.05*(at.N-def.N),.5,1.5)*relacion(def,tipo)*at.dm*(at.maes||1);
  if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")d*=1.1;if(at.talento==="Cortadones"&&def.esp&&MAGICOS.has(def.ataca))d*=1.2;
- if(mag&&def.talento==="Muro Andante"&&def.escudoEq)d*=.8;
+ if(mag&&def.talento==="Muro Andante"&&(def.escudoEq||def.manos))d*=.8;
  if(def.estados.Marcado)d*=1.25;let hace=modSum(at,"hace");if(at.estados.Miedo)hace-=30;d*=1+hace/100;d*=1+modSum(def,"recibe")/100;if(def.defiende)d*=.5;return d}
 function rangoDanio(at,def,poder,atr,tipo){const d=danioBase(at,def,poder,atr,tipo);return[Math.max(d>0?1:0,Math.round(d*.85)),Math.max(d>0?1:0,Math.round(d))]}
 function probEstado(at,def,est,base,atr){if(base>=100)return 100;if(def.mods.some(m=>m.inmune))return 0;if(def.inmuneA&&def.inmuneA[est]>0)return 0;
@@ -358,14 +358,14 @@ function morir(pj){const perdido=Math.floor(pj.cobre*.1);pj.cobre-=perdido;pj.ni
 
 // ---------- tiendas, servicios y misiones (Doc Parte 3) ----------
 const NOMBRE_PIEZA={espada:["Espada corta","Espada de hierro","Espada larga"],hacha:["Hacha de mano","Hacha de hierro","Hacha de guerra"],maza:["Maza","Maza de hierro","Maza de pinchos"],lanza:["Lanza","Lanza de hierro","Partesana"],daga:["Daga","Daga de hierro","Puñal fino"],
- arco:["Arco corto","Arco de tejo","Arco largo"],baculo:["Báculo de fresno","Báculo de roble","Báculo rúnico"],cuero:["Jubón de cuero","Cuero tachonado","Cuero endurecido"],malla:["Cota de malla","Cota de anillas","Cota de escamas"],
+ arco:["Arco corto","Arco de tejo","Arco largo"],baculo:["Báculo de fresno","Báculo de roble","Báculo rúnico"],tela:["Túnica","Túnica de lana","Túnica bordada"],cuero:["Jubón de cuero","Cuero tachonado","Cuero endurecido"],malla:["Cota de malla","Cota de anillas","Cota de escamas"],
  redondo:["Escudo redondo","Escudo reforzado","Escudo de roble y hierro"],cometa:["Escudo de cometa","Cometa de hierro","Cometa templada"],amuleto:["Amuleto de hueso","Amuleto de cobre","Amuleto de plata"]};
 const RANURA_DE=t=>["cuero","malla","tela"].includes(t)?"cuerpo":["redondo","cometa"].includes(t)?"secundaria":t==="amuleto"?"cuello":"arma";
 // La estadística que da un arma depende del arma, no de la clase de quien la lleva (espada, hacha, maza y lanza: Fuerza; daga y arco: Destreza; báculo: Magia).
 const ATR_ARMA={espada:"fue",hacha:"fue",maza:"fue",lanza:"fue",daga:"des",arco:"des",baculo:"mag"};
 function corregirArmas(pj){[...Object.values(pj.equipo||{}),...(pj.inventario||[])].forEach(it=>{if(it&&it.ranura==="arma"&&ATR_ARMA[it.tipo]){it.atr=ATR_ARMA[it.tipo];it.dosManos=DOS_MANOS.includes(it.tipo)}
  if(it&&it.ranura==="secundaria"&&!it.atr)it.atr="dff"})} // también arregla las armas de partidas ya empezadas, y el escudo inicial, que no daba defensa
-// Monjes de partidas anteriores con un arma puesta: vuelve a la bolsa (aunque esté llena, para no perderla) y pelean con los puños.
+// Monjes de partidas anteriores con un arma o un escudo puestos: vuelve a la bolsa (aunque esté llena, para no perderla) y pelean con los puños.
 function soltarArmas(pj){if(pj.clase!=="monje"||!pj.equipo)return;for(const r of["arma","secundaria"]){const it=pj.equipo[r];if(!armaVetada(pj,it))continue;delete pj.equipo[r];
   const i=r==="arma"?pj.inventario.findIndex(x=>x.ranura==="arma"&&x.tipo==="no"):-1;if(i>=0)pj.equipo.arma=pj.inventario.splice(i,1)[0];pj.inventario.push(it);pj.avisoPunos=1}}
 function pieza(tipo,nivel,rareza,atrArma){const ran=RANURA_DE(tipo),i=nivel>=5?2:nivel>=3?1:0;

@@ -80,7 +80,7 @@ const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.
 // Equipo hasta nivel 20: la herrería y el almacén venden piezas Poco común de nivel 8, 11, 14, 17 y 20 cuando te acercas a ese nivel (2 niveles antes).
 {const tramos=pj=>[8,11,14,17,20].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
  const h0=TIENDAS.herreria.vende;TIENDAS.herreria.vende=pj=>{const a=CLASES[pj.clase].ataca,l=h0(pj);tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l};
- const a0=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>{const a=CLASES[pj.clase].ataca,l=a0(pj);tramos(pj).forEach(n=>["arco","baculo","amuleto",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}}
+ const a0=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>{const a=CLASES[pj.clase].ataca,l=a0(pj);tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}}
 const _crear=crearMonstruo;
 crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp];
  if(aj){m.vida=m.vidaMax=Math.round(m.vida*aj[0]);m.dm*=aj[1]}

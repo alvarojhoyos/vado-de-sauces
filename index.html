@@ -408,7 +408,7 @@ function recursos(pj){const a=pj.atr,N=pj.nivel;let vida=10+3*a.vit+3*N;if(pj.ta
 // Bono de equipo (Parte 1): atributo final = (atributo + fijo) × (1 + %)
 const RAREZA={"Común":[.3,.05],"Poco común":[.45,.10],"Raro":[.6,.15],"Épico":[.8,.22],"Legendario":[1,.30]};
 // Un arma de dos manos da el doble de bono que una de una mano, a cambio de no poder llevar escudo.
-function conEquipo(valor,pieza){if(!pieza)return valor;const[f,p]=RAREZA[pieza.rareza],v=(valor+f*(2*pieza.nivel+4))*(1+p);return pieza.dosManos?2*v-valor:v}
+function conEquipo(valor,pieza){if(!pieza)return valor;const[f,p]=RAREZA[pieza.rareza],v=(valor+f*(2*pieza.nivel+4))*(1+p);return valor+(v-valor)*(pieza.dosManos?2:pieza.atr==="dff"?pieza.k||(EQUIPO_TIPO[pieza.tipo]||{def:1}).def:1)}
 function dinero(c){const o=Math.floor(c/100),p=Math.floor(c%100/10),k=c%10;return[o&&o+" oro",p&&p+" plata",(k||!(o||p))&&k+" cobre"].filter(Boolean).join(" · ")}
 function edad(pj,min){return fecha(min).anio-pj.nacido}
 if(typeof module!=="undefined")module.exports={fecha,fase,oscuridad,crearPersonaje,recursos,conEquipo,dinero,xpSubir};
@@ -428,18 +428,33 @@ function cargaDe(pj){let t=0;pj.inventario.forEach(i=>t+=pesoUni(i)*(i.n||1));Ob
 const capacidad=pj=>Math.round(15+2*pj.atr.fue);
 // Fracción de velocidad y agilidad que se pierde por ir pasado de peso (1 % por cada 1 % de exceso, máximo 60 %).
 const sobrecarga=pj=>Math.max(0,Math.min(.6,cargaDe(pj)/capacidad(pj)-1));
-// Maestría con arma: 50–150 % del daño del arma. Empieza según la afinidad de la clase.
-const AFIN={barbaro:{hacha:100,maza:100,espada:80,lanza:70,daga:60,no:80},bardo:{daga:100,espada:100,arco:80,baculo:70,lanza:60},brujo:{baculo:100,daga:100,espada:70,maza:60},
- clerigo:{maza:100,baculo:100,lanza:70,espada:60},druida:{baculo:100,lanza:100,daga:70,arco:70,maza:60},explorador:{arco:100,daga:100,espada:80,lanza:80,hacha:60},
- guerrero:{espada:100,hacha:100,lanza:100,maza:90,daga:70,arco:60},hechicero:{baculo:100,daga:100,arco:60},mago:{baculo:100,daga:80,arco:60},
- monje:{no:100,baculo:100,lanza:80,daga:80,espada:60,maza:60},paladin:{espada:100,maza:100,lanza:90,hacha:80,baculo:60},
- picaro:{daga:100,espada:90,arco:90,lanza:60},custodio:{maza:100,hacha:80,espada:100,lanza:100,daga:60}};
-const MAESTRIA_TIPOS=["espada","hacha","maza","lanza","daga","arco","baculo","no"];
-const maestriaBase=(clase,t)=>(AFIN[clase]||{})[t]||(t==="no"?60:50);
-const maestriaDe=(pj,t)=>{const x=(pj.maestria||{})[t];return x?x.m:maestriaBase(pj.clase,t)};
-// Una vez por golpe con el arma: lento (4 golpes por 1 % al principio, hasta ~10 cerca del 150 %).
-function ganarMaestria(pj,t){const M=pj.maestria=pj.maestria||{},x=M[t]=M[t]||{m:maestriaBase(pj.clase,t),p:0};if(x.m>=150)return null;
- x.p++;const need=4+.08*(x.m-50);if(x.p>=need){x.p-=need;x.m++;return x}return null}
+// Maestría con arma: porcentaje del daño que haces con ella puesta. Armas de tu clase [0]: 100 %; que conoces [1]: 90 %; las demás: 80 %. Las vendas y las manos vacías solo son arma del monje.
+// Sube 1 punto por combate ganado con esa arma contra enemigos de tu altura, hasta MAESTRIA_SUBE puntos. pj.maestria guarda solo los puntos ganados.
+const ARMAS_CLASE={barbaro:["hacha maza","espada lanza"],bardo:["laud daga espada","arco"],brujo:["baculo daga","espada maza"],clerigo:["maza","baculo lanza espada"],druida:["baculo lanza","daga arco maza"],
+ explorador:["arco daga","espada lanza hacha"],guerrero:["espada hacha lanza maza","daga arco"],hechicero:["baculo daga","arco"],mago:["baculo daga","arco"],monje:["no",""],paladin:["espada maza lanza","hacha baculo"],
+ picaro:["daga espada","arco lanza"],custodio:["maza espada lanza","hacha daga"]};
+const MAESTRIA_SUBE=20;
+const maestriaBase=(clase,t)=>{const[a,b]=ARMAS_CLASE[clase].map(x=>x.split(" "));return a.includes(t)?100:b.includes(t)?90:80};
+const maestriaDe=(pj,t)=>maestriaBase(pj.clase,t)+((pj.maestria||{})[t]||0);
+// Al ganar un combate. niveles = los de los enemigos caídos. Devuelve la frase para el registro cada 5 puntos, o "".
+function practicarArma(pj,niveles){const t=pj.equipo.arma?pj.equipo.arma.tipo:"no",M=pj.maestria=pj.maestria||{};
+ if((M[t]||0)>=MAESTRIA_SUBE||!niveles.some(n=>n>=pj.nivel-3))return"";M[t]=(M[t]||0)+1;return M[t]%5?"":`Tu maestría con ${ARMA_CON[t]||t} sube al ${maestriaDe(pj,t)} %.`}
+const ARMA_CON={espada:"la espada",hacha:"el hacha",maza:"la maza",lanza:"la lanza",arco:"el arco",baculo:"el báculo",daga:"la daga",laud:"el laúd",no:"los puños"};
+// ---- Ventajas y costes del equipo ----
+// def: cuánto de su defensa da la pieza (1 = normal). mod: cambio en otros atributos al llevarla. raro: coste extra para las clases que no están hechas a ella.
+const EQUIPO_TIPO={
+ tela:{def:.8,mod:{mag:.12},d:"Ligera"},
+ cuero:{def:1,mod:{des:.05},d:"Flexible"},
+ malla:{def:1.4,mod:{vel:-.15},d:"Pesada",raro:{fue:-.15,des:-.15,mag:-.15}},
+ redondo:{def:1,mod:{},d:"Manejable",raro:{fue:-.1,des:-.1,mag:-.1}},
+ cometa:{def:1.25,mod:{vel:-.1},d:"Grande y pesado",raro:{fue:-.15,des:-.15,mag:-.15}}};
+const HECHAS_A_ESCUDO_Y_MALLA=["guerrero","paladin","custodio","clerigo"];
+const TUNICA_MONJE=1.8; // el monje defiende con la túnica más que nadie con malla: no puede llevar escudo
+const modEquipo=(pj,it)=>{const e=it&&EQUIPO_TIPO[it.tipo];if(!e)return{};const m={...e.mod};if(e.raro&&!HECHAS_A_ESCUDO_Y_MALLA.includes(pj.clase))for(const k in e.raro)m[k]=(m[k]||0)+e.raro[k];return m};
+// Lo que se lee en el objeto y en la tienda.
+function rasgosEquipo(pj,it){if(it.ranura==="arma")return it.tipo==="nada"?"":`Maestría: haces el ${maestriaDe(pj,it.tipo)} % de daño`;const e=EQUIPO_TIPO[it.tipo];if(!e)return"";
+ const m=Object.entries(modEquipo(pj,it)).map(([k,v])=>`${v>0?"+":"−"}${Math.round(Math.abs(v)*100)} % de ${ATR_NOMBRE[k]}`).join(", "),def=it.k||e.def;
+ return`${e.d}: ${def>1?"mucha defensa":def<1?"poca defensa":"defensa normal"}${m?", "+m:""}`}
 // Partidas guardadas antes de las ranuras usaban arma/armadura/escudo/accesorio.
 function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secundaria",accesorio:"cuello"};
  for(const[v,n]of Object.entries(m))if(e[v]){e[n]=e[v];delete e[v]}
@@ -452,10 +467,10 @@ const ARMAS_ZURDA=["espada","hacha","maza","daga"];
 const puedeZurda=(pj,it)=>!!it&&pj.talento==="Mano Zurda"&&it.ranura==="arma"&&ARMAS_ZURDA.includes(it.tipo)&&!!pj.equipo.arma&&ARMAS_ZURDA.includes(pj.equipo.arma.tipo);
 function equiparZurda(pj,idx){const it=pj.inventario[idx];if(!puedeZurda(pj,it))return"Necesitas un arma de una mano en cada mano.";if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
  pj.inventario.splice(idx,1);if(pj.equipo.secundaria)pj.inventario.push(pj.equipo.secundaria);pj.equipo.secundaria=it;return null}
-// El monje pelea con los puños: no puede llevar armas (las vendas de tipo "no" son sus puños).
-const armaVetada=(pj,it)=>pj.clase==="monje"&&!!it&&it.ranura==="arma"&&it.tipo!=="no";
+// El monje pelea con las manos desnudas: no puede llevar armas ni escudo (las vendas de tipo "no" son sus puños).
+const armaVetada=(pj,it)=>pj.clase==="monje"&&!!it&&(it.ranura==="arma"&&it.tipo!=="no"||it.ranura==="secundaria");
 function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"Eso no se puede equipar.";
- if(armaVetada(pj,it))return"Los monjes pelean con los puños: no pueden usar armas.";
+ if(armaVetada(pj,it))return"Los monjes pelean con las manos desnudas: no pueden usar armas ni escudos.";
  if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
  let r=it.ranura==="anillo"?(!pj.equipo.anillo1?"anillo1":!pj.equipo.anillo2?"anillo2":"anillo1"):it.ranura;
  const salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&pj.equipo.arma&&pj.equipo.arma.dosManos)salen.push("arma");
@@ -1445,7 +1460,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <tr${tip("2 × Aguante + 3 × Nivel. La gastan las técnicas.")}><td>Energía</td><td>${Math.round(pj.energia)}/${r.energia}</td></tr>
    <tr${tip("En combate recuperas Aguante ÷ 5 de Energía cada turno.")}><td>Energía por turno</td><td>${Math.max(1,Math.floor(pj.atr.agu/5))}</td></tr>
    <tr${tip("5 % + Suerte ÷ 2, máximo 40 %. Un crítico hace ×1,5 de daño.")}><td>Crítico</td><td>${Math.round(Math.min(40,5+P.a.sue/2))} %</td></tr>
-   <tr${tip("El tipo de daño de tu ataque básico depende de tu arma.")}><td>Daño del arma</td><td>${esc(P.base)}</td></tr></table>
+   <tr${tip("El tipo de daño de tu ataque básico depende de tu arma.")}><td>Daño del arma</td><td>${esc(P.base)}</td></tr>
+   <tr${tip("Porcentaje del daño que haces con el arma que llevas. Es mayor con las armas de tu clase y sube 1 por combate ganado con ella.")}><td>Maestría con el arma</td><td>${Math.round(P.maes*100)} %</td></tr></table>
    <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p>${pj.talento==="Lomo Duro"?pj.lomo?`<p>Elegiste ${ATR_NOMBRE[pj.lomo]}: +3.</p>`:`<p class="alerta">Elige el atributo que sube 3 puntos. No se puede cambiar después.</p><p><select id="lomoA" aria-label="Atributo">${ATR.map(k=>`<option value="${k}">${ATR_NOMBRE[k]}</option>`).join("")}</select> <button id="lomoB">Subir 3</button></p>`:""}</div>
    <div class="talento"><b>Rasgo de raza (${RAZAS[pj.raza].nombre})</b><p>${esc(RAZAS[pj.raza].rasgo)}</p></div></section></div>`;
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
@@ -1465,8 +1481,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP||it.id==="vendas"&&pj.talento==="Manos de Sanador");
    const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=zur?`<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella. No suma a tus atributos.</p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
    $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:OBJ[it.id]&&OBJ[it.id].util?"Para pescar":"Consumible"}</p></div></div>
-    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
-    ${armaVetada(pj,it)?`<p class="alerta">Los monjes pelean con los puños: no puedes usar armas.</p>`:it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
+    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${armaVetada(pj,it)?"":rasgosHTML(pj,it)}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
+    ${armaVetada(pj,it)?`<p class="alerta">Los monjes pelean con las manos desnudas: no puedes usar armas ni escudos.</p>`:it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
     ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`${armaVetada(pj,it)?"":`<button id="accion">Equipar</button>`}${puedeZurda(pj,it)?`<button id="zurda">En la otra mano</button>`:""}`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
    if($("zurda"))$("zurda").onclick=()=>{const e=equiparZurda(pj,selInv.b);selInv=null;hecho(e)};
    const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}};
@@ -1824,7 +1840,7 @@ function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;bonoBotin([P,...(C.alis
  {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
  morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length;if(jefe){(E.vencidos=E.vencidos||[]).push(C.ent.esp);evento(`${pj.nombre} derrotó a ${ESPECIES[C.ent.esp].nombre}.`);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
  if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(TIEMPO.combate);
- registrar(`Vences a ${caidos.length>1?caidos.length+" × ":""}${ESPECIES[C.ent.esp].nombre.toLowerCase()}: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+Object.entries(items.reduce((o,i)=>(o[i.nombre]=(o[i.nombre]||0)+(i.n||1),o),{})).map(([n,k])=>n+(k>1?" ×"+k:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);avisos.forEach(registrar);
+ registrar(`Vences a ${caidos.length>1?caidos.length+" × ":""}${ESPECIES[C.ent.esp].nombre.toLowerCase()}: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+Object.entries(items.reduce((o,i)=>(o[i.nombre]=(o[i.nombre]||0)+(i.n||1),o),{})).map(([n,k])=>n+(k>1?" ×"+k:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);avisos.forEach(registrar);{const m=practicarArma(pj,caidos.map(x=>x.N));if(m)registrar(m)}
  abrirModal(`<h2>¡Victoria!</h2><p class="cb-n"></p><p>Ganas <b>${xp} XP</b>${nHum>1?` (×${String(XP_GRUPO).replace(".",",")} por ir en grupo)`:nNpc?` (repartida entre ${nNpc+1})`:""}${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>
   ${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+(i.n>1?" ×"+i.n:"")).join(", ")}.</p>`:"<p class=\"nota\">No dejó nada útil.</p>"}
   ${sinSitio.length?`<p class="alerta">La bolsa está llena: dejas ${sinSitio.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}
@@ -1872,13 +1888,16 @@ function vendar(it,i,pj,r){if(pj.vida>=r.vida)return aviso("No tienes heridas qu
 function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;const pj=E.pj,r=recursos(pj);if(it.id==="vendas")return pj.talento==="Manos de Sanador"?vendar(it,i,pj,r):undefined;
  if(o.vida)pj.vida=Math.min(r.vida,pj.vida+o.vida);if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP*comeDoble(pj))));
  if(--it.n<=0)pj.inventario.splice(i,1);aviso(`Usas ${o.nombre}.`);registrar(`Usas ${o.nombre}.`);guardar();actualizarHUD();actualizarPanel()}
+// Ventaja o coste de la pieza, con la explicación de por qué a esta clase le va mejor o peor.
+function rasgosHTML(pj,it){const t=rasgosEquipo(pj,it);if(!t)return"";const b=it.ranura==="arma"&&maestriaBase(pj.clase,it.tipo),raro=(EQUIPO_TIPO[it.tipo]||{}).raro&&!HECHAS_A_ESCUDO_Y_MALLA.includes(pj.clase),cl=CLASES[pj.clase].nombre.toLowerCase();
+ return`<p><b>${esc(t)}.</b></p><p class="nota">${b?`${b===100?"Es un arma de tu clase":b===90?"Tu clase la conoce, pero no es la suya":"Tu clase no está hecha a esta arma"} (${cl}). Cada combate ganado con ella suma 1 %, hasta el ${b+MAESTRIA_SUBE} %.`:raro?`Tu clase (${cl}) no está hecha a esta pieza: por eso pierdes también Fuerza, Destreza y Magia.`:it.k?"Un monje con túnica se defiende incluso mejor que otros con malla, porque no lleva escudo.":it.tipo==="tela"?"Buena para quien vive de la magia.":""}</p>`}
 function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anillo1":!e.anillo2?"anillo2":"anillo1"):it.ranura,salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&e.arma&&e.arma.dosManos)salen.push("arma");
  const eq2={...e};salen.forEach(k=>delete eq2[k]);eq2[r]=it;const p2={...pj,equipo:eq2},quita=salen.map(k=>piezaReal(pj,e[k])).filter(Boolean);
  const filas=ATR.map(k=>[k,atrFinal(pj,k),atrFinal(p2,k)]).filter(([,a,b])=>Math.abs(a-b)>=.05);
  const arma=it.ranura==="arma"&&e.arma&&(TIPO_ARMA[e.arma.tipo]||"Contundente")!==(TIPO_ARMA[it.tipo]||"Contundente")?`<p class="nota">Daño: ${esc(TIPO_ARMA[e.arma.tipo]||"Contundente")} → ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:"";
  return`<div class="cmp"><h4>Frente a lo que llevas</h4><p class="nota">${quita.length?"Te quitarías: "+quita.map(x=>`${esc(x.nombre)} (${x.rareza}, nivel ${x.nivel})`).join(", "):"Esa ranura está libre."}</p>`+
   (filas.length?`<table>${filas.map(([k,a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const d=b-a;return`<tr><td>${ATR_NOMBRE[k]}</td><td>${a.toFixed(1)} → ${b.toFixed(1)}</td><td style="color:${d>0?"#7de07a":"#ff7a6a"};font-weight:700">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</td></tr>`}).join("")}</table>`:`<p class="nota">No cambia ninguna estadística.</p>`)+arma+`</div>`}
-const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}${armaVetada(pj,it)?" · un monje no puede usarla":""}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
+const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}${armaVetada(pj,it)?" · un monje no puede usarlo":(r=>r?" · "+r:"")(rasgosEquipo(pj,it))}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
 const fmtPeso=p=>(Math.round(p*10)/10).toString().replace(".",",");
 // La caja es una sola para todo el grupo: cada compra o venta se avisa a los demás (n = movimientos ya contados).
 function moverCaja(id,d,ajeno){const c=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);c.c=Math.max(0,c.c+d);c.n=(c.n||0)+1;if(ajeno)verCaja(id);else mjEnviar("ca",{id,d})}
@@ -2589,7 +2608,7 @@ function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
  pj.cobre+=cobre;const sin=items.filter(it=>!aBolsa(pj,it)),sube=ganarXP(pj,xp);
  (Array.isArray(m.caidos)?m.caidos:[]).slice(0,12).forEach(esp=>{if(!ESPECIES[esp])return;bestDe(esp).derrotados++;if(ESPECIES[esp].jefe&&!(E.vencidos||[]).includes(esp)){(E.vencidos=E.vencidos||[]).push(esp);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.esp===esp));evento(`${pj.nombre} derrotó a ${ESPECIES[esp].nombre}.`)}const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n&&!(E.misiones.inst||{})[mi.id])act[mi.id]++});encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===esp&&x.prog<x.n)x.prog++})});
  try{contar("combates")}catch(e){}if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(TIEMPO.combate);
- registrar(`Vences en grupo: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+items.map(i=>i.nombre+((i.n||1)>1?" ×"+i.n:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);
+ registrar(`Vences en grupo: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+items.map(i=>i.nombre+((i.n||1)>1?" ×"+i.n:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);{const n=practicarArma(pj,(Array.isArray(m.caidos)?m.caidos:[]).filter(e=>ESPECIES[e]).map(e=>ESPECIES[e].nivel));if(n)registrar(n)}
  abrirModal(`<h2>¡Victoria!</h2><p>Ganas <b>${xp} XP</b>${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>${items.length?`<p>Tu parte del botín: ${items.map(i=>esc(i.nombre)+((i.n||1)>1?" ×"+i.n:"")).join(", ")}.</p>`:'<p class="nota">No os dejó nada útil.</p>'}${sin.length?`<p class="alerta">La bolsa está llena: dejas ${sin.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}${sube?`<p>¡Subes al nivel ${pj.nivel}!</p>`:""}<div class="botones"><button id="ok">Seguir</button></div>`);
  $("ok").onclick=()=>{cerrarModal();actualizarPanel()};guardar();actualizarHUD();actualizarPanel()}
 // ---- escena de quien se une: la misma del anfitrión, contada desde tu personaje ----
@@ -2642,7 +2661,7 @@ function cbTick(){if(!E||!E.multi)return;const C=CB,ahora=Date.now();
 setInterval(cbTick,500);
 //>>MULTI-FASE3
 function cargar(){let g=null;try{g=JSON.parse(localStorage.getItem(CLAVE))}catch(e){}
- if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes ya no usan armas: la que llevabas está en tu bolsa y ahora peleas con los puños.",1)}
+ if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes pelean con las manos desnudas: el arma o el escudo que llevabas está en tu bolsa.",1)}
  const aus=Date.now()-(E.t||Date.now());if(aus>3*3600e3)setTimeout(()=>cronica(Math.floor(aus/864e5)),1500);return true}
 requestAnimationFrame(bucle);
 if(!cargar())window.iniciarCreador();

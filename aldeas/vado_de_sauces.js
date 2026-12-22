@@ -128,7 +128,8 @@
  tiendas:{
   almacen:{npc:"corvin",nombre:"Almacén Merlán",vende:[
    {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
-   {piezas:["arco","baculo","amuleto"],niveles:[1,3],rareza:"Común"}]},
+   {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
+   {piezas:["tela"],niveles:[5],rareza:"Común"}]},
   herreria:{npc:"brokk",nombre:"Herrería Yunquehondo",vende:[
    {piezas:["espada","hacha","maza","lanza","daga","cuero","malla","redondo"],niveles:[1,3,5],rareza:"Común"},
    {piezas:["espada","hacha","maza","malla","cometa"],niveles:[3,5],rareza:"Poco común"},
