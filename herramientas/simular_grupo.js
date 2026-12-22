@@ -1,0 +1,44 @@
+// Mide el equilibrio de 1 a 4 jugadores (niveles 1 a 20) con las reglas reales del combate en red. Uso, desde la raíz del repo: node herramientas/simular_grupo.js [peleas por casilla]
+// Cada jugador usa una táctica sencilla: cura a quien va mal, apoya en élites y jefes y, si no, elige el ataque que más daño hace. Las clases del grupo salen al azar.
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png','.css':'text/css','.json':'application/json'};
+const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
+(async()=>{await new Promise(ok=>srv.listen(0,ok));const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>{console.log('ERROR',e.message);process.exitCode=1});
+await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
+const R=await p.evaluate(([N,equipos])=>{const D=_dbg,al=l=>l[Math.random()*l.length|0];
+ // personaje entrenado de un nivel: puntos en su atributo de ataque y Vitalidad, habilidades aprendidas y equipo de tienda
+ const personaje=(clase,nivel)=>{const pj=migrarPJ(crearPersonaje({nombre:clase,raza:"humano",clase,talento:"Buen Descanso",aspecto:{},personalidad:"",rasgos:[],azar:["vit","vel","vol"]})),A=CLASES[clase].ataca;
+  while(pj.nivel<nivel)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);let i=0;while(pj.libres)ponerLibre(pj,[A,"vit",A,clase==="custodio"?"dff":"vit","des"][i++%5]);
+  if(nivel>=12)asignarSubclase(pj,al(SUBCLASES[clase])[0]);
+  const mias=Object.keys(HAB).filter(id=>HAB[id].c===clase&&!HAB[id].sub).sort((a,b)=>HAB[a].n-HAB[b].n);
+  mias.forEach(id=>{if(!pj.hab[id])gastarHab(pj,id)});(PASIVAS[clase]||[]).forEach(x=>gastarPasiva(pj,x[0]));for(let k=0;k<2;k++)[...mias].reverse().forEach(id=>gastarHab(pj,id));
+  const nv=[1,3,5,8,11,14,17,20].filter(n=>n<=nivel).pop(),r=nv>=5?"Poco común":"Común",arma=pj.equipo.arma&&pj.equipo.arma.tipo;
+  if(arma&&arma!=="no")pj.equipo.arma=pieza(arma,nv,r);const cu=(pj.equipo.cuerpo||{}).tipo||"tela";pj.equipo.cuerpo=pieza(cu,nv,r);if(pj.equipo.secundaria)pj.equipo.secundaria=pieza(pj.equipo.secundaria.tipo,nv,r);if(nivel>=3)pj.equipo.cuello=pieza("amuleto",nv,r);
+  pj.inventario=[consumible(nivel>=6?"pocion":"pocion_menor",2)];const q=recursos(pj);pj.vida=q.vida;pj.mana=q.mana;pj.energia=q.energia;return pj};
+ const elige=(C,yo,pj)=>{const en=C.enem.map((m,i)=>[m,i]).filter(([m])=>m.vida>0&&!m.fuera),todos=[C.pj,...C.alis],vivosA=todos.filter(a=>a.vida>0),herido=[...vivosA].sort((a,b)=>a.vida/a.vidaMax-b.vida/b.vidaMax)[0],f=herido.vida/herido.vidaMax;
+  const dest=T=>T===yo?{}:yo===C.pj?{aliado:C.alis.indexOf(T)}:{dest:T===C.pj?{k:"h"}:{k:"a",i:C.alis.indexOf(T)}};
+  const hs=habilidadesDe(pj).filter(id=>!armaFalta(id,yo)).map(id=>[id,habRango(HAB[id],pj.hab[id])]).filter(([,h])=>(h.g==="mana"?yo.mana:yo.ene)>=costoHab(h,yo.N)),fuerte=C.enem.some(m=>m.jefe||m.elite);
+  if(f<.45){const h=hs.filter(([,h])=>h.cura).sort((a,b)=>b[1].cura*(b[1].grupo?vivosA.filter(x=>x.vida<x.vidaMax*.7).length:1)-a[1].cura*(a[1].grupo?vivosA.filter(x=>x.vida<x.vidaMax*.7).length:1))[0];if(h)return{tipo:"hab",id:h[0],obj:0,...dest(herido)};
+   const inv=yo===C.pj?C.inv:yo.inv,o=inv.find(i=>OBJ[i.id]&&OBJ[i.id].vida&&i.n>0);if(f<.35&&o)return{tipo:"objeto",id:o.id,obj:0,...dest(herido)};
+   if(yo.vida<yo.vidaMax*.4&&!yo.usado.aliento&&hs.some(([id])=>id==="segundo_aliento"))return{tipo:"hab",id:"segundo_aliento",obj:0}}
+  if(fuerte){const s=hs.find(([id,h])=>(h.anima||h.protege||h.grupo&&h.mej)&&!h.p&&!yo["u"+id]);if(s){yo["u"+s[0]]=1;const T=vivosA.filter(x=>x!==yo)[0]||yo;return{tipo:"hab",id:s[0],obj:0,...(D.esApoyo(HAB[s[0]])?dest(T):{})}}
+   const e=hs.find(([id,h])=>h.est&&!h.p&&["Marcado"].includes(h.est[0])&&!en[0][0].estados.Marcado);if(e)return{tipo:"hab",id:e[0],obj:en[0][1]}}
+  const meta=en.sort((a,b)=>a[0].vida-b[0].vida)[0];let mejor={v:0,a:{tipo:"atacar",obj:meta[1]}};
+  const est=(m,pw,atr,t,h)=>Math.min(m.vida,danioBase(yo,m,pw,atr,t)*.92*probAcierto(yo,m,h)/100);mejor.v=est(meta[0],10,yo.ataca,yo.base)*1.15;
+  for(const[id,h]of hs)if(h.p){const atr=h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(pj.clase)?"mag":yo.ataca),v=(h.todos?en:[meta]).reduce((s,[m])=>s+Math.min(m.vida,est(m,h.p,atr,h.t||yo.base,h)*(h.golpes||1)),0);if(v>mejor.v)mejor={v,a:{tipo:"hab",id,obj:meta[1]}}}
+  return mejor.a};
+ const pelea=(clases,nivel,esp)=>{const pjs=clases.map(c=>personaje(c,nivel)),P=combatientePJ(pjs[0]),n=tamGrupo(esp),C={pj:P,pjBase:pjs[0].atr,enem:Array.from({length:n},()=>crearMonstruo(esp)),rangos:pjs[0].hab,clase:pjs[0].clase,inv:pjs[0].inventario,ent:{esp},alis:pjs.slice(1).map((x,i)=>D.crearHumano(x,"j"+i))};
+  if(clases.length>1){C.multi={id:"s",mapa:"x",ofertas:{}};C.accsH={};C.pendHum=[]}C.enem.forEach(m=>D.escalarGrupo(m,C.alis));
+  let t=0;while(!C.fin&&t++<60){C.alis.forEach((a,i)=>{if(a.vida>0)C.accsH[a.jid]=elige(C,a,pjs[i+1])});ronda(C,P.vida>0?elige(C,P,pjs[0]):{tipo:"defender"})}
+  const l=[P,...C.alis];return{gana:C.fin==="victoria",queda:l.reduce((s,a)=>s+Math.max(0,a.vida)/a.vidaMax,0)/l.length,caidos:l.filter(a=>a.vida<=0).length/l.length,t}};
+ const media=(l,k)=>l.reduce((s,x)=>s+ +x[k],0)/l.length,esps=Object.keys(ESPECIES).filter(e=>ESPECIES[e].nivel<=20&&FICHA[e]),clases=Object.keys(CLASES),out=[];
+ const lote=(esp,j,cl)=>{const l=[];for(let i=0;i<N;i++)l.push(pelea(cl||Array.from({length:j},()=>al(clases)),ESPECIES[esp].nivel,esp));return{gana:media(l,"gana"),queda:media(l,"queda"),caidos:media(l,"caidos"),t:media(l,"t")}};
+ for(const esp of esps.sort((a,b)=>ESPECIES[a].nivel-ESPECIES[b].nivel))out.push([esp,ESPECIES[esp].nivel,ESPECIES[esp].rango,...[1,2,3,4].map(j=>lote(esp,j))]);
+ const eq=equipos.map(([n,cl])=>[n,...["lobo","grukk","juncia","huargo","corteza","gnoll","engendro"].map(e=>lote(e,cl.length,cl))]);
+ return{out,eq}},[+process.argv[2]||150,[["guerrero solo",["guerrero"]],["mago solo",["mago"]],["custodio+clérigo+mago+pícaro",["custodio","clerigo","mago","picaro"]],["4 de daño",["mago","hechicero","barbaro","picaro"]],["custodio+clérigo",["custodio","clerigo"]],["bardo+mago",["bardo","mago"]],["2 clérigos",["clerigo","clerigo"]],["4 bardos",["bardo","bardo","bardo","bardo"]]]]);
+const f=x=>`${String(Math.round(100*x.gana)).padStart(3)}% ${String(Math.round(100*x.queda)).padStart(3)} ${String(Math.round(100*x.caidos)).padStart(3)} ${x.t.toFixed(1).padStart(4)}`;
+console.log('Por casilla: % de victorias, % de Vida que queda, % de caídos, turnos\n'+'criatura'.padEnd(16)+'nv rango    '+[1,2,3,4].map(j=>(j+' jugador'+(j>1?'es':'')).padEnd(19)).join('| '));
+R.out.forEach(([e,n,r,...c])=>console.log(e.padEnd(16)+String(n).padStart(2)+' '+r.padEnd(9)+c.map(f).join(' | ')));
+for(const r of['esbirro','normal','elite','jefe']){const l=R.out.filter(x=>x[2]===r);console.log(('media '+r).padEnd(28)+[3,4,5,6].map(k=>f(Object.fromEntries(['gana','queda','caidos','t'].map(q=>[q,l.reduce((s,x)=>s+x[k][q],0)/l.length])))).join(' | '))}
+console.log('\nEquipos fijos'.padEnd(33)+['lobo','grukk','juncia','huargo','corteza','gnoll','engendro'].map(x=>x.padEnd(19)).join('| '));R.eq.forEach(([n,...c])=>console.log(n.padEnd(32)+c.map(f).join(' | ')));
+await b.close();srv.close()})();

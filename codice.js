@@ -49,7 +49,7 @@ const CODICES={
  garra:{nombre:"Garra del Huargo",forma:"Colmillo ritual de los cazadores orcos",r:"P",atr:["fue","des"],g:"ene",icono:"colmillo",precio:60,
   afin:"Bárbaro, explorador, druida de la Luna",donde:"Urga, si confía en ti",
   ramas:[["Manada",[
-    {nombre:"Aullido de manada",anima:1},
+    {nombre:"Aullido de manada",anima:1,grupo:1},
     {nombre:"Lomo con lomo",mej:{id:"Lomo con lomo",t:3,def:25,atk:10}},
     {nombre:"Sangre de la manada",pas:{matarCura:.08}}]],
    ["Caza",[
@@ -114,7 +114,7 @@ const CODICES={
     {nombre:"Sello del Círculo",escudo:30,y:{mej:{id:"Sello del Círculo",t:3,inmune:1}}}]],
    ["Canto",[
     {nombre:"Canto de savia",regen:6},
-    {nombre:"Canto de los viejos",anima:1,protege:1},
+    {nombre:"Canto de los viejos",anima:1,protege:1,grupo:1},
     {nombre:"Canto del linaje",pas:{cura:.2,dmg:.08}}]]]},
  piedra:{nombre:"Fragmento de Piedra Sed",forma:"Esquirla negra incrustada en la piel",r:"L",atr:["mag","fue"],icono:"gema",precio:2000,
   afin:"Brujo, bárbaro, mago nigromante",donde:"En lo hondo de la Mina Honda, en el Engendro de la Veta",
@@ -181,7 +181,7 @@ const horaJuego=()=>{const v=window.vivo&&window.vivo();return v?v.f.h:12};
  if(y.mej){P.mods=P.mods.filter(m=>m.id!==y.mej.id);P.mods.push({...y.mej})}
  if(y.limpia){const n=Object.keys(P.estados).length;P.estados={};log(n?"Quedas limpio de estados alterados.":"No tenías estados alterados.",{a:P,mejora:1})}
  if(y.debil&&obj&&C.best){const d=Object.entries(obj.debil||{}).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1])[0];
-  if(d){C.best(obj,"tipo",d[0]);log(`Descubres que ${obj.nombre} es débil a ${d[0]}.`)}else log(`${obj.nombre} no tiene una debilidad clara.`)}}}
+  if(d){C.best(obj,"tipo",d[0]);log(`Descubres que ${obj.nombre} es débil a ${d[0]}.`,{obj,debil:d[0]})}else log(`${obj.nombre} no tiene una debilidad clara.`)}}}
 // Herrería: lo suma forja.js (extraPrueba) si existe.
 const forjaCodice=(pj,mesa)=>mesa!=="forja"?0:Object.keys(pj.pas||{}).reduce((s,id)=>s+(CPAS[id]&&pj.pas[id]&&pasRango(CPAS[id].rz,pj.pas[id]).forja||0),0);
 
