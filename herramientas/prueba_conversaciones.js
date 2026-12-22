@@ -19,10 +19,11 @@ r=await p.evaluate(usosTxt=>{const mal=[];const flags=new Set(),hist=new Set();c
  for(const m of src.matchAll(/flags\.(\w+)|mio\(\\?"(\w+)/g))flags.add(m[1]||m[2]);for(const m of src.matchAll(/(?:hecha|mia)\(\\?"(\w+)/g))hist.add(m[1]);
  HISTORIAS.forEach(b=>{if(aldeaDeNpc(b.npc)===ALDEA_BASE)return;const t=JSON.stringify(b);if(t.includes('"enc"'))flags.add(b.id+"_ok");for(const m of t.matchAll(/"flag":"(\w+)"/g))flags.add(m[1])}); // las otras aldeas miran sus marcas con funciones de ayuda
  HALLAZGOS.forEach(h=>{flags.add("hallo_"+h.id);usosTxt+=`flags.hallo_${h.id}=`});
+ SUCESOS.forEach(s=>{const u="suc_"+s.id;[u,u+"_gana",...s.op.map(o=>o[1].flag),...(s.despues||[]).map(d=>d[3]&&d[3].flag)].filter(Boolean).forEach(f=>{flags.add(f);usosTxt+=`flags.${f}=`})});
  [...hist].forEach(h=>HISTORIAS.some(b=>b.id===h)||mal.push("no existe la historia "+h));
  const fuente=HISTORIAS.map(b=>JSON.stringify(b)+b.c).join()+usosTxt;[...flags].forEach(f=>/_ok$/.test(f)?HISTORIAS.some(b=>b.id===f.slice(0,-3))||mal.push("marca "+f):fuente.includes('"'+f+'"')||usosTxt.includes("flags."+f+"=")||f.startsWith("veta_")||mal.push("nadie pone la marca "+f));
  for(const[id,l]of Object.entries(TEMAS_VIVOS))for(const t of l)t.v.forEach((v,i)=>{let visto=0;
-  for(let k=0;k<4000&&!visto;k++){const E=nueva(),H=_dbg.H,q=k/4000,az=()=>Math.random();E.pj.nivel=1+Math.floor(az()*22);const d=az();
+  for(let k=0;k<4000&&!visto;k++){const E=nueva(),H=_dbg.H,q=k/4000,az=()=>Math.random();E.gremio=az()<.7?1:0;E.pj.nivel=1+Math.floor(az()*22);const d=az();
    flags.forEach(f=>{if(az()<d*.4)H.flags[f]=1});hist.forEach(h=>{if(az()<.6)H.hechas[h]={dia:1}});Object.keys(MAPAS).forEach(m=>{if(az()<.6)E.visto[m]="1"});Object.keys(ESPECIES).filter(e=>ESPECIES[e].jefe).forEach(e=>{if(az()<.5)E.vencidos.push(e)});
    Object.keys(ESPECIES).forEach(e=>{if(az()<.6)E.bestiario[e]={derrotados:2}});Object.keys(NPCS).forEach(n=>E.relaciones[n]={confianza:3,recuerdos:[]});const x=_dbg.temasDe(id).find(x=>x.t===t);if(x&&x.ver==="v"+i)visto=1}
   if(!visto)mal.push("no se alcanza "+t.id+" "+i)});return mal},usosTxt);

@@ -53,10 +53,24 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 
 Tres campos opcionales de la ficha, con su forma exacta al principio de `explorar.js`. Ejemplo completo: `aldeas/vado_de_sauces-mina.js`.
 
-- `hallazgos`: algo que se encuentra una vez en un objeto del mapa (brilla en dorado). Vale para todo el grupo, sale en el diario y se puede hablar con los vecinos de `dicen`.
+- `hallazgos`: algo que se encuentra una vez en un objeto del mapa (brilla en dorado). Es de cada jugador (lo que hay de valor se lo lleva el primero), sale en el diario y se puede hablar con los vecinos de `dicen`.
 - `explora`: qué hallazgo, mapa visitado o marca abre cada historia sin esperar días ni pedir confianza.
 - `cambios`: objetos que aparecen en un mapa cuando el pueblo cambia.
 - Prueba: `node herramientas/prueba_explorar.js`. Ritmo con y sin explorar: `node herramientas/simular_ritmo.js [--sin-explorar] [--detalle]`.
+
+## Sucesos de zona (22-12-2026)
+
+Historias pequeñas de los alrededores con una elección que no se deshace y consecuencias posteriores: campo `sucesos` de la ficha. Forma exacta al principio de `explorar.js`; modelo: `aldeas/vado_de_sauces-sucesos.js`.
+
+- Cada opción lleva su propia `flag`. Con ella se escriben las consecuencias: `despues` (días más tarde), `dicen` (temas de los vecinos), `NOVEDADES`, `SALUDOS`, `cambios` (objetos del mapa) y nuevas `HISTORIAS` que se abren con `explora:{historia:["flag"]}`.
+- Prueba: `node herramientas/prueba_sucesos.js` (recorre todas las opciones de todas las aldeas).
+
+## En red: qué es de cada jugador y qué es de todos (22-12-2026)
+
+- De cada jugador: hallazgos, historias y sucesos vividos (`H.viv`), aprecio de los vecinos, saludos.
+- De todos: lo decidido (`H.hechas`, `H.flags`), los cambios del pueblo (`H.mundo`) y los jefes.
+- Decide el primero que llega. A los demás la historia se les abre cuando ellos la desbloquean: ven la escena y lo que ya se decidió, ganan su aprecio y siguen con el paso siguiente. Si el mundo cambió y esa escena ya no puede ocurrir, se la cuentan y no bloquea.
+- En las condiciones, una marca nacida de una elección solo cuenta para quien ya vivió esa escena; su negación mira el mundo entero. No hay que escribir nada especial.
 
 ## Saludos (22-12-2026)
 
