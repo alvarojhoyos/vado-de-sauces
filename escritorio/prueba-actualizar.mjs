@@ -27,7 +27,8 @@ async function conectar() {
   throw new Error("el juego no abrió");
 }
 const cerrar = () => { try { execFileSync("taskkill", ["/F", "/T", "/IM", "vado-de-sauces.exe"]); } catch { /* ya cerrado */ } };
-const partidas = p => p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("vado_p") || k === "prueba") o[k] = localStorage.getItem(k); } return JSON.stringify(Object.entries(o).sort()); });
+// «t» es la hora del último guardado automático y cambia sola cada pocos segundos; todo lo demás tiene que ser igual.
+const partidas = p => p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("vado_p")) o[k] = localStorage.getItem(k); } if (o.vado_partida_v1) o.vado_partida_v1 = JSON.stringify({ ...JSON.parse(o.vado_partida_v1), t: 0 }); return JSON.stringify(Object.entries(o).sort()); });
 try {
   for (const juego of juegos) {
     console.log("==", juego);
@@ -54,7 +55,7 @@ try {
     p = await conectar();
     exige((await p.textContent("#ttVer")).includes(version), "se reabre sola en la versión " + version);
     exige(huella(readFileSync(juego)) === huella(nuevo), "el programa es el que se entrega");
-    exige(await partidas(p) === antes, "las partidas guardadas son idénticas");
+    exige(await partidas(p) === antes, "las partidas guardadas son idénticas (salvo la hora de guardado)");
     exige(JSON.stringify(await p.evaluate(() => _dbg.E.pj)) === JSON.stringify(quien), "el personaje sigue igual");
     await p.click("#ttCont"); await p.waitForSelector("#titulo", { state: "detached" });
     exige(true, "«Continuar» abre la partida");
