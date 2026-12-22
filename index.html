@@ -395,7 +395,7 @@ function crearPersonaje(d){// d: {nombre, raza, clase, talento, aspecto, persona
  CLASES[d.clase].clave.forEach(k=>a[k]+=3);
  for(const[k,v]of Object.entries(RAZAS[d.raza].bono))a[k]+=v;
  const azar=d.azar||[0,1,2].map(()=>ATR[Math.random()*ATR.length|0]);azar.forEach(k=>a[k]+=1);
- const tb={"Pies Ligeros":["des",2],"Lengua de Plata":["car",3],"Observador":["per",5]}[d.talento];if(tb)a[tb[0]]+=tb[1];
+ const tb=TALENTO_ATR[d.talento];if(tb)a[tb[0]]+=tb[1];
  const[arm,arma,esc]=EQUIPO_CLASE[d.clase];
  const eq={arma:{nombre:ARMA_NOMBRE[arma],ranura:"arma",tipo:arma,dosManos:DOS_MANOS.includes(arma),rareza:"Común",nivel:1,inicial:1,atr:CLASES[d.clase].ataca},cuerpo:{nombre:ARMADURA_NOMBRE[arm],ranura:"cuerpo",tipo:arm,rareza:"Común",nivel:1,inicial:1,atr:"dff"},cuello:{nombre:"Amuleto de hueso",ranura:"cuello",tipo:"amuleto",rareza:"Común",nivel:1,atr:"dfm"}};
  if(esc!=="no")eq.secundaria={nombre:esc==="cometa"?"Escudo de cometa":"Escudo redondo",ranura:"secundaria",tipo:esc,rareza:"Común",nivel:1,inicial:1};
@@ -444,6 +444,11 @@ function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secunda
 function aBolsa(pj,it){const ig=it.id&&pj.inventario.find(i=>i.id===it.id);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
 // Devuelve un texto de error o null si se pudo.
 function quitar(pj,r){const it=pj.equipo[r];if(!it)return null;if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];return null}
+// Talento «Mano Zurda»: una segunda arma de una mano en la mano secundaria (pieza de ranura "arma" guardada en equipo.secundaria).
+const ARMAS_ZURDA=["espada","hacha","maza","daga"];
+const puedeZurda=(pj,it)=>!!it&&pj.talento==="Mano Zurda"&&it.ranura==="arma"&&ARMAS_ZURDA.includes(it.tipo)&&!!pj.equipo.arma&&ARMAS_ZURDA.includes(pj.equipo.arma.tipo);
+function equiparZurda(pj,idx){const it=pj.inventario[idx];if(!puedeZurda(pj,it))return"Necesitas un arma de una mano en cada mano.";if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
+ pj.inventario.splice(idx,1);if(pj.equipo.secundaria)pj.inventario.push(pj.equipo.secundaria);pj.equipo.secundaria=it;return null}
 function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"Eso no se puede equipar.";
  if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
  let r=it.ranura==="anillo"?(!pj.equipo.anillo1?"anillo1":!pj.equipo.anillo2?"anillo2":"anillo1"):it.ranura;
@@ -689,7 +694,9 @@ function descansoCorto(){
  animarActividad("descanso",DESCANSO_MIN,()=>{MJ.des=null;
   // En grupo tu reloj se para y el de los demás sigue; las dos horas solo pasan si descansan todos a la vez. Descansar solo recupera como mucho el tiempo vivido desde tu último descanso.
   if(!red||red.juntos)pasar(DESCANSO_MIN);else recuperar(Math.max(0,Math.min(DESCANSO_MIN,E.min-(E.descSolo??-DESCANSO_MIN))));
-  if(red)E.descSolo=E.min;actualizarHUD();guardar();
+  if(red)E.descSolo=E.min;
+  if(E.pj.talento==="Buen Descanso"){const r=recursos(E.pj);E.pj.mana=Math.min(r.mana,E.pj.mana+Math.max(0,E.pj.mana-m0));E.pj.energia=Math.min(r.energia,E.pj.energia+Math.max(0,E.pj.energia-e0))}
+  actualizarHUD();guardar();
   const dv=Math.round(E.pj.vida-v0),dm=Math.round(E.pj.mana-m0),de=Math.round(E.pj.energia-e0);
   aviso(`${!red||red.juntos?"Descansas 2 horas.":"Descansas mientras los demás siguen."} Recuperas ${dv} de Vida, ${dm} de Maná y ${de} de Energía.${red&&!red.juntos&&dv+dm+de===0?" Acabas de descansar: deja pasar un rato.":""}`,1)},
   red&&{dur:6000,txt:()=>red.juntos?"Descansáis todos: pasan dos horas…":"Descansas. El reloj sigue para los demás…",min:()=>red.juntos?DESCANSO_MIN:0})}
@@ -1118,7 +1125,7 @@ function rondaMulti(C,acc,rnd=Math.random){
 // Talento «Guardia del Vado»: una vez por turno y sin gastar la acción, golpe de Poder 10 al enemigo que ataca a un aliado (después de su ataque) o que intenta huir (antes de que se vaya).
 // Vale para el anfitrión y para los jugadores que se unen (alis con hum).
 {const am=accionMonstruo;accionMonstruo=function(C,m,log,rnd){
- const P=C.pj,todos=[P,...(C.alis||[])],guardias=todos.filter(c=>c.talento==="Guardia del Vado");if(!guardias.length)return am(C,m,log,rnd);
+ const P=C.pj,todos=C.bando=[P,...(C.alis||[])],guardias=todos.filter(c=>c.talento==="Guardia del Vado");if(!guardias.length)return am(C,m,log,rnd);
  const atacados=new Set();
  const guardia=vale=>{for(const G of guardias){if(m.vida<=0)return;if(G.vida<=0||G.guardiaR===C.ronda||G.estados["Aturdido"]||G.estados["Sueño"]||!vale(G))continue;
    G.guardiaR=C.ronda;const pega=()=>golpe(C,G,m,{p:10,nombre:"Guardia del Vado",basico:1},G.ataca,G.base,log,rnd);G.hum?conCtx(C,G,pega):pega()}};
@@ -1133,7 +1140,7 @@ const primerNombre=id=>NPCS[id].nombre.split(" ")[id==="ysolde"||id==="remedios"
 // los encargos y decisiones suman según su peso: solo lo que de verdad marca a alguien (4-5) da un salto grande. La escala sigue siendo -10 a 10.
 const REL_SUBE=[0,.4,.9,1.8,3,4.5],REL_BAJA=[0,.5,1.5,3,4,5];
 function pesoGesto(d,comun,c){const n=Math.min(5,Math.abs(d));if(comun)return d<0?-.3*n:.1*n*(c>=7?.25:c>=4?.5:1);return d<0?-REL_BAJA[n]:REL_SUBE[n]}
-function cambiarRel(id,d,recuerdo,comun){const R=E.relaciones[id]=E.relaciones[id]||{...nuevaRel()},antes=R.confianza||0;R.confianza=Math.round(clamp(antes+pesoGesto(d,comun,antes),-10,10)*1000)/1000;
+function cambiarRel(id,d,recuerdo,comun){const R=E.relaciones[id]=E.relaciones[id]||{...nuevaRel()},antes=R.confianza||0;R.confianza=Math.round(clamp(antes+pesoGesto(d,comun,antes)*(d>0&&E.pj.talento==="Labia de Feria"?1.25:1),-10,10)*1000)/1000;
  if(recuerdo){R.recuerdos=[...(R.recuerdos||[]).filter(t=>t!==recuerdo),recuerdo].slice(-8);if(/^Cumplió/.test(recuerdo))R.favor=1}else R.recuerdos=R.recuerdos||[];return R.confianza-antes}
 const aprecia=(id,c)=>`${primerNombre(id)} te aprecia ${Math.abs(c)<.35?"un poco ":""}${c>0?"más":"menos"}.`;
 // Un encargo tomado que no se cumple (vence o se abandona) le cuesta confianza a quien lo pedía. Cumplirlo se la da.
@@ -1408,10 +1415,11 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <tr${tip("En combate recuperas Aguante ÷ 5 de Energía cada turno.")}><td>Energía por turno</td><td>${Math.max(1,Math.floor(pj.atr.agu/5))}</td></tr>
    <tr${tip("5 % + Suerte ÷ 2, máximo 40 %. Un crítico hace ×1,5 de daño.")}><td>Crítico</td><td>${Math.round(Math.min(40,5+P.a.sue/2))} %</td></tr>
    <tr${tip("El tipo de daño de tu ataque básico depende de tu arma.")}><td>Daño del arma</td><td>${esc(P.base)}</td></tr></table>
-   <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p></div>
+   <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p>${pj.talento==="Lomo Duro"?pj.lomo?`<p>Elegiste ${ATR_NOMBRE[pj.lomo]}: +3.</p>`:`<p class="alerta">Elige el atributo que sube 3 puntos. No se puede cambiar después.</p><p><select id="lomoA" aria-label="Atributo">${ATR.map(k=>`<option value="${k}">${ATR_NOMBRE[k]}</option>`).join("")}</select> <button id="lomoB">Subir 3</button></p>`:""}</div>
    <div class="talento"><b>Rasgo de raza (${RAZAS[pj.raza].nombre})</b><p>${esc(RAZAS[pj.raza].rasgo)}</p></div></section></div>`;
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ponerLibre(pj,b.dataset.l);hecho()});
+  if($("lomoB"))$("lomoB").onclick=()=>{const k=$("lomoA").value;if(pj.lomo||!ATR.includes(k))return;pj.lomo=k;pj.atr[k]+=3;hecho(`${ATR_NOMBRE[k]} sube 3 puntos.`)};
   $("borrar").onclick=borrarPersonaje}
  if(pestana==="habilidades")pintarArbol(el,pj,hecho,{esc,iconoHab,objArte,aviso});
  if(pestana==="inventario"){const eq=pj.equipo,pos={cabeza:"a2",cuello:"b3",arma:"b1",cuerpo:"c2",secundaria:"c3",manos:"c1",anillo1:"d1",pies:"d2",anillo2:"d3"};
@@ -1424,11 +1432,12 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   const it=selInv?piezaReal(pj,selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
   if(!it)$("detalle").innerHTML=`<h3>Detalle</h3><p class="nota">Haz clic en un objeto de tu equipo o de la bolsa para ver qué hace.</p>`;
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP);
-   const stat=it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
-   $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:"Consumible"}</p></div></div>
+   const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=zur?`<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella. No suma a tus atributos.</p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
+   $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:"Consumible"}</p></div></div>
     ${stat}${!selInv.r&&it.ranura?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
     ${it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
-    ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`<button id="accion">Equipar</button>`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
+    ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`<button id="accion">Equipar</button>${puedeZurda(pj,it)?`<button id="zurda">En la otra mano</button>`:""}`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
+   if($("zurda"))$("zurda").onclick=()=>{const e=equiparZurda(pj,selInv.b);selInv=null;hecho(e)};
    const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}};
     // N08: tirar objetos de la bolsa, con confirmación dentro de la propia ventana
     {const bT=$("tirar");if(bT)bT.onclick=()=>{selInv.tirar=true;actualizarPanel()};
@@ -1818,9 +1827,10 @@ function dormir(){if(mjActivo())return mjDormir();dormirYa(8*60)}
 function dormirYa(min,solo){const n=1+grupoIds().length;if(!cobrar(precioCama())){if(mjActivo())cerrarModal();return}charla=null;if(bloqueo)cerrarModal();animarActividad("dormir",min,()=>dormido(n,min,solo),solo&&{txt:()=>"Duermes. El reloj sigue para los demás…",min:()=>0})}
 function dormido(n,min,solo){registrar(n>1?"Duermes ocho horas en la posada con tu grupo.":"Duermes ocho horas en la posada.");if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;if(!solo)pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
  abrirModal(`<h2>Duermes ocho horas</h2><p>Una cama limpia y el crepitar de la chimenea. Despiertas descansado: Vida, Maná y Energía al máximo. ${solo?"El reloj del grupo no se ha adelantado: son":"Son"} las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
-function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2));guardar();actualizarHUD();actualizarPanel();aviso("Guiso caliente y pan: +20 % de Energía.");registrar("Comes un guiso caliente en la posada.")}
+const comeDoble=pj=>pj.talento==="Buen Descanso"?2:1;
+function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2*comeDoble(E.pj)));guardar();actualizarHUD();actualizarPanel();aviso(`Guiso caliente y pan: +${20*comeDoble(E.pj)} % de Energía.`);registrar("Comes un guiso caliente en la posada.")}
 function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;const pj=E.pj,r=recursos(pj);
- if(o.vida)pj.vida=Math.min(r.vida,pj.vida+o.vida);if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP)));
+ if(o.vida)pj.vida=Math.min(r.vida,pj.vida+o.vida);if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP*comeDoble(pj))));
  if(--it.n<=0)pj.inventario.splice(i,1);aviso(`Usas ${o.nombre}.`);registrar(`Usas ${o.nombre}.`);guardar();actualizarHUD();actualizarPanel()}
 function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anillo1":!e.anillo2?"anillo2":"anillo1"):it.ranura,salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&e.arma&&e.arma.dosManos)salen.push("arma");
  const eq2={...e};salen.forEach(k=>delete eq2[k]);eq2[r]=it;const p2={...pj,equipo:eq2},quita=salen.map(k=>piezaReal(pj,e[k])).filter(Boolean);
@@ -2007,7 +2017,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={cambiarRel,descansoCorto,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();

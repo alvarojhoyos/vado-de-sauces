@@ -212,7 +212,7 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
  // Lo llama usarZona (juego.js) cuando el uso no es uno de los fijos. c: utilidades del juego (E, diario, unico, darZona, contarZona, aviso, pasar, TIEMPO, k).
  window.usarExtra=(o,c)=>{const r=RECOGER[(o.usar||"").replace("rec_","")];
   if(r&&/^rec_/.test(o.usar)){if(!c.diario())return c.aviso(o.texto+" "+r.vacio,1);c.pasar(c.TIEMPO.charla);return c.contarZona([`${o.texto} Recoges lo que hay.`,c.darZona(consumible(r.id,r.n))])}
-  if(o.usar==="hallazgo"){const h=HALLAZGOS[c.k];if(!h||!(c.E.hist&&c.E.hist.flags&&c.E.hist.flags.pista_rocas))return c.aviso("Una roca cubierta de liquen.",1);if(!c.unico())return c.aviso("Ya miraste debajo de esta piedra.",1);
+  if(o.usar==="hallazgo"){const h=HALLAZGOS[c.k];if(!h||!(c.E.pj.talento==="Ojo de Pastor"||c.E.hist&&c.E.hist.flags&&c.E.hist.flags.pista_rocas))return c.aviso("Una roca cubierta de liquen.",1);if(!c.unico())return c.aviso("Ya miraste debajo de esta piedra.",1);
    c.E.pj.cobre+=h.cobre;return c.contarZona([h.txt,`Recibes ${dinero(h.cobre)}.`,...h.items.map(([id,n])=>c.darZona(consumible(id,n)))])}}}
 }
 
@@ -290,6 +290,28 @@ Object.assign(OBJ,{
   if(!c.unico())return c.aviso(o.texto+" Ya lo vaciaste.",1);
   c.E.pj.cobre+=150;return c.contarZona(["Rompes el candado. Dentro, envueltas en un paño, hay monedas del tiempo del Vigía y frascos intactos.",`Recibes ${dinero(150)}.`,c.darZona(consumible("pocion",2)),c.darZona(consumible("tonico_ene",1)),c.darZona(consumible("antidoto",2))])}}
 }
+
+// ---------- Secretos de la Cripta: pasadizos, trampas e inscripciones (talentos Rastreador de Ruinas, Ojo de Pastor y Lector de Piedras) ----------
+// Tres rocas tapan un pasadizo corto con algo dentro. Al tocarlas se busca una vez al día: 20 % + Perspicacia ÷ 2, +25 con Ojo de Pastor, +50 con Rastreador (tope 95 %).
+// Al entrar salta una trampa: 20 % de la Vida máxima (nunca mata), la mitad con Rastreador; con Ojo de Pastor, 50 % de verla a tiempo.
+// Las inscripciones solo las entiende un Lector de Piedras, y le enseñan los pasadizos de esa sala.
+{const PASADIZOS={"cripta_1:26,17":{cobre:40,items:[["pocion_menor",2]]},"cripta_2:27,14":{cobre:50,items:[["tonico_ene_menor",1],["tonico_mana_menor",1]]},"cripta_2:20,18":{cobre:60,items:[["pocion",1]]}};
+ const INSCRIPCIONES={"cripta_1:13,15":["cripta_1:26,17","«Quien baje con sed, que mire tras la piedra del este»"],"cripta_2:12,14":["cripta_2:27,14","cripta_2:20,18","«Dos huecos dejó el albañil: uno frente a esta piedra, otro en mitad de la sala»"]};
+ for(const k of [...Object.keys(PASADIZOS),...Object.keys(INSCRIPCIONES)]){const[m,p]=k.split(":"),[x,y]=p.split(",").map(Number),o=MAPAS[m].objs.find(o=>o.tipo==="roca"&&o.x===x&&o.y===y);
+  o.usar=PASADIZOS[k]?"pasadizo":"inscripcion";o.texto=PASADIZOS[k]?"Una roca caída contra el muro.":"Una piedra con marcas gastadas, en una lengua antigua."}
+ const chance=pj=>Math.min(95,20+pj.atr.per/2+(pj.talento==="Ojo de Pastor"?25:0)+(pj.talento==="Rastreador de Ruinas"?50:0));
+ const ue=window.usarExtra;window.usarExtra=(o,c)=>{const E=c.E,pj=E.pj,S=E.secretos=E.secretos||{};
+  if(o.usar==="inscripcion"){if(pj.talento!=="Lector de Piedras")return c.aviso(o.texto+" No la entiendes.",1);
+   const l=INSCRIPCIONES[c.k],pistas=l.slice(0,-1);if(pistas.every(k=>S[k]==="visto"))return c.aviso("La inscripción dice: "+l[l.length-1]+".",1);
+   pistas.forEach(k=>S[k]="visto");return c.contarZona(["Lees la inscripción: "+l[l.length-1]+". Ya sabes qué rocas mirar."])}
+  if(o.usar!=="pasadizo")return ue?ue(o,c):undefined;
+  const h=PASADIZOS[c.k],dia=fecha(E.min).diaAbs;if((E.zona.hecho||{})[c.k])return c.aviso("El pasadizo tras la roca está vacío.",1);
+  if(S[c.k]!=="visto"){if(S[c.k]===dia)return c.aviso(o.texto+" Hoy ya la miraste bien y no viste nada raro.",1);
+   if(Math.random()*100>=chance(pj)){S[c.k]=dia;return c.contarZona([o.texto+" No ves nada raro."])}S[c.k]="visto"}
+  c.unico();const lin=["Tras la roca hay un pasadizo estrecho."];
+  if(pj.talento==="Ojo de Pastor"&&Math.random()<.5)lin.push("Ves a tiempo un hilo tenso en el suelo y lo esquivas.");
+  else{const q=Math.min(pj.vida-1,Math.max(1,Math.round(recursos(pj).vida*(pj.talento==="Rastreador de Ruinas"?.1:.2))));pj.vida-=q;lin.push(`Pisas una losa suelta y salta una trampa: pierdes ${q} de Vida.`)}
+  pj.cobre+=h.cobre;return c.contarZona([...lin,`Al fondo encuentras ${dinero(h.cobre)}.`,...h.items.map(([id,n])=>c.darZona(consumible(id,n)))])}}
 
 // ---------- Arte propio de objetos e iconos nuevos ----------
 // Objetos de mapa con dibujo propio. El tipo del objeto no cambia (las zarzas siguen siendo "arbusto" para los mapas del editor): solo se dibuja otro.
