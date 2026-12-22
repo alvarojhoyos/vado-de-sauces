@@ -1,4 +1,6 @@
-window.ARTE_PRONTO.then(()=>{
+// Espera al arte y a los mapas guardados desde el editor (T92), y aplica estos antes de empezar.
+Promise.all([window.ARTE_PRONTO,window.MAPAS_NUBE||{}]).then(([,nube])=>{
+{const n=Object.keys(nube||{}).filter(id=>aplicarMapaGuardado(id,nube[id]));if(n.length&&window.decorarMapas)decorarMapas()}
 // Bucle del juego: mapas, movimiento, cámara, luz, paneles y ventanas. Parte 1 (sin combate ni IA todavía).
 {
 const $=id=>document.getElementById(id);
@@ -80,10 +82,11 @@ function reaparecer(){if(!mapa)return;const l=(E.muertos||{})[E.mapa];if(!l||!l.
  E.muertos[E.mapa]=l.filter(d=>{if(d.t>E.min)return true;return!nacer(mapa.spawns[d.si],d.si,9)})}
 function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&e.tipo!=="monstruo"&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
 function entrarMapa(id,x,y,dir="abajo"){
+ {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  mapa=prepararMapa(id);E.mapa=id;
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;
- const z=mapa.zona||"pueblo";E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
+ const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
  $("lugar").textContent=mapa.nombre;setTimeout(histEntrada,700);
 }
 
@@ -137,6 +140,17 @@ function efectoTironX(techo){
   requestAnimationFrame(paso)};
  requestAnimationFrame(paso)}
 addEventListener("keydown",e=>{if(e.ctrlKey&&e.altKey&&e.code==="KeyT"&&E&&mapa)efectoTiron(!!E.bajoTecho)},true); // vista previa del efecto, sin gastar Maná ni Energía
+// N06: Descanso corto (tecla Z o menú). Solo si no hay monstruos cerca; deja pasar 2 horas y recupera lo mismo que dejar pasar ese tiempo normal.
+const DESCANSO_DIST=8,DESCANSO_MIN=120; // casillas mínimas a cualquier monstruo; minutos de juego
+function descansoCorto(){
+ if(!E||!mapa||CB||bloqueo||TITULO)return;
+ const cerca=ents.filter(e=>e.tipo==="monstruo"&&!e.oculto&&Math.max(Math.abs(e.x-jugador.x),Math.abs(e.y-jugador.y))<DESCANSO_DIST);
+ if(cerca.length)return aviso(`No puedes descansar: hay ${cerca.length>1?"monstruos":"un monstruo"} a menos de ${DESCANSO_DIST} pasos.`,1);
+ const v0=E.pj.vida,m0=E.pj.mana,e0=E.pj.energia;
+ cargando("Descansas un rato…",()=>{pasar(DESCANSO_MIN);actualizarHUD();guardar();
+  const dv=Math.round(E.pj.vida-v0),dm=Math.round(E.pj.mana-m0),de=Math.round(E.pj.energia-e0);
+  aviso(`Descansas 2 horas. Recuperas ${dv} de Vida, ${dm} de Maná y ${de} de Energía.`,1)})}
+addEventListener("keydown",e=>{if(e.code==="KeyZ"&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!(e.target.closest&&e.target.closest("input,textarea")))descansoCorto()});
 function pasar(min){const antes=E.min;E.min+=min;
  {const r=recursos(E.pj);E.regen=(E.regen||0)+min/60*regenVida(E.pj);const k=Math.floor(E.regen);if(k){E.regen-=k;E.pj.vida=Math.min(r.vida,E.pj.vida+k)}} // la Vida vuelve sola, despacio
  {const r=recursos(E.pj),a=E.pj.atr;E.regenM=(E.regenM||0)+min/60*(1+Math.floor(a.vol/5)+r.mana*.05);E.regenE=(E.regenE||0)+min/60*(1+Math.floor(a.agu/5)+r.energia*.05); // Maná (Voluntad) y Energía (Aguante) también vuelven con el tiempo, por hora de juego
@@ -165,8 +179,8 @@ function intentarPaso(d){
  return true}
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
- if(s.afuera){const mf=mapa.fuera||"pueblo",pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:"pueblo",(MAPAS[mf]||MAPAS.pueblo).inicio[0],(MAPAS[mf]||MAPAS.pueblo).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
- if(s.destino&&!s.horas){pasar(s.parte?TIEMPO.paso*4:TIEMPO.zona);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino==="pueblo"?"abajo":"arriba")));return}
+ if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS.pueblo).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
+ if(s.destino&&!s.horas){pasar(s.parte?TIEMPO.paso*4:TIEMPO.zona);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
  if(s.destino)pedirViaje(s)}
 // niebla: cada mapa exterior guarda qué casillas ya viste (cadena de 0/1)
 function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R=6;
@@ -179,7 +193,7 @@ function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
  x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
  x.font="bold 22px 'Alegreya Sans',sans-serif";x.textAlign="center";
  m.puertas.forEach(p=>{if(v[(p.y+1)*m.w+p.x]!=="1")return;const tw=x.measureText(p.nombre).width+12;x.fillStyle="rgba(14,19,16,.8)";x.fillRect(p.x*T+16-tw/2,p.y*T+34,tw,28);x.fillStyle="#f6e39a";x.fillText(p.nombre,p.x*T+16,p.y*T+55)});
- const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||"pueblo"):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
+ const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||ALDEA.centro):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
  if(aqui){const[px,py]=MAPAS[E.mapa].interior?(pfu?[pfu.x,pfu.y+1]:[0,0]):[jugador.x,jugador.y];
   x.fillStyle="#d9572b";x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.arc(px*T+16,py*T+16,13,0,7);x.fill();x.stroke()}
  $("contenido").innerHTML=`<div class="pergamino"><h2>${esc(m.nombre)}</h2>${navPartes(id,E.visto)}<canvas id="mloc" class="mloc"></canvas><p>Lo que aún no has recorrido sigue en sombra.${aqui?" El punto naranja eres tú.":""}</p><button id="ok" class="sec">◀ Volver al valle <kbd>Esc</kbd></button></div>`;
@@ -244,17 +258,20 @@ function dibujar(){
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
- const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>dib(ctx,a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y)}));
+ const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{dib(ctx,a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y);
+  if(o.usar&&o.usar.startsWith("rec_")&&((E.zona||{}).dia||{})[E.mapa+":"+o.x+","+o.y]!==fecha(E.min).diaAbs){ // T80: brillo en las zarzas que aún tienen algo que recoger hoy
+   const bx=o.x*T-cam.x,by=o.y*T-cam.y;ctx.save();ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(bx+16,by+16,2,bx+16,by+16,20),p=.35+.2*Math.sin(reloj*3+o.x);g.addColorStop(0,`rgba(255,240,150,${p})`);g.addColorStop(1,"rgba(255,240,150,0)");ctx.fillStyle=g;ctx.fillRect(bx-6,by-6,44,44);ctx.restore();
+   for(let i=0;i<3;i++){const t=(reloj*.8+i/3+o.x*.37)%1;ctx.fillStyle=`rgba(255,250,200,${1-t})`;const sx=bx+6+((i*11+o.y*5)%20),sy=by+24-t*20;ctx.fillRect(Math.round(sx),Math.round(sy),2,2)}}}}));
  [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const k=(TAM[e.esp]||3)/3,w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=e.tipo==="pj"&&e.mov?(teclas.correr||opc.correr?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y);if(e.tipo==="npc"&&histPend(e.id))marcaHist(x-cam.x,y-cam.y)}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
- if(E.guia&&E.mapa==="pueblo"){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
+ if(E.guia&&E.mapa===ALDEA.centro){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
   if(ax<M||ax>W-M||ay<M||ay>H-M){const cx=W/2,cy=H/2,dx=ax-cx,dy=ay-cy,k=Math.min((W/2-M)/Math.abs(dx||1),(H/2-M)/Math.abs(dy||1));ax=cx+dx*k;ay=cy+dy*k;ang=Math.atan2(dy,dx)-Math.PI/2}
   ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);
@@ -309,7 +326,7 @@ addEventListener("keydown",e=>{if(!E||bloqueo||e.target.closest("input,textarea"
 $("tCorrer").onclick=()=>{opc.correr=opc.correr?0:1;aplicarOpc()};
 function abrirOpciones(){const b=(k,t)=>`<button data-mando="${k}"${opc.mando===k?' aria-pressed="true"':' class="sec" aria-pressed="false"'}>${t}</button>`;
  abrirModal(`<h2>Menú</h2><h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
-  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>El Tirón</h3><div class="botones"><button id="opcTiron" class="sec">Ver el Tirón de medianoche</button><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcTiron").onclick=()=>{cerrarModal();efectoTiron(!!E.bajoTecho)};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
+  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Descanso</h3><div class="botones"><button id="opcDescanso" class="sec">Descanso corto · 2 horas (tecla Z)</button></div><p class="nota">Solo si no hay monstruos cerca. Recuperas Vida, Maná y Energía como si dejaras pasar esas dos horas.</p><h3>El Tirón</h3><div class="botones"><button id="opcTiron" class="sec">Ver el Tirón de medianoche</button><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcTiron").onclick=()=>{cerrarModal();efectoTiron(!!E.bajoTecho)};$("opcDescanso").onclick=()=>{cerrarModal();descansoCorto()};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
  $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcOk").onclick=cerrarModal}
 $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
 cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
@@ -538,7 +555,7 @@ function mostrarViaje(){const v=E.viaje;const dest=MAPAS[v.destino].nombre;
   <p class="nota">Puedes cerrar el juego: el viaje sigue y al volver llegas.</p><div class="botones"><button id="saltar">Saltar tiempo (prototipo)</button></div>`);
  const tick=()=>{if(!E.viaje)return;const resta=Math.max(0,v.fin-Date.now());$("vt")&&($("vt").textContent=`Faltan ${Math.floor(resta/60000)} min ${Math.floor(resta%60000/1000)} s reales.`);$("vb")&&($("vb").style.width=(100*(1-resta/(v.fin-v.inicio)))+"%");if(resta<=0)llegar();else setTimeout(tick,500)};
  $("saltar").onclick=llegar;tick()}
-function llegar(){const v=E.viaje;if(!v)return;E.viaje=null;cerrarModal();E.bajoTecho=false;pasar(v.min);entrarMapa(v.destino,v.llegada[0],v.llegada[1],v.destino==="pueblo"?"abajo":"arriba");
+function llegar(){const v=E.viaje;if(!v)return;E.viaje=null;cerrarModal();E.bajoTecho=false;pasar(v.min);entrarMapa(v.destino,v.llegada[0],v.llegada[1],v.destino===ALDEA.centro?"abajo":"arriba");
  abrirModal(`<h2>Llegas a ${esc(MAPAS[v.destino].nombre)}</h2><p>El viaje fue tranquilo. Son las ${fecha(E.min).hora}.</p><p class="nota">En la parte 2 el camino podrá traer encuentros que tendrás que resolver al llegar.</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal}
 
 // ---------- HUD y panel ----------
@@ -616,8 +633,13 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    $("detalle").innerHTML=`<div class="det-cab">${ico(it.tipo||it.id,"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:"Consumible"}</p></div></div>
     ${stat}${!selInv.r&&it.ranura?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
     ${it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
-    <div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`<button id="accion">Equipar</button>`:usable?`<button id="accion">Usar</button>`:""}</div>`;
-   const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}}}
+    ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`<button id="accion">Equipar</button>`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
+   const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}};
+    // N08: tirar objetos de la bolsa, con confirmación dentro de la propia ventana
+    {const bT=$("tirar");if(bT)bT.onclick=()=>{selInv.tirar=true;actualizarPanel()};
+     const bN=$("tirarNo");if(bN)bN.onclick=()=>{delete selInv.tirar;actualizarPanel()};
+     const b1=$("tirar1");if(b1)b1.onclick=()=>{it.n--;delete selInv.tirar;hecho("Tiras uno: "+it.nombre+".")};
+     const bA=$("tirarT");if(bA)bA.onclick=()=>{const nom=it.nombre,c=it.n||1;pj.inventario.splice(selInv.b,1);selInv=null;hecho("Tiras "+nom+(c>1?" ×"+c:"")+".")}}}
   el.querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
   el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(!eq[b.dataset.r])return;selInv={r:b.dataset.r};actualizarPanel()});
   el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{selInv={b:+b.dataset.b};actualizarPanel()})}
@@ -638,7 +660,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <button class="hoja-ant" id="bAnt" aria-label="Página anterior">◀</button><button class="hoja-sig" id="bSig" aria-label="Página siguiente">▶</button><p class="folio">${pagBest+1} / ${ks.length} · ← → para pasar página</p></div>`;
   const img=sprMonstruo(k,0,0),c=$("bspr");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);
   $("bAnt").onclick=()=>{pagBest--;actualizarPanel()};$("bSig").onclick=()=>{pagBest++;actualizarPanel()}}
- if(pestana==="mapa"){if(mapaAbierto)return mapaLocal(mapaAbierto);const zs=E.zonas||["pueblo"],aqui=MAPAS[E.mapa].interior?"pueblo":(MAPAS[E.mapa].zona||"pueblo");
+ if(pestana==="mapa"){if(mapaAbierto)return mapaLocal(mapaAbierto);const zs=E.zonas||[ALDEA.centro],aqui=MAPAS[E.mapa].interior?ALDEA.centro:(MAPAS[E.mapa].zona||ALDEA.centro);
   const nivelDe=id=>{const n=[...new Set(spawnsZona(id).filter(sp=>E.bestiario[sp.especie]&&E.bestiario[sp.especie].derrotados).map(sp=>ESPECIES[sp.especie].nivel))];return n.length?`nivel ${Math.min(...n)}${n.length>1?"–"+Math.max(...n):""}`:""};
   el.innerHTML=`<div class="pergamino"><h2>Valle del Serena</h2><svg viewBox="0 0 100 80" class="valle">${CAMINOS.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const A=ZONAS_VALLE.find(z=>z.id===a),B=ZONAS_VALLE.find(z=>z.id===b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>${h?`<text x="${(A.x+B.x)/2+1}" y="${(A.y+B.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
    ${ZONAS_VALLE.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
@@ -686,7 +708,7 @@ function abrirPartidas(){const l=listaPartidas();
 window.abrirPartidas=abrirPartidas;window.listaPartidas=listaPartidas;
 // Misma preparación al cargar y al importar: migraciones existentes y campos que faltan.
 // Versión de los datos de la partida (sube cuando cambie el formato) y aldea inicial. Las partidas sin aldea son de Vado de Sauces.
-const PARTIDA_V=1,ALDEA_INICIAL="vado_de_sauces";
+const PARTIDA_V=1,ALDEA_INICIAL=ALDEA_ID; // la aldea sale de datos.js (ficha en aldeas/)
 function prepararPartida(g){g.aldea=g.aldea||ALDEA_INICIAL;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
 // ---------- exportar e importar partidas (formato en docs/formato-partida.md) ----------
 // La huella (FNV-1a de 32 bits) solo detecta archivos dañados o editados por accidente; no autentica nada.
@@ -795,7 +817,7 @@ const _vacio={};function vacioArriba(img){const k=img.width+"x"+img.height+img.t
 function actorEnem(C,m,i,dx=0){const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=(TAM[m.esp]||3)/2;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function anim(C,dur,fn){return new Promise(r=>C.tw.push({t0:performance.now(),dur,fn,r}))}
-function fondoEscena(noche){const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
+function fondoEscena(noche){noche=noche&&!(typeof mapa!=="undefined"&&mapa&&mapa.interior); /* T89: dentro de la Torre no hay cielo nocturno */const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
  const fz=typeof mapa!=="undefined"&&mapa&&mapa.fondo&&ARTE["fondo_"+mapa.fondo]; // zonas nuevas: fondo de combate propio (PNG de Alvaro)
  const conPNG=fz||ARTE.fondo_pueblo&&(typeof mapa==="undefined"||!mapa||["llanos","pueblo"].includes(mapa.zona));
  if(conPNG){x.drawImage(fz||ARTE.fondo_pueblo,0,0,W_ESC,H_ESC);if(noche){x.fillStyle="rgba(8,14,50,.45)";x.fillRect(0,0,W_ESC,H_ESC)}}else{
@@ -924,7 +946,7 @@ function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;cerrarEscena(C);
  contar("combates");if(esNoche())contar("noche");if(C.fin==="huida"){contar("huidas");registrar(`Huyes de ${ESPECIES[C.ent.esp].nombre.toLowerCase()} en ${mapa.nombre}.`);C.ent.calma=6;pasar(TIEMPO.huida);actualizarPanel();return}
  // victoria
  let xp=0,cobre=0;const items=[],avisos=[];
- caidos.forEach(m=>{xp+=xpEspecie(m.esp);bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
+ caidos.forEach(m=>{xp+=Math.round(3*(ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con Lía al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
  {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const sube=ganarXP(pj,xp);
@@ -938,7 +960,11 @@ function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;cerrarEscena(C);
   ${avisos.map(a=>`<p class="alerta">${esc(a)}</p>`).join("")}<div class="botones"><button id="ok">Continuar</button></div>`,1);
  $("ok").onclick=()=>{cerrarModal();revisarSubclase()};guardar();actualizarHUD();actualizarPanel()}
 // Momentos clave del combate (inicio contra jefe, Vida baja, derrota, victoria contra jefe). T07: aquí irán frases fijas variadas; hoy no dice nada.
-async function narrarCombate(C,momento){return""}
+// T07: frases fijas de BIB.combate (biblioteca.js). Mezcla las del jefe concreto con las generales y evita repetir la última.
+const _ultFrase={};
+async function narrarCombate(C,momento){const B=(typeof BIB!=="undefined"&&BIB.combate)||{},esp=C&&C.ent&&C.ent.esp,l=[...(B[momento+":"+esp]||[]),...(B[momento]||[])];if(!l.length)return"";
+ let t=l[Math.floor(Math.random()*l.length)];if(l.length>1&&t===_ultFrase[momento])t=l[(l.indexOf(t)+1)%l.length];_ultFrase[momento]=t;
+ return t.replace(/\{pj\}/g,E&&E.pj?E.pj.nombre:"").replace(/\{enemigo\}/g,(ESPECIES[esp]||{}).nombre||"el enemigo")}
 function bandaNarr(C,t){if(!t||!C.vivo)return;const b=document.createElement("div");b.className="esc-narr";b.textContent=t;C.dom.querySelector(".esc-caja").append(b);setTimeout(()=>b.remove(),9000)}
 
 // ---------- crónica: al despertar o al volver tras una ausencia. T06: un texto armado con los eventos del motor (E.eventos desde E.cronIdx); hoy no muestra nada ----------
@@ -993,7 +1019,7 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  if(!E.gremio){abrirModal(`<h2>Tablón del gremio</h2><p>Los avisos tienen el sello del gremio: solo los miembros pueden aceptarlos. Habla con Lía en el mostrador para inscribirte.</p><div class="botones"><button id="ok">Entendido</button></div>`,1);$("ok").onclick=cerrarModal;return}
  const listo=m=>m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n>=m.n:M.activas[m.id]>=m.n;
  const quien=m=>{const N=NPCS[m.pide];return N?`${esc(N.nombre)} · ${esc(N.papel)}`:"El pueblo"};
- const cad=p=>{const d=p.hasta-dia;return d<=0?"caduca hoy":d===1?"caduca mañana":`caduca en ${d} días`};
+ const cad=p=>{const d=p.hasta-dia;if(d>1e6)return"sin fecha límite";return d<=0?"caduca hoy":d===1?"caduca mañana":`caduca en ${d} días`};
  const fila=m=>{const pr=premioMision(m),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1;
   return`<div class="mision">${m.esp&&ESPECIES[m.esp]?`<canvas class="mon-mis" data-mon="${m.esp}" width="64" height="64" title="${esc(ESPECIES[m.esp].nombre)}"></canvas>`:""}<b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small>${nuevo?' <span class="sello">Nuevo</span>':""}<p>${esc(m.desc)}</p><p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}${act?(!listo(m)?` · Plazo: ${textoPlazo(diasPlazo(m.id))}`:""):` · ${urgencia(m)}: ${plazoMision(m)} días para cumplirlo`}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
    ${act?(listo(m)?`<span class="nota">¡Cumplido! Ve a entregárselo a Lía en el mostrador.</span>`:`<button class="sec" data-x="${m.id}">Abandonar</button><span class="nota"> Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</span>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a Lía</button><span class="nota"> Solo puedes llevar un encargo a la vez.</span>`:`<button data-a="${m.id}">Pedírselo a Lía</button>`}</div>`};
@@ -1040,7 +1066,7 @@ function usarZona(o){const Z=zonaUsos(),k=clavObj(o),hoy=fecha(E.min).diaAbs,H=h
    return contarZona(["Bajo la vagoneta volcada hay un casco de minero y una nota rayada en la madera: «Jonás Brenn. Subo por la galería este. No dejéis que Corvin baje a nadie más.» Quizá siga vivo."]);
   case"cristal":if(!diario())return aviso("El cristal late. Ya le diste bastante hoy.",1);{const r=recursos(E.pj),q=Math.max(1,Math.round(r.vida*.15));E.pj.vida=Math.max(1,E.pj.vida-q);
    return contarZona([`Arrancas una esquirla. El cristal te bebe ${q} de Vida.`,darZona(material("engendro",0,1))])}
-  case"veta":return veta(o)}}
+  case"veta":return veta(o);default:if(window.usarExtra)return window.usarExtra(o,{E,k,diario,unico,darZona,contarZona,aviso,pasar,TIEMPO})}}
 // La piedra sed: tres finales. Solo cuando el Engendro ha caído y Hagen te lo ha pedido.
 function veta(o){const H=histH();
  if(H.flags.veta_sellada||H.flags.veta_explotada||H.flags.veta_destruida)return aviso(H.flags.veta_sellada?"Piedra y cera del gremio cubren la Veta. Ya no late.":H.flags.veta_destruida?"Cristal roto y gris. La Veta está muerta.":"Marcas de pico por todas partes: los hombres de Corvin trabajan aquí.",1);
@@ -1077,11 +1103,12 @@ function rumoresDe(id){const pj=E.pj,l=[],H=histH(),v=E.vencidos||[];
   ["corteza","Cuentan que el roble que andaba en el Corazón del bosque ya no anda.","Urga jura que en el Corazón del bosque hay un roble viejo que se mueve y bebe de la tierra."],
   ["engendro","Desde que cayó lo que había en la Veta, la campana del templo ya no vibra sola.","En la Mina Honda algo respira. Los que pasan cerca de la boca dicen que huele a fruta pasada."]].forEach(([e,si,no])=>l.push(v.includes(e)?si:no));
  Object.keys(H.mundo||{}).forEach(k=>{if(MUNDO[k])l.push("¿Te has enterado? "+MUNDO[k])});
+ if(pj.nivel>=1)l.push("PISTA_ROCAS");
  if(pj.nivel<8)l.push("Al este del pueblo está la Ribera del Serena. Para empezar está bien: sapos, cangrejos y serpientes.");
  else if(pj.nivel<13)l.push("Al oeste, el Bosque Hondaverde. Arañas, dríades y, de noche, huargos. No vayas sin antídoto.");
  else l.push("Al norte de los Llanos suben las Faldas de los Dientes Grises, camino de la vieja Mina Honda.");
  return l}
-function sigRumor(id){const l=rumoresDe(id),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{};r.rum=((r.rum===undefined?fecha(E.min).diaAbs:r.rum)+1)%l.length;return l[r.rum]}
+function sigRumor(id){const l=rumoresDe(id),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{};r.rum=((r.rum===undefined?fecha(E.min).diaAbs:r.rum)+1)%l.length;if(l[r.rum]==="PISTA_ROCAS"){histH().flags.pista_rocas=1;return"Revisa lo que queda oculto entre las rocas de los Llanos. Dicen que algunos trabajadores escondían ahí lo que no querían perder."}return l[r.rum]}
 function decirN(id,t,g){decir({dice:t,gesto:g||"neutral"})}
 function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(id));const c=confDe(id);
  const zonas=Object.keys(D.zona||{});
@@ -1093,6 +1120,7 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
   ["Háblame de ti",()=>{linea("yo","Háblame de ti.");pasar(TIEMPO.charla);
    if(c<=-2)decirN(id,"No te conozco tanto.","serio");else if(D.sec&&c>=D.sec[0]){decirN(id,D.sec[1],"triste");const R=E.relaciones[id];if(R&&!(R.recuerdos||[]).includes("Le confió un secreto")){R.recuerdos=[...(R.recuerdos||[]),"Le confió un secreto"].slice(-8)}}
    else decirN(id,D.ti+(D.sec?" …Algún día, quizá, te cuente más.":""),"neutral");guardar();charlaMenu(id)}],
+  ...(((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]?[["Hablar de un tema…",()=>temasMenu(id)]]:[]),
   ...(zonas.length?[["Pedir consejo sobre los alrededores",()=>{opciones([...zonas.map(z=>[{ribera:"La Ribera",bosque:"El Bosque",faldas:"Las Faldas",mina:"La Mina Honda"}[z],()=>{linea("yo",`¿Qué sabes de ${{ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"}[z]}?`);pasar(TIEMPO.charla);decirN(id,c<=-2?"Pregúntale a otro.":D.zona[z],"pensativo");charlaMenu(id)}]),["◀ Volver",()=>charlaMenu(id)]])}]]:[]),
   ["Decirle algo amable",()=>{linea("yo","Me alegra verte. Se nota que aquí haces falta.");pasar(TIEMPO.charla);
    if(!charlaHoy(id,"halago")){decirN(id,"Ya me lo dijiste hoy. No lo gastes.","sonrie");return charlaMenu(id)}
@@ -1100,6 +1128,22 @@ function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(i
   ["Ofrecerle un regalo",()=>regaloMenu(id)],
   ["¿Necesitas ayuda con algo?",()=>pedirFavor(id)],
   ["◀ Volver",()=>opciones(opcionesBase(id))]])}
+// T02: temas repetibles por NPC (BIB.charlas en biblioteca.js). La respuesta depende de la confianza y, si hay palabra clave, de lo que el NPC recuerda de ti.
+function temasMenu(id){const l=((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]||[],c=confDe(id),ver=l.filter(t=>!t.retirado&&c>=(t.min===undefined?-1:t.min)),ocultos=l.filter(t=>!t.retirado).length-ver.length;
+ opciones([...ver.map(t=>[t.tema,()=>hablarTema(id,t)]),["¿Recuerdas lo que he hecho?",()=>recordarNPC(id)],["◀ Volver",()=>charlaMenu(id)]]);
+ if(ocultos>0)linea("",`Hay temas de los que ${primerNombre(id)} aún no te habla.`)}
+function hablarTema(id,t){linea("yo",t.pregunta||`Cuéntame sobre ${t.tema.toLowerCase()}.`);pasar(TIEMPO.charla);
+ const c=confDe(id),tr=tramoConf(c),R=E.relaciones[id]||{},rec=R.recuerdos||[];
+ let txt=Array.isArray(t.t)?t.t[tr]:t.t;const m=(t.mem||[]).find(([k])=>rec.some(r=>r.includes(k)));if(m)txt=m[1]+txt;
+ decirN(id,txt,t.g?t.g[tr]:["serio","neutral","sonrie","sonrie"][tr]);
+ const C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},T=r.temas=r.temas||{};
+ if(!T[t.id]){T[t.id]=1;if(tr>=2){const d=cambiarRel(id,1,"Le escuchó hablar de "+t.tema.toLowerCase());if(d)linea("",`${primerNombre(id)} te aprecia más.`)}}
+ guardar();pintarRel(id);temasMenu(id)}
+function recordarNPC(id){linea("yo","¿Recuerdas lo que he hecho por aquí?");pasar(TIEMPO.charla);
+ const R=E.relaciones[id]||{},rec=(R.recuerdos||[]).slice(-3),tr=tramoConf(confDe(id));
+ if(!rec.length)decirN(id,"Poco, todavía. Dame motivos para recordarte.","neutral");
+ else{decirN(id,["Lo recuerdo todo, aunque preferiría olvidarlo.","Algo recuerdo.","Claro que me acuerdo. Cosas que se agradecen.","Cómo olvidarlo. Contigo no hace falta apuntar nada."][tr],["serio","neutral","sonrie","sonrie"][tr]);linea("",`${primerNombre(id)} recuerda: ${rec.join(" · ")}.`)}
+ temasMenu(id)}
 function regaloMenu(id){const pj=E.pj,l=pj.inventario.map((it,i)=>[it,i]).filter(([it])=>it.id&&(it.material||OBJ[it.id])).slice(0,10);
  if(!l.length){decirN(id,"No llevas nada que regalar. No pasa nada.","neutral");return charlaMenu(id)}
  opciones([...l.map(([it])=>[`${it.nombre}${it.n>1?" (×"+it.n+")":""}`,()=>darRegalo(id,it)]),["◀ Volver",()=>charlaMenu(id)]])}
@@ -1125,8 +1169,8 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
 window._dbg={usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,entrarMapa,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
- E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:"pueblo",bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
- $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa("pueblo",...MAPAS.pueblo.inicio,"abajo");actualizarPanel();
+ E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
+ $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
  rito(pj,invitarGremio)};
 // Tras el rito, Pip se acerca y te lleva al gremio (objetivo marcado con una flecha).
 function invitarGremio(){const pip=ents.find(e=>e.id==="pip");if(pip){pip.x=jugador.x-1;pip.y=jugador.y;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir="der"}jugador.dir="izq";
@@ -1221,13 +1265,16 @@ function mostrarTitulo(){
   <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto).</li></ul>
   <h3>En combate</h3><ul><li><b>Acciones:</b> teclas 1 a 6, o clic en el botón.</li><li><b>Cambiar de objetivo:</b> Tab, o clic en el enemigo.</li><li><b>Volver atrás:</b> Esc.</li></ul>
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
+ // El Editor de mapas solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan).
+ const esEditor=(async()=>{try{const u=window.claude&&await window.claude.use("user");return!!(u&&await u.canEdit())}catch(e){return false}})();
  const pintar=()=>{const u=ultima();
   d.innerHTML=`<div class="tt-caja"><h1>Vado de Sauces</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button>
-   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button></div>
+   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button><button id="ttEditor" class="sec" hidden>Editor de mapas</button></div>
    <p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.</p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
+  esEditor.then(ok=>{const b=$("ttEditor");if(ok&&b){b.hidden=false;b.onclick=()=>{location.href="editor-mapas.html"}}}); // solo quien puede editar el prototipo
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();
   $("ttCont").onclick=()=>{if(E)return cerrar();
    if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar
@@ -1242,4 +1289,5 @@ mostrarTitulo();
 }
 
 });
+
 

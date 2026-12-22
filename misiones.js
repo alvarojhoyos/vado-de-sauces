@@ -6,6 +6,13 @@
 {
 // ---------- 1) tablón: XP = K × 3N, oro = K × 2V(N), igual que los demás avisos ----------
 MISIONES.push(
+ // Encargos de entrega sin combate (T30): llegan al tablón con el tiempo, como los demás.
+ {id:"e_guiso",titulo:"Guiso de jabalí",nivel:2,K:1,plazo:6,entrega:"carne_jabali",n:3,pide:"tobias",desc:"Tobías quiere preparar un guiso de jabalí para el sábado. Trae 3 piezas de carne al gremio."},
+ {id:"e_mangos",titulo:"Colmillos para mangos",nivel:2,K:2,plazo:8,entrega:"colmillo_cornudo",n:2,pide:"brokk",desc:"Brokk necesita 2 colmillos de jabalí cornudo para unos mangos de herramienta. Trae 2 al gremio."},
+ {id:"e_trofeos",titulo:"Para la colección de Pip",nivel:1,K:1,plazo:9,entrega:"cola_rata",n:3,pide:"pip",desc:"Pip colecciona trofeos y quiere 3 colas de rata. No preguntes para qué."},
+ // T30 + T80: encargos de entrega sin pelear. Se cumplen recogiendo cosas del mapa (zarzas de los Llanos), no con botín de monstruos.
+ {id:"e_moras",titulo:"Moras para la tarta",nivel:1,K:1,plazo:6,entrega:"moras",n:4,pide:"fenna",desc:"Fenna quiere hornear una tarta de moras y no tiene tiempo de ir a por ellas. Cógelas de las zarzas de los Llanos de Trigoalto (una vez al día cada zarza). Trae 4."},
+ {id:"e_ruda",titulo:"Ruda para Madre Ysolde",nivel:2,K:1,plazo:8,entrega:"ruda_silvestre",n:3,pide:"ysolde",desc:"A Madre Ysolde se le acabó la ruda para sus cataplasmas. Crece silvestre entre las zarzas de los Llanos. Trae 3."},
  {id:"z_sapos",titulo:"Sapos en el Puente de Piedra",nivel:4,K:1,plazo:6,esp:"sapo",n:4,pide:"corvin",zona:"ribera",desc:"Los sapos gigantes del Puente de Piedra (Ribera del Serena, al este del pueblo) asustan a las mulas de los carros. Corvin pide abatir 4."},
  {id:"z_cangrejo",titulo:"Cangrejo para el guiso",nivel:5,K:1,plazo:7,entrega:"carne_cangrejo",n:3,pide:"tobias",zona:"ribera",desc:"Tobías quiere un guiso de río para llenar el Sauce Torcido. Trae 3 piezas de carne de cangrejo de la Ribera."},
  {id:"z_contra",titulo:"El campamento del Cañaveral",nivel:6,K:2,plazo:8,esp:"contrabandista",n:4,pide:"hagen",zona:"ribera",desc:"Contrabandistas acampan en el Cañaveral, al noreste de la Ribera. Hagen quiere que el camino vuelva a ser seguro: abate 4."},
@@ -27,8 +34,25 @@ MISIONES.push(
 tablonApto=m=>{const p=window.pjTablon&&window.pjTablon();if(!p)return true;
  if(ESPECIES[m.esp]&&ESPECIES[m.esp].jefe&&(p.vencidos||[]).includes(m.esp))return false;return m.nivel<=p.nivel+2&&m.nivel>=p.nivel-8};
 
+// T35: encargos nuevos en los Llanos, la Ribera y el Bosque (los de entrega usan materiales de monstruos; sin zona = Llanos).
+MISIONES.push(
+ {id:"l_incisivos",titulo:"Un collar para Teo",nivel:1,K:1,plazo:7,entrega:"incisivo",n:3,pide:"teo",desc:"Teo quiere hacerse un collar con incisivos amarillos de rata y presumir en la plaza. Trae 3 al gremio."},
+ {id:"l_cuero",titulo:"Cuero para las botas de Urga",nivel:2,K:2,plazo:8,entrega:"cuero_jabali",n:3,pide:"urga",desc:"Las botas de Urga ya no dan para más. Trae 3 piezas de cuero de jabalí cornudo."},
+ {id:"l_navajas",titulo:"Navajas del camino",nivel:2,K:1,plazo:6,entrega:"navaja_oxidada",n:2,pide:"hagen",desc:"Hagen quiere retirar las navajas oxidadas de los rapiñeros antes de que alguien se corte con ellas. Trae 2."},
+ {id:"l_lobos_noche",titulo:"Aullidos junto al pozo",nivel:2,K:1,plazo:5,esp:"lobo",n:4,pide:"nilo",desc:"Los lobos rondan el pozo de los Trigal al caer la tarde. Nilo pide abatir 4 para dormir tranquilo."},
+ {id:"r_serpientes",titulo:"Serpientes del junco",nivel:5,K:1,plazo:6,esp:"serpiente",n:4,pide:"ysolde",zona:"ribera",desc:"Madre Ysolde atiende cada semana a alguien mordido en la Ribera. Pide abatir 4 serpientes de junco."},
+ {id:"r_pieles",titulo:"Piel de sapo para guantes",nivel:4,K:1,plazo:7,entrega:"piel_sapo",n:3,pide:"mirelle",zona:"ribera",desc:"Mirelle quiere guantes finos y resistentes para el viaje. Trae 3 pieles de sapo gigante de la Ribera."},
+ {id:"r_pinzas",titulo:"Pinzas para las tenazas",nivel:5,K:2,plazo:8,entrega:"pinza",n:3,pide:"brokk",zona:"ribera",desc:"Brokk quiere probar tenazas hechas con pinzas de cangrejo acorazado. Trae 3."},
+ {id:"r_cienos",titulo:"Cieno en el camino",nivel:6,K:2,plazo:8,esp:"cieno",n:3,pide:"hagen",zona:"ribera",desc:"El cieno verde se ha comido las ruedas de dos carros en el camino de la Ribera. Hagen pide abatir 3."},
+ {id:"b_colmillos",titulo:"Colmillos para el antídoto",nivel:8,K:2,plazo:9,entrega:"colmillo_arana",n:3,pide:"ysolde",zona:"bosque",desc:"Madre Ysolde necesita colmillos de araña tejedora para destilar antídoto. Trae 3 del Bosque Hondaverde."},
+ {id:"b_aranas",titulo:"Telarañas en el sendero",nivel:8,K:1,plazo:7,esp:"arana",n:5,pide:"urga",zona:"bosque",desc:"Las arañas han tapado el sendero del aserradero con sus telas. Urga pide abatir 5 para abrir paso."},
+ {id:"b_corteza",titulo:"Corteza seca para la fragua",nivel:11,K:2,plazo:10,entrega:"corteza_seca",n:4,pide:"brokk",zona:"bosque",desc:"Brokk quiere probar carbón de corteza seca de dríade en la forja. Trae 4 del Bosque."},
+ {id:"b_osobuhos",titulo:"Osobúhos en el claro",nivel:10,K:2,plazo:10,esp:"osobuho",n:2,pide:"varo",zona:"bosque",desc:"Varo vio osobúhos en el claro donde recoge leña y no se atreve a volver. Pide abatir 2."});
+
 // ---------- objetos nuevos ----------
-Object.assign(OBJ,{seta_bosque:{nombre:"Seta de Hondaverde",icono:"racion",precio:3,vida:12,d:"Cura 12 de Vida"}});
+Object.assign(OBJ,{seta_bosque:{nombre:"Seta de Hondaverde",icono:"racion",precio:3,vida:12,d:"Cura 12 de Vida"},
+ moras:{nombre:"Moras de los Llanos",icono:"racion",precio:2,vida:8,d:"Cura 8 de Vida"},
+ ruda_silvestre:{nombre:"Ruda silvestre",icono:"antidoto",precio:4,quita:["Veneno"],d:"Quita Veneno"}}); // T80: cosas que se recogen en el mapa
 
 // ---------- lo que cambia en el pueblo ----------
 Object.assign(MUNDO,{
@@ -167,5 +191,124 @@ const TOCAR={
  faldas_2:{vagoneta:{texto:"Una vagoneta con ruedas nuevas sobre vías viejas. Alguien ha sacado piedra hace poco.",u:"vagoneta_faldas"},entrada_mina:{texto:"La boca de la Mina Honda. Huele a hierro y a algo dulce, como fruta pasada."}},
  mina_1:{cristal_sed:{texto:"Un cristal gris que late despacio. Al acercar la mano notas sed.",u:"cristal"},vagoneta:{texto:"Una vagoneta volcada.",u:"vagoneta_mina"}},
  mina_2:{cristal_sed:{texto:"Un cristal grande de piedra sed. Late al ritmo de tu corazón.",u:"veta"}}};
-for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEach(o=>{const t=TOCAR[k][o.tipo];if(t&&!o.texto){o.texto=t.texto;if(t.u)o.usar=t.u}});
+const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEach(o=>{const t=TOCAR[k][o.tipo];if(t&&!o.texto){o.texto=t.texto;if(t.u)o.usar=t.u}})};decorarTocar();
+
+// ---------- T80: cosas para recoger en el mapa y tesoros escondidos (Llanos de Trigoalto) ----------
+// Recogibles: algunas zarzas de cada Llanos dan moras o ruda silvestre, una vez al día cada una (vuelven a crecer). Sirven para comer, curarse y para los encargos de entrega sin pelear.
+// Hallazgos: algunas rocas esconden algo, una sola vez. Sin pista visible: solo se revelan tras el rumor de un aldeano.
+{const RECOGER={moras:{id:"moras",n:2,vacio:"Ya cogiste las moras maduras; mañana habrá más."},ruda:{id:"ruda_silvestre",n:1,vacio:"Ya cortaste la ruda de aquí; volverá a brotar."}};
+ const HALLAZGOS={
+  "llanos_1:3,9":{txt:"Bajo la piedra, envuelto en un trapo, alguien escondió unas monedas y vendas.",cobre:30,items:[["vendas",2]]},
+  "llanos_2:4,26":{txt:"Detrás de la roca hay un hatillo de cuero seco: un trabajador lo dejó aquí y no volvió a por él.",cobre:45,items:[["pocion_menor",1]]},
+  "llanos_2:33,4":{txt:"La tierra bajo la roca está removida. Dentro de un frasco hay un caldo todavía tibio.",cobre:20,items:[["tonico_ene_menor",1]]},
+  "llanos_3:30,25":{txt:"Entre la roca y el suelo asoma una bolsita: alguien guardó aquí su paga y un antídoto, por si acaso.",cobre:60,items:[["antidoto",1]]}};
+ const ZARZAS=[["moras","Zarzas con moras maduras."],["moras","Zarzas con moras maduras."],["moras","Zarzas con moras maduras."],["ruda","Entre las zarzas crece ruda silvestre."],["ruda","Entre las zarzas crece ruda silvestre."]];
+ const decorarLlanos=()=>["llanos_1","llanos_2","llanos_3"].forEach(id=>{const M=MAPAS[id];if(!M)return;
+  M.objs.filter(o=>o.tipo==="arbusto"&&!o.texto).slice(0,ZARZAS.length).forEach((o,i)=>{o.texto=ZARZAS[i][1];o.usar="rec_"+ZARZAS[i][0]});
+  M.objs.filter(o=>o.tipo==="roca").forEach(o=>{const h=HALLAZGOS[id+":"+o.x+","+o.y];if(h&&!o.texto){o.texto="Una roca cubierta de liquen.";o.usar="hallazgo"}})});
+ decorarLlanos();
+ // Se repite sobre los mapas guardados desde el editor (T92), que llegan sin estos textos y usos.
+ window.decorarMapas=()=>{decorarTocar();decorarLlanos()};
+ // Lo llama usarZona (juego.js) cuando el uso no es uno de los fijos. c: utilidades del juego (E, diario, unico, darZona, contarZona, aviso, pasar, TIEMPO, k).
+ window.usarExtra=(o,c)=>{const r=RECOGER[(o.usar||"").replace("rec_","")];
+  if(r&&/^rec_/.test(o.usar)){if(!c.diario())return c.aviso(o.texto+" "+r.vacio,1);c.pasar(c.TIEMPO.charla);return c.contarZona([`${o.texto} Recoges lo que hay.`,c.darZona(consumible(r.id,r.n))])}
+  if(o.usar==="hallazgo"){const h=HALLAZGOS[c.k];if(!h||!(c.E.pj.talento==="Ojo de Pastor"||c.E.hist&&c.E.hist.flags&&c.E.hist.flags.pista_rocas))return c.aviso("Una roca cubierta de liquen.",1);if(!c.unico())return c.aviso("Ya miraste debajo de esta piedra.",1);
+   c.E.pj.cobre+=h.cobre;return c.contarZona([h.txt,`Recibes ${dinero(h.cobre)}.`,...h.items.map(([id,n])=>c.darZona(consumible(id,n)))])}}}
 }
+
+// ---------- T32: pesca y minería como oficios ----------
+// Dos oficios con su progreso (E.oficios.pesca / E.oficios.mineria = {xp}). Nivel de oficio 1–10 según la experiencia.
+// Pesca: en los juncos de la Ribera; caña, peces y ventana en pesca.js. Minería: en las rocas de las Faldas y la Mina Honda.
+// Cada golpe cuesta 6 de Energía y tiempo; 2 golpes por veta y día. Cuanto más nivel, más y mejores piezas y menos fallos. Todo sin IA.
+{const MENAS=[[1,"mena_cobre","Mena de cobre","mena",4,"Común",.6,4],[2,"mena_hierro","Mena de hierro","mena",9,"Común",.35,7],[5,"mena_plata","Mena de plata","mena",24,"Poco común",.2,13],[7,"gema_bruta","Gema en bruto","gema",48,"Poco común",.1,20]];
+ const nivelOficio=xp=>Math.min(10,1+Math.floor(Math.sqrt((xp||0)/6))),faltaXP=n=>6*n*n; // nivel n+1 desde 6·n² de XP
+ const oficio=(E,k)=>{E.oficios=E.oficios||{};return E.oficios[k]=E.oficios[k]||{xp:0}};
+ const usos=(E,c,max)=>{E.oficioUsos=E.oficioUsos||{};const dia=fecha(E.min).diaAbs,u=E.oficioUsos[c.k];if(!u||u.dia!==dia)E.oficioUsos[c.k]={dia,n:0};const r=E.oficioUsos[c.k];if(r.n>=max)return null;return r};
+ const elegir=(lista,niv)=>{const ok=lista.filter(x=>x[0]<=niv),t=ok.reduce((s,x)=>s+x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1)),0);let r=Math.random()*Math.max(t,.01);for(const x of ok){r-=x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1));if(r<=0)return x}return ok[ok.length-1]};
+ const subir=(E,k,xp,nom)=>{const o=oficio(E,k),a=nivelOficio(o.xp);o.xp+=xp;const b=nivelOficio(o.xp);return b>a?`Tu oficio de ${nom} sube al nivel ${b}.`:""};
+ const estado=(E,k)=>{const o=oficio(E,k),n=nivelOficio(o.xp);return n>=10?"nivel 10 (máximo)":`nivel ${n} · ${o.xp}/${faltaXP(n)} XP`};
+ window.oficioUtil={oficio,nivelOficio,usos,subir,estado}; // los usa la pesca
+ function minar(o,c){const E=c.E,pj=E.pj,u=usos(E,c,2);if(!u)return c.aviso(o.texto+" Ya has sacado de esta veta lo que se podía hoy.",1);
+  if(pj.energia<6)return c.aviso("Estás sin fuerzas para golpear la piedra. Descansa o come algo.",1);
+  pj.energia-=6;u.n++;c.pasar(25);const niv=nivelOficio(oficio(E,"mineria").xp);
+  if(Math.random()<Math.max(.1,.38-niv*.035))return c.contarZona([`${o.texto} Golpeas con fuerza, pero solo sale grava. Minería: ${estado(E,"mineria")}.`]);
+  const m=elegir(MENAS.map(x=>[x[0],x[1],x[6],x[7],x]),niv),d=m[4],n=1+(Math.random()<Math.min(.5,niv*.05)?1:0),sube=subir(E,"mineria",d[7]*n,"minero");
+  return c.contarZona([`${o.texto} Tu golpe abre la piedra.`,c.darZona({id:d[1],nombre:d[2],tipo:d[3],n,material:1,valor:d[4],rareza:d[5]}),`Minería: ${estado(E,"mineria")}.`,sube].filter(Boolean))}
+ const decorarOficios=()=>{
+  ["ribera_1","ribera_2","ribera_3"].forEach(id=>((MAPAS[id]||{}).objs||[]).filter(o=>o.tipo==="juncos"&&!o.usar).forEach(o=>{o.usar="pescar";o.texto=o.texto||"Aguas tranquilas entre los juncos."}));
+  ["faldas_1","faldas_2","mina_1","mina_2"].forEach(id=>{const M=MAPAS[id];if(!M)return;(M.objs||[]).filter(o=>o.tipo==="roca"&&!o.usar&&o.x>=3&&o.x<=M.w-4&&o.y>=3&&o.y<=M.h-4).forEach(o=>{o.usar="minar";o.texto=o.texto||"Una veta asoma en la roca."})})};
+ decorarOficios();
+ {const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();decorarOficios()}}
+ {const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="minar"?minar(o,c):ue?ue(o,c):undefined}
+ window.oficiosEstado=E=>({pesca:estado(E,"pesca"),mineria:estado(E,"mineria")});
+}
+
+// ---------- T37: mazmorra pequeña de prueba — la Cripta bajo la Torre del Vigía ----------
+// Se entra por una trampilla en la Torre, y solo después de vencer a Grukk. Tres salas seguidas, de menor a mayor peligro (niveles 6 a 10, bastante más que los Llanos),
+// con un cofre al final que se abre una sola vez. Sin monstruos ni arte nuevos: usa especies que ya existen y el fondo de combate de la mina.
+{const salidaC=(x,y,w,h,destino,llegada,dir)=>({x,y,w,h,destino,horas:0,llegada,dir,parte:1});
+ const sala=(nombre)=>{const m=mapaVacio(40,30,"pared_mina");m.zona="cripta";m.fondo="mina";m.nombre="Cripta de la Torre · "+nombre;return m};
+ const antorchas=(m,l)=>l.forEach(([x,y])=>obj(m,"antorcha",x,y));
+ MAPAS.cripta_1=(()=>{const m=sala("Escalera húmeda");
+  rect(m,"mina",18,22,4,8);rect(m,"mina",8,10,24,13);rect(m,"mina",18,0,4,10);
+  antorchas(m,[[9,11],[30,11],[18,24],[21,24],[17,1],[22,1]]);[[13,15],[26,17]].forEach(([x,y])=>obj(m,"roca",x,y));obj(m,"barril",10,21);
+  obj(m,"cartel",20,26,{texto:"Un cartel carcomido: «Bajo la Torre duerme lo que el Vigía no quiso vigilar. Niveles 6 a 10. Lleva antídotos.»"});
+  m.salidas.push(salidaC(18,29,4,1,"torre",[10,4],"arriba"),salidaC(18,0,4,1,"cripta_2",[20,28],"arriba"));
+  m.spawns=[{especie:"ahogado",area:[9,11,30,21],n:3},{especie:"cieno",area:[9,11,30,21],n:2}];
+  m.inicio=[20,28];return m})();
+ MAPAS.cripta_2=(()=>{const m=sala("Galería de los nichos");
+  rect(m,"mina",18,22,4,8);rect(m,"mina",6,8,28,15);rect(m,"mina",18,0,4,8);
+  antorchas(m,[[7,9],[32,9],[7,21],[32,21],[17,1],[22,1],[18,24],[21,24]]);[[12,14],[27,14],[20,18]].forEach(([x,y])=>obj(m,"roca",x,y));
+  m.salidas.push(salidaC(18,29,4,1,"cripta_1",[20,1],"abajo"),salidaC(18,0,4,1,"cripta_3",[20,28],"arriba"));
+  m.spawns=[{especie:"contrabandista",area:[7,9,32,22],n:3},{especie:"ahogado",area:[7,9,32,22],n:2},{especie:"serpiente",area:[7,9,32,22],n:2}];
+  m.inicio=[20,28];return m})();
+ MAPAS.cripta_3=(()=>{const m=sala("La cámara del Vigía");
+  rect(m,"mina",18,24,4,6);rect(m,"mina",9,5,22,20);
+  antorchas(m,[[10,6],[29,6],[10,22],[29,22],[18,26],[21,26]]);obj(m,"cofre",20,6,{texto:"Un cofre de hierro, cerrado con un candado viejo.",usar:"cofre_cripta"});
+  m.salidas.push(salidaC(18,29,4,1,"cripta_2",[20,1],"abajo"));
+  m.spawns=[{especie:"osobuho",area:[12,8,28,20],n:1},{especie:"arana",area:[10,6,30,22],n:2},{especie:"ahogado",area:[10,6,30,22],n:2}];
+  m.inicio=[20,28];return m})();
+ // La trampilla de la Torre: una alfombra con escalera al sótano. Cerrada mientras Grukk siga vivo.
+ {const T=MAPAS.torre;if(T&&!T.salidas.some(s=>s.destino==="cripta_1")){
+  obj(T,"trampilla",10,3,{w:1,h:1,solido:[],orden:2.4});
+  obj(T,"cartel",9,3,{texto:"Bajo la alfombra hay una trampilla con una escalera de piedra. De abajo sube un aire frío y húmedo."});
+  const s=salidaC(10,3,1,1,"cripta_1",[20,28],"arriba");
+  Object.defineProperty(s,"cerrada",{enumerable:true,configurable:true,get(){const D=window._dbg;return D&&D.E&&(D.E.vencidos||[]).includes("grukk")?undefined:"La trampilla está atrancada desde abajo. Mientras Grukk siga en la Torre, no puedes bajar."}});
+  T.salidas.push(s)}}
+ // El cofre del final: una sola vez.
+ {const ue=window.usarExtra;window.usarExtra=(o,c)=>{if(o.usar!=="cofre_cripta")return ue?ue(o,c):undefined;
+  if(!c.unico())return c.aviso(o.texto+" Ya lo vaciaste.",1);
+  c.E.pj.cobre+=150;return c.contarZona(["Rompes el candado. Dentro, envueltas en un paño, hay monedas del tiempo del Vigía y frascos intactos.",`Recibes ${dinero(150)}.`,c.darZona(consumible("pocion",2)),c.darZona(consumible("tonico_ene",1)),c.darZona(consumible("antidoto",2))])}}
+}
+
+// ---------- Secretos de la Cripta: pasadizos, trampas e inscripciones (talentos Rastreador de Ruinas, Ojo de Pastor y Lector de Piedras) ----------
+// Tres rocas tapan un pasadizo corto con algo dentro. Al tocarlas se busca una vez al día: 20 % + Perspicacia ÷ 2, +25 con Ojo de Pastor, +50 con Rastreador (tope 95 %).
+// Al entrar salta una trampa: 20 % de la Vida máxima (nunca mata), la mitad con Rastreador; con Ojo de Pastor, 50 % de verla a tiempo.
+// Las inscripciones solo las entiende un Lector de Piedras, y le enseñan los pasadizos de esa sala.
+{const PASADIZOS={"cripta_1:26,17":{cobre:40,items:[["pocion_menor",2]]},"cripta_2:27,14":{cobre:50,items:[["tonico_ene_menor",1],["tonico_mana_menor",1]]},"cripta_2:20,18":{cobre:60,items:[["pocion",1]]}};
+ const INSCRIPCIONES={"cripta_1:13,15":["cripta_1:26,17","«Quien baje con sed, que mire tras la piedra del este»"],"cripta_2:12,14":["cripta_2:27,14","cripta_2:20,18","«Dos huecos dejó el albañil: uno frente a esta piedra, otro en mitad de la sala»"]};
+ for(const k of [...Object.keys(PASADIZOS),...Object.keys(INSCRIPCIONES)]){const[m,p]=k.split(":"),[x,y]=p.split(",").map(Number),o=MAPAS[m].objs.find(o=>o.tipo==="roca"&&o.x===x&&o.y===y);
+  o.usar=PASADIZOS[k]?"pasadizo":"inscripcion";o.texto=PASADIZOS[k]?"Una roca caída contra el muro.":"Una piedra con marcas gastadas, en una lengua antigua."}
+ const chance=pj=>Math.min(95,20+pj.atr.per/2+(pj.talento==="Ojo de Pastor"?25:0)+(pj.talento==="Rastreador de Ruinas"?50:0));
+ const ue=window.usarExtra;window.usarExtra=(o,c)=>{const E=c.E,pj=E.pj,S=E.secretos=E.secretos||{};
+  if(o.usar==="inscripcion"){if(pj.talento!=="Lector de Piedras")return c.aviso(o.texto+" No la entiendes.",1);
+   const l=INSCRIPCIONES[c.k],pistas=l.slice(0,-1);if(pistas.every(k=>S[k]==="visto"))return c.aviso("La inscripción dice: "+l[l.length-1]+".",1);
+   pistas.forEach(k=>S[k]="visto");return c.contarZona(["Lees la inscripción: "+l[l.length-1]+". Ya sabes qué rocas mirar."])}
+  if(o.usar!=="pasadizo")return ue?ue(o,c):undefined;
+  const h=PASADIZOS[c.k],dia=fecha(E.min).diaAbs;if((E.zona.hecho||{})[c.k])return c.aviso("El pasadizo tras la roca está vacío.",1);
+  if(S[c.k]!=="visto"){if(S[c.k]===dia)return c.aviso(o.texto+" Hoy ya la miraste bien y no viste nada raro.",1);
+   if(Math.random()*100>=chance(pj)){S[c.k]=dia;return c.contarZona([o.texto+" No ves nada raro."])}S[c.k]="visto"}
+  c.unico();const lin=["Tras la roca hay un pasadizo estrecho."];
+  if(pj.talento==="Ojo de Pastor"&&Math.random()<.5)lin.push("Ves a tiempo un hilo tenso en el suelo y lo esquivas.");
+  else{const q=Math.min(pj.vida-1,Math.max(1,Math.round(recursos(pj).vida*(pj.talento==="Rastreador de Ruinas"?.1:.2))));pj.vida-=q;lin.push(`Pisas una losa suelta y salta una trampa: pierdes ${q} de Vida.`)}
+  pj.cobre+=h.cobre;return c.contarZona([...lin,`Al fondo encuentras ${dinero(h.cobre)}.`,...h.items.map(([id,n])=>c.darZona(consumible(id,n)))])}}
+
+// ---------- Arte propio de objetos e iconos nuevos ----------
+// Objetos de mapa con dibujo propio. El tipo del objeto no cambia (las zarzas siguen siendo "arbusto" para los mapas del editor): solo se dibuja otro.
+window.tipoArte=o=>o.tipo==="arbusto"&&o.usar==="rec_moras"?"zarza_moras":o.tipo==="arbusto"&&o.usar==="rec_ruda"?"zarza_ruda":o.tipo==="juncos"&&o.usar==="pescar"?"punto_pesca":o.tipo==="roca"&&o.usar==="minar"?"veta_mena":o.tipo;
+{const sust=(k,fb)=>()=>{const r=fb(),c=ARTE["obj_"+k];if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r};
+ PROP.zarza_moras=sust("zarza_moras",PROP.arbusto);PROP.zarza_ruda=sust("zarza_ruda",PROP.arbusto);PROP.punto_pesca=sust("punto_pesca",PROP.juncos);PROP.veta_mena=sust("veta_mena",PROP.roca);
+ PROP.trampilla=()=>{const c=ARTE.obj_trampilla;return c?{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)}:{px:Object.assign(new Px(2,2),{esc:2}),ox:0,oy:0}}}
+// Iconos que ya existían en el arte sin usarse: setas, ruda y lingote.
+{const al={seta_bosque:"hongo",ruda_silvestre:"hierba",lingote_hierro:"lingote"};
+ (window.ARTE_PRONTO||Promise.resolve()).then(()=>{for(const k in al)if(typeof ARTE!=="undefined"&&!ARTE["icono_"+k]&&ARTE["icono_"+al[k]])ARTE["icono_"+k]=ARTE["icono_"+al[k]]})}

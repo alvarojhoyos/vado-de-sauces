@@ -22,14 +22,15 @@ const PALABRAS={guerrero:["espada","lucha","pelea","soldado","fuerte","entren","
 const AFIN={...AFIN2,valiente:["guerrero","paladin","barbaro","custodio"],cauto:["custodio","explorador","mago"],impulsivo:["barbaro","hechicero","picaro"],paciente:["druida","monje","clerigo"],curioso:["mago","bardo","explorador"],compasivo:["clerigo","paladin","druida"],orgulloso:["paladin","hechicero","brujo"],astuto:["picaro","bardo","brujo"],leal:["custodio","paladin","guerrero"],agresivo:["barbaro","guerrero","brujo"],inteligente:["mago","brujo","clerigo"],alegre:["bardo","monje","explorador"]};
 const ROL={barbaro:"daño cuerpo a cuerpo, furia",bardo:"apoyo y control con la voz y la música",brujo:"magia oscura por un pacto",clerigo:"curación y fe en Aurel",druida:"magia de la naturaleza",explorador:"distancia y rastreo, arco",guerrero:"daño y aguante con armas",hechicero:"magia explosiva que nace de la sangre",mago:"magia versátil por el estudio",monje:"golpes rápidos sin armas, disciplina",paladin:"tanque sagrado, juramento",picaro:"sigilo y golpes críticos",custodio:"tanque que protege a los demás"};
 const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
-function donAzar(){const peso={},perso=norm($("perso")?$("perso").value:""),pal={};Object.keys(CLASES).forEach(c=>peso[c]=.5);rasgos.forEach(r=>(AFIN[r]||[]).forEach(c=>peso[c]+=3));
+function donAzar(){const peso={},perso=norm($("perso")?$("perso").value:""),pal={};Object.keys(CLASES).forEach(c=>peso[c]=.5);
+  const tomadas=window.clasesTomadas?window.clasesTomadas():[]; // multijugador con «no repetir clase»rasgos.forEach(r=>(AFIN[r]||[]).forEach(c=>peso[c]+=3));
   for(const c in PALABRAS)PALABRAS[c].forEach(w=>{if(perso.includes(w)){peso[c]+=2;(pal[c]=pal[c]||[]).push(w)}});
-  const w=Object.fromEntries(Object.entries(peso).map(([c,p])=>[c,p*p]));let t=Math.random()*Object.values(w).reduce((x,y)=>x+y),clase="guerrero";for(const c in w){t-=w[c];if(t<=0){clase=c;break}}
+  const w=Object.fromEntries(Object.entries(peso).filter(([c])=>!tomadas.includes(c)).map(([c,p])=>[c,p*p]));let t=Math.random()*Object.values(w).reduce((x,y)=>x+y),clase=Object.keys(w)[0];for(const c in w){t-=w[c];if(t<=0){clase=c;break}}
   const encaja=rasgos.filter(r=>(AFIN[r]||[]).includes(clase)),C=CLASES[clase];
   const texto=`Madre Ysolde te mira largo rato antes de hablar.\n—${encaja.length?`Te veo ${encaja.length>1?encaja.slice(0,-1).join(", ")+" y "+encaja[encaja.length-1]:encaja[0]}`:rasgos.length?`Te veo ${rasgos.join(", ")}, aunque el sauce mira más hondo`:"El sauce te conoce mejor que tú mismo"}${pal[clase]?", y por lo que cuentas de ti, el camino ya te llamaba":""}. El sauce te da el ${C.don}: serás ${C.nombre.toLowerCase()}.`;
   return{clase,talento:TALENTOS[Math.random()*TALENTOS.length|0],texto,porque:`Recibió el ${C.don} (${C.nombre}).${encaja.length?" Rasgos que encajan: "+encaja.join(", ")+".":""}`}}
 $("rito").addEventListener("click",async()=>{const n=$("nombre").value.trim();if(!n){$("err").hidden=false;$("err").textContent="Escribe un nombre para tu personaje.";$("nombre").focus();return}
- const b=$("rito"),perso=$("perso").value.trim();b.disabled=true;b.textContent="Madre Ysolde te observa…";
+ const b=$("rito"),perso=$("perso").value.trim();b.dataset.t=b.dataset.t||b.textContent;b.disabled=true;b.textContent="Madre Ysolde te observa…";
  const don=donAzar();
  const asp={...a,clase:don.clase};delete asp.armadura;delete asp.arma;delete asp.escudo;
  const pj=crearPersonaje({nombre:n,raza:a.raza,clase:don.clase,talento:don.talento,aspecto:asp,personalidad:perso,rasgos});

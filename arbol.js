@@ -5,12 +5,12 @@
 // Pasivas de clase: [id, nivel, nombre, efecto]. El efecto usa las mismas claves que el rasgo de subclase (rz en combate.js):
 // crit (puntos de crítico), dmg / dmgFis / vsJefe (fracción de daño extra), recibe / recibeMag / evade (en %), cura y oro (fracción).
 const PASIVAS={
- barbaro:[["piel_curtida",4,"Piel curtida",{recibe:-5}],["sangre_en_el_ojo",8,"Sangre en el ojo",{crit:5}]],
- guerrero:[["brazo_templado",4,"Brazo templado",{dmgFis:.05}],["hombro_de_muro",8,"Hombro de muro",{recibe:-5}]],
+ barbaro:[["piel_curtida",4,"Piel curtida",{recibe:-10}],["sangre_en_el_ojo",8,"Sangre en el ojo",{crit:5}]],
+ guerrero:[["brazo_templado",4,"Brazo templado",{dmgFis:.05}],["hombro_de_muro",8,"Hombro de muro",{recibe:-8}]],
  monje:[["respiracion_honda",4,"Respiración honda",{evade:5}],["nudillo_de_cana",8,"Nudillo de caña",{dmgFis:.05}]],
  picaro:[["bolsillo_hondo",4,"Bolsillo hondo",{oro:.1}],["ojo_de_rendija",8,"Ojo de rendija",{crit:5}]],
  custodio:[["raiz_en_el_suelo",4,"Raíz en el suelo",{recibe:-5}],["paciencia_de_piedra",8,"Paciencia de piedra",{recibeMag:-10}]],
- bardo:[["voz_que_cura",4,"Voz que cura",{cura:.1}],["compas",8,"Compás",{evade:5}]],
+ bardo:[["voz_que_cura",4,"Voz que cura",{cura:.1}],["compas",8,"Compás",{evade:8}]],
  brujo:[["marca_del_trato",4,"Marca del trato",{dmg:.05}],["piel_de_humo",8,"Piel de humo",{recibeMag:-10}]],
  clerigo:[["manos_tibias",4,"Manos tibias",{cura:.1}],["fe_de_cirio",8,"Fe de cirio",{recibeMag:-10}]],
  druida:[["corteza",4,"Corteza",{recibe:-5}],["savia",8,"Savia",{cura:.1}]],
@@ -19,22 +19,28 @@ const PASIVAS={
  paladin:[["palabra_dada",4,"Palabra dada",{recibe:-5}],["brazo_bendito",8,"Brazo bendito",{vsJefe:.1}]],
  explorador:[["pulso_de_rastro",4,"Pulso de rastro",{crit:5}],["paso_sin_ruido",8,"Paso sin ruido",{evade:5}]]};
 const PAS_PTS=2;
-// «Camino afianzado»: rasgo de subclase +50 % desde el nivel 15, por 3 puntos.
+// Las pasivas también tienen tres rangos: +30 % y +60 % de su efecto (en puntos enteros). «Último en pie» deja más Vida.
+function pasRango(rz,rg=1){const f=1+.3*(Math.min(RANGO_MAX,rg)-1);return Object.fromEntries(Object.entries(rz).map(([k,v])=>[k,k==="enPie"?rg:typeof v!=="number"?v:Math.abs(v)<1?Math.round(v*f*100)/100:Math.round(v*f)]))}
+const enPieVida=(rg,max)=>rg>1?Math.max(1,Math.round(max*.1*(rg-1))):1;
+// «Camino afianzado»: rasgo de subclase +50 % desde el nivel 15, por 3 puntos (+65 % y +80 % en los rangos II y III).
 const AFIANZA={id:"afianzado",n:15,pts:3,f:.5};
+const afianzaF=rg=>rg?pasRango({f:AFIANZA.f},rg).f:0;
 const pct=x=>Math.round(Math.abs(x)*(Math.abs(x)<1?100:1));
-function pasDesc(rz){const T={crit:v=>`+${v} puntos de probabilidad de crítico`,dmg:v=>`+${pct(v)} % de daño`,dmgFis:v=>`+${pct(v)} % de daño físico`,vsJefe:v=>`+${pct(v)} % de daño contra élites y jefes`,
-  recibe:v=>`Recibes un ${pct(v)} % menos de daño`,recibeMag:v=>`Recibes un ${pct(v)} % menos de daño mágico`,evade:v=>`Los enemigos tienen −${v} % de acierto contra ti`,cura:v=>`Tus curaciones curan un ${pct(v)} % más`,oro:v=>`+${pct(v)} % de dinero del botín`,
+function pasDesc(rz){const T={crit:v=>`+${coma(v)} puntos de probabilidad de crítico`,dmg:v=>`+${pct(v)} % de daño`,dmgFis:v=>`+${pct(v)} % de daño físico`,vsJefe:v=>`+${pct(v)} % de daño contra élites y jefes`,
+  recibe:v=>`Recibes un ${pct(v)} % menos de daño`,recibeMag:v=>`Recibes un ${pct(v)} % menos de daño mágico`,evade:v=>`Los enemigos tienen −${coma(v)} % de acierto contra ti`,cura:v=>`Tus curaciones curan un ${pct(v)} % más`,oro:v=>`+${pct(v)} % de dinero del botín`,
   matarCura:v=>`Al derrotar a un enemigo recuperas un ${pct(v)} % de tu Vida`,matarEscudo:v=>`Al derrotar a un enemigo ganas un escudo (Poder ${Math.round(v)})`,
-  enPie:()=>"Una vez por combate, quedas con 1 de Vida en vez de caer",noche:v=>`Entre las 00:00 y las 04:00 haces +${pct(v)} % de daño y no sufres la Flojera`,forja:v=>`+${v} a tus pruebas de Herrería`};
+  enPie:v=>`Una vez por combate, quedas con ${v>1?`un ${10*(v-1)} % de tu Vida`:"1 de Vida"} en vez de caer`,noche:v=>`Entre las 00:00 y las 04:00 haces +${pct(v)} % de daño y no sufres la Flojera`,forja:v=>`+${v} a tus pruebas de Herrería`};
  return Object.entries(rz).filter(([k])=>T[k]).map(([k,v])=>T[k](v)).join("; ")}
 // Rasgo total del personaje en combate: subclase (+50 % si está afianzada) más sus pasivas de clase.
 function rzPJ(pj){const r={},pas=pj.pas||{},add=(o,f)=>{for(const k in o)if(typeof o[k]==="number")r[k]=(r[k]||0)+o[k]*f};
- const s=SUBRASGO[pj.subclase];if(s)add(s,pas[AFIANZA.id]?1+AFIANZA.f:1);
- (PASIVAS[pj.clase]||[]).forEach(([id,,,rz])=>{if(pas[id])add(rz,1)});return r}
-function precioPasiva(pj,id){if((pj.pas||{})[id])return null;if(id===AFIANZA.id)return pj.subclase?{pts:AFIANZA.pts,nivel:AFIANZA.n}:null;
- const p=(PASIVAS[pj.clase]||[]).find(x=>x[0]===id);return p?{pts:PAS_PTS,nivel:p[1]}:null}
+ const s=SUBRASGO[pj.subclase];if(s)add(s,1+afianzaF(pas[AFIANZA.id]));
+ (PASIVAS[pj.clase]||[]).forEach(([id,,,rz])=>{if(pas[id])add(pasRango(rz,pas[id]),1)});return r}
+// Sirve para aprender y para subir de rango, también en las pasivas de códice (que se aprenden con gastarCodice).
+function precioPasiva(pj,id){const r=(pj.pas||{})[id]||0,cp=typeof CPAS!=="undefined"&&CPAS[id];if(r>=RANGO_MAX||cp&&!r)return null;
+ const cl=(PASIVAS[pj.clase]||[]).find(x=>x[0]===id),[n,pts]=id===AFIANZA.id&&pj.subclase?[AFIANZA.n,AFIANZA.pts]:cp?[1,RAR_PTS[cp.r]]:cl?[cl[1],PAS_PTS]:[];
+ return n?{pts:pts*(r===2?2:1),nivel:n+[0,1,3][r]}:null}
 function gastarPasiva(pj,id){const p=precioPasiva(pj,id);if(!p)return"No disponible.";if(pj.nivel<p.nivel)return`Necesitas nivel ${p.nivel}.`;if(pj.puntosHab<p.pts)return"No tienes puntos suficientes.";
- pj.puntosHab-=p.pts;(pj.pas=pj.pas||{})[id]=1;return null}
+ pj.puntosHab-=p.pts;pj.pas=pj.pas||{};pj.pas[id]=(pj.pas[id]||0)+1;return null}
 
 // ---------- subclase por estilo (T05) ----------
 // Desde el nivel 10, la primera vez que llegas a cada nivel: 25 % en el 10 y +7,5 puntos por nivel, segura en el 20.
@@ -81,7 +87,7 @@ function hojasArbol(pj){const pas=pj.pas||{},hoja=(o)=>o,lv=pj.nivel,pts=pj.punt
   if(rg)return hoja({k:"h:"+id,id,tipo:"hab",estado:"tiene",rg,n:h.n||1,pr});
   if(!pr)return hoja({k:"h:"+id,id,tipo:"hab",estado:"sellada",n:h.n||1});
   return hoja({k:"h:"+id,id,tipo:"hab",estado:lv<(h.n||1)?"sellada":pts>=pr.pts?"puede":"abierta",n:h.n||1,pr})};
- const dePas=(id,n,nombre,rz)=>{const pr=precioPasiva(pj,id);return hoja({k:"p:"+id,id,tipo:"pas",nombre,rz,n,pr,estado:pas[id]?"tiene":!pr||lv<n?"sellada":pts>=pr.pts?"puede":"abierta"})};
+ const dePas=(id,n,nombre,rz)=>{const pr=precioPasiva(pj,id);return hoja({k:"p:"+id,id,tipo:"pas",nombre,rz,n,pr,rg:pas[id],estado:pas[id]?"tiene":!pr||lv<n?"sellada":pts>=pr.pts?"puede":"abierta"})};
  // Clase: habilidades de clase y sus pasivas, por nivel.
  const clase=[...Object.keys(HAB).filter(id=>HAB[id].c===pj.clase&&!HAB[id].sub).map(deHab),...(PASIVAS[pj.clase]||[]).map(p=>dePas(...p))].sort((a,b)=>a.n-b.n);
  // Subclase: rasgo, habilidad y camino afianzado; luego dos hojas que brotan más allá del Valle (evoluciones, niveles 25 y 60).
@@ -91,8 +97,8 @@ function hojasArbol(pj){const pas=pj.pas||{},hoja=(o)=>o,lv=pj.nivel,pts=pj.punt
  else sub=[{k:"s:rasgo",tipo:"rasgo",estado:"sellada",n:10},{k:"s:hab",tipo:"lejos",estado:"sellada",n:10},{k:"s:af",tipo:"lejos",estado:"sellada",n:AFIANZA.n},...lejos];
  // Códice (T39, codice.js): dormida hasta que se vincule uno; luego 3 ramas × 3 hojas que se abren en orden.
  const C=pj.codice&&typeof CODICES!=="undefined"&&CODICES[pj.codice.id];if(C)ajustarCodice(pj);
- const codice=C?C.hojas.map(id=>{const x=CPAS[id]||HAB[id],pr=precioCodice(pj,id);
-   return{k:"c:"+id,id,cod:1,tipo:CPAS[id]?"pas":"hab",nombre:x.nombre,rz:CPAS[id]&&CPAS[id].rz,rama:x.rama,r:x.r,pr,estado:tieneHoja(pj,id)?"tiene":pr.falta?"sellada":pts>=pr.pts?"puede":"abierta"}})
+ const codice=C?C.hojas.map(id=>{const x=CPAS[id]||HAB[id],rg=(CPAS[id]?pas:pj.hab)[id],pr=rg?(CPAS[id]?precioPasiva:precioRango)(pj,id):precioCodice(pj,id);
+   return{k:"c:"+id,id,cod:1,tipo:CPAS[id]?"pas":"hab",nombre:x.nombre,rz:CPAS[id]&&CPAS[id].rz,rama:x.rama,r:x.r,rg,pr,estado:rg?"tiene":pr.falta?"sellada":pts>=pr.pts?"puede":"abierta"}})
   :Array.from({length:9},(_,i)=>({k:"c:"+i,tipo:"codice",estado:"dormida"}));
  // Aprendidas: lo que no es de tu clase ni de tu subclase (talento, raza, Don Prestado, maestros, grimorios). Rama sin techo.
  const apr=Object.keys(pj.hab||{}).filter(id=>HAB[id]&&HAB[id].c!==pj.clase&&HAB[id].c!=="codice"&&!HAB[id].sub).map(deHab);apr.push({k:"a:mas",tipo:"mas",estado:"sellada"});
@@ -100,12 +106,20 @@ function hojasArbol(pj){const pas=pj.pas||{},hoja=(o)=>o,lv=pj.nivel,pts=pj.punt
   {id:"codice",nombre:"Códice",sub:pj.codice?pj.codice.nombre:"Sin vincular",hojas:codice},{id:"aprendidas",nombre:"Aprendidas",sub:"Rama sin techo",hojas:apr}]}
 const iconoPas=(nombre,rz)=>U.iconoHab(rz.recibe||rz.recibeMag||rz.evade?{nombre:"pas:"+nombre,mej:{def:1}}:rz.cura?{nombre:"pas:"+nombre,cura:1}:{nombre:"pas:"+nombre,anima:1});
 function iconoHoja(x){if(x.tipo==="hab")return U.iconoHab(HAB[x.id]);if(x.tipo==="pas")return iconoPas(x.nombre,x.rz);if(x.tipo==="rasgo")return iconoPas(x.nombre,SUBRASGO[x.nombre]||{});return null}
-function detalleCodice(pj,x){const C=CODICES[pj.codice.id],h=HAB[x.id],pr=x.pr;
+// Texto de una pasiva en su rango. «Camino afianzado» dice cuánto suma al rasgo de la subclase.
+const pasTxt=(x,rg=x.rg)=>x.id===AFIANZA.id?`Tu rasgo de subclase rinde un ${pct(afianzaF(rg||1))} % más: ${pasDesc(Object.fromEntries(Object.entries(x.rz).map(([k,v])=>[k,typeof v==="number"?Math.round(v*afianzaF(rg||1)*1e3)/1e3:v])))}`:pasDesc(pasRango(x.rz,rg||1));
+// Pie común de toda hoja: qué gana en el siguiente rango y el botón para aprender o subir.
+function ganaRango(pj,x){const h=HAB[x.id];return(h?cambiosRango(...[x.rg,x.rg+1].map(r=>habPartes(habRango(h,r),baseDe(pj),pj))):cambiosRango([pasTxt(x)],[pasTxt(x,x.rg+1)])).join("; ")}
+function pieHoja(pj,x){const pr=x.pr,rg=x.rg;if(!pr)return`<p class="max">Rango máximo</p>`;const nv=pr.nivel&&pj.nivel<pr.nivel;
+ return`${rg?`<p><b>Al subir a rango ${ROM[rg+1]}:</b> ${U.esc(ganaRango(pj,x))}.</p>`:""}<button data-arb="${x.k}"${nv||pj.puntosHab<pr.pts?" disabled":""}>${rg?`Subir a rango ${ROM[rg+1]}`:"Aprender"} · ${pr.pts} punto${pr.pts>1?"s":""}${nv?`<small>desde nivel ${pr.nivel}</small>`:""}</button>`}
+// Al pasar el ratón por una hoja que ya se conoce: nombre, qué hace y sus palabras clave (glosario.js).
+function tipHoja(pj,x){if(!["tiene","puede","abierta"].includes(x.estado)||x.tipo==="mas"||x.tipo==="lejos")return"";const h=x.tipo==="hab"&&HAB[x.id],t=h?habDesc(habRango(h,x.rg),baseDe(pj),pj):x.tipo==="pas"?pasTxt(x):x.texto;
+ return t?` data-tt="${U.esc(h?h.nombre:x.nombre)}" data-td="${U.esc(t)}."`:""}
+function detalleCodice(pj,x){const C=CODICES[pj.codice.id],h=HAB[x.id],pr=x.pr||{};
  const que=x.tipo==="pas"?`Pasiva · ${RAR_NOM[x.r]}`:`${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[x.r]}`;
- const txt=x.tipo==="pas"?pasDesc(x.rz):habDesc(h);
- const pie=x.estado==="tiene"?`<p class="max">Aprendida${x.tipo==="pas"?" · siempre activa":""}</p>`:pr.falta?`<p class="nota">Primero aprende ${U.esc((CPAS[pr.falta]||HAB[pr.falta]).nombre)}, la hoja anterior de esta rama.</p>`
-  :`<button data-arb="${x.k}"${pj.puntosHab<pr.pts?" disabled":""}>Aprender · ${pr.pts} punto${pr.pts>1?"s":""}</button>`;
- return`<h4>${U.esc(x.nombre)}</h4><p class="nota">${U.esc(C.nombre)} · rama ${U.esc(x.rama)} · ${que}</p><p>${U.esc(txt)}.</p>${pie}`}
+ const txt=x.tipo==="pas"?pasTxt(x):habDesc(habRango(h,x.rg),baseDe(pj),pj);
+ const pie=pr.falta?`<p class="nota">Primero aprende ${U.esc((CPAS[pr.falta]||HAB[pr.falta]).nombre)}, la hoja anterior de esta rama.</p>`:pieHoja(pj,x);
+ return`<h4>${U.esc(x.nombre)}${x.rg?" "+ROM[x.rg]:""}</h4><p class="nota">${U.esc(C.nombre)} · rama ${U.esc(x.rama)} · ${que}</p><p>${U.esc(txt)}.</p>${pie}`}
 function detalleDormida(pj){const ls=typeof CODICES!=="undefined"?[...new Set(codicesEnBolsa(pj))]:[];
  return`<h4>Rama dormida</h4><p>Cuando vincules un códice, aquí brotarán sus habilidades: 3 ramas de 3 hojas. Solo puedes vincular uno, y es para siempre.</p>`+
   (ls.length?ls.map(cid=>{const c=CODICES[cid];return`<div class="talento"><b>${U.esc(c.nombre)}</b> <small>${RAR_LARGO[c.r]}</small><p>${U.esc(c.forma)}. Ramas: ${c.ramas.map(r=>U.esc(r[0])).join(", ")}. Combina bien con: ${U.esc(c.afin)}.</p><button data-vinc="${cid}">Vincular para siempre</button></div>`}).join("")
@@ -115,13 +129,10 @@ function detalleHoja(pj,x){
  if(x.cod)return detalleCodice(pj,x);
  if(x.tipo==="mas")return`<h4>Aún sin brotar</h4><p>Esta rama crece con lo que aprendas fuera de tu clase: maestros, grimorios y lo que te pase en el camino. No tiene techo.</p>`;
  if(x.estado==="sellada"&&x.tipo!=="hab"&&x.tipo!=="pas"||x.estado==="sellada"&&lv(pj)<x.n)return`<h4>Una hoja que aún no brota</h4><p>${x.n?`Se abre hacia el nivel ${x.n}.`:""}${x.k.startsWith("s:")&&!pj.subclase?" Tu camino se revela desde el nivel 10, según cómo juegues.":""}${x.n>20?" Más allá de lo que hoy se conoce del Valle.":""}</p>`;
- if(x.tipo==="rasgo")return`<h4>${U.esc(x.nombre)} · rasgo de subclase</h4><p>${U.esc(x.texto)}.${(pj.pas||{})[AFIANZA.id]?" Afianzado: +50 %.":""}</p><p class="nota">Pasiva: siempre activa.</p>`;
- const btn=(txt,pr,k)=>{const nv=pr.nivel&&pj.nivel<pr.nivel;return`<button data-arb="${k}"${nv||pj.puntosHab<pr.pts?" disabled":""}>${txt} · ${pr.pts} punto${pr.pts>1?"s":""}${nv?`<small>desde nivel ${pr.nivel}</small>`:""}</button>`};
- if(x.tipo==="pas")return`<h4>${U.esc(x.nombre)} · pasiva</h4><p>${x.id===AFIANZA.id?"Tu rasgo de subclase rinde un 50 % más: ":""}${U.esc(pasDesc(x.id===AFIANZA.id?Object.fromEntries(Object.entries(x.rz).map(([k,v])=>[k,typeof v==="number"?v*AFIANZA.f:v])):x.rz))}.</p>
-  ${x.estado==="tiene"?`<p class="max">Aprendida · siempre activa</p>`:btn("Aprender",x.pr,x.k)}`;
- const h=HAB[x.id],rg=pj.hab[x.id];
- return`<h4>${U.esc(h.nombre)}${rg?" "+ROM[rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h))}${rg>1&&h.p?` (Poder ${h.p+3*(rg-1)} con su rango)`:""}.</p>
-  ${!x.pr?`<p class="max">Rango máximo</p>`:rg?btn(`Subir a rango ${ROM[rg+1]}`,x.pr,x.k):btn("Aprender",x.pr,x.k)}`}
+ if(x.tipo==="rasgo")return`<h4>${U.esc(x.nombre)} · rasgo de subclase</h4><p>${U.esc(x.texto)}.${(pj.pas||{})[AFIANZA.id]?` Afianzado: +${pct(afianzaF(pj.pas[AFIANZA.id]))} %.`:""}</p><p class="nota">Pasiva: siempre activa. Mejora con la hoja «Camino afianzado», desde el nivel ${AFIANZA.n}.</p>`;
+ if(x.tipo==="pas")return`<h4>${U.esc(x.nombre)}${x.rg?" "+ROM[x.rg]:""} · pasiva</h4><p>${U.esc(pasTxt(x))}.</p>${x.rg?`<p class="nota">Siempre activa.</p>`:""}${pieHoja(pj,x)}`;
+ const h=HAB[x.id];
+ return`<h4>${U.esc(h.nombre)}${x.rg?" "+ROM[x.rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(habRango(h,x.rg),baseDe(pj),pj))}.</p>${pieHoja(pj,x)}`}
 const lv=pj=>pj.nivel;
 function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=ramas.flatMap(r=>r.hojas);
  if(!todas.some(x=>x.k===selArbol))selArbol=(todas.find(x=>x.estado==="puede")||todas.find(x=>x.estado==="tiene")||todas[0]).k;
@@ -131,12 +142,13 @@ function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=rama
  el.innerHTML=`<div class="puntos"><b>${pj.puntosHab}</b><span>punto${pj.puntosHab===1?"":"s"} de habilidad<br><small>Ganas 2 por cada nivel${brotan?` · ${brotan} hoja${brotan>1?"s pueden":" puede"} brotar`:""}</small></span></div>
   <div class="arbol-zona"><div class="sauce-arbol"><canvas class="sauce-copa" aria-hidden="true"></canvas>
   <div class="ramas">${ramas.map(r=>`<section class="rama rama-${r.id}" aria-label="Rama ${r.nombre}"><header><b>${r.nombre}</b><small>${U.esc(r.sub)}</small><small class="cuenta">${cuenta(r)}</small></header>
-   <ol>${r.hojas.map(x=>`<li><button class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}" aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button></li>`).join("")}</ol></section>`).join("")}</div></div>
+   <ol>${r.hojas.map(x=>`<li><button class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}"${tipHoja(pj,x)} aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button></li>`).join("")}</ol></section>`).join("")}</div></div>
   <div class="hoja-detalle" aria-live="polite">${detalleHoja(pj,sel)}</div></div>
-  <p class="nota">Las pasivas (hojas con borde de puntos) siempre están activas. Cada rango suma +3 de Poder (o +10 a la probabilidad de su efecto). Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
+  <p class="nota">Las pasivas (hojas con borde de puntos) siempre están activas. Todas las hojas, también las pasivas, tienen tres rangos y mejoran en cada uno: elige una para ver qué gana. Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
  const copa=el.querySelector(".sauce-copa"),a=U.objArte({tipo:"sauce"}).img;copa.width=a.width;copa.height=Math.round(a.height*.62);copa.getContext("2d").drawImage(a,0,0);
  el.querySelectorAll(".hoja-h").forEach(b=>{const x=todas.find(y=>y.k===b.dataset.k),c=b.querySelector("canvas");if(c)c.getContext("2d").drawImage(iconoHoja(x),0,0);
   b.onclick=()=>{selArbol=x.k;pintarArbol(el,pj,hecho);const d=el.querySelector(".hoja-detalle");if(innerWidth<=760&&d.scrollIntoView)d.scrollIntoView({block:"nearest"})}});
- el.querySelectorAll("[data-arb]").forEach(b=>b.onclick=()=>{const k=b.dataset.arb,id=k.slice(2);hecho(k[0]==="p"?gastarPasiva(pj,id):k[0]==="c"?gastarCodice(pj,id):gastarHab(pj,id))});
+ el.querySelectorAll("[data-arb]").forEach(b=>b.onclick=()=>{const k=b.dataset.arb,id=k.slice(2);hecho(k[0]==="c"&&!tieneHoja(pj,id)?gastarCodice(pj,id):k[0]==="p"||CPAS[id]?gastarPasiva(pj,id):gastarHab(pj,id))});
  el.querySelectorAll("[data-vinc]").forEach(b=>b.onclick=()=>{if(!b.dataset.seguro){b.dataset.seguro=1;b.textContent="¿Seguro? No se puede deshacer";return}
   const v=window.vivo&&window.vivo(),e=vincularCodice(pj,b.dataset.vinc,v?v.f.diaAbs:0);selArbol=null;hecho(e);if(!e&&U.aviso)U.aviso(`Has vinculado ${pj.codice.nombre}. Su rama ya brota en tu sauce.`)})}
+

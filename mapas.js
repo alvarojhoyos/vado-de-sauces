@@ -83,6 +83,6 @@ MAPAS.horno=interior("horno","Horno y Despensa Trigal","madera","yeso",[["horno_
 MAPAS.almacen=interior("almacen","Almacén Merlán","madera","yeso",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["cajas",1,6],["cajas",10,6],["sacos",2,4],["barril",11,4]],[{id:"corvin",x:5,y:2,dir:"abajo"},{id:"mirelle",x:9,y:5,dir:"izq"}]);
 // Torre del Vigía: se entra por la puerta de la ruina de los Llanos; Grukk espera dentro, al fondo.
 MAPAS.torre=interior("torre","Torre del Vigía","piedra_int","piedra",[["ventana_int",3,1],["ventana_int",9,1],["alfombra",5,3,{w:2,h:5}],["barril",0,2],["barril",11,2],["cajas",1,6],["cajas",10,6],["heno",0,4],["heno",11,4]],[]);
-MAPAS.torre.fuera="llanos";MAPAS.torre.salidas[0].afuera="torre";
+MAPAS.torre.fuera="llanos";MAPAS.torre.fondo="torre"; /* T89: fondo de combate propio (fondo_torre.png); mientras no esté el PNG se ve el de respaldo */MAPAS.torre.salidas[0].afuera="torre";
 MAPAS.torre.spawns=[{especie:"grukk",area:[6,2,6,2],n:1,jefe:1}];
 if(typeof module!=="undefined")module.exports={MAPAS};

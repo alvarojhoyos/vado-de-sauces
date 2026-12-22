@@ -1,13 +1,30 @@
-# Construye el ejecutable de Windows con Tauri 2 (gratis en repos públicos).
-# Se lanza a mano (Actions > Ejecutable de Windows > Run workflow), cuando haya arte nuevo que probar.
+# Construye el ejecutable de Windows con Tauri 2 (gratis en repos públicos) y lo prueba con dos jugadores.
+# Se lanza a mano (Actions > Ejecutable de Windows > Run workflow).
 # El .exe queda como descarga en la pestaña Actions de cada ejecución.
+# Con «publicar», si todas las pruebas pasan, sale como versión nueva en Releases y el botón «Actualizar» del juego la ofrece a todos.
 name: Ejecutable de Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      ejecucion:
+        description: "Solo probar y analizar: número de una ejecución anterior ya construida (vacío = construir)"
+        default: ""
+      publicar:
+        description: "Publicar como versión nueva para todos los jugadores (la versión es la de tauri.conf.json)"
+        type: boolean
+        default: false
+      notas:
+        description: "Qué cambia en esta versión (solo al publicar)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
-  windows:
+  construir:
+    if: inputs.ejecucion == ''
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +36,17 @@ jobs:
         working-directory: escritorio
         run: |
           npm install --no-audit --no-fund
+          node copiar-web.mjs
+          cargo test --release --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # Copia 0.0.1 solo para probar el botón «Actualizar» contra un servidor local; no se entrega.
+          $env:SAUCES_FUENTE_PRUEBA = "http://127.0.0.1:47700/latest"
+          '{"version":"0.0.1"}' | Set-Content prueba.json
+          npx tauri build --no-bundle --config prueba.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item prueba -ItemType Directory | Out-Null
+          Move-Item src-tauri/target/release/vado-de-sauces.exe prueba/
+          Remove-Item Env:SAUCES_FUENTE_PRUEBA
           npx tauri build
       - uses: actions/upload-artifact@v4
         with:
@@ -26,3 +54,129 @@ jobs:
           path: |
             escritorio/src-tauri/target/release/vado-de-sauces.exe
             escritorio/src-tauri/target/release/bundle/nsis/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo-prueba-actualizar
+          path: escritorio/prueba/vado-de-sauces.exe
+
+  probar:
+    needs: construir
+    if: always() && (needs.construir.result == 'success' || inputs.ejecucion != '')
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vado-de-sauces-windows
+          path: juego
+          run-id: ${{ inputs.ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Dos jugadores (programa suelto + instalado)
+        working-directory: escritorio
+        shell: pwsh
+        run: |
+          Start-Process (Get-ChildItem ../juego -Recurse -Filter *setup.exe)[0].FullName -ArgumentList "/S" -Wait
+          $instalado = Get-ChildItem "$env:LOCALAPPDATA/Los Sauces de Eredia/*.exe" | Where-Object Name -ne "uninstall.exe" | Select-Object -First 1
+          $suelto = (Get-ChildItem ../juego -Recurse -Filter vado-de-sauces.exe)[0]
+          foreach ($raiz in "HKLM:", "HKCU:") {
+            $clave = "$raiz\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $clave -Force | Out-Null
+            New-ItemProperty $clave -Name "*" -Value "--remote-debugging-port=0" -Force | Out-Null
+          }
+          npm install --no-save --no-audit --no-fund playwright-core
+          node prueba-red.mjs $suelto.FullName $instalado.FullName
+      - uses: actions/download-artifact@v4
+        with:
+          name: solo-prueba-actualizar
+          path: vieja
+          run-id: ${{ inputs.ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Botón «Actualizar» (programa suelto + instalado)
+        working-directory: escritorio
+        shell: pwsh
+        run: |
+          $instalado = Get-ChildItem "$env:LOCALAPPDATA/Los Sauces de Eredia/*.exe" | Where-Object Name -ne "uninstall.exe" | Select-Object -First 1
+          $entregado = (Get-ChildItem ../juego -Recurse -Filter vado-de-sauces.exe)[0]
+          $suelto = Get-Item ../vieja/vado-de-sauces.exe
+          Copy-Item $suelto.FullName $instalado.FullName -Force
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          node prueba-actualizar.mjs $entregado.FullName $version $suelto.FullName $instalado.FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-prueba
+          path: escritorio/*.png
+
+  # Analiza el archivo tal como se entrega. Cada antivirus debe detectar antes el archivo de prueba EICAR (inofensivo).
+  antivirus:
+    needs: construir
+    if: always() && (needs.construir.result == 'success' || inputs.ejecucion != '')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vado-de-sauces-windows
+          path: juego
+          run-id: ${{ inputs.ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Microsoft Defender
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem juego -Recurse -File | Get-FileHash | Format-List Hash, Path
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $mp -SignatureUpdate
+          Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+          New-Item control -ItemType Directory | Out-Null
+          Set-Content control/eicar.txt -NoNewline -Value ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')
+          & $mp -Scan -ScanType 3 -File "$PWD\control" -DisableRemediation
+          if ($LASTEXITCODE -ne 2) { throw "Defender no detecta el archivo de prueba: el análisis no vale" }
+          & $mp -Scan -ScanType 3 -File "$PWD\juego" -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw "Defender ha detectado algo en el juego" }
+          exit 0
+      - name: ClamAV
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+          find juego -type f -exec sha256sum {} +
+          printf '%s%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > eicar.txt
+          codigo=0; clamscan eicar.txt || codigo=$?
+          [ "$codigo" = 1 ] || { echo "ClamAV no detecta el archivo de prueba"; exit 1; }
+          clamscan -r --max-filesize=200M --max-scansize=500M juego
+
+  publicar:
+    needs: [construir, probar, antivirus]
+    if: always() && inputs.publicar && needs.probar.result == 'success' && needs.antivirus.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vado-de-sauces-windows
+          path: juego
+          run-id: ${{ inputs.ejecucion || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Publicar la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          version=$(jq -r .version escritorio/src-tauri/tauri.conf.json)
+          instalador=$(find juego -name "*_${version}_*setup.exe")
+          [ -n "$instalador" ] || { echo "El juego construido no es la versión $version"; exit 1; }
+          gh release create "v$version" --target "$GITHUB_SHA" --latest --title "Los Sauces de Eredia $version" --notes "${NOTAS:-Versión $version}" \
+            "$(find juego -name vado-de-sauces.exe)" "$instalador"

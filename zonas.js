@@ -1,6 +1,6 @@
 // Fase 2 del prototipo: Ribera del Serena, Bosque Hondaverde, Faldas de los Dientes Grises y Mina Honda.
 // Cada zona nueva tiene varias partes (mapas): al cruzar un borde cambias de mapa aunque sigas en la misma zona.
-// Monstruos con las fichas de la Parte 2c del motor (aprobadas). El Espinoso y el Hongo andante esperan su arte: aún no salen.
+// Monstruos con las fichas de la Parte 2c del motor (aprobadas). El Espinoso y el Hongo andante ya tienen arte (T48) y salen en el Bosque.
 {
 // ---------- monstruos ----------
 Object.assign(ESPECIES,{
@@ -23,8 +23,15 @@ Object.assign(ESPECIES,{
  escarbador:{nombre:"Escarbador",nivel:17,rango:"elite",vista:3},
  catorce:{nombre:"Sombra de minero (Los Catorce)",nivel:17,rango:"esbirro",vista:4},
  engendro:{nombre:"Engendro de la Veta",nivel:20,rango:"jefe",vista:0,jefe:1}});
+Object.assign(ESPECIES,{ // T48: propuesta de A (arte de Alvaro); Alvaro puede ajustar nivel y fichas
+ espinoso:{nombre:"Espinoso",nivel:9,rango:"normal",vista:3,lenta:1},
+ hongo:{nombre:"Hongo andante",nivel:8,rango:"normal",vista:2,lenta:1}});
 // Habilidades con apoyo:1 o info:1 no las elige el turno normal: las de apoyo (cura o protección) las usa a veces; las info solo explican algo en el bestiario.
 Object.assign(FICHA,{
+ espinoso:{altos:["dff","vit"],bajos:["vel"],ataca:"fue",base:"Perforante",debil:{Fuego:2,Cortante:1.5,Naturaleza:.5,Agua:.5,Perforante:.5},
+  habs:[{nombre:"Espinas",p:12,t:"Perforante",est:["Sangrado",30]},{nombre:"Zarcillo",p:10,t:"Contundente",est:["Enredado",30]}],mat:[["espina_zarza","Espina de zarza","colmillo"],["zarcillo","Zarcillo flexible","hierba"],["baya_espinosa","Baya espinosa","gema"]]},
+ hongo:{altos:["vol","vit"],bajos:["vel","des"],ataca:"mag",base:"Naturaleza",debil:{Fuego:1.5,Cortante:1.5,Naturaleza:.5,Agua:.5},
+  habs:[{nombre:"Esporas",p:8,t:"Naturaleza",est:["Sueño",30]},{nombre:"Sombrerazo",p:15,t:"Contundente"},{nombre:"Brotar",apoyo:1,cura:15,d:"Cura Poder 15 a sí mismo"}],mat:[["sombrero_moteado","Sombrero moteado","hongo"],["esporas_dormidas","Esporas dormidas","pocion"],["pie_hongo","Pie de hongo","carne"]]},
  sapo:{altos:["vit"],ataca:"fue",base:"Contundente",debil:{Fuego:1.5,Hielo:1.5,Agua:0},animal:1,
   habs:[{nombre:"Lengua",p:10,t:"Contundente",est:["Enredado",30]},{nombre:"Engullir",p:15,t:"Ácido"}],mat:[["piel_sapo","Piel de sapo","piel"],["lengua_sapo","Lengua pegajosa","carne"],["ojo_sapo","Ojo dorado de sapo","gema"]]},
  cangrejo:{altos:["dff","vit"],bajos:["vel"],ataca:"fue",base:"Cortante",debil:{Contundente:1.5,Rayo:1.5,Cortante:.5,Perforante:.5,Agua:.5},animal:1,
@@ -65,15 +72,15 @@ Object.assign(FICHA,{
  engendro:{altos:["fue","vit","vol"],ataca:"fue",base:"Roca",debil:{Luz:1.5,Contundente:1.5,Necrótico:0,Sombra:.5,Ácido:.5},inmuneEst:["Veneno"],
   llama:{esp:"catorce",n:2,umbral:.5,txt:"ruge: ¡dos sombras de mineros salen de la veta!"},
   habs:[{nombre:"Pulso",p:15,t:"Necrótico"},{nombre:"Garra de piedra sed",p:25,t:"Roca",roba:.3},{nombre:"Grito",est:["Miedo",60]},{nombre:"Fase 2",info:1,d:"A media Vida llama a 2 sombras de mineros"}],mat:[["cristal_sed","Cristal de piedra sed","gema"],["carne_palida","Carne pálida petrificada","carne"],["corazon_veta","Corazón de la Veta","gema"]]}});
-Object.assign(GRUPO,{sapo:[1,2],cangrejo:[1,2],serpiente:[1,2],cieno:[1,3],contrabandista:[2,3],ahogado:[1,2],juncia:[1,1],arana:[1,2],huargo:[1,1],osobuho:[1,1],driade:[1,1],corteza:[1,1],arpia:[1,2],gnoll:[2,4],gargola:[1,1],ogro:[1,1],escarbador:[1,1],catorce:[2,4],engendro:[1,1]});
-Object.assign(TAM,{sapo:2,cangrejo:2,serpiente:2.2,cieno:2,contrabandista:3,ahogado:3,juncia:3.8,arana:2.5,huargo:3.8,osobuho:3.6,driade:3.2,corteza:4.5,arpia:3,gnoll:3.2,gargola:3.4,ogro:4.2,escarbador:3.4,catorce:3,engendro:4.6});
+Object.assign(GRUPO,{espinoso:[1,2],hongo:[1,2],sapo:[1,2],cangrejo:[1,2],serpiente:[1,2],cieno:[1,3],contrabandista:[2,3],ahogado:[1,2],juncia:[1,1],arana:[1,2],huargo:[1,1],osobuho:[1,1],driade:[1,1],corteza:[1,1],arpia:[1,2],gnoll:[2,4],gargola:[1,1],ogro:[1,1],escarbador:[1,1],catorce:[2,4],engendro:[1,1]});
+Object.assign(TAM,{espinoso:2.4,hongo:2.2,sapo:2,cangrejo:2,serpiente:2.2,cieno:2,contrabandista:3,ahogado:3,juncia:3.8,arana:2.5,huargo:3.8,osobuho:3.6,driade:3.2,corteza:4.5,arpia:3,gnoll:3.2,gargola:3.4,ogro:4.2,escarbador:3.4,catorce:3,engendro:4.6});
 // Inmunidades a estados y gárgola petrificada al empezar el combate.
 // Ajuste de dificultad (18-12-2026, todo lo abierto para niveles 1-20; el Engendro es el tope y pide nivel 20 bien entrenado): [vida, daño] sobre lo normal de su rango.
 const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.6,.45],engendro:[.45,.55]};
 // Equipo hasta nivel 20: la herrería y el almacén venden piezas Poco común de nivel 8, 11, 14, 17 y 20 cuando te acercas a ese nivel (2 niveles antes).
 {const tramos=pj=>[8,11,14,17,20].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
  const h0=TIENDAS.herreria.vende;TIENDAS.herreria.vende=pj=>{const a=CLASES[pj.clase].ataca,l=h0(pj);tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l};
- const a0=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>{const a=CLASES[pj.clase].ataca,l=a0(pj);tramos(pj).forEach(n=>["arco","baculo","amuleto",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}}
+ const a0=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>{const a=CLASES[pj.clase].ataca,l=a0(pj);tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}}
 const _crear=crearMonstruo;
 crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp];
  if(aj){m.vida=m.vidaMax=Math.round(m.vida*aj[0]);m.dm*=aj[1]}
@@ -88,6 +95,7 @@ accionMonstruo=function(C,m,log,rnd){const F=FICHA[m.esp]||{};
  if(F.furia&&!m.furia&&m.vida<m.vidaMax*.5){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:apoyo(m)});log(`${m.nombre} se enfurece.`,{a:m,mejora:1});if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.nombre==="Furia")||{nombre:"Furia"});return}
  const ap=(F.habs||[]).filter(h=>h.apoyo&&!(h.unaVez&&m["usó_"+h.nombre])&&(!h.cura||m.vida<m.vidaMax*.6)&&(!h.protege||!m.mods.some(x=>x.id==="Protección")));
  if(ap.length&&!m.estados.Confusión&&!m.estados.Provocado&&rnd()<.3){const h=ap[rnd()*ap.length|0];m["usó_"+h.nombre]=1;if(C.bestVisto)C.bestVisto(m,h);
+  if(cortaHechizo(C,m,h,log,rnd))return;
   if(h.cura)curar(C,m,h.cura,log,h.nombre);
   if(h.protege){m.mods=m.mods.filter(x=>x.id!=="Protección");m.mods.push({id:"Protección",t:3,def:apoyo(m)});log(`${m.nombre} usa ${h.nombre}: Protección.`,{a:m,mejora:1})}
   return}
@@ -286,18 +294,14 @@ MAPAS.llanos_3=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  m.salidas.push(salida(23,29,2,1,"llanos_2",[23,1],"abajo"),salida(23,0,2,1,"faldas_1",[23,28],"arriba"));
  m.spawns=[{especie:"trasgo",area:[26,2,38,9],n:3},{especie:"lobo",area:[2,2,20,22],n:2,noche:1},{especie:"chupasangre",area:[3,3,38,27],n:2,noche:1}];
  m.inicio=[23,28];return m})();
-delete MAPAS.llanos;MAPAS.torre.fuera="llanos_3"; // el mapa único de mapas.js se sustituye por las tres partes; la torre sale a la última
+delete MAPAS.llanos;MAPAS.torre.fuera="llanos_3"; MAPAS.torre.fondo="torre"; /* T89: fondo de combate propio dentro de la Torre (arte/fondos/fondo_torre.png) */ // el mapa único de mapas.js se sustituye por las tres partes; la torre sale a la última
 {const sp=MAPAS.pueblo.salidas.find(s=>s.destino==="llanos");if(sp)Object.assign(sp,{destino:"llanos_1",horas:0,llegada:[23,28],dir:"arriba"})}
 
 // Se abren las salidas de Vado de Sauces y de los Llanos (el resto de esas dos zonas no cambia).
 for(const[m,x,y,destino,llegada,dir]of[["pueblo",39,15,"ribera_1",[1,15],"der"],["pueblo",0,15,"bosque_1",[38,15],"izq"]]){
  const s=MAPAS[m].salidas.find(s=>s.x===x&&s.y===y);if(s){delete s.cerrada;Object.assign(s,{destino,horas:0,llegada,dir})}}
 
-// Mapa del valle: las zonas nuevas se abren y la Mina Honda se suma junto a las Faldas.
-ZONAS_VALLE.forEach(z=>{delete z.cerrada;Object.assign(z,{ribera:{nivel:"4–9"},bosque:{nivel:"8–13"},faldas:{nivel:"12–16"}}[z.id]||{})});
-ZONAS_VALLE.push({id:"mina",nombre:"Mina Honda",nivel:"16–20",x:62,y:12});
-for(const par of[["ribera","bosque"],["bosque","faldas"]]){const i=CAMINOS.findIndex(c=>c[0]===par[0]&&c[1]===par[1]);if(i>=0)CAMINOS.splice(i,1)} // no hay camino directo entre ellas en este prototipo
-CAMINOS.push(["faldas","mina",0]);
+// Mapa del valle: las zonas (abiertas, con sus niveles y la Mina Honda) y sus caminos están en la ficha de la aldea (T40).
 // Partes de una zona y qué parte se abre al pulsar la zona en el mapa del valle.
 window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||"pueblo")===z);
 window.spawnsZona=z=>partesZona(z).flatMap(k=>MAPAS[k].spawns||[]);
@@ -329,8 +333,22 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
  pon("pueblo","puesto_mercado",20,17,3);
  pon("llanos_2","molino",16,12,3);
  pon("llanos_1","tienda_campana",24,14,3);pon("llanos_1","fogata",28,15);pon("llanos_1","lena",30,16);
+ MAPAS.bosque_1.spawns.push({especie:"hongo",area:[2,3,18,12],n:2},{especie:"espinoso",area:[22,17,37,27],n:1});MAPAS.bosque_2.spawns.push({especie:"hongo",area:[24,15,37,27],n:1},{especie:"espinoso",area:[2,3,14,12],n:2});MAPAS.bosque_3.spawns.push({especie:"espinoso",area:[2,14,18,27],n:1}); // T48
  pon("bosque_1","cepo",18,17);pon("bosque_2","hongos",14,12);pon("bosque_2","lapida",26,18);pon("bosque_3","monolito",20,14);
  pon("ribera_2","bote",24,20,3);pon("faldas_1","fogata",20,18);
  pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);
  pon("templo","mesa_alquimia",9,3,3);pon("templo","caldero",1,3);pon("torre","cofre",10,3)}
 }
+
+// Zonas hechas con el Editor de mapas: cada archivo mapas/mapa_<id>.js reemplaza esa zona entera (mismo id, nada se borra).
+// Para sumar una zona: sube su archivo a mapas/ y añade su id a esta lista. Se cargan aquí mismo, antes de los scripts que siguen,
+// así que todo el juego ve ya el mapa nuevo. Si un archivo no existe, no pasa nada.
+window.ZONAS_EDITADAS=[];
+window.ZONAS_EDITADAS.forEach(id=>document.write('<script src="mapas/mapa_'+id+'.js"><\/script>'));
+
+// Mapas guardados desde el Editor de mapas con «Guardar en el juego» (T92): viven en la base de datos del prototipo (mapas/<id>),
+// los escriben solo los editores y los lee todo el que juega. Mismo formato que mapas/mapa_<id>.js. Sin base de datos se usa la copia mapas/nube.js, que la versión descargable lleva dentro (escritorio/copiar-web.mjs).
+window.aplicarMapaGuardado=(id,c)=>{if(!MAPAS[id]||!c||!c.datos||!c.suelo||!c.leyenda)return false;const d=c.datos;d.suelo=c.suelo.map(r=>Array.from(r,ch=>c.leyenda[ch]));MAPAS[id]=d;return true};
+window.MAPAS_NUBE=(async()=>{try{if(!window.claude||!window.claude.use)return window.MAPAS_LOCAL||{};const db=await Promise.race([window.claude.use("db"),new Promise(r=>setTimeout(()=>r(null),8000))]);if(!db)return{};
+ const s=await Promise.race([db.collection("mapas").get(),new Promise((_,no)=>setTimeout(()=>no("tarde"),8000))]),r={};
+ s.docs.forEach(d=>{try{const v=d.data();if(v&&v.texto)r[d.id]=JSON.parse(v.texto)}catch(e){}});return r}catch(e){return{}}})();

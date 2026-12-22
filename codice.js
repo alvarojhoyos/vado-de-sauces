@@ -11,7 +11,7 @@
 Object.assign(RAR_COSTO,{E:13,L:16});Object.assign(RAR_NOM,{E:"Épico",L:"Legendario"});Object.assign(RAR_PTS,{E:4,L:5});
 const RAR_LARGO={C:"Común",P:"Poco común",R:"Raro",E:"Épico",L:"Legendario"};
 
-// Hoja activa: los mismos campos que HAB (p, t, est, todos, cura, escudo, mej…). Dos campos nuevos que resuelve este archivo:
+// Hoja activa: los mismos campos que HAB (p, t, est, todos, cura, escudo, mej…). Dos campos nuevos que resuelve este archivo (y sirve también para las subclases):
 //  y: segundo efecto tras el principal {est:[estado,%] al objetivo, mej:{…} sobre sí, limpia:1 quita sus estados, debil:1 descubre una debilidad}
 //  vidaCosto: fracción de la Vida máxima que paga al usarla (nunca baja de 1).
 // Hoja pasiva: {pas:{…}} con las claves del rasgo (crit, dmg, recibe, evade, cura, oro, matarCura…) y tres nuevas:
@@ -21,15 +21,15 @@ const CODICES={
  vigia:{nombre:"Juramento del Vigía",forma:"Emblema de bronce de la vieja guardia",r:"R",atr:"fue",g:"ene",icono:"amuleto",precio:200,
   afin:"Custodio, paladín, guerrero",donde:"Lo lleva Grukk el Tuerto en la Torre del Vigía",
   ramas:[["Guardia",[
-    {nombre:"Postura del vigía",protege:1,y:{est:["Provocado",30]},d:"Protección sobre sí mismo (+defensas, 3 turnos) y Provoca al enemigo (30 %)"},
-    {nombre:"Muralla viva",mej:{id:"Muralla viva",t:2,recibe:-25},d:"2 turnos: −25 % de daño recibido"},
+    {nombre:"Postura del vigía",protege:1,y:{est:["Provocado",30]}},
+    {nombre:"Muralla viva",mej:{id:"Muralla viva",t:2,recibe:-25}},
     {nombre:"Último en pie",pas:{enPie:1}}]],
    ["Lanza",[
     {nombre:"Estocada larga",p:10,t:"Perforante",prio:1},
     {nombre:"Barrido de asta",p:13,todos:1},
     {nombre:"Lanza del faro",p:23,t:"Luz",nofalla:1}]],
    ["Faro",[
-    {nombre:"Ojo de la torre",est:["Marcado",100],y:{debil:1},d:"Marcado (siempre entra: recibe +25 % de daño, 3 turnos) y descubre una debilidad del enemigo"},
+    {nombre:"Ojo de la torre",est:["Marcado",100],y:{debil:1}},
     {nombre:"Señal de fuego",est:["Ceguera",50],todos:1},
     {nombre:"Faro en la noche",pas:{noche:.2}}]]]},
  contrabandista:{nombre:"Manual del Contrabandista",forma:"Cuaderno de trucos y códigos",r:"P",atr:"des",g:"ene",icono:"libro",precio:60,
@@ -41,34 +41,34 @@ const CODICES={
    ["Filo sucio",[
     {nombre:"Hoja untada",p:8,est:["Veneno",50]},
     {nombre:"Corte de anzuelo",p:12,est:["Sangrado",50]},
-    {nombre:"Cuchillo de mil sellos",p:16,esp:"furtivo",d:"Poder 16; crítico seguro si actúa antes que el objetivo o este tiene un estado alterado"}]],
+    {nombre:"Cuchillo de mil sellos",p:16,esp:"furtivo"}]],
    ["Lengua",[
     {nombre:"Cháchara",est:["Confusión",40],atr:"car"},
-    {nombre:"Salida por la trastienda",prio:1,mej:{id:"Trastienda",t:1,evade:50,huida:100},d:"Prioridad; ese turno −50 % de acierto contra él y huida segura (salvo jefes o si está enredado)"},
+    {nombre:"Salida por la trastienda",prio:1,mej:{id:"Trastienda",t:2,evade:50,huida:100}},
     {nombre:"Precio de amigo",pas:{oro:.15}}]]]},
  garra:{nombre:"Garra del Huargo",forma:"Colmillo ritual de los cazadores orcos",r:"P",atr:["fue","des"],g:"ene",icono:"colmillo",precio:60,
   afin:"Bárbaro, explorador, druida de la Luna",donde:"Urga, si confía en ti",
   ramas:[["Manada",[
     {nombre:"Aullido de manada",anima:1},
-    {nombre:"Lomo con lomo",mej:{id:"Lomo con lomo",t:3,def:25,atk:10},d:"3 turnos: +25 % de Defensa física y +10 % de ataque"},
+    {nombre:"Lomo con lomo",mej:{id:"Lomo con lomo",t:3,def:25,atk:10}},
     {nombre:"Sangre de la manada",pas:{matarCura:.08}}]],
    ["Caza",[
     {nombre:"Olfato",est:["Marcado",100]},
-    {nombre:"Tras el rastro",p:14,crit:20,d:"Poder 14; +20 puntos de probabilidad de crítico"},
+    {nombre:"Tras el rastro",p:14,crit:20},
     {nombre:"Desjarrete",p:16,est:["Ralentizado",60]}]],
    ["Bestia",[
     {nombre:"Colmillo",p:12,t:"Perforante",est:["Sangrado",30]},
-    {nombre:"Furia del huargo",mej:{id:"Furia del huargo",t:3,atk:30,def:-15},d:"3 turnos: +30 % de ataque y −15 % de Defensa física"},
-    {nombre:"Dentellada",p:18,roba:.25,d:"Poder 18; recupera un 25 % del daño hecho"}]]]},
+    {nombre:"Furia del huargo",mej:{id:"Furia del huargo",t:3,atk:30,def:-15}},
+    {nombre:"Dentellada",p:18,roba:.25}]]]},
  juncia:{nombre:"Libro de Juncia",forma:"Grimorio de la bruja del Remanso",r:"R",atr:"mag",g:"mana",icono:"libro",precio:200,
   afin:"Brujo, mago, pícaro embaucador",donde:"Lo guarda Madre Juncia en el Remanso",
   ramas:[["Maldición",[
     {nombre:"Mal de junco",est:["Debilitado",60]},
-    {nombre:"Maldición de la orilla",est:["Marcado",100],y:{est:["Debilitado",60]},d:"Marcado (siempre entra) y Debilitado (60 %)"},
-    {nombre:"Palabra de la bruja",p:22,t:"Sombra",esp:"mortal",d:"Poder 22 de Sombra; doble si el objetivo tiene menos del 30 % de Vida"}]],
+    {nombre:"Maldición de la orilla",est:["Marcado",100],y:{est:["Debilitado",60]}},
+    {nombre:"Palabra de la bruja",p:22,t:"Sombra",esp:"mortal"}]],
    ["Engaño",[
     {nombre:"Voz entre juncos",p:10,t:"Psíquico",est:["Confusión",30]},
-    {nombre:"Doble de niebla",prio:1,mej:{id:"Doble de niebla",t:2,evade:40},d:"Prioridad; 2 turnos: −40 % de acierto a quien lo ataque"},
+    {nombre:"Doble de niebla",prio:1,mej:{id:"Doble de niebla",t:2,evade:40}},
     {nombre:"Pesadilla",p:15,t:"Psíquico",todos:1,est:["Miedo",50]}]],
    ["Pantano",[
     {nombre:"Escupitajo de cieno",p:12,t:"Ácido"},
@@ -81,12 +81,12 @@ const CODICES={
     {nombre:"Página de la Llama",p:15,t:"Luz",nofalla:1},
     {nombre:"Luz de vigilia",cura:22,prio:1}]],
    ["Vigilia",[
-    {nombre:"Rezo breve",y:{limpia:1},d:"Quita todos sus estados alterados"},
+    {nombre:"Rezo breve",y:{limpia:1}},
     {nombre:"Velador",pas:{noche:.1}},
-    {nombre:"Vigilia de Aurel",esp:"pureza",d:"Quita sus estados alterados y queda inmune a ellos 3 turnos"}]],
+    {nombre:"Vigilia de Aurel",esp:"pureza"}]],
    ["Refugio",[
     {nombre:"Manto de la Crónica",escudo:12},
-    {nombre:"Umbral sagrado",mej:{id:"Umbral sagrado",t:3,recibe:-30},d:"3 turnos: −30 % de daño recibido"},
+    {nombre:"Umbral sagrado",mej:{id:"Umbral sagrado",t:3,recibe:-30}},
     {nombre:"Refugio de Aurel",pas:{recibe:-10,recibeMag:-10}}]]]},
  forja:{nombre:"Notas de la Forja Negra",forma:"Cuaderno de Brokk",r:"R",atr:"fue",g:"ene",icono:"libro",precio:200,
   afin:"Guerrero, custodio, cualquiera que forje",donde:"Brokk, al ganarte su confianza",
@@ -99,9 +99,9 @@ const CODICES={
     {nombre:"Golpe de fragua",p:14,t:"Fuego",est:["Quemadura",40]},
     {nombre:"Yunque que cae",p:24,t:"Contundente",est:["Aturdido",40]}]],
    ["Temple",[
-    {nombre:"Templado",mej:{id:"Templado",t:3,def:30},d:"3 turnos: +30 % de Defensa física"},
+    {nombre:"Templado",mej:{id:"Templado",t:3,def:30}},
     {nombre:"Piel de acero",pas:{recibe:-8}},
-    {nombre:"Temple negro",escudo:28,atr:"fue",d:"Escudo de Poder 28, con Fuerza"}]]]},
+    {nombre:"Temple negro",escudo:28,atr:"fue"}]]]},
  cantar:{nombre:"Cantar del Círculo",forma:"Tatuaje élfico del linaje de Sareth",r:"E",atr:"mag",g:"mana",icono:"pergamino",precio:600,
   afin:"Druida, clérigo, bardo",donde:"En la savia del Viejo Corteza, en el Corazón del bosque",
   ramas:[["Raíz",[
@@ -111,25 +111,25 @@ const CODICES={
    ["Sello",[
     {nombre:"Sello menor",escudo:15},
     {nombre:"Purificar",p:16,t:"Luz",nofalla:1},
-    {nombre:"Sello del Círculo",escudo:30,y:{mej:{id:"Sello del Círculo",t:3,inmune:1}},d:"Escudo de Poder 30 y 3 turnos inmune a estados alterados"}]],
+    {nombre:"Sello del Círculo",escudo:30,y:{mej:{id:"Sello del Círculo",t:3,inmune:1}}}]],
    ["Canto",[
-    {nombre:"Canto de savia",regen:6,d:"Regeneración: cura Poder 6 al final de cada turno durante 3 turnos"},
+    {nombre:"Canto de savia",regen:6},
     {nombre:"Canto de los viejos",anima:1,protege:1},
     {nombre:"Canto del linaje",pas:{cura:.2,dmg:.08}}]]]},
  piedra:{nombre:"Fragmento de Piedra Sed",forma:"Esquirla negra incrustada en la piel",r:"L",atr:["mag","fue"],icono:"gema",precio:2000,
   afin:"Brujo, bárbaro, mago nigromante",donde:"En lo hondo de la Mina Honda, en el Engendro de la Veta",
   ramas:[["Sed",[
-    {nombre:"Sorbo",p:10,t:"Necrótico",roba:.3,d:"Poder 10 Necrótico; recupera un 30 % del daño hecho"},
-    {nombre:"Sed de piedra",p:16,t:"Necrótico",roba:.5,d:"Poder 16 Necrótico; recupera la mitad del daño hecho"},
-    {nombre:"Abrazo de la Veta",p:20,t:"Necrótico",todos:1,roba:.4,d:"Poder 20 Necrótico a todos los enemigos; recupera un 40 % del daño hecho"}]],
+    {nombre:"Sorbo",p:10,t:"Necrótico",roba:.3},
+    {nombre:"Sed de piedra",p:16,t:"Necrótico",roba:.5},
+    {nombre:"Abrazo de la Veta",p:20,t:"Necrótico",todos:1,roba:.4}]],
    ["Ceniza",[
     {nombre:"Ceniza en la piel",p:10,t:"Necrótico",est:["Debilitado",40]},
     {nombre:"Lluvia de ceniza",p:13,t:"Necrótico",todos:1},
     {nombre:"Ceniza gris",p:26,t:"Necrótico",est:["Miedo",60]}]],
    ["Precio",[
-    {nombre:"Trato de piedra",esp:"pacto",gratis:1,d:"Sin costo: pierde un 10 % de su Vida y recupera un 30 % de su Maná"},
-    {nombre:"Sangre por fuerza",vidaCosto:.15,mej:{id:"Sangre por fuerza",t:3,atk:40},d:"Paga un 15 % de su Vida: 3 turnos con +40 % de ataque"},
-    {nombre:"El precio",p:40,t:"Necrótico",vidaCosto:.25,d:"Paga un 25 % de su Vida: Poder 40 Necrótico"}]]]}};
+    {nombre:"Trato de piedra",esp:"pacto",gratis:1},
+    {nombre:"Sangre por fuerza",vidaCosto:.15,mej:{id:"Sangre por fuerza",t:3,atk:40}},
+    {nombre:"El precio",p:40,t:"Necrótico",vidaCosto:.25}]]]}};
 const NODO_R=c=>["C","P",c.r];
 
 // Registro: activas en HAB (c:"codice"), pasivas en CPAS. Ids estables: cod_<códice>_<rama><hoja>.
@@ -164,26 +164,26 @@ const codicesEnBolsa=pj=>(pj.inventario||[]).filter(i=>i.id&&OBJ[i.id]&&OBJ[i.id
 // Rasgo en combate: se suman las pasivas del códice. noche = más daño de 00:00 a 04:00.
 const horaJuego=()=>{const v=window.vivo&&window.vivo();return v?v.f.h:12};
 {const _rz=rzPJ;rzPJ=function(pj){const r=_rz(pj);ajustarCodice(pj);
- for(const id in pj.pas||{})if(CPAS[id]&&pj.pas[id])for(const[k,v]of Object.entries(CPAS[id].rz))r[k]=(r[k]||0)+v;
+ for(const id in pj.pas||{})if(CPAS[id]&&pj.pas[id])for(const[k,v]of Object.entries(pasRango(CPAS[id].rz,pj.pas[id])))r[k]=(r[k]||0)+v;
  if(r.noche&&horaJuego()<4)r.dmg=(r.dmg||0)+r.noche;return r}}
 // Faro en la noche / Velador: sin Flojera entre las 00:00 y las 04:00.
 {const _cpj=combatientePJ;combatientePJ=function(pj,flojera){if(flojera&&horaJuego()<4&&Object.keys(pj.pas||{}).some(id=>CPAS[id]&&CPAS[id].rz.noche))flojera=false;return _cpj(pj,flojera)}}
-// Último en pie: una vez por combate queda con 1 de Vida (se suma a la furia orca, no la sustituye).
-{const _so=salvaOrco;salvaOrco=function(c,log){if(_so(c,log))return true;
- if(c.pj&&(c.rz||{}).enPie&&!c.usado.enPie){c.usado.enPie=1;log("Último en pie: el juramento del vigía te mantiene con 1 de Vida.");return true}return false}}
+// Último en pie: una vez por combate queda con 1 de Vida (10 % o 20 % de la máxima en los rangos II y III) (se suma a la furia orca, no la sustituye).
+{const _so=salvaOrco;salvaOrco=function(c,log){const s=_so(c,log);if(s)return s;
+ if(c.pj&&(c.rz||{}).enPie&&!c.usado.enPie){c.usado.enPie=1;const v=enPieVida(c.rz.enPie,c.vidaMax);log(`Último en pie: el juramento del vigía te mantiene con ${v} de Vida.`);return v}return 0}}
 // Segundo efecto (y) y precio en Vida (vidaCosto). Solo si la hoja llegó a usarse (se pagó su costo).
-{const _acc=accionPJ;accionPJ=function(C,acc,log,rnd){const h=acc.tipo==="hab"&&HAB[acc.id];if(!h||h.c!=="codice"||!(h.y||h.vidaCosto))return _acc(C,acc,log,rnd);
+{const _acc=accionPJ;accionPJ=function(C,acc,log,rnd){const h=acc.tipo==="hab"&&HAB[acc.id]&&habRango(HAB[acc.id],C.rangos[acc.id]);if(!h||!(h.y||h.vidaCosto))return _acc(C,acc,log,rnd);
  const P=C.pj,rec=h.g==="mana"?"mana":"ene",antes=P[rec],vivoAntes=P.vida;_acc(C,acc,log,rnd);
  if(!(P[rec]<antes||costoHab(h,P.N)===0)||P.vida<=0&&vivoAntes>0&&h.vidaCosto)return;
  if(h.vidaCosto){const d=Math.min(P.vida-1,Math.round(P.vidaMax*h.vidaCosto));if(d>0){P.vida-=d;log(`${h.nombre}: pagas ${d} de Vida.`,{a:P,dano:d})}}
  const y=h.y;if(!y)return;let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=vivos(C.enem)[0];
- if(y.est&&obj&&obj.vida>0)ponerEstado(C,P,obj,y.est[0],y.est[1]+10*((C.rangos[acc.id]||1)-1),h.atr||P.ataca,log,rnd);
+ if(y.est&&obj&&obj.vida>0)ponerEstado(C,P,obj,y.est[0],y.est[1],h.atr||P.ataca,log,rnd,y.est[2]);
  if(y.mej){P.mods=P.mods.filter(m=>m.id!==y.mej.id);P.mods.push({...y.mej})}
  if(y.limpia){const n=Object.keys(P.estados).length;P.estados={};log(n?"Quedas limpio de estados alterados.":"No tenías estados alterados.",{a:P,mejora:1})}
  if(y.debil&&obj&&C.best){const d=Object.entries(obj.debil||{}).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1])[0];
   if(d){C.best(obj,"tipo",d[0]);log(`Descubres que ${obj.nombre} es débil a ${d[0]}.`)}else log(`${obj.nombre} no tiene una debilidad clara.`)}}}
 // Herrería: lo suma forja.js (extraPrueba) si existe.
-const forjaCodice=(pj,mesa)=>mesa!=="forja"?0:Object.keys(pj.pas||{}).reduce((s,id)=>s+(CPAS[id]&&pj.pas[id]&&CPAS[id].rz.forja||0),0);
+const forjaCodice=(pj,mesa)=>mesa!=="forja"?0:Object.keys(pj.pas||{}).reduce((s,id)=>s+(CPAS[id]&&pj.pas[id]&&pasRango(CPAS[id].rz,pj.pas[id]).forja||0),0);
 
 // ---------- dónde se consiguen ----------
 // Botín: los jefes lo sueltan seguro; los contrabandistas, a veces. No vuelve a salir si ya lo llevas o lo tienes vinculado.
