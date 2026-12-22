@@ -12,16 +12,18 @@ const MESA_ALQUILER=5; // cobre por usar una mesa ajena; gratis con el talento d
 
 // Materiales que se compran (lingote en la herrería, frasco en el almacén).
 Object.assign(BIB.materiales,{
- lingote_hierro:{nombre:"Lingote de hierro",tipo:"gema",valor:8,d:"Se compra en la herrería"},
- frasco:{nombre:"Frasco de vidrio",tipo:"pocion",valor:2,d:"Se compra en el almacén"}});
+ lingote_hierro:{nombre:"Lingote de hierro",tipo:"lingote",valor:8,d:"Se compra en la herrería"},
+ frasco:{nombre:"Frasco de vidrio",tipo:"frasco",valor:2,d:"Se compra en el almacén"}});
 const COMPRADOS=["lingote_hierro","frasco"];
-// T90: iconos nuevos (32 px, arte/iconos) para materiales y objetos de tienda. Solo cambia el dibujo; los ids no se tocan.
-{const IC_MAT={lingote_hierro:"lingote",frasco:"frasco",frasquito:"frasco",baba_verde:"frasco",savia:"frasco",
- musgo_viejo:"hierba",alga_podrida:"hierba",trenza_junco:"hierba",semilla_driade:"hierba",corteza_seca:"lena",nudo_corteza:"lena",
- pluma_real:"pluma",pluma_arpia:"pluma",plumon:"pluma",seda:"hilo",panuelo:"hilo",cuerno_entero:"cuerno",colmillo_cornudo:"cuerno",
- polvo_minero:"carbon",polvo_piedra:"mena",lampara_apagada:"antorcha",craneo_pez:"pescado"};
- for(const F of Object.values(FICHA))for(const m of [...(F.mat||[]),F.extra])if(m&&IC_MAT[m[0]])m[1]=IC_MAT[m[0]];
- for(const[id,k]of Object.entries(IC_MAT))if(BIB.materiales[id])BIB.materiales[id].tipo=k}
+// Hasta la 0.3.2, veinte materiales salían con el nombre de un dibujo («frasco», «hierba»…) y así quedaban en la bolsa y en lo forjado con ellos.
+// Pone a cada objeto guardado el nombre de su ficha. Lo forjado no guarda su material: se saca de la palabra, el tipo de pieza y el nivel.
+const NOMBRE_MALO={colmillo_cornudo:"cuerno",panuelo:"hilo",seda:"hilo",alga_podrida:"hierba",trenza_junco:"hierba",musgo_viejo:"hierba",semilla_driade:"hierba",plumon:"pluma",corteza_seca:"lena",craneo_pez:"pescado"};
+function repararNombres(pj){for(const it of [...Object.values(pj.equipo||{}),...(pj.inventario||[])]){if(!it)continue;
+ if(it.id&&!it.ranura){const b=itemBib(it.id);if(b)it.nombre=b.nombre;continue}
+ const mal=it.forjada&&/ con (cuerno|hilo|hierba|pluma|lena|pescado)$/.exec(it.d||"");if(!mal)continue;
+ const r=Object.values(RECETAS).find(r=>r.gen&&NOMBRE_MALO[r.da.clave]===mal[1]&&r.da.pieza.includes(it.tipo)&&(r.nivel===it.nivel||(it.d.startsWith("Le faltó oficio")&&r.nivel===it.nivel+1)));if(!r)continue;
+ const bien=itemBib(r.da.clave).nombre.toLowerCase(),fin=" de "+mal[1];
+ it.d=it.d.slice(0,-mal[1].length)+bien;if(it.nombre.endsWith(fin))it.nombre=it.nombre.slice(0,-mal[1].length)+bien}}
 // Platos nuevos (mismo precio por punto que la empanada).
 Object.assign(OBJ,{
  guiso_cangrejo:{nombre:"Guiso de cangrejo",icono:"racion",precio:16,vida:40,eneP:.2,d:"Cura 40 de Vida y +20 % de Energía"},
