@@ -111,7 +111,7 @@ function renombrarViejos(pj){if(REN_TAL[pj.talento])pj.talento=REN_TAL[pj.talent
 // Los personajes creados tras el cambio de nombres no recibieron los atributos de su talento. Se cuenta lo que debería tener sin él y, si falta, se suma (una sola vez: después ya cuadra).
 function reponerTalento(pj){const tb=TALENTO_ATR[pj.talento];if(!tb)return;const[k,n]=tb,suben=Math.max(pj.nivelMax||0,pj.nivel)-1,cl=CLASES[pj.clase].clave.includes(k)?1:0,cuenta=l=>(l||[]).filter(x=>x===k).length;
  if(pj.atr[k]<10+cl*(3+suben)+(RAZAS[pj.raza].bono[k]||0)+cuenta(pj.azar)+cuenta(pj.gastados)+n)pj.atr[k]+=n}
-function migrarPJ(pj){renombrarViejos(pj);corregirArmas(pj);reponerTalento(pj);if(!pj.hab){pj.hab={};Object.entries(HAB).filter(([,h])=>h.c===pj.clase&&h.n===1).forEach(([id])=>pj.hab[id]=1);
+function migrarPJ(pj){renombrarViejos(pj);corregirArmas(pj);soltarArmas(pj);reponerTalento(pj);if(!pj.hab){pj.hab={};Object.entries(HAB).filter(([,h])=>h.c===pj.clase&&h.n===1).forEach(([id])=>pj.hab[id]=1);
   if(TALENTO_HAB[pj.talento])pj.hab[TALENTO_HAB[pj.talento]]=1;if(pj.raza==="draconido")pj.hab.aliento_draconido=1;
   if(pj.talento==="Don Prestado"){const ops=Object.keys(HAB).filter(id=>HAB[id].g==="mana"&&HAB[id].r==="C"&&HAB[id].n===1&&HAB[id].c!==pj.clase&&HAB[id].p);for(let i=0;i<2&&ops.length;i++)pj.hab[ops.splice(Math.random()*ops.length|0,1)[0]]=1}
   if(pj.raza==="humano")pj.puntosHab=(pj.puntosHab||0)+1}
@@ -152,7 +152,7 @@ function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nive
 // ---------- personaje en combate ----------
 // Los puños del monje son su arma: valen como un arma de su propio nivel (Común hasta el 4, Poco común desde el 5, como las de tienda). Se calcula al vuelo: la pieza guardada no cambia.
 const PUNOS_POCO=5;
-function piezaReal(pj,it){return it&&it.tipo==="no"&&pj.clase==="monje"?{...it,nivel:pj.nivel,rareza:pj.nivel>=PUNOS_POCO?"Poco común":"Común",atr:CLASES.monje.ataca,valor:valor(it),d:"Arma del monje: sube de nivel contigo mientras pelees sin otra arma"}:it}
+function piezaReal(pj,it){return it&&it.tipo==="no"&&pj.clase==="monje"?{...it,nivel:pj.nivel,rareza:pj.nivel>=PUNOS_POCO?"Poco común":"Común",atr:CLASES.monje.ataca,valor:valor(it),d:"Arma del monje: sube de nivel contigo"}:it}
 function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.entries(eq).forEach(([r,x])=>{const it=piezaReal(pj,x);if(it.atr===k&&!(r==="secundaria"&&it.ranura==="arma"))v=conEquipo(v,it)});return v}
 // Mano Zurda: tipo de daño y ataque del segundo golpe, como si llevaras esa arma en la principal. El monje sin armas usa el otro puño. null = no hay segundo golpe.
 function zurdaDe(pj,flojera){if(pj.talento!=="Mano Zurda")return null;const{arma,secundaria:s,...resto}=pj.equipo,k=CLASES[pj.clase].ataca,f=flojera&&k==="des"?.8:1;
@@ -363,7 +363,11 @@ const NOMBRE_PIEZA={espada:["Espada corta","Espada de hierro","Espada larga"],ha
 const RANURA_DE=t=>["cuero","malla","tela"].includes(t)?"cuerpo":["redondo","cometa"].includes(t)?"secundaria":t==="amuleto"?"cuello":"arma";
 // La estadística que da un arma depende del arma, no de la clase de quien la lleva (espada, hacha, maza y lanza: Fuerza; daga y arco: Destreza; báculo: Magia).
 const ATR_ARMA={espada:"fue",hacha:"fue",maza:"fue",lanza:"fue",daga:"des",arco:"des",baculo:"mag"};
-function corregirArmas(pj){[...Object.values(pj.equipo||{}),...(pj.inventario||[])].forEach(it=>{if(it&&it.ranura==="arma"&&ATR_ARMA[it.tipo])it.atr=ATR_ARMA[it.tipo]})} // también arregla las armas de partidas ya empezadas
+function corregirArmas(pj){[...Object.values(pj.equipo||{}),...(pj.inventario||[])].forEach(it=>{if(it&&it.ranura==="arma"&&ATR_ARMA[it.tipo]){it.atr=ATR_ARMA[it.tipo];it.dosManos=DOS_MANOS.includes(it.tipo)}
+ if(it&&it.ranura==="secundaria"&&!it.atr)it.atr="dff"})} // también arregla las armas de partidas ya empezadas, y el escudo inicial, que no daba defensa
+// Monjes de partidas anteriores con un arma puesta: vuelve a la bolsa (aunque esté llena, para no perderla) y pelean con los puños.
+function soltarArmas(pj){if(pj.clase!=="monje"||!pj.equipo)return;for(const r of["arma","secundaria"]){const it=pj.equipo[r];if(!armaVetada(pj,it))continue;delete pj.equipo[r];
+  const i=r==="arma"?pj.inventario.findIndex(x=>x.ranura==="arma"&&x.tipo==="no"):-1;if(i>=0)pj.equipo.arma=pj.inventario.splice(i,1)[0];pj.inventario.push(it);pj.avisoPunos=1}}
 function pieza(tipo,nivel,rareza,atrArma){const ran=RANURA_DE(tipo),i=nivel>=5?2:nivel>=3?1:0;
  return{nombre:NOMBRE_PIEZA[tipo][i]+(rareza==="Poco común"&&ran!=="cuello"&&["espada","hacha","maza","lanza","daga","malla","redondo","cometa"].includes(tipo)?" de Yunquehondo":""),ranura:ran,tipo,rareza,nivel,
   atr:ran==="arma"?(ATR_ARMA[tipo]||atrArma):ran==="cuello"?"dfm":"dff",dosManos:ran==="arma"&&DOS_MANOS.includes(tipo)}}

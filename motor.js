@@ -21,7 +21,8 @@ function crearPersonaje(d){// d: {nombre, raza, clase, talento, aspecto, persona
 function recursos(pj){const a=pj.atr,N=pj.nivel;let vida=10+3*a.vit+3*N;if(pj.talento==="Piel de Roble")vida=Math.round(vida*1.1);return{vida,mana:2*a.mag+3*N,energia:2*a.agu+3*N}}
 // Bono de equipo (Parte 1): atributo final = (atributo + fijo) × (1 + %)
 const RAREZA={"Común":[.3,.05],"Poco común":[.45,.10],"Raro":[.6,.15],"Épico":[.8,.22],"Legendario":[1,.30]};
-function conEquipo(valor,pieza){if(!pieza)return valor;const[f,p]=RAREZA[pieza.rareza];return(valor+f*(2*pieza.nivel+4))*(1+p)}
+// Un arma de dos manos da el doble de bono que una de una mano, a cambio de no poder llevar escudo.
+function conEquipo(valor,pieza){if(!pieza)return valor;const[f,p]=RAREZA[pieza.rareza],v=(valor+f*(2*pieza.nivel+4))*(1+p);return pieza.dosManos?2*v-valor:v}
 function dinero(c){const o=Math.floor(c/100),p=Math.floor(c%100/10),k=c%10;return[o&&o+" oro",p&&p+" plata",(k||!(o||p))&&k+" cobre"].filter(Boolean).join(" · ")}
 function edad(pj,min){return fecha(min).anio-pj.nacido}
 if(typeof module!=="undefined")module.exports={fecha,fase,oscuridad,crearPersonaje,recursos,conEquipo,dinero,xpSubir};
@@ -65,7 +66,10 @@ const ARMAS_ZURDA=["espada","hacha","maza","daga"];
 const puedeZurda=(pj,it)=>!!it&&pj.talento==="Mano Zurda"&&it.ranura==="arma"&&ARMAS_ZURDA.includes(it.tipo)&&!!pj.equipo.arma&&ARMAS_ZURDA.includes(pj.equipo.arma.tipo);
 function equiparZurda(pj,idx){const it=pj.inventario[idx];if(!puedeZurda(pj,it))return"Necesitas un arma de una mano en cada mano.";if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
  pj.inventario.splice(idx,1);if(pj.equipo.secundaria)pj.inventario.push(pj.equipo.secundaria);pj.equipo.secundaria=it;return null}
+// El monje pelea con los puños: no puede llevar armas (las vendas de tipo "no" son sus puños).
+const armaVetada=(pj,it)=>pj.clase==="monje"&&!!it&&it.ranura==="arma"&&it.tipo!=="no";
 function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"Eso no se puede equipar.";
+ if(armaVetada(pj,it))return"Los monjes pelean con los puños: no pueden usar armas.";
  if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
  let r=it.ranura==="anillo"?(!pj.equipo.anillo1?"anillo1":!pj.equipo.anillo2?"anillo2":"anillo1"):it.ranura;
  const salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&pj.equipo.arma&&pj.equipo.arma.dosManos)salen.push("arma");
