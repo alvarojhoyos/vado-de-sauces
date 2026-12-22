@@ -487,6 +487,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="laud.js"></script>
 <script src="zonas.js"></script>
 <script src="aldeas/prado_hondo-mapas.js"></script>
+<script src="casas.js"></script>
 <script src="misiones.js"></script>
 <script src="pesca.js"></script>
 <script src="charlas.js"></script>
@@ -505,7 +506,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script>/* juego.js incrustado con el cambio T29 (NPC con rutina) T08 (compañeros) y T31 (escoltas); el juego.js suelto queda sin uso mientras no se pase al repositorio */
 // Espera al arte y a los mapas guardados desde el editor (T92), y aplica estos antes de empezar.
 Promise.all([window.ARTE_PRONTO,window.MAPAS_NUBE||{}]).then(([,nube])=>{
-{const n=Object.keys(nube||{}).filter(id=>aplicarMapaGuardado(id,nube[id]));if(n.length&&window.decorarMapas)decorarMapas()}
+{const n=Object.keys(nube||{}).filter(id=>aplicarMapaGuardado(id,nube[id]));if(n.length){ponerCasas();if(window.decorarMapas)decorarMapas()}}
 // Bucle del juego: mapas, movimiento, cámara, luz, paneles y ventanas. Parte 1 (sin combate ni IA todavía).
 {
 const $=id=>document.getElementById(id);
@@ -663,11 +664,13 @@ function reaparecer(){if(!mapa||!mjGuia())return;const l=(E.muertos||{})[E.mapa]
 function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&e.tipo!=="monstruo"&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
+ if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
  cambiosMapa(E,id,solidosDe);mapa=prepararMapa(id);E.mapa=id;usarAldea(aldeaDeMapa(id)||E.aldea);
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
  $("lugar").textContent=mapa.nombre;setTimeout(histEntrada,700);
+ if(E.gremio&&!E.casaDicha&&id===ALDEAS[E.aldea].centro&&miCasa()){E.casaDicha=1;const t="El concejo te ha dado una casa en la aldea, con cama y baúl. En el mapa sale como «Tu casa».";registrar(t);aviso(t,1)}
 }
 
 // ---------- tiempo ----------
@@ -790,7 +793,7 @@ function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
  x.imageSmoothingEnabled=true;x.drawImage(m.fondos[0],0,0,m.w*T,m.h*T);m.dibujables.slice().sort((a,b)=>a.o.y-b.o.y).forEach(({o,a})=>dib(x,a.img,o.x*T+a.ox,o.y*T+a.oy));
  x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
  x.font="bold 22px 'Alegreya Sans',sans-serif";x.textAlign="center";
- m.puertas.forEach(p=>{if(v[(p.y+1)*m.w+p.x]!=="1")return;const tw=x.measureText(p.nombre).width+12;x.fillStyle="rgba(14,19,16,.8)";x.fillRect(p.x*T+16-tw/2,p.y*T+34,tw,28);x.fillStyle="#f6e39a";x.fillText(p.nombre,p.x*T+16,p.y*T+55)});
+ m.puertas.forEach(p=>{if(v[(p.y+1)*m.w+p.x]!=="1")return;const nom=nombreCasa(p.destino)||p.nombre,tw=x.measureText(nom).width+12;x.fillStyle="rgba(14,19,16,.8)";x.fillRect(p.x*T+16-tw/2,p.y*T+34,tw,28);x.fillStyle="#f6e39a";x.fillText(nom,p.x*T+16,p.y*T+55)});
  const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||ALDEA.centro):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
  if(aqui){const[px,py]=MAPAS[E.mapa].interior?(pfu?[pfu.x,pfu.y+1]:[0,0]):[jugador.x,jugador.y];
   x.fillStyle="#d9572b";x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.arc(px*T+16,py*T+16,13,0,7);x.fill();x.stroke()}
@@ -800,7 +803,7 @@ function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
 function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.className="carga";d.innerHTML=`<p>${esc(nombre)}</p><div class="barra"><i></i></div>`;document.body.append(d);{const q=document.createElement("canvas");q.width=q.height=32;q.className="ico";q.getContext("2d").drawImage(ICONO("reloj_arena"),0,0);d.prepend(q)}
  setTimeout(()=>{fn();bloqueo=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)},350)}
 // Pantalla de actividad: tu personaje descansa, duerme o trabaja mientras el reloj corre. fn hace el cambio real (al terminar) si se da.
-const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes en la posada…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],cocina:["Cocinas…","icono_carne",2200],pesca:["Pescas…","icono_pescado",0]};
+const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],cocina:["Cocinas…","icono_carne",2200],pesca:["Pescas…","icono_pescado",0]};
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
 function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k));
@@ -819,7 +822,7 @@ function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACT
   if(tipo==="dormir"||tipo==="descanso"){x.fillStyle="#f3e7c4";x.font="700 16px 'Pixelify Sans',monospace";for(let i=0;i<3;i++){const s=(t*.6+i/3)%1;x.globalAlpha=1-s;x.fillText("z",150+i*8+s*14,92-s*46)}x.globalAlpha=1}
   if(p>=1)acabar()};
  const iv=setInterval(cuadro,50);cuadro()}
-function entrarEdificio(p){E.bajoTecho=true;pasar(TIEMPO.puerta);entrarMapa(p.destino,6,7,"arriba");
+function entrarEdificio(p){const c=casaDe(p.destino);if(c&&!casaAbierta(c))return aviso(c.centro===ALDEAS[E.aldea].centro?"Casa cerrada. El concejo la guarda para quien llegue.":"Casa cerrada. Aquí vive gente de la aldea.");E.bajoTecho=true;pasar(TIEMPO.puerta);entrarMapa(p.destino,6,7,"arriba");
  if(E.guia===p.destino){E.guia=null;guardar();actualizarPanel();aviso(recN()+" te espera tras el mostrador. Habla con "+recN()+" (E) para inscribirte.",1)}}
 const esMostrador=(x,y)=>mapa.objs.some(o=>o.tipo==="mostrador"&&solidosDe(o).some(([a,b])=>a===x&&b===y));
 function interactuar(){
@@ -1894,13 +1897,34 @@ function contar(k,sub){const t=E.estilo=E.estilo||{};if(sub){t[k]=t[k]||{};t[k][
 function cobrar(c){if(E.pj.cobre<c){if(charla&&$("chLog")){linea(charla.id,"—Lo siento, no te alcanza el dinero: son "+dinero(c)+".");linea("","No te alcanza el dinero.")}else aviso("No te alcanza el dinero.");return false}E.pj.cobre-=c;return true}
 function restaurar(f=1){const r=recursos(E.pj);E.pj.vida=Math.max(E.pj.vida,Math.round(r.vida*f));E.pj.mana=Math.max(E.pj.mana,Math.round(r.mana*f));E.pj.energia=Math.max(E.pj.energia,Math.round(r.energia*f))}
 const precioCama=()=>Math.max(1,Math.round(8*(1+grupoIds().length)*factorEconomia(ALDEA.posada.mapa)));
+// ---- la casa de cada jugador en su aldea natal (mapas en casas.js) ----
+const casaN=()=>E.multi?E.multi.miembros.findIndex(m=>m.jid===E.multi.jid)+1:1,casaAbierta=c=>c.centro===ALDEAS[E.aldea].centro&&c.n<=(E.multi?E.multi.miembros.length:1);
+const miCasa=()=>{const id=casaId(ALDEAS[E.aldea],casaN());return MAPAS[ALDEAS[E.aldea].centro].puertas.some(p=>p.destino===id)?id:""}; // en un mapa editado puede no haber sitio para todas: entonces, la posada
+function nombreCasa(mid){const c=casaDe(mid);if(!c)return"";if(!casaAbierta(c))return"Casa";if(c.n===casaN())return"Tu casa";const d=E.multi.miembros[c.n-1];return"Casa de "+d.nombre}
+function usarCasa(o){const mia=E.mapa===miCasa(),n=nombreCasa(E.mapa).replace("Casa de ","");
+ if(o.usar==="casa_baul")return mia?abrirBaul():aviso(`El baúl de ${n}. Tiene el candado echado.`,1);
+ if(!mia)return aviso(`La cama de ${n}. Tú tienes la tuya.`,1);
+ abrirModal(`<h2>Tu cama</h2><p>Aquí duermes sin pagar${grupoIds().length?", y tu grupo se acomoda junto al fuego":""}.</p><div class="botones"><button id="caSi">Dormir 8 horas</button><button id="caNo" class="sec">Ahora no</button></div>`,1);
+ $("caNo").onclick=cerrarModal;$("caSi").onclick=()=>{cerrarModal();dormirYa(480,mjActivo()?1:0)}}
+const BAUL_MAX=40;
+const meter=(l,max,it,n)=>{const ig=it.id&&l.find(i=>i.id===it.id);if(ig)ig.n=(ig.n||1)+n;else if(l.length<max)l.push(it.n?{...it,n}:it);else return false;return true};
+function abrirBaul(){const pj=E.pj,B=E.baul=E.baul||[],fila=(it,i,k,t)=>`<div class="art"><canvas class="ico" width="32" height="32" data-i="${icoK(it)}"></canvas><div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div><span style="display:flex;gap:4px">${it.n>1?`<button class="sec" data-${k}="${i}" data-n="1">${t} 1</button>`:""}<button data-${k}="${i}">${it.n>1?"Todo":t}</button></span></div>`;
+ abrirModal(`<h2>Tu baúl</h2><p class="papel">Bolsa ${pj.inventario.length}/${BOLSA_MAX} · Baúl ${B.length}/${BAUL_MAX}</p><div class="tienda"><div><h3>En la bolsa</h3><div class="lista-t">${pj.inventario.map((it,i)=>fila(it,i,"g","Guardar")).join("")||'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="bMat" class="sec">Guardar todos los materiales</button></div>':""}</div><div><h3>En el baúl</h3><div class="lista-t">${B.map((it,i)=>fila(it,i,"s","Sacar")).join("")||'<p class="nota">El baúl está vacío.</p>'}</div></div></div><p class="nota">Lo que llevas puesto no se guarda: quítatelo primero. Para forjar, cocinar o entregar algo tienes que llevarlo en la bolsa.</p><div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
+ const M=$("modal");M.classList.add("ancho");M.querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
+ const pasa=(de,a,max,it,n)=>{const t=it.n||1;n=Math.min(n||t,t);if(!meter(a,max,it,n))return false;if(t>n)it.n-=n;else de.splice(de.indexOf(it),1);return true};
+ const hecho=(ok,t)=>{if(!ok)return aviso(t);guardar();actualizarHUD();actualizarPanel();const sc=[M.scrollTop,...[...M.querySelectorAll(".lista-t")].map(e=>e.scrollTop)];abrirBaul();M.scrollTop=sc[0];M.querySelectorAll(".lista-t").forEach((e,k)=>e.scrollTop=sc[k+1]||0)};
+ M.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>hecho(pasa(pj.inventario,B,BAUL_MAX,pj.inventario[+b.dataset.g],+b.dataset.n),"El baúl está lleno."));
+ M.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>hecho(pasa(B,pj.inventario,BOLSA_MAX,B[+b.dataset.s],+b.dataset.n),"La bolsa está llena."));
+ if($("bMat"))$("bMat").onclick=()=>hecho(pj.inventario.filter(x=>x.material).map(it=>pasa(pj.inventario,B,BAUL_MAX,it)).some(Boolean),"El baúl está lleno.");
+ $("ok").onclick=cerrarModal}
 function dormir(){if(mjActivo())return mjDormir();dormirYa(8*60)}
-function dormirYa(min,solo){const n=1+grupoIds().length;if(!cobrar(precioCama())){if(mjActivo())cerrarModal();return}charla=null;if(bloqueo)cerrarModal();if(solo){const pj=E.pj,a=[pj.vida,pj.mana,pj.energia];return reposoGrupo("dormir",min,h=>h>=min-1?dormido(n,min,1):despertar(h,h/min,a))}animarActividad("dormir",min,()=>dormido(n,min))}
+const enCasa=()=>!!miCasa()&&E.mapa===miCasa();
+function dormirYa(min,solo){const n=1+grupoIds().length;if(!enCasa()&&!cobrar(precioCama())){if(mjActivo())cerrarModal();return}charla=null;if(bloqueo)cerrarModal();if(solo){const pj=E.pj,a=[pj.vida,pj.mana,pj.energia];return reposoGrupo("dormir",min,h=>h>=min-1?dormido(n,min,1):despertar(h,h/min,a))}animarActividad("dormir",min,()=>dormido(n,min))}
 // Te levantas antes de las ocho horas: recuperas la parte que has dormido.
 function despertar(h,p,[v,m,e]){const pj=E.pj,r=recursos(pj),k=(a,max,ya)=>Math.max(ya,Math.round(a+(max-a)*p));pj.vida=k(v,r.vida,pj.vida);pj.mana=k(m,r.mana,pj.mana);pj.energia=k(e,r.energia,pj.energia);
  const t=`Te levantas antes de tiempo: has dormido ${duracion(h)} y has recuperado esa parte del descanso.`;registrar(t);aviso(t,1);guardar();actualizarHUD();actualizarPanel()}
-function dormido(n,min,solo){registrar(n>1?"Duermes ocho horas en la posada con tu grupo.":"Duermes ocho horas en la posada.");if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;if(!solo)pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
- abrirModal(`<h2>Duermes ocho horas</h2><p>Una cama limpia y el crepitar de la chimenea. Despiertas descansado: Vida, Maná y Energía al máximo. Son las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
+function dormido(n,min,solo){registrar(`Duermes ocho horas ${enCasa()?"en tu casa":"en la posada"}${n>1?" con tu grupo":""}.`);if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;if(!solo)pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
+ abrirModal(`<h2>Duermes ocho horas</h2><p>${enCasa()?"Tu cama, tu manta y el crepitar de tu chimenea.":"Una cama limpia y el crepitar de la chimenea."} Despiertas descansado: Vida, Maná y Energía al máximo. Son las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
 const comeDoble=pj=>pj.talento==="Buen Descanso"?2:1;
 function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2*comeDoble(E.pj)));guardar();actualizarHUD();actualizarPanel();aviso(`Guiso caliente y pan: +${20*comeDoble(E.pj)} % de Energía.`);registrar("Comes un guiso caliente en la posada.")}
 // Talento «Manos de Sanador»: una venda cura el 30 % de la Vida en 1 hora. En red no adelanta el reloj de los demás.
@@ -1964,7 +1988,7 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
 function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entries(o||{}).filter(([,x])=>x.npc===id).map(f);return[
  ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2><p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones}]]:[]),
  ...(id==="ysolde"&&histMundo("ysolde_remedio")?[["Pedir el remedio de la Llama (gratis)",remedioYsolde]]:[]),
- ...(A.posada.npc===id?[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]]:[]),
+ ...(A.posada.npc===id&&!(A.id===E.aldea&&miCasa())?[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]]:[]),
  ...(A.comida===id?[["Comer un guiso (3 c)",comer]]:[]),
  ...de(A.tiendas,([k,t])=>[t.accion||"Comerciar",()=>abrirTienda(k)]),
  ...de(A.mesas,([k,m])=>[m.accion||m.verbo,usarMesa(k)])]}
@@ -1993,6 +2017,7 @@ function contarZona(lineas){lineas.forEach(t=>registrar(t));aviso(lineas.join(" 
 function darZona(it){if(aBolsa(E.pj,it))return`Recoges ${it.nombre}${it.n>1?" ×"+it.n:""}.`;return"Tu bolsa está llena."}
 function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(o),hoy=fecha(E.min).diaAbs,H=histH(),diario=()=>{if(Z.dia[k]===hoy)return false;Z.dia[k]=hoy;return true},unico=()=>{if(Z.hecho[k])return false;Z.hecho[k]=1;return true};
  if(o.usar==="perla"&&Z.hecho["ribera_3:perla"])o={...o,usar:"pescar",texto:"Juncos espesos junto al agua negra. Ya no brilla nada."}; // sin la perla, el Remanso queda como sitio de pesca
+ if(o.usar.startsWith("casa_"))return usarCasa(o);
  switch(o.usar){
   case"redes":if(!diario())return aviso(o.texto+" Hoy ya miraste las redes.",1);pasar(TIEMPO.charla);return contarZona([`${o.texto} Sacas algo de lo que cayó.`,darZona(material("cangrejo","extra",1))]);
   case"setas":if(!diario())return aviso(o.texto+" Ya recogiste las buenas; mañana habrá más.",1);pasar(TIEMPO.charla);return contarZona([darZona(consumible("seta_bosque",2))]);
@@ -2121,7 +2146,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={entrarEdificio,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  usarAldea(aldeaNueva());E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
@@ -2799,7 +2824,7 @@ function dueloTick(){if(!mjActivo())return;const ahora=Date.now(),U=MJ.duUlt,D=M
 setInterval(dueloTick,500);
 //>>DUELO
 function cargar(){let g=null;try{g=JSON.parse(localStorage.getItem(CLAVE))}catch(e){}
- if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes pelean con las manos desnudas: el arma o el escudo que llevabas está en tu bolsa.",1)}
+ if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();{const m=prepararMapa(E.mapa);if(m.solido[E.y]&&m.solido[E.y][E.x])[E.x,E.y]=m.inicio} /* donde guardaste puede haber ahora una casa */ entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes pelean con las manos desnudas: el arma o el escudo que llevabas está en tu bolsa.",1)}
  const aus=Date.now()-(E.t||Date.now());if(aus>3*3600e3)setTimeout(()=>cronica(Math.floor(aus/864e5)),1500);return true}
 requestAnimationFrame(bucle);
 if(!cargar())window.iniciarCreador();

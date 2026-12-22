@@ -74,3 +74,7 @@ No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mi
 - `misiones.js` vuelve a poner textos y usos (zarzas, rocas, barcas…) sobre los mapas guardados, porque el editor no los conoce.
 - Si un mapa encoge y una partida estaba fuera, el jugador aparece en el inicio de ese mapa.
 - Los archivos `mapas/mapa_<id>.js` con `ZONAS_EDITADAS` siguen funcionando; lo guardado en el juego va encima.
+
+## Casas de los jugadores
+
+Cada aldea inicial tiene cuatro casas para jugadores (`casas.js`). En la ficha, `casas:[]` basta si la plaza ya tiene cuatro casas sin puerta (`edificio(m,null,…)`); si faltan, se añaden como `[x,y,ancho,alto,{estilo}]`. El interior, la cama y el baúl se crean solos. Prueba: `node herramientas/prueba_casas.js`.
