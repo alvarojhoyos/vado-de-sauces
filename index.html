@@ -1053,7 +1053,7 @@ const opcionesEscolta=id=>E.escolta&&E.escolta.id===id?[["Aquí te dejo",()=>dej
 // Combate en grupo: los aliados son una lista aparte (C.alis); C.act sigue siendo [jugador, ...enemigos].
 const fotoC=c=>({v:c.vida,m:c.mana,e:c.ene,f:c.fuera||(c.vida<=0?1:0),ch:Object.keys(c.estados).concat(c.mods.map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[])});
 const fotosAli=C=>(C.alis||[]).map(fotoC);
-const esApoyo=h=>!!(h&&(h.cura||h.escudo||h.regen||h.anima||h.protege));
+const esApoyo=h=>!!(h&&!h.grupo&&(h.cura||h.escudo||h.regen||h.anima||h.protege));
 const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&((acc.tipo==="hab"&&esApoyo(HAB[acc.id]))||(acc.tipo==="objeto"&&OBJ[acc.id]&&(OBJ[acc.id].vida||OBJ[acc.id].quita))));
 {const ronda0=ronda,am0=accionMonstruo,ap0=accionPJ,K=["vida","vidaMax","estados","mods","escudo"];
  // 1) Cada aliado vivo actúa tras la ronda normal: efectos de turno, ataque y fin de turno.
@@ -1431,7 +1431,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
   const it=selInv?piezaReal(pj,selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
   if(!it)$("detalle").innerHTML=`<h3>Detalle</h3><p class="nota">Haz clic en un objeto de tu equipo o de la bolsa para ver qué hace.</p>`;
-  else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP);
+  else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP||it.id==="vendas"&&pj.talento==="Manos de Sanador");
    const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=zur?`<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella. No suma a tus atributos.</p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
    $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:"Consumible"}</p></div></div>
     ${stat}${!selInv.r&&it.ranura?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
@@ -1829,7 +1829,12 @@ function dormido(n,min,solo){registrar(n>1?"Duermes ocho horas en la posada con 
  abrirModal(`<h2>Duermes ocho horas</h2><p>Una cama limpia y el crepitar de la chimenea. Despiertas descansado: Vida, Maná y Energía al máximo. ${solo?"El reloj del grupo no se ha adelantado: son":"Son"} las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
 const comeDoble=pj=>pj.talento==="Buen Descanso"?2:1;
 function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2*comeDoble(E.pj)));guardar();actualizarHUD();actualizarPanel();aviso(`Guiso caliente y pan: +${20*comeDoble(E.pj)} % de Energía.`);registrar("Comes un guiso caliente en la posada.")}
-function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;const pj=E.pj,r=recursos(pj);
+// Talento «Manos de Sanador»: una venda cura el 30 % de la Vida en 1 hora. En red no adelanta el reloj de los demás, como el descanso en solitario.
+function vendar(it,i,pj,r){if(pj.vida>=r.vida)return aviso("No tienes heridas que vendar.",1);
+ if(ents.some(e=>e.tipo==="monstruo"&&!e.oculto&&Math.max(Math.abs(e.x-jugador.x),Math.abs(e.y-jugador.y))<DESCANSO_DIST))return aviso("Hay monstruos demasiado cerca para vendarte.",1);
+ const q=Math.min(r.vida-pj.vida,Math.round(r.vida*.3));pj.vida+=q;if(--it.n<=0)pj.inventario.splice(i,1);if(!mjActivo())pasar(60);
+ const t=`Te vendas las heridas: recuperas ${Math.round(q)} de Vida.`;aviso(t);registrar(t);guardar();actualizarHUD();actualizarPanel()}
+function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;const pj=E.pj,r=recursos(pj);if(it.id==="vendas")return pj.talento==="Manos de Sanador"?vendar(it,i,pj,r):undefined;
  if(o.vida)pj.vida=Math.min(r.vida,pj.vida+o.vida);if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP*comeDoble(pj))));
  if(--it.n<=0)pj.inventario.splice(i,1);aviso(`Usas ${o.nombre}.`);registrar(`Usas ${o.nombre}.`);guardar();actualizarHUD();actualizarPanel()}
 function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anillo1":!e.anillo2?"anillo2":"anillo1"):it.ranura,salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&e.arma&&e.arma.dosManos)salen.push("arma");
@@ -2017,7 +2022,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo","¿N
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-window._dbg={cambiarRel,descansoCorto,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={esApoyo,cambiarRel,descansoCorto,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  E={pj,aldea:ALDEA_INICIAL,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
@@ -2446,7 +2451,7 @@ function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm
 function cbEventos(C,ev){const ref=c=>!c?"":c===C.pj?"h":C.enem.includes(c)?"e"+C.enem.indexOf(c):C.alis.includes(c)?"a"+C.alis.indexOf(c):"";
  return ev.slice(0,80).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),snap:x.snap,al:x.al}})}
 function cbEnviarRonda(C,ev){C.multi.ult={id:C.multi.id,esp:C.ent.esp,sig:(C.ronda||0)+1,ev:cbEventos(C,ev),st:cbEstado(C),pide:C.alis.filter(a=>a.hum&&a.vida>0).map(a=>a.jid)};C.multi.tUlt=Date.now();mjEnviar("cb_ronda",C.multi.ult)}
-{const r1=ronda;ronda=function(C,acc,rnd){const ev=r1(C,acc,rnd);if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>cbMeter(C,p))}cbEnviarRonda(C,ev)}return ev}}
+{const r1=ronda;ronda=function(C,acc,rnd){C.bando=[C.pj,...(C.alis||[])];const ev=r1(C,acc,rnd);if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>cbMeter(C,p))}cbEnviarRonda(C,ev)}return ev}}
 turno=function(acc){const C=CB;if(C&&C.remoto)return remElegir(C,acc);if(!C||!C.multi)return MJ.turno0(acc);if(C.esperandoH)return;cbEntran(C);C.accHost=acc;C.menu="principal";C.esperandoH=1;C.tReq=Date.now();C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>");cbHostIntentar(C)};
 function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.some(a=>a.hum&&a.vida>0&&!C.accsH[a.jid]);if(falta&&!forzar)return;C.esperandoH=0;const acc=C.accHost;C.accHost=null;C.ocupado=0;MJ.turno0(acc)}
 {const tc1=terminarCombate,tc0=C=>{tc1(C);if(C.fin!=="victoria"&&C.ent.uid&&mjActivo())mjEnviar("ml",{mapa:C.mapa0,uid:C.ent.uid})};terminarCombate=function(C){C.mapa0=E.mapa;if(!C.multi)return tc0(C);
