@@ -100,9 +100,12 @@ function hojasArbol(pj){const pas=pj.pas||{},hoja=(o)=>o,lv=pj.nivel,pts=pj.punt
   {id:"codice",nombre:"Códice",sub:pj.codice?pj.codice.nombre:"Sin vincular",hojas:codice},{id:"aprendidas",nombre:"Aprendidas",sub:"Rama sin techo",hojas:apr}]}
 const iconoPas=(nombre,rz)=>U.iconoHab(rz.recibe||rz.recibeMag||rz.evade?{nombre:"pas:"+nombre,mej:{def:1}}:rz.cura?{nombre:"pas:"+nombre,cura:1}:{nombre:"pas:"+nombre,anima:1});
 function iconoHoja(x){if(x.tipo==="hab")return U.iconoHab(HAB[x.id]);if(x.tipo==="pas")return iconoPas(x.nombre,x.rz);if(x.tipo==="rasgo")return iconoPas(x.nombre,SUBRASGO[x.nombre]||{});return null}
+// Al pasar el ratón por una hoja que ya se conoce: nombre, qué hace y sus palabras clave (glosario.js).
+function tipHoja(pj,x){if(!["tiene","puede","abierta"].includes(x.estado)||x.tipo==="mas"||x.tipo==="lejos")return"";const h=x.tipo==="hab"&&HAB[x.id],t=h?habDesc(h,baseDe(pj)):x.tipo==="pas"?pasDesc(x.rz):x.texto;
+ return t?` data-tt="${U.esc(h?h.nombre:x.nombre)}" data-td="${U.esc(t)}."`:""}
 function detalleCodice(pj,x){const C=CODICES[pj.codice.id],h=HAB[x.id],pr=x.pr;
  const que=x.tipo==="pas"?`Pasiva · ${RAR_NOM[x.r]}`:`${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[x.r]}`;
- const txt=x.tipo==="pas"?pasDesc(x.rz):habDesc(h);
+ const txt=x.tipo==="pas"?pasDesc(x.rz):habDesc(h,baseDe(pj));
  const pie=x.estado==="tiene"?`<p class="max">Aprendida${x.tipo==="pas"?" · siempre activa":""}</p>`:pr.falta?`<p class="nota">Primero aprende ${U.esc((CPAS[pr.falta]||HAB[pr.falta]).nombre)}, la hoja anterior de esta rama.</p>`
   :`<button data-arb="${x.k}"${pj.puntosHab<pr.pts?" disabled":""}>Aprender · ${pr.pts} punto${pr.pts>1?"s":""}</button>`;
  return`<h4>${U.esc(x.nombre)}</h4><p class="nota">${U.esc(C.nombre)} · rama ${U.esc(x.rama)} · ${que}</p><p>${U.esc(txt)}.</p>${pie}`}
@@ -123,7 +126,7 @@ function detalleHoja(pj,x){
  if(x.tipo==="pas")return`<h4>${U.esc(x.nombre)} · pasiva</h4><p>${x.id===AFIANZA.id?"Tu rasgo de subclase rinde un 50 % más: ":""}${U.esc(pasDesc(x.id===AFIANZA.id?Object.fromEntries(Object.entries(x.rz).map(([k,v])=>[k,typeof v==="number"?v*AFIANZA.f:v])):x.rz))}.</p>
   ${x.estado==="tiene"?`<p class="max">Aprendida · siempre activa</p>`:btn("Aprender",x.pr,x.k)}`;
  const h=HAB[x.id],rg=pj.hab[x.id];
- return`<h4>${U.esc(h.nombre)}${rg?" "+ROM[rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h))}.</p>${(()=>{const a=rg?efRango(h,rg,pj):"",b=x.pr?efRango(h,(rg||0)+1,pj):"";
+ return`<h4>${U.esc(h.nombre)}${rg?" "+ROM[rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h,baseDe(pj)))}.</p>${(()=>{const a=rg?efRango(h,rg,pj):"",b=x.pr?efRango(h,(rg||0)+1,pj):"";
    return(rg&&a?`<p class="nota">Ahora (rango ${ROM[rg]}): ${U.esc(a)}.</p>`:"")+(x.pr&&b?`<p><b>${rg?`Al subir a rango ${ROM[rg+1]}`:"Al aprenderla (rango I)"}:</b> ${U.esc(b)}.${rg&&a===b?" Este rango no cambia las cifras.":""}</p>`:x.pr&&rg?`<p class="nota">Al subir de rango sus cifras no cambian por ahora.</p>`:"")})()}
   ${!x.pr?`<p class="max">Rango máximo</p>`:rg?btn(`Subir a rango ${ROM[rg+1]}`,x.pr,x.k):btn("Aprender",x.pr,x.k)}`}
 const lv=pj=>pj.nivel;
@@ -135,7 +138,7 @@ function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=rama
  el.innerHTML=`<div class="puntos"><b>${pj.puntosHab}</b><span>punto${pj.puntosHab===1?"":"s"} de habilidad<br><small>Ganas 2 por cada nivel${brotan?` · ${brotan} hoja${brotan>1?"s pueden":" puede"} brotar`:""}</small></span></div>
   <div class="arbol-zona"><div class="sauce-arbol"><canvas class="sauce-copa" aria-hidden="true"></canvas>
   <div class="ramas">${ramas.map(r=>`<section class="rama rama-${r.id}" aria-label="Rama ${r.nombre}"><header><b>${r.nombre}</b><small>${U.esc(r.sub)}</small><small class="cuenta">${cuenta(r)}</small></header>
-   <ol>${r.hojas.map(x=>`<li><button class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}" aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button></li>`).join("")}</ol></section>`).join("")}</div></div>
+   <ol>${r.hojas.map(x=>`<li><button class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}"${tipHoja(pj,x)} aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button></li>`).join("")}</ol></section>`).join("")}</div></div>
   <div class="hoja-detalle" aria-live="polite">${detalleHoja(pj,sel)}</div></div>
   <p class="nota">Las pasivas (hojas con borde de puntos) siempre están activas. Cada rango suma +3 de Poder (o +10 a la probabilidad de su efecto). Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
  const copa=el.querySelector(".sauce-copa"),a=U.objArte({tipo:"sauce"}).img;copa.width=a.width;copa.height=Math.round(a.height*.62);copa.getContext("2d").drawImage(a,0,0);
