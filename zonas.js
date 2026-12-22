@@ -120,7 +120,7 @@ function huellaObj(o,objArte){if(SIN_PISAR.has(o.tipo))return[];if(SIN_HUELLA.ha
  const tx0=Math.floor(x0/T),tx1=Math.floor((x0+W/2-1)/T),ty0=casa?Math.floor(y0/T):o.y;
  for(let ty=ty0;ty<=o.y;ty++)for(let tx=tx0;tx<=tx1;tx++)if(cubre(tx,ty)>=(casa?.5:.4))out.push([tx,ty]);
  return out.length?out:null}
-const pngProp=(k,fb,extra={})=>()=>{const c=ARTE["obj_"+k];if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
+const pngProp=(k,fb,extra={})=>()=>{const c=arteDe("obj_"+k);if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
 Object.assign(PROP,{
  roble:pngProp("roble",()=>arbol(0),{dy:4}),arbol_muerto:pngProp("arbol_muerto",()=>arbol(2),{dy:4}),setas:pngProp("setas",PROP.arbusto),tocon:pngProp("tocon",PROP.roca),
  tronco_caido:pngProp("tronco_caido",PROP.roca),juncos:pngProp("juncos",PROP.arbusto),nenufares:pngProp("nenufares",vacio),barca:pngProp("barca",PROP.carro),

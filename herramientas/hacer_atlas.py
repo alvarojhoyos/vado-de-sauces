@@ -46,8 +46,23 @@ def empaquetar(rutas):
     return salida
 
 
+def rescatar(lista):
+    """Un dibujo de la lista que solo está dentro de una hoja (subida por un colaborador) se recorta a su PNG: así no se pierde al rehacerlas."""
+    if not (HOJAS / "atlas.js").exists():
+        return
+    for h in json.loads(re.search(r"ARTE_HOJAS=(\[.*\]);", (HOJAS / "atlas.js").read_text(encoding="utf-8"), re.S)[1]):
+        if fuera := sorted(set(h["p"]) - set(lista)):
+            print(f"AVISO: estaban en {h['f']} y no en lista.js, dejan de usarse:", fuera)
+        for r in set(h["p"]) & set(lista):
+            if not (ARTE / r).exists():
+                x, y, w, a = h["p"][r]
+                (ARTE / r).parent.mkdir(parents=True, exist_ok=True)
+                Image.open(ARTE / h["f"]).convert("RGBA").crop((x, y, x + w, y + a)).save(ARTE / r)
+
+
 def main():
     lista = re.findall(r'"([^"]+\.png)"', (ARTE / "lista.js").read_text(encoding="utf-8"))
+    rescatar(lista)
     faltan = [r for r in lista if not (ARTE / r).exists()]
     lista = [r for r in lista if (ARTE / r).exists()]
     HOJAS.mkdir(exist_ok=True)
