@@ -11,13 +11,13 @@ Object.assign(ESPECIES,{
 Object.assign(FICHA,{
  uro:{altos:["fue","vit"],bajos:["des","int"],ataca:"fue",base:"Contundente",debil:{Perforante:1.5,Contundente:.5},animal:1,
   habs:[{nombre:"Topetazo",p:12,t:"Contundente",est:["Aturdido",25]},{nombre:"Cornada",p:15,t:"Perforante"}],mat:[["cuero_uro","Cuero de uro","cuero"],["cuerno_uro","Cuerno de uro","colmillo"],["cencerro_viejo","Cencerro viejo","amuleto"]],extra:["carne_uro","Carne de uro","carne"]},
- cuatrero:{altos:["des","vel"],ataca:"des",base:"Cortante",debil:{},humano:1,
+ cuatrero:{altos:["des","vel"],ajuste:[.9,.9],ataca:"des",base:"Cortante",debil:{},humano:1,
   habs:[{nombre:"Lazo",est:["Enredado",50]},{nombre:"Tajo al paso",p:15,t:"Cortante"}],mat:[["lazo_crin","Lazo de crin","harapo"],["hierro_marcar","Hierro de marcar","maza"],["hebilla_plata","Hebilla de plata","amuleto"]]},
  buitre:{altos:["vel","vit"],bajos:["mag"],ataca:"des",base:"Perforante",debil:{Rayo:1.5,Perforante:1.5,Necrótico:.5},animal:1,
   habs:[{nombre:"Picotazo",p:12,t:"Perforante",est:["Sangrado",30]},{nombre:"Batir de alas",p:8,t:"Viento",est:["Ceguera",30]}],mat:[["pluma_buitre","Pluma de buitre","ala"],["garra_buitre","Garra de buitre","colmillo"],["piedra_buche","Piedra de buche","gema"]]},
  esqueleto_jinete:{altos:["des","vol"],bajos:["mag"],ataca:"fue",base:"Perforante",debil:{Luz:1.5,Contundente:1.5,Perforante:.5,Necrótico:0},inmuneEst:["Veneno","Sangrado","Sueño"],
   habs:[{nombre:"Lanzada",p:15,t:"Perforante"},{nombre:"Galope vacío",p:10,t:"Necrótico",est:["Miedo",30]}],mat:[["hueso_jinete","Hueso de jinete","harapo"],["estribo_viejo","Estribo viejo","amuleto"],["bocado_bronce","Bocado de bronce","gema"]]},
- jinete:{altos:["fue","vel","vol"],ataca:"fue",base:"Perforante",debil:{Luz:1.5,Contundente:1.5,Perforante:.5,Necrótico:0,Sombra:.5},inmuneEst:["Veneno","Sangrado","Sueño"],ajuste:[.5,.55],
+ jinete:{altos:["fue","vel","vol"],ataca:"fue",base:"Perforante",debil:{Luz:1.5,Contundente:1.5,Perforante:.5,Necrótico:0,Sombra:.5},inmuneEst:["Veneno","Sangrado","Sueño"],ajuste:[.65,.6],
   llama:{esp:"esqueleto_jinete",n:2,umbral:.5,txt:"golpea la piedra con el casco: ¡dos jinetes se levantan de sus nichos!"},
   habs:[{nombre:"Carga sin riendas",p:25,t:"Perforante"},{nombre:"Coz de sombra",p:15,t:"Necrótico",est:["Aturdido",25]},{nombre:"Relincho hueco",est:["Miedo",60]},{nombre:"Los que cabalgaban con él",info:1,d:"A media Vida llama a 2 esqueletos de jinete"}],
   mat:[["crin_negra","Crin negra","piel"],["espuela_rota","Espuela rota","colmillo"],["brida_vacia","Brida vacía","amuleto"]]}});

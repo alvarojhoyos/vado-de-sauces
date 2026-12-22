@@ -38,7 +38,7 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 3. Añadir `<script src="aldeas/<id>.js"></script>` en `index.html` y en `editor-mapas.html`, antes de `datos.js`.
 
 4. El contenido que no es ficha (mapas, misiones, historias, charlas) va en `aldeas/<id>-*.js`, cargado después de `conversaciones.js`.
-5. Probarla abriendo el juego con `?aldea=<id>` y pasar `node herramientas/prueba_aldeas.js`.
+5. Probarla abriendo el juego con `?aldea=<id>` y pasar `node herramientas/prueba_aldeas.js` y `node herramientas/prueba_aldea.js <id>` (mapas e historias de esa aldea). Prado Hondo es el modelo: `aldeas/prado_hondo.js` (ficha), `-mapas.js` (criaturas, objetos y mapas, cargado tras `zonas.js` con las piezas de `UTIL_MAPA`) y `-historias.js` (encargos, hallazgos, historias y charlas, cargado antes de `explorar.js`). Una criatura sin dibujo propio usa el de otra con `como`.
 6. Cuando esté terminada, poner `lista:1`: desde entonces entra en el sorteo de las partidas nuevas.
 
 ## Varias aldeas a la vez (22-12-2026)
@@ -48,6 +48,15 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - Tablón, historias, trama, rumores, mapa de la comarca, posada, gremio, mesas y nombre de las piezas del herrero salen de la aldea donde estás.
 - En red, la aldea inicial sale del código de la sala: todo el grupo empieza en la misma.
 - Pendiente: viajar de una aldea a otra. Entonces hará falta un tablón guardado por aldea.
+
+## Explorar abre historias (22-12-2026)
+
+Tres campos opcionales de la ficha, con su forma exacta al principio de `explorar.js`. Ejemplo completo: `aldeas/vado_de_sauces-mina.js`.
+
+- `hallazgos`: algo que se encuentra una vez en un objeto del mapa (brilla en dorado). Vale para todo el grupo, sale en el diario y se puede hablar con los vecinos de `dicen`.
+- `explora`: qué hallazgo, mapa visitado o marca abre cada historia sin esperar días ni pedir confianza.
+- `cambios`: objetos que aparecen en un mapa cuando el pueblo cambia.
+- Prueba: `node herramientas/prueba_explorar.js`. Ritmo con y sin explorar: `node herramientas/simular_ritmo.js [--sin-explorar] [--detalle]`.
 
 ## Partidas guardadas
 

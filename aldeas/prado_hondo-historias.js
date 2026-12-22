@@ -95,10 +95,10 @@ A.explora={ph_jara_yegua:["ph_cinta","mapa:dehesa_2"],ph_milo_carro:["ph_rodera"
 A.cambios=[
  {mundo:"ph_lucero",mapa:"ph_plaza",tipo:"yegua",x:19,y:13,texto:"Lucero, castaño, con una pata un poco abierta. Lleva en la crin una cinta recién atada y busca manzanas en tus bolsillos."},
  {mundo:"ph_yegua",mapa:"dehesa_1",tipo:"yegua_blanca",x:16,y:20,texto:"La yegua blanca. Hoy ha bajado sola. Resopla, te huele la mano y se queda."},
- {mundo:"ph_osric",mapa:"ph_plaza",tipo:"cartel",x:22,y:25,texto:"«CARRERA DE LA FERIA. Abre la prueba Osric Varga, a pie. Se ruega no reír hasta el final.» Alguien ha añadido con tiza: «Ni al final»."},
+ {mundo:"ph_osric",mapa:"ph_plaza",tipo:"cartel",x:21,y:24,texto:"«CARRERA DE LA FERIA. Abre la prueba Osric Varga, a pie. Se ruega no reír hasta el final.» Alguien ha añadido con tiza: «Ni al final»."},
  {mundo:"ph_devuelto",mapa:"tumulos_1",tipo:"farol",x:10,y:12,texto:"Un farol encendido junto al túmulo de Froilán. Cada familia lo cuida una noche. Hoy le toca a Casa Trébol."},
  {mundo:"ph_pactado",mapa:"tumulos_1",tipo:"cartel",x:10,y:12,texto:"«Visita al túmulo de Froilán Riendalarga. Todos los días. Gratis. No tocar. Pregunte por Quico.»"},
- {mundo:"ph_callado",mapa:"ph_plaza",tipo:"puesto_mercado",x:16,y:24,texto:"Un puesto nuevo de Casa Trébol, con banderines. El bronce brilla mucho. Nadie pregunta de dónde sale."}];
+ {mundo:"ph_callado",mapa:"ph_plaza",tipo:"puesto_mercado",x:24,y:20,texto:"Un puesto nuevo de Casa Trébol, con banderines. El bronce brilla mucho. Nadie pregunta de dónde sale."}];
 
 // ---------- historias ----------
 HISTORIAS.push(
@@ -114,7 +114,7 @@ HISTORIAS.push(
   alCumplir:{rel:[["aldara",2,"Ahuyentó a los lobos de las Encinas Solas"]],evento:"Las yeguas de Prado Hondo volvieron a las Encinas Solas, pero siguen sin acercarse a las colinas."}},
 
  {id:"ph_osric_carrera",npc:"osric",arco:"ph_feria",busca:1,tema:"Osric y la carrera de la feria",aviso:"Osric te llama desde lejos. Muy lejos del corral.",
-  c:S=>true,
+  c:S=>S.rel("osric")>=1,
   esc:{inicio:{dice:"Mis padres me han apuntado a la carrera de la feria. A caballo. Yo. ¡Achís! Voy a perder, eso está claro. Solo quiero perder con dignidad. ¿Alguna idea?",accion:"Osric habla con un pañuelo en cada mano.",gesto:"nervioso",
     op:[["Corre tú, sin caballo",{rel:[["osric",3,"Le dio la idea de correr a pie en la feria"]],mundo:"ph_osric",flag:"ph_osric_pie"},"pie"],
      ["Díselo a tus padres: no eres jinete",{rel:[["osric",2,"Le animó a hablar claro con su familia"]],flag:"ph_osric_verdad"},"verdad"],
@@ -124,7 +124,7 @@ HISTORIAS.push(
    saluda:{dice:"Saludar se me da bien. Es lo que hago cuando no puedo hablar porque… ¡achís! Eso.",gesto:"neutral",fin:1}}},
 
  {id:"ph_jara_yegua",npc:"jara",arco:"ph_yegua",busca:1,tema:"La yegua que nadie marca",aviso:"Jara te espera junto al corral, con una cuerda enrollada al hombro.",
-  c:S=>true,
+  c:S=>S.rel("jara")>=3,
   esc:{inicio:{dice:"La yegua blanca de las Encinas Solas. Va a ser mía. Tengo la cuerda, tengo el hierro y tengo el talento. Lo que no tengo es que se deje.",accion:"Jara juega con la cuerda sin mirarla.",gesto:"serio",
     op:[["Lleva una cinta que dice «Inés»",{rel:[["jara",3,"Le contó que la yegua blanca era de su tía Inés"]],mundo:"ph_yegua",flag:"ph_jara_ines"},"ines",hallo("ph_cinta")],
      ["Prueba sin la cuerda",{rel:[["jara",2,"Le aconsejó acercarse a la yegua sin cuerda"]],mundo:"ph_yegua",flag:"ph_jara_suelta"},"suelta"],
@@ -136,7 +136,7 @@ HISTORIAS.push(
    no:{dice:"Habló quien no sabe lo que es querer algo que corre más que tú.",gesto:"enfadado",fin:1}}},
 
  {id:"ph_milo_carro",npc:"milo",arco:"ph_tumulos",busca:1,tema:"Milo ha medido algo raro",aviso:"Milo te tira de la manga: tiene algo que enseñarte. Dos veces.",
-  c:S=>true,
+  c:S=>S.rel("milo")>=3,
   esc:{inicio:{dice:"¿Has visto las roderas de la dehesa? ¿Las has visto? Las he medido. Cuatro palmos justos. ¡Cuatro! Van a las colinas de noche y vuelven más hondas. ¿Quién va a las colinas de noche?",accion:"Milo enseña una cuerda con nudos, uno por palmo.",gesto:"nervioso",
     op:[["Sigue midiendo y no se lo cuentes a nadie",{rel:[["milo",2,"Confió en Milo para seguir las roderas"]],flag:"ph_milo_sigue"},"sigue"],
      ["Pregúntaselo a tu hermano Quico",{rel:[["milo",1,"Le dijo que preguntara a Quico por las roderas"]],flag:"ph_milo_pregunta"},"quico"],
@@ -146,7 +146,7 @@ HISTORIAS.push(
    nada:{dice:"Leña. Sí. Claro. Aunque la leña pesa menos. La he medido. Dos veces.",gesto:"pensativo",fin:1}}},
 
  {id:"ph_beltran_cartas",npc:"beltran",arco:"ph_pueblo",tema:"Beltrán tiene un problema de correspondencia",
-  c:S=>S.rel("beltran")>=1,
+  c:S=>S.rel("beltran")>=3,
   esc:{inicio:{dice:"Es un asunto delicado. Redacto cartas ajenas. Personales. Dos personas del pueblo se escriben desde hace un año y ambas me pagan a mí. Mañana quieren conocerse. Nunca han escrito ni una línea. He escrito todo yo.",accion:"Beltrán cierra el libro de registro. Es la primera vez que lo ves cerrado.",gesto:"nervioso",
     op:[["Diles la verdad antes de mañana",{rel:[["beltran",2,"Le animó a confesar lo de las cartas"]],flag:"ph_cartas_verdad"},"verdad"],
      ["Que se vean: lo demás ya no es tuyo",{rel:[["beltran",2,"Le dijo que dejara que se conocieran"]],flag:"ph_cartas_boda"},"boda"],
@@ -156,7 +156,7 @@ HISTORIAS.push(
    yo:{dice:"…Nadie. No consta. Es usted la primera persona que lo pregunta. Voy a apuntar la hora, si no le importa.",gesto:"sorprendido",fin:1}}},
 
  {id:"ph_quico_consejo",npc:"quico",arco:"ph_tumulos",busca:1,usaEnc:1,tema:"Quico sabe quién roba en las colinas",aviso:"Quico te hace señas desde el mostrador: tiene una propuesta.",
-  c:S=>true,
+  c:S=>S.rel("quico")>=3,
   esc:{inicio:{dice:"Mira, entre amigos: lo de las colinas es cosa de los cuatreros. Forasteros. Gente sin mostrador. Tú les das un susto en el Carrizal Hondo, el pueblo duerme tranquilo y yo te lo agradezco en moneda. ¿Trato?",accion:"Quico extiende la mano antes de terminar la frase.",gesto:"sonrie",
     op:[["Trato",{rel:[["quico",2,"Aceptó ir contra los cuatreros"]],enc:caza("cuatrero",3,2,"Un susto a los cuatreros","Quico dice que los cuatreros del Carrizal Hondo (al este de la cañada) son quienes abren los túmulos. Abate 3 y vuelve con él.")},"si"],
      ["¿Los has visto tú abrir un túmulo?",{rel:[["quico",-1,"Le pidió pruebas contra los cuatreros"]],flag:"ph_quico_pruebas"},"pruebas"],
@@ -167,7 +167,7 @@ HISTORIAS.push(
   alCumplir:{rel:[["quico",1,"Dio un susto a los cuatreros por él"]],flag:"ph_cuatreros_no",evento:"Los cuatreros del Carrizal se dispersaron, pero otra noche amaneció abierto un túmulo más."}},
 
  {id:"ph_rosalba_lucero",npc:"rosalba",arco:"ph_pueblo",busca:1,usaEnc:1,tema:"Rosalba no ha dormido",aviso:"Rosalba te espera en la posada con dos tazas. Una es para ti.",
-  c:S=>true,
+  c:S=>S.rel("rosalba")>=4,
   esc:{inicio:{dice:"Siéntate, corazón. Mi Andrés no monta desde el otoño pasado. Cree que Lucero se escapó porque él dejó mal cerrada la puerta. Y la puerta estaba bien. Lo vendí yo. Debía cuatro meses de harina.",accion:"Rosalba da vueltas a una taza que ya está fría.",gesto:"triste",
     op:[["Lucero está cerca: los cuatreros se lo llevaron",{rel:[["rosalba",3,"Le trajo noticias de Lucero"]],enc:caza("cuatrero",2,3,"Traer a Lucero a casa","Lucero está con los cuatreros del Carrizal Hondo. Abate 2 y el camino quedará libre para que vuelva con Andrés.")},"cerca",hallo("ph_collar")],
      ["Busquemos a ese caballo",{rel:[["rosalba",2,"Se ofreció a buscar a Lucero"]],enc:caza("cuatrero",2,3,"Traer a Lucero a casa","El hombre que compró a Lucero cabalgaba con los cuatreros del Carrizal Hondo, al este de la cañada. Abate 2 y tráelo de vuelta.")},"busca"],
@@ -178,7 +178,7 @@ HISTORIAS.push(
   alCumplir:{rel:[["rosalba",4,"Trajo de vuelta a Lucero"]],mundo:"ph_lucero",evento:"Lucero volvió a Prado Hondo y Rosalba le contó la verdad a su nieto."}},
 
  {id:"ph_gaspar_bronce",npc:"gaspar",arco:"ph_tumulos",busca:1,tema:"Gaspar quiere quitarse un peso",aviso:"La fragua de Gaspar está encendida a deshora. Te ha visto pasar.",
-  c:S=>true,
+  c:S=>S.rel("gaspar")>=4,
   esc:{inicio:{dice:"Cierra la puerta. Hay alguien que me trae bronce por las noches y me paga por fundirlo. Bronce viejo. Precioso. Lo deja en la puerta de atrás. Nunca pregunté de dónde sale. Y creo que eso ya es saberlo.",accion:"Gaspar abre la mano: tiene una hebilla con forma de caballo que no se ha atrevido a fundir.",gesto:"triste",
     op:[["No fundas ni una pieza más",{rel:[["gaspar",2,"Le pidió que dejara de fundir el bronce"]],flag:"ph_gaspar_para"},"para"],
      ["¿Cómo es quien lo trae?",{rel:[["gaspar",1,"Le preguntó quién traía el bronce"]],flag:"ph_gaspar_pista"},"quien"],
@@ -188,7 +188,7 @@ HISTORIAS.push(
    aldara:{dice:"A Aldara. Sí. Me temblarán las rodillas, pero sí. Prefiero que me tiemblen un día y no todas las noches.",gesto:"nervioso",fin:1}}},
 
  {id:"ph_tilda_copa",npc:"tilda",arco:"ph_tumulos",tema:"Tilda vende una copa que no quiere vender",
-  c:S=>true,
+  c:S=>S.rel("tilda")>=4,
   esc:{inicio:{dice:"Ven, detrás de la avena. ¿Ves esta copa? La compré barata. Quince cobres. Vale doscientos. Bronce antiguo, dos caballos grabados. Desde que la tengo se me corta la leche. Te la dejo en treinta. En veinte. Llévatela.",accion:"Tilda sujeta la copa con un trapo, como si quemara.",gesto:"nervioso",
     op:[["Te la compro y la devuelvo a las colinas",{rel:[["tilda",2,"Le compró la copa para devolverla a su túmulo"],["lino",1,"Devolvió una copa robada de los túmulos"]],oro:-20,flag:"ph_copa_vuelta"},"compra",S=>S.oro>=20],
      ["¿A quién se la compraste?",{rel:[["tilda",0,"Le preguntó de dónde salió la copa"]],flag:"ph_tilda_pista"},"quien"],
@@ -198,7 +198,7 @@ HISTORIAS.push(
    tu:{dice:"¿Yo? ¿A las colinas? ¿Con estas rodillas? …Se la llevaré a Lino. Pero me debes un guiso. Bueno, te lo debo yo. No sé. Estoy nerviosa.",gesto:"nervioso",fin:1}}},
 
  {id:"ph_aldara_ajuar",npc:"aldara",arco:"ph_tumulos",busca:1,usaEnc:1,tema:"Aldara sabe algo de los túmulos",aviso:"Aldara cierra la puerta de la Casa del Gremio y te pide que te quedes.",
-  c:S=>true,
+  c:S=>S.rel("aldara")>=4,
   esc:{inicio:{dice:"El túmulo de mi abuelo está vacío de arreos. Lo sé desde primavera. No lo dije. Si se corre la voz, no viene nadie a la feria, y sin feria hay seis familias que no pasan el invierno. Dime que hice mal.",accion:"Aldara no se sienta. Tampoco te mira las manos esta vez.",gesto:"serio",
     op:[["Hiciste mal, y aún puedes arreglarlo",{rel:[["aldara",2,"Le dijo a la cara que callar estuvo mal"]],flag:"ph_aldara_mal",enc:caza("buitre",3,2,"Limpiar las colinas","Aldara quiere que las familias puedan volver a las Colinas de los Túmulos sin miedo. Abate 3 buitres carroñeros.")},"mal"],
      ["Pensaste en los vivos",{rel:[["aldara",1,"Entendió por qué calló lo de los túmulos"]],flag:"ph_aldara_bien",enc:caza("buitre",3,2,"Limpiar las colinas","Aldara quiere que las familias puedan volver a las Colinas de los Túmulos sin miedo. Abate 3 buitres carroñeros.")},"bien"],
@@ -209,7 +209,7 @@ HISTORIAS.push(
   alCumplir:{rel:[["aldara",2,"Despejó de buitres las colinas"]],evento:"Las familias volvieron a dejar flores en las Colinas de los Túmulos."}},
 
  {id:"ph_lino_miedo",npc:"lino",arco:"ph_templo",busca:1,usaEnc:1,tema:"El Hermano Lino no quiere bajar",aviso:"El Hermano Lino te espera al pie del altar, con un farol sin encender.",
-  c:S=>true,
+  c:S=>S.rel("lino")>=4,
   esc:{inicio:{dice:"Perdona que te lo cuente. Cada año debo bajar a las catacumbas y rezar por los primeros. Llevo tres firmando la visita desde el primer escalón. Tengo miedo. No de ellos. De que me pregunten por qué no bajo.",accion:"Lino deja el farol en el suelo con mucho cuidado.",gesto:"triste",
     op:[["Bajaré yo y rezaré en tu nombre",{rel:[["lino",2,"Se ofreció a bajar a las catacumbas por él"]],enc:caza("esqueleto_jinete",3,3,"Descanso para los primeros","Lino no se atreve a bajar. Devuelve el descanso a 3 esqueletos de jinete, en el Alto de los Primeros o en las catacumbas, y dile que ya puede ir.")},"yo"],
      ["El miedo no te hace mal sacerdote",{rel:[["lino",3,"Le quitó peso a su miedo"]],flag:"ph_lino_calma"},"calma"],
@@ -220,7 +220,7 @@ HISTORIAS.push(
   alCumplir:{rel:[["lino",3,"Devolvió el descanso a los primeros jinetes"]],dar:["agua_bendita",2],evento:"El Hermano Lino bajó por fin a las catacumbas. Tardó una hora en bajar doce escalones."}},
 
  {id:"ph_gaspar_espada",npc:"gaspar",arco:"ph_herreria",usaEnc:1,req:["ph_gaspar_bronce"],tema:"La espada sin terminar de Gaspar",
-  c:S=>true,
+  c:S=>S.rel("gaspar")>=5,
   esc:{inicio:{dice:"Siete años lleva esa espada en la pared. Le falta el filo. Bueno, le falta un acero que no tenga miedo de doblarse. Los hierros de marcar de los cuatreros son míos, de mis buenos tiempos. Con tres la termino.",accion:"Gaspar descuelga la espada y la sostiene como quien sostiene a un recién nacido.",gesto:"pensativo",
     op:[["Te traigo esos hierros",{rel:[["gaspar",2,"Prometió ayudarle a terminar su espada"]],enc:trae("hierro_marcar",3,3,"El filo que faltaba","Gaspar necesita 3 hierros de marcar para terminar su espada. Los llevan los cuatreros de la cañada.")},"si"],
      ["¿Y las herraduras?",{rel:[["gaspar",1,"Le preguntó por las herraduras"]]},"herr"]]},
@@ -361,7 +361,7 @@ Object.assign(OPCIONES_NPC,{
 const D=k=>S=>!!S.flags["ph_final_"+k],yaFinal=S=>D("devolver")(S)||D("callar")(S)||D("pactar")(S);
 Object.assign(TEMAS_VIVOS,{
  aldara:[
-  {id:"v_aldara_feria",tema:"La feria de otoño",cita:"la feria",pregunta:"¿Cómo va la feria?",si:S=>S.gremio,v:[
+  {id:"v_aldara_feria",tema:"La feria de otoño",cita:"la feria",pregunta:"¿Cómo va la feria?",si:S=>S.gremio||S.mia("ph_aldara_feria"),v:[
    [D("devolver"),"Vinieron la mitad. Compraron la mitad. Pero miraron a los ojos. Pasaremos el invierno justos y derechos.","asiente","Justos y derechos. Lo repetiré cuando llegue febrero."],
    [D("callar"),"Llena. La mejor que recuerdo. Bebí a la salud de todos y me supo a tierra.","triste","Llena. No me hagas repetirlo."],
    [D("pactar"),"Vino gente solo para ver el túmulo. Compraron yeguas al salir. Mi abuelo vendiendo caballos después de muerto. Le habría encantado.","sonrie","Mi abuelo sigue vendiendo. Quién lo diría."],

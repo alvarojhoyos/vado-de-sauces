@@ -429,7 +429,10 @@ const HIST={pausa:1,esperaNpc:2,maxPend:4,pausaMin:60,esperaMin:240}; // pausa y
 // y basta con cerca de la mitad de la confianza (nunca con alguien a quien le caes mal). Lo que cuenta la historia (jefe vencido, pista hallada, encargo cumplido) se sigue exigiendo.
 const RITMO=juntarAldeas("ritmo"),tocaPorNivel=(b,S)=>S.grupo>=(RITMO[b.id]||Infinity);
 const estadoRelajado=S=>({...S,dia:Infinity,etapa:Infinity,rel:id=>{const r=S.rel(id);return r<0?r:1+2*r},mat:e=>S.mat(e)?Infinity:0});
-const historiaLista=(b,S)=>{try{return!!b.c(S)&&!(b.dia&&S.dia<b.dia)||tocaPorNivel(b,S)&&!!b.c(estadoRelajado(S))}catch(e){return false}};
+// Explorar también abre historias (ALDEA.explora, explorar.js): con una pista hallada o la zona pisada no se pide confianza, salvo que le caigas mal.
+const tocaPorExplorar=(b,S)=>(EXPLORA[b.id]||[]).some(k=>k.startsWith("mapa:")?!!(S.fue&&S.fue(k.slice(5))):!!(S.flags[k]||S.flags["hallo_"+k]));
+const estadoExplorado=S=>({...estadoRelajado(S),rel:id=>S.rel(id)<0?S.rel(id):Infinity});
+const historiaLista=(b,S)=>{try{return!!b.c(S)&&!(b.dia&&S.dia<b.dia)||tocaPorExplorar(b,S)&&!!b.c(estadoExplorado(S))||tocaPorNivel(b,S)&&!!b.c(estadoRelajado(S))}catch(e){return false}};
 const MUNDO={empanadas:"Fenna vende empanadas de jabalí en el Horno y Despensa Trigal.",herreria_7:"Brokk ofrece piezas más finas en la herrería (nivel 7).",ysolde_remedio:"Madre Ysolde te da su remedio de la Llama una vez al día, sin cobrar.",gremio_secreto:"Hagen y tú compartís el secreto de la Mina Honda."};
 const MUNDO_SALUDO=[
  ["empanadas","fenna","—¡Ay, la que salvó a mi Nilo! Pasa, que acabo de sacar las empanadas de jabalí."],
@@ -587,10 +590,10 @@ function histProximos(H,S,vivos){const r=[],hace=(t,n)=>S.min-(t===undefined?-In
  for(const b of HISTORIAS){if(aldeaDeNpc(b.npc)!==ALDEA.id)continue; // cada aldea cuenta sus historias
   if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
   if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.usaEnc&&vivos>=3)continue;
-  if(tocaPorNivel(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)
+  if(tocaPorNivel(b,S)||tocaPorExplorar(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)
    :S.dia-(H.ult===undefined?-99:H.ult)<HIST.pausa||((H.ultNpc||{})[b.npc]===undefined?-99:H.ultNpc[b.npc])+HIST.esperaNpc>S.dia)continue;
   if(historiaLista(b,S))r.push(b)}
- return r}
+ return r.sort((a,b)=>tocaPorExplorar(b,S)-tocaPorExplorar(a,S))} // primero, lo que nace de explorar
 
 // Caja de cada tienda (C6): capital total por tienda, sin tope por objeto. Aldea 10 oro (Alvaro, 18-12; el doc 05 decía 5); pueblo 20, ciudad 300, lujo 3.000.
 const CAPITAL={aldea:1000,pueblo:2000,ciudad:30000,lujo:300000};
