@@ -9,10 +9,10 @@ function transporteLocal(codigo){const ch=new BroadcastChannel("vado_red_"+codig
 // WebSocket contra el relé del anfitrión (escritorio/src-tauri/src/rele.rs). Si se corta, vuelve a conectar solo.
 // Sin conexión se guardan los mensajes que importan; la presencia (que se repite sola) se descarta.
 const REPITE=["hola","latido","estado"],EFIMERO=["pos","pa","mo"];
-function transporteWS(url,codigo){let ws=null,fn=null,fin=false,reint=0;const cola=[];
+function transporteWS(url,codigo,version){let ws=null,fn=null,fin=false,reint=0;const cola=[];
  const o={abierto:false,enviar(m){const s=JSON.stringify(m);if(ws&&ws.readyState===1)ws.send(s);else if(!REPITE.includes(m.t)&&!EFIMERO.includes(m.k)&&cola.length<200)cola.push(s)},alRecibir(f){fn=f},cerrar(){fin=true;clearTimeout(reint);if(ws)ws.close()}};
  const conectar=()=>{ws=new WebSocket(url);
-  ws.onopen=()=>{o.abierto=true;ws.send(JSON.stringify({t:"union",codigo}));cola.splice(0).forEach(s=>ws.send(s))};
+  ws.onopen=()=>{o.abierto=true;ws.send(JSON.stringify({t:"union",codigo,v:version}));cola.splice(0).forEach(s=>ws.send(s))};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(fn)fn(m)};
   ws.onclose=()=>{o.abierto=false;if(!fin)reint=setTimeout(conectar,1000)}};
  conectar();return o}
@@ -22,9 +22,12 @@ function urlAnfitrion(t){const m=/^(?:wss?:\/\/)?([a-z0-9][a-z0-9.-]*)(?::(\d{1,
 // Bus en memoria para pruebas: cada llamada a crear() es un jugador; lo que envía uno lo reciben los demás (síncrono).
 function busMemoria(){const subs=new Set();return{crear(){const o={fn:null,enviar(m){const c=JSON.stringify(m);[...subs].forEach(s=>{if(s!==o&&s.fn)s.fn(JSON.parse(c))})},alRecibir(f){o.fn=f},cerrar(){subs.delete(o)}};subs.add(o);return o}}}
 function codigoSala(){const L="ABCDEFGHJKLMNPQRSTUVWXYZ";let c="";for(let i=0;i<4;i++)c+=L[Math.random()*L.length|0];return c}
+// Todos llevan la misma versión. Al que no la tiene lo para el relé del anfitrión; aquí, el cliente nuevo que llega a un anfitrión antiguo.
+function motivoVersion(mia,suya){const n=v=>txt(v,20).split(".").map(Number),a=n(mia),b=n(suya),i=a.findIndex((x,k)=>x!==b[k]);
+ return suya&&i>=0&&a[i]<b[i]?`Tu juego es la versión ${mia} y el del anfitrión, la ${txt(suya,20)}. Vuelve al menú y pulsa «Actualizar».`:`El anfitrión tiene una versión anterior del juego${suya?`, la ${txt(suya,20)}`:""}, y tú la ${mia}. Pídele que pulse «Actualizar» en su menú y que vuelva a abrir la sala.`}
 // --- sala ---
 // o: {transporte, rol:"dueno"|"cliente", codigo, jid, nombre, n (jugadores del mundo, solo dueño en sala nueva), miembros ([{jid,nombre,clase}] al reanudar un mundo),
-//     unica (no repetir clase, solo dueño), ahora, cada, alClaseTomada, alEstado, alInicio, alPausa, alRechazo, alDuenoCaido, alSinSala}
+//     version (si se da, solo se juega con quien lleve la misma), unica (no repetir clase, solo dueño), ahora, cada, alClaseTomada, alEstado, alInicio, alPausa, alRechazo, alDuenoCaido, alSinSala}
 function crearSala(o){
  const ahora=o.ahora||Date.now,cada=o.cada||((f,ms)=>{const i=setInterval(f,ms);return()=>clearInterval(i)}),T=o.transporte,yo=o.jid,dueno=o.rol==="dueno",nop=()=>{};
  const cb={estado:o.alEstado||nop,inicio:o.alInicio||nop,pausa:o.alPausa||nop,rechazo:o.alRechazo||nop,duenoCaido:o.alDuenoCaido||nop,juego:o.alJuego||nop,sinSala:o.alSinSala||nop,claseTomada:o.alClaseTomada||nop};
@@ -35,7 +38,7 @@ function crearSala(o){
  if(dueno){J[yo]={...yoInfo,visto:ahora()};if(miembros)miembros.forEach(m=>{if(m.jid!==yo)J[m.jid]={jid:m.jid,nombre:txt(m.nombre,MAX_NOMBRE),clase:m.clase||"",listo:true,visto:0}});else if(!o.n)n=2}
  const viva=p=>p.jid===yo||ahora()-p.visto<CAIDA;
  const faltan=()=>fase!=="jugando"?[]:Object.values(J).filter(p=>!viva(p)).map(p=>p.nombre);
- const snap=()=>({codigo:o.codigo,de:yo,n,fase,jugadores:Object.values(J).map(p=>({jid:p.jid,nombre:p.nombre,clase:p.clase,listo:p.listo,conectado:viva(p)})),pausa:faltan(),dueno:duenoJid,unica});
+ const snap=()=>({codigo:o.codigo,de:yo,n,fase,jugadores:Object.values(J).map(p=>({jid:p.jid,nombre:p.nombre,clase:p.clase,listo:p.listo,conectado:viva(p)})),pausa:faltan(),dueno:duenoJid,unica,v:o.version});
  // «No repetir clase»: si dos hacen el rito a la vez, gana el primero que llega al anfitrión y el otro lo repite.
  const tomada=(jid,clase)=>unica&&fase==="lobby"&&!!clase&&Object.values(J).some(p=>p.jid!==jid&&p.listo&&p.clase===clase);
  const puede=()=>dueno&&fase==="lobby"&&Object.keys(J).length===n&&Object.values(J).every(p=>viva(p)&&p.listo);
@@ -50,13 +53,14 @@ function crearSala(o){
     p.nombre=txt(m.nombre,MAX_NOMBRE)||p.nombre;if(fase==="lobby"){if(m.listo&&tomada(jid,txt(m.clase,40))){p.clase="";p.listo=false;envia({t:"clase",a:jid})}else{p.clase=txt(m.clase,40);p.listo=!!m.listo}}p.visto=ahora();difunde()}
    else if(m.t==="latido"&&J[m.jid]){const antes=viva(J[m.jid]);J[m.jid].visto=ahora();if(!antes)difunde()}
    else if(m.t==="adios"&&J[m.jid]&&m.jid!==yo){if(fase==="lobby")delete J[m.jid];else J[m.jid].visto=0;difunde()}
-  }else{
-   if(m.t==="estado"&&typeof m.de==="string"){if(duenoJid&&m.de!==duenoJid)return;duenoJid=m.de;ultimoEstado=ahora();tuvoEstado=true;duenoMarcado=false;n=m.n;
+  }else{if(rechazado)return;
+   if(m.t==="estado"&&typeof m.de==="string"){if(o.version&&m.v!==o.version){rechazado=true;cb.rechazo(motivoVersion(o.version,m.v));return}
+    if(duenoJid&&m.de!==duenoJid)return;duenoJid=m.de;ultimoEstado=ahora();tuvoEstado=true;duenoMarcado=false;n=m.n;
     if(fase==="lobby"&&m.fase==="jugando"&&Array.isArray(m.jugadores)&&m.jugadores.some(j=>j&&j.jid===yo)){fase="jugando";miembros=m.jugadores.map(j=>({jid:j.jid,nombre:j.nombre,clase:j.clase}));cb.inicio({codigo:m.codigo,n:m.n,dueno:m.de,miembros})} // se perdió el mensaje de inicio
     fase=m.fase;
     const e={codigo:m.codigo,de:m.de,n:m.n,fase:m.fase,jugadores:Array.isArray(m.jugadores)?m.jugadores:[],pausa:Array.isArray(m.pausa)?m.pausa:[],puedeIniciar:false,dueno:m.dueno,unica:!!m.unica};ultE=e;cb.estado(e);avisaPausa(e.pausa)}
    else if(m.t==="clase"&&m.a===yo){if(yoInfo.listo){yoInfo.clase="";yoInfo.listo=false;cb.claseTomada()}}
-   else if(m.t==="rechazo"&&m.a===yo){rechazado=true;cb.rechazo(txt(m.motivo,120))}
+   else if(m.t==="rechazo"&&m.a===yo){rechazado=true;cb.rechazo(o.version&&m.v&&m.v!==o.version?motivoVersion(o.version,m.v):txt(m.motivo,120))}
    else if(m.t==="inicio"&&Array.isArray(m.miembros)){if(!m.miembros.some(x=>x&&x.jid===yo))return;fase="jugando";miembros=m.miembros;cb.inicio({codigo:m.codigo,n:m.n,dueno:m.de,miembros:m.miembros})}
   }}
  T.alRecibir(alMensaje);

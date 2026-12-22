@@ -32,17 +32,23 @@ fn ips() -> Vec<String> {
     l.iter().filter(|i| util(i)).map(Ipv4Addr::to_string).collect()
 }
 
+/// La misma que enseña el título; en red, todos tienen que llevar la misma (rele.rs).
+#[tauri::command]
+fn version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
 /// Lo llama el juego al crear o reanudar un mundo como anfitrión (así el aviso del firewall
 /// de Windows solo le sale a quien aloja). Si ya está abierto, solo devuelve la dirección.
 #[tauri::command]
-async fn iniciar_servidor() -> Result<Servidor, String> {
+async fn iniciar_servidor(app: tauri::AppHandle) -> Result<Servidor, String> {
     let mut abierto = PUERTO_ABIERTO.lock().await;
     let puerto = match *abierto {
         Some(p) => p,
         None => {
             let oyente = rele::escuchar().await.map_err(|e| e.to_string())?;
             let p = oyente.local_addr().map_err(|e| e.to_string())?.port();
-            tauri::async_runtime::spawn(rele::servir(oyente));
+            tauri::async_runtime::spawn(rele::servir(oyente, version(app)));
             *abierto = Some(p);
             p
         }
@@ -55,6 +61,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             iniciar_servidor,
+            version,
             actualizar::buscar_actualizacion,
             actualizar::actualizar
         ])

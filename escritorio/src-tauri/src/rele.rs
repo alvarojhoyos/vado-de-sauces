@@ -1,6 +1,7 @@
 //! Relé del multijugador en red local: corre en el PC del anfitrión y reenvía lo que envía un
 //! jugador a los demás de su sala. No interpreta el juego: solo lee el código de la sala del
-//! primer mensaje ({"t":"union","codigo":"ABCD"}). No depende de Tauri, así se prueba suelto.
+//! primer mensaje ({"t":"union","codigo":"ABCD","v":"0.3.2"}) y la versión del juego: quien no lleva
+//! la misma que el anfitrión no entra en la sala y recibe el motivo. No depende de Tauri, así se prueba suelto.
 use std::{collections::HashMap, io, sync::Arc, time::Duration};
 
 use futures_util::{SinkExt, StreamExt};
@@ -39,14 +40,16 @@ pub async fn escuchar() -> io::Result<TcpListener> {
     Err(error)
 }
 
-pub async fn servir(oyente: TcpListener) {
+/// `version`: la del anfitrión; solo entran los que llevan la misma.
+pub async fn servir(oyente: TcpListener, version: String) {
+    let version: Arc<str> = version.into();
     let salas = Salas::default();
     let mut id = 0u64;
     loop {
         match oyente.accept().await {
             Ok((tcp, _)) => {
                 id += 1;
-                tokio::spawn(atender(tcp, id, salas.clone()));
+                tokio::spawn(atender(tcp, id, salas.clone(), version.clone()));
             }
             Err(_) => tokio::time::sleep(Duration::from_millis(200)).await,
         }
@@ -61,14 +64,29 @@ fn origen_permitido(pedido: &Request) -> bool {
     }
 }
 
-fn codigo_de(texto: &str) -> Option<String> {
+/// Código de la sala y versión del juego que pide entrar (las anteriores a la 0.3.2 no la mandan).
+fn codigo_de(texto: &str) -> Option<(String, Option<String>)> {
     let v: serde_json::Value = serde_json::from_str(texto).ok()?;
     let c = v.get("codigo")?.as_str()?;
     (v.get("t")?.as_str()? == "union" && c.len() == 4 && c.bytes().all(|b| b.is_ascii_uppercase()))
-        .then(|| c.to_owned())
+        .then(|| (c.to_owned(), v.get("v").and_then(|v| v.as_str()).map(str::to_owned)))
 }
 
-async fn atender(tcp: TcpStream, id: u64, salas: Salas) {
+/// Respuesta al saludo de quien lleva otra versión. Los juegos antiguos enseñan «motivo» tal cual (hasta 120 letras);
+/// los nuevos miran «v» y explican quién tiene que actualizar.
+fn rechazo(texto: &str, version: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(texto).ok()?;
+    let jid = v.get("jid")?.as_str()?;
+    (v.get("t")?.as_str()? == "hola").then(|| {
+        serde_json::json!({
+            "t": "rechazo", "a": jid, "v": version,
+            "motivo": format!("Tu juego no está al día. Vuelve al menú y pulsa «Actualizar» para tener la {version}, como el anfitrión.")
+        })
+        .to_string()
+    })
+}
+
+async fn atender(tcp: TcpStream, id: u64, salas: Salas, version: Arc<str>) {
     let _ = tcp.set_nodelay(true);
     let config = WebSocketConfig::default()
         .max_message_size(Some(MAX_MENSAJE))
@@ -89,7 +107,20 @@ async fn atender(tcp: TcpStream, id: u64, salas: Salas) {
     let Ok(Some(Ok(Message::Text(primero)))) = timeout(espera, ws.next()).await else {
         return;
     };
-    let Some(codigo) = codigo_de(&primero) else { return };
+    let Some((codigo, suya)) = codigo_de(&primero) else { return };
+    if suya.as_deref() != Some(&*version) {
+        // Fuera de la sala: ni ve a los demás ni ellos a él.
+        while let Some(Ok(m)) = ws.next().await {
+            if let Message::Text(t) = m {
+                if let Some(r) = rechazo(&t, &version) {
+                    if ws.send(Message::text(r)).await.is_err() {
+                        return;
+                    }
+                }
+            }
+        }
+        return;
+    }
     let (envio, mut recibo) = mpsc::channel(COLA);
     {
         let mut s = salas.lock().await;
@@ -122,5 +153,36 @@ async fn atender(tcp: TcpStream, id: u64, salas: Salas) {
         if sala.is_empty() {
             s.remove(&codigo);
         }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+    use tokio_tungstenite::connect_async;
+
+    async fn unir(dir: &str, union: &str, jid: &str) -> impl StreamExt<Item = String> + Unpin {
+        let (mut ws, _) = connect_async(dir).await.unwrap();
+        ws.send(Message::text(union)).await.unwrap();
+        ws.send(Message::text(format!(r#"{{"t":"hola","jid":"{jid}"}}"#))).await.unwrap();
+        Box::pin(ws.filter_map(|m| async { m.ok().and_then(|m| m.into_text().ok()).map(|t| t.to_string()) }))
+    }
+
+    #[tokio::test]
+    async fn solo_entra_la_misma_version() {
+        let oyente = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let dir = format!("ws://{}", oyente.local_addr().unwrap());
+        tokio::spawn(servir(oyente, "0.3.2".into()));
+        let mut dueno = unir(&dir, r#"{"t":"union","codigo":"ABCD","v":"0.3.2"}"#, "dueno").await;
+        // La 0.3.1 y anteriores no mandan versión.
+        for (union, jid) in [(r#"{"t":"union","codigo":"ABCD"}"#, "vieja"), (r#"{"t":"union","codigo":"ABCD","v":"0.3.3"}"#, "nueva")] {
+            let r = unir(&dir, union, jid).await.next().await.unwrap();
+            let r: serde_json::Value = serde_json::from_str(&r).unwrap();
+            assert_eq!((&r["t"], &r["a"], &r["v"]), (&"rechazo".into(), &jid.into(), &"0.3.2".into()));
+            assert!(r["motivo"].as_str().unwrap().chars().count() <= 120);
+        }
+        let _igual = unir(&dir, r#"{"t":"union","codigo":"ABCD","v":"0.3.2"}"#, "igual").await;
+        // El primer mensaje que llega al anfitrión es el del que sí entra.
+        assert!(dueno.next().await.unwrap().contains("igual"));
     }
 }
