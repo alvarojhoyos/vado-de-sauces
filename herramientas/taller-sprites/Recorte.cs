@@ -270,7 +270,7 @@ class Recorte {
             }
         } else if (m == "centradas") {
             for (int i = 0; i < l.Count; i++) {
-                var c = l[i].C; double k = Math.Max((double)c.Width / N("w"), (double)c.Height / N("h"));
+                var c = l[i].C; double k = Math.Max((double)c.Width / (r.ContainsKey("anchos") ? Convert.ToInt32(((System.Collections.IEnumerable)r["anchos"]).Cast<object>().ElementAt(i)) : N("w")), (double)c.Height / N("h"));
                 int w = Math.Max(1, (int)Math.Round(c.Width / k)), h = Math.Max(1, (int)Math.Round(c.Height / k));
                 s.Add(SinMotas(Borde(Reducir(c, w, h, l[i].Et)), 0.02).En(tam[i][0], tam[i][1], (tam[i][0] - w) / 2, (tam[i][1] - h) / 2));
             }

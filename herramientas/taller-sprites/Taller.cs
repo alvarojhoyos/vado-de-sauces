@@ -90,7 +90,7 @@ class Ventana : Form {
     readonly PictureBox foto = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(58, 90, 58) };
     readonly Button bIr = new Button { Text = "Empezar", AutoSize = true }, bRep = new Button { Text = "Repetir este dibujo", AutoSize = true, Enabled = false }, bBien = new Button { Text = "Está bien, dejarlo", AutoSize = true, Enabled = false };
     readonly ProgressBar barra = new ProgressBar { Dock = DockStyle.Fill };
-    readonly ComboBox cModelo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 190 }; readonly NumericUpDown nRes = new NumericUpDown { Minimum = 0, Maximum = 90, Value = 10, Width = 50 };
+    readonly ComboBox cModelo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 190 }; readonly NumericUpDown nRes = new NumericUpDown { Minimum = 0, Maximum = 90, Value = 5, Width = 50 };
     readonly AutoResetEvent despertar = new AutoResetEvent(false); Thread hilo; volatile bool parar, cerrando; bool marcando; string modelo = ""; int reserva;
 
     static Button B(string t, EventHandler h) { var b = new Button { Text = t, AutoSize = true }; b.Click += h; return b; }
@@ -99,17 +99,17 @@ class Ventana : Form {
     public Ventana() {
         Text = "Taller de sprites · Los Sauces de Eredia"; Font = new Font("Segoe UI", 9f); ClientSize = new Size(1060, 700); MinimumSize = new Size(860, 560); StartPosition = FormStartPosition.CenterScreen;
         fAj = Path.Combine(ta.Casa, "ajustes.json"); try { aj = (Dic)Codex.J.DeserializeObject(File.ReadAllText(fAj)); } catch { }
-        cModelo.Items.AddRange(new object[] { "El que menos gasta (Luna)", "El normal de Codex" }); cModelo.SelectedIndex = Aj("modelo", "0") == "1" ? 1 : 0; nRes.Value = Math.Min(90, int.Parse(Aj("reserva", "10")));
+        cModelo.Items.AddRange(new object[] { "El que menos gasta (Luna)", "El normal de Codex" }); cModelo.SelectedIndex = Aj("modelo", "0") == "1" ? 1 : 0; nRes.Value = Math.Min(90, int.Parse(Aj("reservaSemana", "5")));
         ta.Carpeta = Aj("carpeta", Path.Combine(ta.Casa, "dibujos")); tCarpeta.Text = ta.Carpeta;
 
         var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(8) };
-        var vivo = new Vivo(ta.Casa); var pMio = new TabPage("Mis dibujos"); var pVivo = new TabPage("En vivo"); pMio.Controls.Add(t); pVivo.Controls.Add(vivo); var tabs = new TabControl { Dock = DockStyle.Fill }; tabs.TabPages.Add(pMio); tabs.TabPages.Add(pVivo); Controls.Add(tabs);
-        vivo.Cambio += s => { if (pVivo.Text != s) pVivo.Text = s; }; Shown += (s, e) => { if (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver")) tabs.SelectedTab = pVivo; }; // --ver: abre en «En vivo»
+        var vivo = new Vivo(ta.Casa); var pMio = new TabPage("Mis dibujos"); var pVivo = new TabPage("En vivo"); pMio.Controls.Add(t); pVivo.Controls.Add(vivo); var tabs = new TabControl { Dock = DockStyle.Fill }; tabs.TabPages.Add(pMio); if (Lote.Hay(ta.Casa)) tabs.TabPages.Add(pVivo); Controls.Add(tabs);
+        vivo.Cambio += s => { if (pVivo.Text != s) pVivo.Text = s; }; Shown += (s, e) => { if (pVivo.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pVivo; }; // --ver: abre en «En vivo»
         for (int i = 0; i < 6; i++) t.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : i == 5 ? new RowStyle(SizeType.Absolute, 92) : new RowStyle(SizeType.AutoSize));
         t.Controls.Add(Fila(lCodex, B("Comprobar", (s, e) => Comprobar())), 0, 0);
         var fc = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         fc.Controls.Add(new Label { Text = "Guardar en:", AutoSize = true, Margin = new Padding(3, 8, 3, 3) }); tCarpeta.Margin = new Padding(3, 5, 3, 3); fc.Controls.Add(tCarpeta); fc.Controls.Add(B("Elegir carpeta…", (s, e) => Elegir())); fc.Controls.Add(B("Abrir carpeta", (s, e) => { Directory.CreateDirectory(ta.Carpeta); Process.Start(ta.Carpeta); })); t.Controls.Add(fc, 0, 1);
-        t.Controls.Add(Fila(B("Marcar solo los 3 de prueba", (s, e) => { Marcar(x => ta.Prueba.Contains(x.Id)); }), B("Desmarcar todo", (s, e) => Marcar(x => false)), lMarcados, new Label { Text = "Dibuja con:", AutoSize = true }, cModelo, new Label { Text = "Reservar para mí:", AutoSize = true }, nRes, new Label { Text = "% del límite", AutoSize = true }), 0, 2);
+        t.Controls.Add(Fila(B("Marcar solo los 3 de prueba", (s, e) => { Marcar(x => ta.Prueba.Contains(x.Id)); }), B("Desmarcar todo", (s, e) => Marcar(x => false)), lMarcados, new Label { Text = "Dibuja con:", AutoSize = true }, cModelo, new Label { Text = "Reservar para mí:", AutoSize = true }, nRes, new Label { Text = "% de la semana", AutoSize = true }), 0, 2);
         var sp = new SplitContainer { Dock = DockStyle.Fill, Size = new Size(1000, 400) }; sp.SplitterDistance = 430; sp.Panel1.Controls.Add(arbol);
         var der = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1 }; der.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); der.RowStyles.Add(new RowStyle(SizeType.Absolute, 40)); der.RowStyles.Add(new RowStyle(SizeType.AutoSize)); der.Controls.Add(foto, 0, 0); der.Controls.Add(lNota, 0, 1); der.Controls.Add(Fila(bBien, bRep), 0, 2); sp.Panel2.Controls.Add(der); t.Controls.Add(sp, 0, 3);
         var ab = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Fill }; ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -127,11 +127,12 @@ class Ventana : Form {
             var ids = p[i + 1].Split(','); foreach (var x in ta.Por.Values.Where(z => ids.Contains(z.Id))) { x.Est = ""; x.Nota = ""; Pintar(x); }
             ta.Guardar(); Marcar(x => ids.Contains(x.Id)); Boton();
         };
+        Shown += (s, e) => { if (Environment.GetCommandLineArgs().Contains("--todo")) { Marcar(x => !x.Ya && Pendiente(x)); Boton(); } }; // --todo: marca todo lo que falta y empieza
         FormClosing += Cerrar; barra.Minimum = 0;
     }
     string Aj(string k, string por) { object o; return aj != null && aj.TryGetValue(k, out o) && o != null ? o.ToString() : por; }
     void GuardarAj() {
-        aj["carpeta"] = ta.Carpeta; aj["modelo"] = cModelo.SelectedIndex.ToString(); aj["reserva"] = ((int)nRes.Value).ToString(); aj["marcados"] = string.Join(",", ta.Por.Values.Where(x => x.Nodo.Checked).Select(x => x.Id));
+        aj["carpeta"] = ta.Carpeta; aj["modelo"] = cModelo.SelectedIndex.ToString(); aj["reservaSemana"] = ((int)nRes.Value).ToString(); aj["marcados"] = string.Join(",", ta.Por.Values.Where(x => x.Nodo.Checked).Select(x => x.Id));
         try { File.WriteAllText(fAj, Codex.J.Serialize(aj)); } catch (Exception e) { Anotar("No pude guardar los ajustes: " + e.Message); }
     }
     void Cargar() { try { ta.Leer(); } catch (Exception e) { Anotar("No pude leer estado.json: " + e.Message); } foreach (var x in ta.Por.Values) { if (x.Est == "dibujando") x.Est = ""; Pintar(x); } }
@@ -198,7 +199,7 @@ class Ventana : Form {
 
     /// El trabajo entero: un dibujo cada vez, y a esperar cuando se acaba el límite.
     string Trabajar(HashSet<string> saltar) {
-        int malos = 0, hechos = 0; Despierto(true);
+        int malos = 0, hechos = 0; bool cedido = false; Despierto(true);
         try {
             while (!parar) {
                 var cola = Pedir(() => ta.Por.Values.Where(z => z.Nodo.Checked && Pendiente(z) && !saltar.Contains(z.Id)).ToList()); if (cola.Count == 0) break;
@@ -207,8 +208,9 @@ class Ventana : Form {
                 if (!e.Conectado && e.Error.Contains("clave de API")) return e.Error;
                 if (!e.Conectado) { Esperar(DateTime.Now.AddMinutes(1), "Codex no contesta. Lo intento otra vez "); continue; }
                 if (e.Plan == "free") return "Tu cuenta de Codex sale como gratuita, y esa no puede generar imágenes.";
-                var llenas = e.V.Where(v => v.Usado >= 100 - reserva).ToList();
+                var llenas = e.V.Where(v => v.Usado >= (v.Minutos >= 10000 ? 100 - reserva : 100)).ToList(); // la reserva es solo de la semana; las 5 horas se gastan enteras
                 if (llenas.Count > 0 || e.Permitido == false) { Esperar(llenas.Count > 0 ? llenas.Max(v => v.Vuelve) : DateTime.Now.AddMinutes(30), "Límite gastado. Sigo solo "); continue; }
+                var otro = Lote.EnMarcha(ta.Casa); if (otro != null) { if (!cedido) Decir("Espero a que acabe el lote «" + otro.Nombre + "», que va primero (pestaña «En vivo»).", true); cedido = true; despertar.WaitOne(20000); continue; } cedido = false;
                 Tarea x = null; List<string> adj = null; string falta = null;
                 foreach (var y in cola) { adj = ta.Adjuntos(y, out falta); if (adj != null) { x = y; break; } if (!cola.Any(z => z.Arch.Contains("arte/retratos/" + falta))) { saltar.Add(y.Id); y.Nota = "falta " + falta + ": dibújalo antes, o dale a «Está bien»"; var y2 = y; Decir("Salto «" + y2.T + "»: falta tener bien " + falta, true); } }
                 if (x == null) { if (cola.All(y => saltar.Contains(y.Id))) break; continue; }

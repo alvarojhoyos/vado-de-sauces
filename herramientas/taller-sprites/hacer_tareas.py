@@ -1,10 +1,12 @@
 """Convierte los prompts.json de las dos páginas en tareas.json, lo que lee TallerSprites.exe.
-Uso: python3 hacer_tareas.py <carpeta arte-guia> <carpeta del programa>
+Uso: python3 hacer_tareas.py <carpeta arte-guia> <carpeta del programa> [persona]
+Con persona (F, D…) lleva solo lo suyo, para darle a esa persona su propia copia del programa.
 Antes, poner al día tanda5-aldeas/generador/subido.txt (rutas del arte/lista.js del prototipo)."""
 import json, re, shutil, sys
 from pathlib import Path
 
 GUIA, SAL = Path(sys.argv[1]), Path(sys.argv[2])
+QUIEN = sys.argv[3] if len(sys.argv) > 3 else None
 sub = set(l.strip() for l in (GUIA / "tanda5-aldeas/generador/subido.txt").read_text().splitlines())
 PRUEBA = ["obj_pino_albanieve", "liebre_cornuda_lado_0", "retrato_sigrid_34_neutral"]
 
@@ -41,8 +43,10 @@ def receta(x, tanda):
     if tam[0] == [32, 32] and "/iconos/" in x["arch"][0]:
         return dict(m="centradas", filas=[4, q - 4] if q > 4 else [q], w=28, h=28)
     if "/peces/" in x["arch"][0]:
-        w, h = n(r"como mucho (\d+)×(\d+) píxeles de arte", p)
-        return dict(m="centradas", filas=[3, q - 3] if q > 3 else [q], w=w, h=h)
+        w, h = n(r"como mucho (\d+)×(\d+) píxeles de arte", p, (90, 42))
+        largos = [int(v) for v in re.findall(r"Largo (\d+) píxeles de arte", p)]
+        assert len(largos) in (0, q), x["t"]
+        return dict(m="centradas", filas=[3, q - 3] if q > 3 else [q], w=w, h=h, **(dict(anchos=largos) if largos else {}))
     med = [(int(a), int(b)) for a, b in re.findall(r"Mide (\d+)×(\d+) píxeles de arte", p)]
     assert len(med) == q, x["t"]
     filas = [len(f.split(",")) for f in re.findall(r"fila \d+: ([^;)]+)", p.split("Tamaño, muy")[0])] or [q]
@@ -67,6 +71,12 @@ for tanda, f in ((5, GUIA / "tanda5-aldeas/generador/prompts.json"), (6, GUIA / 
         nombre = ("Efectos: " if tanda == 6 else "") + g["n"]
         grupos.append(dict(id=g["id"], n=nombre, quien="" if quien == "todos" else quien, tanda=tanda, tareas=ts))
 grupos.sort(key=lambda g: ["albanieve", "faltantes"].index(g["id"]) if g["id"] in ("albanieve", "faltantes") else 9)
+if QUIEN:
+    grupos = [dict(g, quien="") for g in grupos if g["quien"] == QUIEN]
+    PRUEBA = [t["id"] for g in grupos[1:4] for t in g["tareas"][:1]]
+    ids = {t["id"] for g in grupos for t in g["tareas"]}
+else:  # los efectos de habilidades los hacen D y F, cada uno con su copia (Alvaro, 23-12)
+    grupos = [g for g in grupos if g["tanda"] == 5]
 assert all(p in ids for p in PRUEBA)
 SAL.mkdir(parents=True, exist_ok=True)
 (SAL / "referencias").mkdir(exist_ok=True)

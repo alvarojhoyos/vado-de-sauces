@@ -27,10 +27,16 @@ class Lote {
     public static string Titulo(string s) { var t = s.Replace('-', ' '); return s.StartsWith("f-") ? "Mujer: " + t.Substring(2) : s.StartsWith("m-") ? "Hombre: " + t.Substring(2) : t; }
 
     /// Carpetas de lotes al lado de la del taller, la más reciente primero.
+    public static bool Hay(string casa) { try { return Buscar(casa).Count > 0; } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } }
     public static List<string> Buscar(string casa) {
         var r = new List<string>(); var padre = Directory.GetParent(casa.TrimEnd('\\', '/')); if (padre == null) return r;
         foreach (var d in padre.GetDirectories("TallerSprites*")) foreach (var l in d.GetDirectories()) if (File.Exists(Path.Combine(l.FullName, "salidas", "_lote.log"))) r.Add(l.FullName);
         return r.OrderByDescending(d => File.GetLastWriteTime(Path.Combine(d, "salidas", "_lote.log"))).ToList();
+    }
+    /// El lote que se dibuja ahora mismo, o null.
+    public static Lote EnMarcha(string casa) {
+        try { foreach (var d in Buscar(casa)) { var l = Leer(d); if (l.Activo) return l; } } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        return null;
     }
     public static Lote Leer(string dir) {
         var l = new Lote { Dir = dir }; string f = Path.Combine(l.Sal, "_lote.log"), n = Path.Combine(l.Sal, "_nombre.txt");
