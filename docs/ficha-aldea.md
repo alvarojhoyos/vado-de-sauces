@@ -18,7 +18,7 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - `id`, `nombre`, `tipo` (aldea_inicial, pueblo, ciudad, tribu…), `region`, `habitantes`.
 - `centro`: mapa donde empieza la partida y adonde se vuelve por defecto. El punto exacto es el `inicio` de ese mapa (se cambia en el editor).
 - `mapas`: ids de los mapas de la aldea (`aldea`, `edificios`, `alrededores`).
-- `sauce`: mapa del sauce del rito y su edad. Qué da cada sauce se decidirá en T51-T56.
+- `sauce`: mapa del sauce del rito, su edad y `talentos`, la lista de los exclusivos de ese sauce (`nombre`, `desc`, `frase` y uno o más efectos). El rito da un solo talento: una de cada tres veces sale un exclusivo de la aldea (`SUERTE_EXCLUSIVO` en `datos.js`) y las otras dos, uno de los 25 comunes. Las 13 clases son iguales en todas. Se pueden añadir más filas sin tocar código con estos efectos: `alivio`, `corriente`, `pesca`, `atr` (`[atributo, puntos]`), `velIni`/`danoIni`, `manada`, `muro`, `cantera`, `inmune` (lista de estados), `cuenco`, `sal`, `regateo`, `rumbo`, `esquiva`, `eco`, `brasa`, `tercero`, `vidrio`, `deshielo`, `nevada`, `abrigo`. `desc` debe decir lo mismo que los números. Nunca cambiar un `nombre` ya publicado: es lo que se guarda en la partida. Prueba: `node herramientas/prueba_sauces.js`; equilibrio: `node herramientas/simular_grupo.js 30 talentos`.
 - `lugares`: descripción por id de mapa.
 - `npcs`: `{id: {nombre, papel, nacido, a, saludo, canon, secretos, regala}}`.
 - `tiendas`: `{id: {npc, nombre, capital?, vende:[grupos]}}`. Un grupo es `{objetos:[ids]}` o `{piezas:[tipos], niveles:[n], rareza}`, y puede llevar `si:"<historia>"` para salir solo cuando esa historia del pueblo ya pasó.
@@ -72,6 +72,17 @@ Historias pequeñas de los alrededores con una elección que no se deshace y con
 
 - Cada opción lleva su propia `flag`. Con ella se escriben las consecuencias: `despues` (días más tarde), `dicen` (temas de los vecinos), `NOVEDADES`, `SALUDOS`, `cambios` (objetos del mapa) y nuevas `HISTORIAS` que se abren con `explora:{historia:["flag"]}`.
 - Prueba: `node herramientas/prueba_sucesos.js` (recorre todas las opciones de todas las aldeas).
+
+## Eventos (22-12-2026)
+
+Un evento es un suceso con el campo `cuando`: lo desata lo que hace el grupo (`si`), una hora (`horas`) o unos días del mes (`dias`). Van en `aldeas/<id>-eventos.js`; la forma exacta está al principio de `explorar.js`.
+
+- `prob`: de cada 100 partidas, en cuántas puede ocurrir. Sale de la semilla de la partida (en red, del código de la sala), así que no cambia al recargar.
+- `dura`: días de juego que espera. Si nadie va, ocurre `pasa` (texto y, si hace falta, `rel` y `mundo`; nunca una `flag`). Todo evento lleva `anuncia` y `pasa`.
+- `criaturas`: las que aparecen en una zona mientras dura, o después con `con` y `dias`.
+- Uno a la vez por aldea, con 12 horas de juego entre uno y otro, desde el segundo día y con el gremio visitado. `nivel` pide un grupo de ese nivel o uno menos.
+- `dicen` se ve también mientras dura: la última frase es la de «está pasando», y `suc_<id>_pasa` la de quien no fue.
+- Prueba: `node herramientas/prueba_eventos.js`; las opciones las recorre `prueba_sucesos.js`.
 
 ## En red: qué es de cada jugador y qué es de todos (22-12-2026)
 

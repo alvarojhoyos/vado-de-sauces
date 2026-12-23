@@ -206,30 +206,37 @@ function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&
 function zurdaDe(pj,flojera){if(pj.talento!=="Mano Zurda")return null;const{arma,secundaria:s,...resto}=pj.equipo,k=CLASES[pj.clase].ataca,f=flojera&&k==="des"?.8:1;
  if(!s&&pj.clase==="monje"&&(!arma||arma.tipo==="no"))return{arma:"no",base:TIPO_ARMA.no,atk:atrFinal(pj,k)*f};
  if(!s||s.ranura!=="arma"||!arma||!ARMAS_ZURDA.includes(arma.tipo))return null;return{arma:s.tipo,base:TIPO_ARMA[s.tipo],atk:atrFinal({...pj,equipo:{...resto,arma:s}},k)*f}}
-function combatientePJ(pj,flojera){const a={};ATR.forEach(k=>a[k]=atrFinal(pj,k));if(flojera)["des","dff","dfm"].forEach(k=>a[k]*=.8);const r=recursos(pj);
- return{pj:1,nombre:pj.nombre,N:pj.nivel,a,vida:pj.vida,vidaMax:r.vida,mana:pj.mana,manaMax:r.mana,ene:pj.energia,eneMax:r.energia,ataca:CLASES[pj.clase].ataca,
-  base:baseDe(pj),debil:pj.raza==="tiflin"?{Fuego:.5}:{},estados:{},mods:[],dm:1,maes:maestriaDe(pj,pj.equipo.arma?pj.equipo.arma.tipo:"no")/100,manos:pj.clase==="monje",raza:pj.raza,talento:pj.talento,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
+// Efectos de los talentos exclusivos de los sauces: null si el del personaje es común. Nombre, texto y números, en la ficha de la aldea (sauce.talentos).
+const talentoSauce=pj=>Object.hasOwn(TALENTO_SAUCE,pj.talento)?TALENTO_SAUCE[pj.talento]:null;
+// Lo que se gasta una vez por combate. true = se usa ahora.
+const sauceUna=(c,k)=>!!(c.sauceT&&c.sauceT[k]&&!c.usado.sauceT&&(c.usado.sauceT=1));
+const mediaVida=c=>c.vida>0&&c.vida<c.vidaMax/2;
+function aliviar(c,log){if(!mediaVida(c)||!sauceUna(c,"alivio"))return;const h=Math.round(c.vidaMax*c.sauceT.alivio);c.vida+=h;log(`${c.sauceT.nombre}: ${c.nombre} recupera ${h} de Vida.`,{a:c,cura:h})}
+function combatientePJ(pj,flojera){const a={},ts=talentoSauce(pj);ATR.forEach(k=>a[k]=atrFinal(pj,k));if(flojera)["des","dff","dfm"].forEach(k=>a[k]*=.8);const r=recursos(pj);
+ return{pj:1,...(ts&&ts.nevada?{escudo:{v:Math.round(r.vida*ts.nevada),t:3}}:{}),nombre:pj.nombre,N:pj.nivel,a,vida:pj.vida,vidaMax:r.vida,mana:pj.mana,manaMax:r.mana,ene:pj.energia,eneMax:r.energia,ataca:CLASES[pj.clase].ataca,
+  base:baseDe(pj),debil:pj.raza==="tiflin"?{Fuego:.5}:{},estados:{},mods:[],dm:1,maes:maestriaDe(pj,pj.equipo.arma?pj.equipo.arma.tipo:"no")/100,manos:pj.clase==="monje",raza:pj.raza,talento:pj.talento,sauceT:ts,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
 
 // ---------- reglas de combate (Doc Parte 1 y 2a) ----------
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const modSum=(c,k)=>c.mods.reduce((s,m)=>s+(m[k]||0),0);
 const apoyo=c=>Math.min(50,10+c.a.car/4);
-function vel(c){return c.a.vel*(c.estados.Ralentizado?.5:1)*(1+modSum(c,"vel")/100)}
+function vel(c){return c.a.vel*(c.estados.Ralentizado?.5:1)*(1+(modSum(c,"vel")+(c.sauceT&&!c.usado.turno1&&c.sauceT.velIni||0))/100)}
 function atkDe(c,atr){let A=c.a[atr]*(1+modSum(c,"atk")/100);if(c.estados.Debilitado)A*=.75;return A}
 function defDe(c,magico){let D=(magico?c.a.dfm:c.a.dff)*(1+modSum(c,"def")/100);if(!magico&&c.estados.Quemadura)D*=.8;if(c.estados.Provocado)D*=.85;return Math.max(1,D)}
 function relacion(c,tipo){return c.debil[tipo]??1}
 const ETIQ=r=>r>=2?"Muy eficaz":r>1?"Eficaz":r===1?"Normal":r>0?"Poco eficaz":r===0?"No le afecta":"Lo cura";
 function probAcierto(at,def,h){if(h&&h.nofalla)return 100;if(def.estados.Enredado||def.estados.Sueño||def.estados.Aturdido)return 100;
- let p=95*(.5+at.a.des/(at.a.des+def.a.des));p*=1-((def.rz||{}).evade||0)/100;if(at.estados.Ceguera)p*=.7;if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")p*=1.15;if(h&&h.acierto)p*=1+h.acierto/100;p*=1-modSum(def,"evade")/100;return clamp(p,25,100)}
+ let p=95*(.5+at.a.des/(at.a.des+def.a.des));p*=1-((def.rz||{}).evade||0)/100;const rumbo=at.sauceT&&at.sauceT.rumbo;if(at.estados.Ceguera&&!rumbo)p*=.7;if(rumbo)p*=1+rumbo;if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")p*=1.15;if(h&&h.acierto)p*=1+h.acierto/100;p*=(1-modSum(def,"evade")/100)*(1-(def.sauceT&&def.sauceT.esquiva||0));return clamp(p,25,100)}
 // Daño sin azar ni crítico: sirve para el daño estimado del bestiario.
 function danioBase(at,def,poder,atr,tipo){const mag=MAGICOS.has(atr);
  const guardia=at.esp&&!def.esp&&def.N>20?2.5*(def.N-20):0; // 21-100: los personajes aguantan más ante los monstruos
  let d=poder*.7*atkDe(at,atr)/(defDe(def,mag)+guardia)*(at.N+9)/10*clamp(1+.05*(at.N-def.N),.5,1.5)*relacion(def,tipo)*at.dm*(at.maes||1);
  if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")d*=1.1;if(at.talento==="Cortadones"&&def.esp&&MAGICOS.has(def.ataca))d*=1.2;
  if(mag&&def.talento==="Muro Andante"&&(def.escudoEq||def.manos))d*=.8;
+ if(at.sauceT)d*=1+(!at.usado.turno1&&at.sauceT.danoIni||0)+(mediaVida(at)&&at.sauceT.brasa||0)+Math.min(5,at.usado.turno1||0)*(at.sauceT.cantera||0)+(Object.keys(def.estados).length&&at.sauceT.sal||0);
  if(def.estados.Marcado)d*=1.25;let hace=modSum(at,"hace");if(at.estados.Miedo)hace-=30;d*=1+hace/100;d*=1+modSum(def,"recibe")/100;if(def.defiende)d*=.5;return d}
 function rangoDanio(at,def,poder,atr,tipo){const d=danioBase(at,def,poder,atr,tipo);return[Math.max(d>0?1:0,Math.round(d*.85)),Math.max(d>0?1:0,Math.round(d))]}
-function probEstado(at,def,est,base,atr){if(base>=100)return 100;if(def.mods.some(m=>m.inmune))return 0;if(def.inmuneA&&def.inmuneA[est]>0)return 0;if(def.duelo&&def.estados[est]&&["Aturdido","Sueño","Confusión"].includes(est))return 0; // en un duelo no se renueva hasta que se pasa
+function probEstado(at,def,est,base,atr){if(def.sauceT&&(def.sauceT.inmune||[]).includes(est))return 0;if(base>=100)return 100;if(def.mods.some(m=>m.inmune))return 0;if(def.inmuneA&&def.inmuneA[est]>0)return 0;if(def.duelo&&def.estados[est]&&["Aturdido","Sueño","Confusión"].includes(est))return 0; // en un duelo no se renueva hasta que se pasa
  let p=base*2*at.a[atr]/(at.a[atr]+def.a.vol*(def.talento==="Lomo Duro"?1.25:1));if(def.jefe&&["Aturdido","Sueño","Confusión"].includes(est))p/=2;if(est==="Veneno"&&def.raza==="enano")p/=2;return Math.min(95,p)}
 const DUR={Veneno:3,Quemadura:3,Sangrado:3,Ralentizado:2,Enredado:2,Aturdido:1,Sueño:3,Miedo:2,Ceguera:2,Debilitado:3,Confusión:2,Marcado:3,Provocado:2};
 const vivos=l=>l.filter(c=>c.vida>0&&!c.fuera);
@@ -258,19 +265,21 @@ function inicioTurno(C,c,log){c.defiende=0;const E=c.estados,max=c.vidaMax;
  const dot=(k,f)=>{if(E[k]){const d=Math.max(1,Math.round(max*f));c.vida-=d;log(`${c.nombre} sufre ${d} por ${k}.`,{a:c,dano:d})}};
  dot("Veneno",.05);dot("Quemadura",.05);if(E.Sangrado){const n=4-E.Sangrado.t;dot("Sangrado",.03*Math.max(1,n))}
  if(c.vida<=0){const s=salvaOrco(c,log);if(s)c.vida=s;else{log(`${c.nombre} cae.`);return false}}
+ aliviar(c,log);
  if(E.Aturdido){log(`${c.nombre} está aturdido y pierde el turno.`);return false}
  if(E.Sueño){log(`${c.nombre} duerme.`);return false}
  if(E.Miedo&&Math.random()<.25){log(`${c.nombre} tiembla de miedo y no actúa.`);return false}
  return true}
-function finTurno(C,c,log){if(c.vida<=0)return;
+function finTurno(C,c,log){if(c.vida<=0)return;if(c.usado)c.usado.turno1=(c.usado.turno1||0)+1;
  for(const k in c.estados){if(--c.estados[k].t<=0){delete c.estados[k];if((c.jefe||c.duelo)&&["Aturdido","Sueño","Confusión"].includes(k))(c.inmuneA=c.inmuneA||{})[k]=3}}
  if(c.inmuneA)for(const k in c.inmuneA)c.inmuneA[k]--;
  c.mods.forEach(m=>{if(m.regen){const h=Math.round(m.regen);c.vida=Math.min(c.vidaMax,c.vida+h);log(`${c.nombre} recupera ${h} de Vida.`,{a:c,cura:h})}});
  c.mods=c.mods.filter(m=>--m.t>0);if(c.escudo&&--c.escudo.t<=0)c.escudo=null;
- if(c.pj){if(!c.estados.Veneno)c.mana=Math.min(c.manaMax,c.mana+Math.max(1,Math.floor(C.pjBase.vol/5)));c.ene=Math.min(c.eneMax,c.ene+Math.max(1,Math.floor(C.pjBase.agu/5)))}}
+ if(c.pj){const f=c.sauceT&&c.sauceT.corriente||1;if(!c.estados.Veneno)c.mana=Math.min(c.manaMax,c.mana+f*Math.max(1,Math.floor(C.pjBase.vol/5)));c.ene=Math.min(c.eneMax,c.ene+f*Math.max(1,Math.floor(C.pjBase.agu/5)))}}
 // Devuelve la Vida con la que se queda en pie, o 0 si cae.
 function salvaOrco(c,log){if(c.pj&&c.raza==="orco"&&!c.usado.orco){c.usado.orco=1;log("Tu furia orca te mantiene en pie con 1 de Vida.");return 1}return 0}
 function ponerEstado(C,at,def,est,base,atr,log,rnd,turnos=DUR[est]){const p=probEstado(at,def,est,base,atr);const ok=rnd()*100<p;
+ if(ok&&at!==def&&sauceUna(def,"deshielo")){log(`${def.sauceT.nombre}: ${def.nombre} se libra de ${est}.`,{a:def,mejora:1});return false}
  if(at.pj&&C.best)C.best(def,"estado",est,ok);
  if(ok){def.estados[est]={t:turnos,por:at};log(`${def.nombre}: ${est}.`,{obj:def,estado:est})}else log(`${def.nombre} resiste ${est.toLowerCase()==="sueño"?"el sueño":est}.`,{obj:def,resiste:est});return ok}
 // Un golpe: acierto, crítico, daño, escudo, estados. h = {p, t?, nofalla, crit, roba, nombre, est}
@@ -282,7 +291,7 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  let d=danioBase(at,def,h.p,atr,tipo)*(.85+rnd()*.15);
  const rz=at.rz||{},rd=def.rz||{},mg=MAGICOS.has(atr);d*=1+(rz.dmg||0)+(mg?0:rz.dmgFis||0)+(def.jefe||def.elite?rz.vsJefe||0:0);d*=1+((rd.recibe||0)+(mg?rd.recibeMag||0:0))/100;
  const pc=Math.min(40,5+at.a.sue/2)+(h.crit||0)+(rz.crit||0);const esc=at.mods.find(m=>m.critSeguro);
- const crit=extra.critSeguro||esc||rnd()*100<pc;if(crit)d*=1.5;if(esc)at.mods=at.mods.filter(m=>m!==esc);
+ const crit=extra.critSeguro||esc||rnd()*100<pc;const sT=at.sauceT;if(crit)d*=1.5*(1+(sT&&sT.eco||0));if(sT&&sT.manada&&vivos(C.enem).length>1)d*=1+sT.manada;if(sT&&sT.tercero&&(at.usado.golpes=(at.usado.golpes||0)+1)%3===0)d*=1+sT.tercero;if(esc)at.mods=at.mods.filter(m=>m!==esc);
  if(extra.mult)d*=extra.mult;
  const pot=at.mods.find(m=>m.potencia);if(pot&&MAGICOS.has(atr)&&!h.basico){d*=pot.potencia;at.mods=at.mods.filter(m=>m!==pot)}
  const unG=def.mods.find(m=>m.unGolpe);if(unG&&--unG.unGolpe<=0)def.mods=def.mods.filter(m=>m!==unG);
@@ -290,10 +299,13 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  const rel=relacion(def,tipo);
  if(rel<0){const c=Math.round(-d);def.vida=Math.min(def.vidaMax,def.vida+c);log(`${h.nombre}: ¡${def.nombre} absorbe el golpe y recupera ${c}!`,{a:def,cura:c});return 0}
  d=rel===0?0:Math.max(1,Math.round(d));
+ if(d>0&&at!==def&&sauceUna(def,"muro")){d=Math.max(1,Math.round(d*def.sauceT.muro));log(`${def.sauceT.nombre}: ${def.nombre} aguanta el primer golpe.`,{a:def,mejora:1})}
  if(def.escudo&&d>0){const ab=Math.min(def.escudo.v,d);def.escudo.v-=ab;d-=ab;if(def.escudo.v<=0)def.escudo=null;if(ab)log(`El escudo absorbe ${ab}.`)}
  def.vida-=d;if(def.estados.Sueño&&d>0)delete def.estados.Sueño;
  if(def.vida<=0)def.vida=salvaOrco(def,log)||def.vida;
  log(`${at.nombre} usa ${h.nombre}${crit?" ¡crítico!":""}: ${d} de daño${rel!==1?` (${ETIQ(rel).toLowerCase()})`:""}.`,{a:at,obj:def,hab:h.nombre,dano:d,crit,golpe:1,tipo,magico:MAGICOS.has(atr),rel});
+ aliviar(def,log);
+ if(def.sauceT&&def.sauceT.vidrio&&d>0&&at!==def&&at.vida>1){const q=Math.min(at.vida-1,Math.max(1,Math.round(d*def.sauceT.vidrio)));at.vida-=q;log(`${def.sauceT.nombre}: ${at.nombre} recibe ${q} de daño.`,{a:at,dano:q})}
  if(h.roba&&d>0){const c=Math.round(d*h.roba);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}
  if(def.vida<=0){log(`${def.nombre} cae.`);if(rz.matarCura){const c=Math.round(at.vidaMax*rz.matarCura);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}if(rz.matarEscudo)at.escudo={v:Math.round(rz.matarEscudo*at.a.mag/20),t:3}}
  return d}
@@ -326,7 +338,7 @@ function conFx(log,id,yo,obj){const h=HAB[id]||{},propio=fxPropio(id),ya=new Set
  return log(t,x)}}
 function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=en[0];
  if(P.estados.Confusión&&rnd()<.3){log("Confundido, te golpeas a ti mismo.");golpe(C,P,P,{p:10,nombre:"Golpe torpe",nofalla:1,basico:1},P.ataca,P.base,log,rnd);return}
- if(acc.tipo==="defender"){P.defiende=1;P.ene=Math.min(P.eneMax,P.ene+Math.floor(C.pjBase.agu/5));log("Te pones en guardia.",{a:P,mejora:1,fx:"com_guardia"});return}
+ if(acc.tipo==="defender"){P.defiende=1;P.ene=Math.min(P.eneMax,P.ene+Math.floor(C.pjBase.agu/5));log("Te pones en guardia.",{a:P,mejora:1,fx:"com_guardia"});if(P.sauceT&&P.sauceT.abrigo&&P.vida<P.vidaMax){const h=Math.min(P.vidaMax-P.vida,Math.round(P.vidaMax*P.sauceT.abrigo));P.vida+=h;log(`${P.sauceT.nombre}: ${P.nombre} recupera ${h} de Vida.`,{a:P,cura:h})}return}
  if(acc.tipo==="objeto")return usarObjeto(C,acc.id,OBJ[acc.id].vida?conFx(log,"com_curarse",P):log);
  if(acc.tipo==="atacar"){const f=P.mods.find(m=>m.basico),log0=log;log=conFx(log,f?"com_garras":fxArma(P.armaEq,P.base));golpe(C,P,obj,{p:f?f.basico:10,nombre:"Ataque",basico:1},f?"mag":P.ataca,P.base,log,rnd);
   if(P.zurda&&!f&&obj.vida>0&&P.vida>0){const a0=P.a[P.ataca];P.a[P.ataca]=P.zurda.atk;try{golpe(C,P,obj,{p:5,nombre:"Mano Zurda",basico:1},P.ataca,P.zurda.base,conFx(log0,fxArma(P.zurda.arma,P.zurda.base)),rnd)}finally{P.a[P.ataca]=a0}}return}
@@ -387,7 +399,7 @@ const OBJ={
 const consumible=(id,n=1)=>({id,nombre:OBJ[id].nombre,tipo:OBJ[id].icono,n});
 function usarObjeto(C,id,log){const P=C.pj,o=OBJ[id],inv=C.inv,it=inv.find(i=>i.id===id);if(!it)return;
  if(--it.n<=0)inv.splice(inv.indexOf(it),1);
- const partes=[];if(o.vida){let h=o.vida;if(P.estados.Veneno)h=Math.round(h/2);delete P.estados.Sangrado;h=Math.min(h,P.vidaMax-P.vida);P.vida+=h;partes.push(`+${h} Vida`);log(`Bebes ${o.nombre}: +${h} de Vida.`,{a:P,cura:h});return}
+ const partes=[];if(o.vida){let h=Math.round(o.vida*(1+(P.sauceT&&P.sauceT.cuenco||0)));if(P.estados.Veneno)h=Math.round(h/2);delete P.estados.Sangrado;h=Math.min(h,P.vidaMax-P.vida);P.vida+=h;partes.push(`+${h} Vida`);log(`Bebes ${o.nombre}: +${h} de Vida.`,{a:P,cura:h});return}
  if(o.mana){const h=Math.min(o.mana,P.manaMax-P.mana);P.mana+=h;partes.push(`+${h} Maná`)}
  if(o.ene||o.eneP){const h=Math.min(o.ene||Math.round(P.eneMax*o.eneP*(P.talento==="Buen Descanso"?2:1)),P.eneMax-P.ene);P.ene+=h;partes.push(`+${h} Energía`)}
  if(o.quita){o.quita.forEach(k=>delete P.estados[k]);partes.push("quita "+o.quita.join(" y "))}
@@ -634,7 +646,7 @@ const ampliarTiendas=(tipo,f)=>Object.values(TIENDAS).filter(t=>t.tipo===tipo).f
 // Cada día la caja se acerca 1/5 de su capital a ese capital (aldea: 2 plata) (repone o gasta en surtido). Sin caja guardada, empieza llena.
 function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=cajas[id]||(cajas[id]={c:base,dia}),d=dia-c.dia;
  if(d>0){const paso=Math.ceil(base/5)*d;c.c=c.c<base?Math.min(base,c.c+paso):Math.max(base,c.c-paso);c.dia=dia}return c}
-function descuento(pj){return(pj.talento==="Ojo de Mercader"?.1:0)+(pj.talento==="Labia de Feria"?.1:0)}
+function descuento(pj){return(pj.talento==="Ojo de Mercader"?.1:0)+(pj.talento==="Labia de Feria"?.1:0)+(talentoSauce(pj)&&talentoSauce(pj).regateo||0)}
 const precioCompra=(pj,it)=>Math.max(1,Math.round(valor(it)*(1-descuento(pj))));
 const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))));
 // XP = K × 3N, oro = K × 2V (Parte 3).

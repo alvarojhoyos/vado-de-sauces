@@ -19,7 +19,7 @@ r=await p.evaluate(usosTxt=>{const mal=[];const flags=new Set(),hist=new Set();c
  for(const m of src.matchAll(/flags\.(\w+)|mio\(\\?"(\w+)/g))flags.add(m[1]||m[2]);for(const m of src.matchAll(/(?:hecha|mia)\(\\?"(\w+)/g))hist.add(m[1]);
  HISTORIAS.forEach(b=>{if(aldeaDeNpc(b.npc)===ALDEA_BASE)return;const t=JSON.stringify(b);if(t.includes('"enc"'))flags.add(b.id+"_ok");for(const m of t.matchAll(/"flag":"(\w+)"/g))flags.add(m[1])}); // las otras aldeas miran sus marcas con funciones de ayuda
  HALLAZGOS.forEach(h=>{flags.add("hallo_"+h.id);usosTxt+=`flags.hallo_${h.id}=`});
- SUCESOS.forEach(s=>{const u="suc_"+s.id;[u,u+"_gana",...s.op.map(o=>o[1].flag),...(s.despues||[]).map(d=>d[3]&&d[3].flag)].filter(Boolean).forEach(f=>{flags.add(f);usosTxt+=`flags.${f}=`})});
+ SUCESOS.forEach(s=>{const u="suc_"+s.id;[u,u+"_gana",...(s.cuando?["ev_"+s.id,u+"_pasa"]:[]),...s.op.map(o=>o[1].flag),...(s.despues||[]).map(d=>d[3]&&d[3].flag)].filter(Boolean).forEach(f=>{flags.add(f);usosTxt+=`flags.${f}=`})});
  [...hist].forEach(h=>HISTORIAS.some(b=>b.id===h)||mal.push("no existe la historia "+h));
  const fuente=HISTORIAS.map(b=>JSON.stringify(b)+b.c).join()+usosTxt;[...flags].forEach(f=>/_ok$/.test(f)?HISTORIAS.some(b=>b.id===f.slice(0,-3))||mal.push("marca "+f):fuente.includes('"'+f+'"')||usosTxt.includes("flags."+f+"=")||f.startsWith("veta_")||mal.push("nadie pone la marca "+f));
  for(const[id,l]of Object.entries(TEMAS_VIVOS))for(const t of l)t.v.forEach((v,i)=>{let visto=0;

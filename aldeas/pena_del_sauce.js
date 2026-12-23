@@ -13,7 +13,11 @@
   edificios:["ps_gremio","ps_taberna","ps_posada","ps_herreria","ps_templo","ps_tienda"],
   alrededores:["terrazas_1","terrazas_2","pinar_1","pinar_2","cantera_1","cantera_2","gruta_1","gruta_2"]},
 
- sauce:{mapa:"ps_plaza",edad:"unos 280 años en 412 ER"},
+ sauce:{mapa:"ps_plaza",edad:"unos 280 años en 412 ER",
+  talentos:[ // exclusivos: solo pueden salir en el rito de esta aldea
+   {nombre:"Piedra del Muro",desc:"El primer golpe que te da un enemigo en cada combate te hace un 30 % menos de daño.",frase:"Quien pone una piedra en el muro se queda un poco de él.",muro:.7},
+   {nombre:"Paciencia de Cantera",desc:"Por cada turno de combate que pasa haces un 3 % más de daño, hasta un 15 %.",frase:"La piedra no se rompe con el golpe fuerte, sino con el siguiente.",cantera:.03},
+   {nombre:"Pies en la Roca",desc:"El Aturdido y el Ralentizado no te afectan.",frase:"Subiste tu piedra hasta el muro. Ya no te mueve cualquiera.",inmune:["Aturdido","Ralentizado"]}]},
  rito:{oficia:"hilda",
   intro:"En Peña del Sauce, cada joven sube desde el valle una piedra con su nombre y la coloca en el muro del sauce. Pesa lo que pesa.",
   mano:"Madre Hilda golpea dos veces la piedra de <b>{nombre}</b> con los nudillos.<br>\"Suena entera. Aurel te sostenga como tú sostienes el muro.\"",

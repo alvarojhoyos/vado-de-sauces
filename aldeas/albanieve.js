@@ -13,7 +13,11 @@
   edificios:["al_gremio","al_sala","al_herreria","al_templo","al_tienda"],
   alrededores:["trampas_1","trampas_2","escarcha_1","escarcha_2","lago_1","lago_2","galerias_1","galerias_2"]},
 
- sauce:{mapa:"al_plaza",edad:"unos 270 años en 412 ER"},
+ sauce:{mapa:"al_plaza",edad:"unos 270 años en 412 ER",
+  talentos:[ // exclusivos: solo pueden salir en el rito de esta aldea
+   {nombre:"Deshielo",desc:"El primer estado malo que recibirías en cada combate no te afecta.",frase:"Le quitaste el hielo al sauce con las manos. Ya no se te pega.",deshielo:1},
+   {nombre:"Primera Nevada",desc:"Empiezas cada combate con un Escudo del 6 % de tu Vida máxima durante 3 turnos.",frase:"La nieve recién caída lo tapa todo, también a ti.",nevada:.06},
+   {nombre:"Abrigo de Lana",desc:"Cuando te defiendes, recuperas un 6 % de tu Vida.",frase:"En Albanieve, parar a tiempo es seguir vivo.",abrigo:.06}]},
  rito:{oficia:"nieves",
   intro:"En Albanieve el rito empieza antes del alba. El sauce está cubierto de hielo, y para tocarlo hay que quitárselo con las manos.",
   mano:"Entre todos calientan un trozo de corteza hasta que asoma la madera. La Hermana Nieves pone ahí la mano de <b>{nombre}</b>.<br>\"Que Aurel te abra siempre la puerta. Y si no está, que te la abra quien esté.\"",

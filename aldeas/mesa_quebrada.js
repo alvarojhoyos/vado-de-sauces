@@ -13,7 +13,11 @@
   edificios:["mq_gremio","mq_posada","mq_herreria","mq_templo","mq_tienda"],
   alrededores:["barranco_1","barranco_2","caravanas_1","caravanas_2","marena_1","marena_2","tumbas_1","tumbas_2"]},
 
- sauce:{mapa:"mq_plaza",edad:"unos 350 años en 412 ER"},
+ sauce:{mapa:"mq_plaza",edad:"unos 350 años en 412 ER",
+  talentos:[ // exclusivos: solo pueden salir en el rito de esta aldea
+   {nombre:"Rumbo Cierto",desc:"Tu precisión sube un 8 % y la Ceguera no te la baja.",frase:"Quien nace en el cañón aprende a apuntar con una hora de luz.",rumbo:.08},
+   {nombre:"Paso de Cornisa",desc:"Los enemigos aciertan un 8 % menos contra ti.",frase:"De pequeño ibas a por el pan por un puente sin barandilla.",esquiva:.08},
+   {nombre:"Eco del Cañón",desc:"Tus golpes críticos hacen un 25 % más de daño.",frase:"En Mesa Quebrada todo se oye dos veces.",eco:.25}]},
  rito:{oficia:"alba",
   intro:"En Mesa Quebrada el rito dura una hora: la única en que el sol llega al fondo del cañón y toca el tronco del sauce.",
   mano:"La Hermana Alba pone la mano de <b>{nombre}</b> sobre la corteza justo cuando llega la luz.<br>\"Que Aurel te encuentre siempre, vayas por donde vayas.\"",
