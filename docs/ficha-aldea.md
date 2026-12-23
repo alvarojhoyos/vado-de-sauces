@@ -115,3 +115,11 @@ No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mi
 ## Casas de los jugadores
 
 Cada aldea inicial tiene cuatro casas para jugadores (`casas.js`). En la ficha, `casas:[]` basta si la plaza ya tiene cuatro casas sin puerta (`edificio(m,null,…)`); si faltan, se añaden como `[x,y,ancho,alto,{estilo}]`. El interior, la cama y el baúl se crean solos. Prueba: `node herramientas/prueba_casas.js`.
+
+## Pueblos y ciudades (no son aldea inicial)
+
+`tipo:"pueblo"` o `"ciudad"` (ver `redeluna.js` y `aurelia.js`): la ficha es la misma, sin `rito`, `bienvenida`, `casas`, `lista` ni `sauce.talentos`. No se empieza en ellos ni salen en el selector del título. Los precios y la caja de las tiendas dependen del tipo.
+
+Las etapas largas cuestan más tiempo: `min` en una salida son sus minutos de juego; en `continente.js`, el tercer dato de cada ruta. Sin él, lo de cambiar de zona.
+
+Todos los mapas, zonas, vecinos, criaturas, materiales y marcas comparten nombres internos entre lugares: antes de poner uno nuevo, buscar que no exista ya.

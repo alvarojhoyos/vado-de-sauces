@@ -406,6 +406,8 @@ pez_barbo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAA
 <script src="aldeas/mesa_quebrada.js"></script>
 <script src="aldeas/hornalba.js"></script>
 <script src="aldeas/albanieve.js"></script>
+<script src="aldeas/redeluna.js"></script>
+<script src="aldeas/aurelia.js"></script>
 <script src="datos.js"></script>
 <script src="apariencia.js"></script>
 <script>/* T43 (V) */ /* motor.js incrustado (V, T43): solo cambia xpSubir; el resto es idéntico al archivo. Para volver al archivo, aplicar T43-motor.diff en motor.js y restaurar <script src="motor.js"> */
@@ -549,6 +551,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/mesa_quebrada-mapas.js"></script>
 <script src="aldeas/hornalba-mapas.js"></script>
 <script src="aldeas/albanieve-mapas.js"></script>
+<script src="aldeas/aurelia-mapas.js"></script>
 <script src="casas.js"></script>
 <script src="misiones.js"></script>
 <script src="pesca.js"></script>
@@ -562,6 +565,8 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/mesa_quebrada-historias.js"></script>
 <script src="aldeas/hornalba-historias.js"></script>
 <script src="aldeas/albanieve-historias.js"></script>
+<script src="aldeas/redeluna-historias.js"></script>
+<script src="aldeas/aurelia-historias.js"></script>
 <script src="aldeas/vado_de_sauces-mina.js"></script>
 <script src="aldeas/vado_de_sauces-sucesos.js"></script>
 <script src="aldeas/vado_de_sauces-eventos.js"></script>
@@ -863,7 +868,7 @@ function intentarPaso(d){
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
  if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
- if(s.destino&&!s.horas){pasar(s.parte?TIEMPO.paso*4:TIEMPO.zona);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
+ if(s.destino&&!s.horas){pasar(s.min||(s.parte?TIEMPO.paso*4:TIEMPO.zona));cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
  if(s.destino)pedirViaje(s)}
 // niebla: cada mapa exterior guarda qué casillas ya viste (cadena de 0/1)
 function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R=6;
@@ -1700,7 +1705,8 @@ const PARTIDA_V=1;
 // En red sale del código de la sala, así todo el grupo empieza en la misma.
 // Aldea elegida en el título del prototipo web para probar las que aún no están aprobadas. No sale en la versión de escritorio.
 const aldeaPrueba=()=>{try{return ESCRITORIO?"":sessionStorage.getItem("vado_aldea")||""}catch(e){return""}};
-function aldeaNueva(){const q=new URLSearchParams(location.search).get("aldea")||aldeaPrueba(),l=aldeasDeInicio();if(ALDEAS[q]&&!MULTI)return q;
+function aldeaNueva(){const q=new URLSearchParams(location.search).get("aldea")||aldeaPrueba(),l=aldeasDeInicio();if((ALDEAS[q]||{}).rito&&!MULTI)return q; // pueblos y ciudades no tienen rito: no se empieza en ellos
+
  return l[MULTI?[...String(MULTI.codigo)].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,0)%l.length:Math.floor(Math.random()*l.length)]||ALDEA_BASE}
 function prepararPartida(g){g.aldea=g.aldea||ALDEA_BASE;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
 // ---------- exportar e importar partidas (formato en docs/formato-partida.md) ----------
@@ -3064,7 +3070,7 @@ function mostrarTitulo(){
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button><button id="ttMulti" class="sec">Multijugador local</button>
    <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button>${ESCRITORIO?"":`<button id="ttProbar" class="sec">Probar animaciones</button>`}<button id="ttEditor" class="sec" hidden>Editor de mapas</button></div>
-   ${ESCRITORIO?"":`<label class="tt-aldea">Aldea de la partida nueva (para probar)<select id="ttAldea"><option value="">La normal del juego</option>${Object.values(ALDEAS).map(a=>`<option value="${a.id}"${a.id===aldeaPrueba()?" selected":""}>${esc(a.nombre)}</option>`).join("")}</select></label>`}<p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
+   ${ESCRITORIO?"":`<label class="tt-aldea">Aldea de la partida nueva (para probar)<select id="ttAldea"><option value="">La normal del juego</option>${Object.values(ALDEAS).filter(a=>a.rito).map(a=>`<option value="${a.id}"${a.id===aldeaPrueba()?" selected":""}>${esc(a.nombre)}</option>`).join("")}</select></label>`}<p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
   esEditor.then(ok=>{const b=$("ttEditor");if(ok&&b){b.hidden=false;b.onclick=()=>{location.href="editor-mapas.html"}}}); // solo quien puede editar el prototipo
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();$("ttMulti").onclick=()=>menuMulti(cerrar);
