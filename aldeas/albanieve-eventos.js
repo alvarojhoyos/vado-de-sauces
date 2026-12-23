@@ -6,6 +6,8 @@ Object.assign(MUNDO,{
  ev_al_zorros:"Los zorros se comieron las botas que Grom tenía en el taller. Diecinueve. Todas del pie derecho.",
  ev_al_hielo:"En el Lago Helado hay una cuerda tendida de orilla a orilla. Nadie de Albanieve cruza ya sin una mano en ella."});
 
+// Lo que deja un evento y se ve en el mapa: solo cuando exista su dibujo (obj_<mundo>.png).
+A.cambios=(A.cambios||[]).concat([{mundo:"ev_al_hielo",mapa:"lago_1",tipo:"cartel",x:12,y:18,conArte:1,texto:MUNDO.ev_al_hielo}]);
 A.sucesos=(A.sucesos||[]).concat([
  {id:"al_e_puerta",mapa:"al_plaza",tipo:"puerta_hielo",x:16,y:25,pone:1,nivel:2,tema:"La puerta cerrada",cita:"la puerta de Olaf",pregunta:"Olaf ha cerrado su puerta. ¿Eso es grave?",
   cuando:{dias:[3,4,5,12,13,14,21,22,23],horas:[18,24],prob:75,dura:2},

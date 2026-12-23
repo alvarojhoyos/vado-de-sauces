@@ -6,6 +6,8 @@ Object.assign(MUNDO,{
  ev_ho_goteras:"El tejado de los baños se hundió con la ceniza. Los enfermos se bañan mirando las estrellas y tosiendo.",
  ev_ho_estatua:"En la Costa de Vidrio hay una babosa de piedra negra, enorme, con cara de sorpresa. Los niños se suben encima."});
 
+// Lo que deja un evento y se ve en el mapa: solo cuando exista su dibujo (obj_<mundo>.png).
+A.cambios=(A.cambios||[]).concat([{mundo:"ev_ho_estatua",mapa:"vidrio_1",tipo:"roca_grande",x:30,y:18,conArte:1,texto:MUNDO.ev_ho_estatua}]);
 A.sucesos=(A.sucesos||[]).concat([
  {id:"ho_e_ceniza",mapa:"ho_plaza",tipo:"lena",x:20,y:19,pone:1,nivel:1,tema:"La gran ceniza",cita:"la gran ceniza",pregunta:"Ha caído ceniza para enterrar una vaca. ¿Aguantan los tejados?",
   cuando:{dias:[4,5,6,13,14,15,23,24,25],horas:[7,20],prob:75,dura:1},
