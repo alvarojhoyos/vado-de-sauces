@@ -126,6 +126,8 @@ canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixela
 .cine-narr{max-width:680px;max-height:32vh;overflow:auto;margin:10px auto;font-size:16px;line-height:1.5;color:#e8e2cf;text-align:left;background:#0008;padding:12px 16px;border-radius:8px}
 .escribir{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-height:900px){body.lateral #dock{padding:6px 8px;gap:5px}body.lateral #dock button{padding:3px 10px}}
+#modal .botones+h3{margin-top:16px}
 body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1px 5px;background:#1a120a}
 @media(max-width:999px),(pointer:coarse){body.lateral #dock{padding:6px 4px;gap:4px;justify-content:flex-start;overflow-y:auto}body.lateral #dock button{flex:none;min-width:58px;padding:6px 2px;font-size:10px}body.lateral #dock canvas{width:28px;height:28px}body.lateral #dock kbd{display:block;top:2px;right:3px;font-size:10px;padding:0 3px}body.lateral .cruz{bottom:20px}}
 #libro[data-tema=relaciones] #contenido{background:#2a1e14 radial-gradient(circle at 50% 0,#3e2c1c,transparent 70%);color:#f3e2b8}#libro[data-tema=relaciones] #libroTabs [data-p=relaciones]{background:#2a1e14;color:#f6e39a}#libro[data-tema=relaciones] #contenido h2,#libro[data-tema=relaciones] #contenido h3{color:#f6d860}#libro[data-tema=relaciones] .nota{color:#b8a47c}
@@ -187,7 +189,7 @@ button.mas{min-height:0;padding:0 7px;font-size:14px;margin-left:6px;line-height
 #aviso{bottom:max(96px,var(--cbBar,0px))!important;position:fixed!important;z-index:40!important} /* N12: los avisos van por encima de cualquier menú abierto (la forja, el inventario…) */
 #dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:linear-gradient(#5a3e26,#3e2a18);border:3px solid #2a1c10;border-radius:10px;box-shadow:0 4px 0 #1a120a,0 8px 20px rgba(0,0,0,.5)}
 #dock button{display:grid;justify-items:center;gap:1px;background:linear-gradient(#7a5634,#5a3e26);border:2px solid #2a1c10;color:#f3e2b8;min-width:78px;padding:4px 8px;font-size:13px;position:relative;border-radius:6px}
-#dock button:hover{background:linear-gradient(#94693f,#6a4a2c)}#dock canvas{width:28px;height:28px;image-rendering:pixelated}
+#dock button:hover{background:linear-gradient(#94693f,#6a4a2c)}#dock canvas{width:28px;height:28px;image-rendering:pixelated}#dockMenu b{font-size:24px;line-height:28px}
 kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border:1px solid #6a4a2c;border-radius:3px;padding:0 4px;margin-left:4px}
 #dock kbd{position:absolute;top:-8px;right:-6px;margin:0}
 #escena{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center}
@@ -298,7 +300,7 @@ canvas.ico.grande{width:48px;height:48px}
 body{height:100dvh}
 #tactil{display:none}
 @media(pointer:coarse){
- #tactil{display:block}kbd{display:none}
+ #dockMenu{display:none!important}#tactil{display:block}kbd{display:none}
  .cruz{position:absolute;left:10px;bottom:84px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);z-index:2}
  .cruz button,#tAccion{padding:0;min-height:0;background:rgba(28,41,34,.75);border:2px solid var(--line);color:var(--ink);font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
  .cruz [data-dir=arriba]{grid-area:1/2}.cruz [data-dir=izq]{grid-area:2/1}.cruz [data-dir=der]{grid-area:2/3}.cruz [data-dir=abajo]{grid-area:3/2}
@@ -350,7 +352,7 @@ body{height:100dvh}
 <div class="cr-caja"><h1>Crea tu personaje</h1><canvas id="big" width="64" height="80" tabindex="0" aria-label="Tu personaje. Flechas izquierda y derecha para girar"></canvas><div class="cr-fila"><button class="sec" data-g="izq" aria-label="Girar a la izquierda">◀ Girar</button><button class="sec" data-g="der" aria-label="Girar a la derecha">Girar ▶</button></div></div>
 <div class="cr-caja"><nav class="cr-tabs"><button type="button" class="sec" data-t="raza">Raza y género</button><button type="button" class="sec" data-t="cuerpo">Cuerpo</button><button type="button" class="sec" data-t="rostro">Rostro</button><button type="button" class="sec" data-t="pelo">Pelo y barba</button><button type="button" class="sec" data-t="ropa">Ropa y colores</button><button type="button" class="sec" data-t="quien">Quién eres</button></nav>
 <div id="apa"><div class="cr-pan" id="cr_raza"></div><div class="cr-pan" id="cr_cuerpo" hidden></div><div class="cr-pan" id="cr_rostro" hidden></div><div class="cr-pan" id="cr_pelo" hidden></div><div class="cr-pan" id="cr_ropa" hidden></div><div class="cr-pan" id="cr_quien" hidden><p class="nota">Hoy es el 1 de Siembra de 412 ER y cumples 16 años. Tú eliges quién eres; el rito decidirá tu Don, y con él tu clase, tu talento y tu equipo.</p><label class="campo">Nombre<input id="nombre" maxlength="24" placeholder="¿Cómo te llamas?" autocomplete="off"></label><h3 style="margin-top:14px">Cómo eres por dentro</h3><p class="nota">Elige hasta 3 rasgos. El rito se basa en ellos para elegir tu clase, y pueden cambiar según cómo juegues.</p><div class="cr-ras" id="rasgos"></div><label class="campo">Describe tu personalidad o tu historia (opcional)<textarea id="perso" rows="3" maxlength="400" placeholder="Por ejemplo: hija del molinero, sueña con ver el mar y no soporta las injusticias."></textarea></label></div></div>
-<div class="cr-fila"><button id="azar" class="sec">Apariencia al azar</button><button id="rito">Recibir el Don</button></div><p id="err" class="alerta" hidden></p><p class="nota" id="hayPartidas" hidden><a href="#" id="verPartidas">Continuar una partida guardada</a></p></div>
+<div class="cr-fila"><button id="crMenu" class="sec">Volver al menú</button><button id="azar" class="sec">Apariencia al azar</button><button id="rito">Recibir el Don</button></div><p id="err" class="alerta" hidden></p><p class="nota" id="hayPartidas" hidden><a href="#" id="verPartidas">Continuar una partida guardada</a></p></div>
 </div>
 </section>
 <section id="juego" hidden>
@@ -961,7 +963,7 @@ function dibujar(){
 }
 let pausaHasta=0,quieto=0;
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
-function bucle(t){requestAnimationFrame(bucle);if(PROBADOR)return;const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
+function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
  if(bloqueo||TITULO||PAUSA_RED)pausaHasta=reloj+.8;
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
@@ -998,10 +1000,13 @@ document.querySelectorAll("#zoom [data-z]").forEach(b=>b.onclick=()=>zoom(+b.dat
 addEventListener("keydown",e=>{if(!E||bloqueo||e.target.closest("input,textarea"))return;if(e.key==="+"||e.key==="=")zoom(1);if(e.key==="-")zoom(-1)});
 $("tCorrer").onclick=()=>{opc.correr=opc.correr?0:1;aplicarOpc()};
 function abrirOpciones(){const b=(k,t)=>`<button data-mando="${k}"${opc.mando===k?' aria-pressed="true"':' class="sec" aria-pressed="false"'}>${t}</button>`;
- abrirModal(`<h2>Menú</h2><h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
-  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Combates en grupo</h3><label class="op-auto"><input type="checkbox" id="opcAuto"${opc.autoUnir?" checked":""}> Unirse automáticamente a combates de aliados</label><p class="nota">En multijugador. Si está apagada, abajo verás qué aliados pelean y podrás entrar al próximo turno.</p><h3>Descanso</h3><div class="botones"><button id="opcDescanso" class="sec">Descanso corto · 2 horas (tecla Z)</button></div><p class="nota">Solo si no hay monstruos cerca. Recuperas Vida, Maná y Energía como si dejaras pasar esas dos horas.</p><h3>Animaciones</h3><div class="botones"><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p><div class="botones"><button id="opcOk">Volver al juego</button></div>`,true);$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcDescanso").onclick=()=>{cerrarModal();descansoCorto()};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
+ abrirModal(`<h2>Menú</h2><div class="botones"><button id="opcOk">Volver al juego</button><button id="opcMenu" class="sec">Guardar y salir al menú principal</button></div>${E.multi?`<p class="nota">Juegas en grupo: si sales, los demás se quedan en pausa hasta que vuelvas con «Continuar».</p>`:""}<h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
+  <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><h3>Combates en grupo</h3><label class="op-auto"><input type="checkbox" id="opcAuto"${opc.autoUnir?" checked":""}> Unirse automáticamente a combates de aliados</label><p class="nota">En multijugador. Si está apagada, abajo verás qué aliados pelean y podrás entrar al próximo turno.</p><h3>Descanso</h3><div class="botones"><button id="opcDescanso" class="sec">Descanso corto · 2 horas (tecla Z)</button></div><p class="nota">Solo si no hay monstruos cerca. Recuperas Vida, Maná y Energía como si dejaras pasar esas dos horas.</p><h3>Animaciones</h3><div class="botones"><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p>`,true);$("opcMenu").onclick=volverAlMenu;$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcDescanso").onclick=()=>{cerrarModal();descansoCorto()};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
  $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcAuto").onchange=e=>{opc.autoUnir=e.target.checked?1:0;aplicarOpc()};$("opcOk").onclick=cerrarModal}
 $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
+// Vuelve a la pantalla de título. Solo: se abre encima, sin recargar (en el creador no se pierde lo elegido). En red hay que salir de la sala.
+function volverAlMenu(){if(MULTI||E&&E.multi)return salirMulti();guardar();cerrarModal();$("aviso").hidden=true;mostrarTitulo()}
+$("crMenu").onclick=volverAlMenu;
 cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
  const sal=mapa.salidas.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h);
  ruta=bfs(tx,ty);if(sal&&!mapa.interior){const d=sal.y===0?"arriba":sal.y>=mapa.h-1?"abajo":sal.x===0?"izq":"der";ruta.push(d)}
@@ -1505,7 +1510,8 @@ function abrirPanel(p){if(CB)return;if(bloqueo&&!bloqueo.panel)return;if(pestana
  const nuevo=!pestana;pestana=p;bloqueo={panel:1};teclas={};ruta=[];$("libro").hidden=false;$("libro").dataset.tema=p;if(nuevo){$("libro").classList.remove("abre");void $("libro").offsetWidth;$("libro").classList.add("abre")}
  if(p!=="mapa")mapaAbierto=null;actualizarPanel()}
 function cerrarPanel(){pestana=null;bloqueo=null;$("libro").hidden=true;selInv=null}
-$("dock").innerHTML=PANELES.map(([k,t,,l])=>`<button data-p="${k}"><canvas width="32" height="32" data-dk="${k}"></canvas><span>${t}</span><kbd>${l}</kbd></button>`).join("");
+$("dock").innerHTML=PANELES.map(([k,t,,l])=>`<button data-p="${k}"><canvas width="32" height="32" data-dk="${k}"></canvas><span>${t}</span><kbd>${l}</kbd></button>`).join("")+`<button id="dockMenu"><b aria-hidden="true">⚙</b><span>Menú</span><kbd>Esc</kbd></button>`;
+$("dockMenu").onclick=()=>{if(bloqueo&&bloqueo.panel)cerrarPanel();if(!bloqueo)abrirOpciones()};
 $("dock").querySelectorAll("canvas").forEach(c=>c.getContext("2d").drawImage(ICONO({personaje:"tela",habilidades:"baculo",inventario:"racion",misiones:"pergamino",bestiario:"libro",registro:"gema",mapa:"mapa",relaciones:"amuleto"}[c.dataset.dk]),0,0));
 $("libroTabs").innerHTML=PANELES.map(([k,t,,l])=>`<button data-p="${k}">${t} <kbd>${l}</kbd></button>`).join("")+`<button id="libroX" class="cerrar" aria-label="Cerrar">✕ <kbd>Esc</kbd></button>`;
 document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>abrirPanel(b.dataset.p)));
@@ -1640,7 +1646,7 @@ function abrirPartidas(){const l=listaPartidas();
  $("modal").querySelectorAll("[data-sp]").forEach(c=>{try{const g=JSON.parse(localStorage.getItem("vado_p_"+c.dataset.sp)||"null");if(g&&g.pj)c.getContext("2d").drawImage(spritePJ(aspectoPJ(g.pj),"abajo",0),0,0)}catch(e){c.remove()}});
  $("pImportar").onclick=abrirImportar;
  $("modal").querySelectorAll("[data-exportar]").forEach(b=>b.onclick=()=>{const g=localStorage.getItem("vado_p_"+b.dataset.exportar);if(g)exportarPartida(JSON.parse(g),abrirPartidas)});
- $("pVolver").onclick=()=>E?abrirOpciones():cerrarModal();
+ $("pVolver").onclick=()=>E&&!TITULO?abrirOpciones():cerrarModal();
  const sinEspacio=()=>{$("modal").insertAdjacentHTML("beforeend",`<p class="nota">No hay espacio en el navegador para guardar otra partida. Borra alguna guardada.</p>`)};
  if(E)$("pNuevo").onclick=()=>{if(archivar())location.reload();else sinEspacio()};
  $("modal").querySelectorAll("[data-jugar]").forEach(b=>b.onclick=()=>{const id=b.dataset.jugar,g=localStorage.getItem("vado_p_"+id);if(!g)return;
@@ -2411,7 +2417,7 @@ function menuMulti(cerrarTitulo){
  $("mjUnir").onclick=()=>{const c=$("mjCod").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$("mjErr").hidden=false;$("mjErr").textContent="El código son 4 letras.";return}
   let host;if(ESCRITORIO){host=$("mjHost").value.trim();if(!Red.urlAnfitrion(host)){$("mjErr").hidden=false;$("mjErr").textContent="Escribe la dirección que le sale al anfitrión, por ejemplo 192.168.1.20.";return}try{localStorage.setItem(HOST_K,host)}catch(e){}}
   ir({rol:"cliente",codigo:c,jid:jidNuevo(),host})}}
-function abrirLobby(){abrirModal(`<h2>Sala ${esc(MULTI.codigo)}</h2><p class="nota">Tu personaje está listo. ${MULTI.rol==="dueno"?"Cuando estén todos conectados y listos, inicia el mundo.":"Espera a que el anfitrión inicie el mundo."} Pide a los demás que elijan «Multijugador local» → «Unirme a una sala» y escriban ${SERVIDOR?"esta dirección y el código":"el código"}.</p>${avisoServidor()}<div id="lobbyLista"></div><div class="botones"><button id="lobbyIni" disabled>Iniciar mundo</button><button id="lobbySalir" class="sec">Salir</button></div>`);
+function abrirLobby(){abrirModal(`<h2>Sala ${esc(MULTI.codigo)}</h2><p class="nota">Tu personaje está listo. ${MULTI.rol==="dueno"?"Cuando estén todos conectados y listos, inicia el mundo.":"Espera a que el anfitrión inicie el mundo."} Pide a los demás que elijan «Multijugador local» → «Unirme a una sala» y escriban ${SERVIDOR?"esta dirección y el código":"el código"}.</p>${avisoServidor()}<div id="lobbyLista"></div><div class="botones"><button id="lobbyIni" disabled>Iniciar mundo</button><button id="lobbySalir" class="sec">Salir al menú</button></div>`);
  MULTI.lobby=1;$("lobbyIni").onclick=()=>MULTI.sala.iniciar();$("lobbySalir").onclick=salirMulti;pintarLobby()}
 function pintarLobby(){if(!MULTI||!MULTI.lobby||!$("lobbyLista")||!MULTI.est)return;const e=MULTI.est;
  $("lobbyLista").innerHTML=`<p>Jugadores ${e.jugadores.length}/${e.n}</p><ul>${e.jugadores.map(j=>`<li>${esc(j.nombre||"…")} — ${!j.conectado?"sin conexión":j.listo?"listo ✔":"creando su personaje…"}</li>`).join("")}</ul>`;
@@ -2983,8 +2989,6 @@ function mostrarTitulo(){
  document.head.append(st);
  const d=document.createElement("div");d.id="titulo";document.body.append(d);
  const cerrar=()=>{TITULO=false;document.body.classList.remove("titulo");d.remove();st.remove();teclas={};reanudarMultiSiToca()};
- // mientras el título está abierto, las teclas del juego no hacen nada (salvo escribir en un campo o cerrar una ventana)
- addEventListener("keydown",e=>{if(TITULO&&$("capa").hidden&&!e.target.closest("input,textarea"))e.stopImmediatePropagation()},true);
  const saltarTitulo=()=>{try{sessionStorage.setItem("vado_sin_titulo","1")}catch(e){}};
  const ultima=()=>E?{nombre:E.pj.nombre,clase:(CLASES[E.pj.clase]||{}).nombre||"",nivel:E.pj.nivel}:(listaPartidas()[0]||null);
  const volver='<div class="botones"><button id="ttVolver" class="sec">Volver</button></div>';
@@ -2997,7 +3001,7 @@ function mostrarTitulo(){
   <h3>Hablar con la gente</h3><p>Los vecinos responden con frases fijas, te cuentan sus historias y te dan encargos. Recuerdan lo que haces, y eso cambia cómo te tratan. En <b>Conversar</b>, cada vecino tiene sus propias opciones, y los temas van apareciendo según lo que descubras: los que llevan ✦ son nuevos o han cambiado.</p>
   <h3>Partidas</h3><p>El juego se guarda solo en este navegador. En «Cargar o importar partida» puedes tener varios personajes, exportarlos a un archivo y llevarlos a otro equipo.</p>${volver}`;
  const controles=`<h2>Controles</h2>
-  <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto).</li></ul>
+  <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto) o el botón ⚙ Menú. Desde ahí se vuelve al menú principal.</li></ul>
   <h3>En combate</h3><ul><li><b>Acciones:</b> teclas 1 a 6, o clic en el botón.</li><li><b>Cambiar de objetivo:</b> Tab, o clic en el enemigo.</li><li><b>Volver atrás:</b> Esc.</li></ul>
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
  // El Editor de mapas solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan).
@@ -3030,6 +3034,8 @@ function mostrarTitulo(){
    if(!archivar()){$("ttErr").textContent="No hay espacio en el navegador para guardar tu partida actual. Borra alguna guardada.";return}
    saltarTitulo();location.reload()}};
  pintar();$("ttCont").focus()}
+// mientras el título está abierto, las teclas del juego no hacen nada (salvo escribir en un campo o cerrar una ventana)
+addEventListener("keydown",e=>{if(TITULO&&$("capa").hidden&&!e.target.closest("input,textarea"))e.stopImmediatePropagation()},true);
 mostrarTitulo();
 {let p=null;try{p=JSON.parse(sessionStorage.getItem("vado_multi"));sessionStorage.removeItem("vado_multi")}catch(e){}if(p&&!E)iniciarMulti(p);else if(!TITULO)reanudarMultiSiToca()}
 }
