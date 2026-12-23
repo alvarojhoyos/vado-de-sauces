@@ -1554,14 +1554,13 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <tr${tip("10 + 3 × Vitalidad + 3 × Nivel. Fuera de combate vuelve sola, poco a poco.")}><td>Vida</td><td>${Math.round(pj.vida)}/${r.vida}</td></tr>
    <tr${tip("Cuánta Vida recuperas por cada hora de juego, sin dormir ni curarte: 1 + Vitalidad ÷ 5, más el 5 % de tu Vida máxima. El Maná y la Energía igual, con Voluntad y Aguante.")}><td>Regeneración de Vida</td><td>${regenVida(pj)} por hora</td></tr>
    <tr${tip("2 × Magia + 3 × Nivel. Lo gastan los hechizos.")}><td>Maná</td><td>${Math.round(pj.mana)}/${r.mana}</td></tr>
-   <tr${tip("En combate recuperas Voluntad ÷ 5 de Maná cada turno.")}><td>Maná por turno</td><td>${Math.max(1,Math.floor(pj.atr.vol/5))}</td></tr>
+   <tr${tip("En combate recuperas Voluntad ÷ 5 de Maná cada turno.")}><td>Maná por turno</td><td>${Math.max(1,Math.floor(pj.atr.vol/5))*((talentoSauce(pj)||{}).corriente||1)}</td></tr>
    <tr${tip("2 × Aguante + 3 × Nivel. La gastan las técnicas.")}><td>Energía</td><td>${Math.round(pj.energia)}/${r.energia}</td></tr>
-   <tr${tip("En combate recuperas Aguante ÷ 5 de Energía cada turno.")}><td>Energía por turno</td><td>${Math.max(1,Math.floor(pj.atr.agu/5))}</td></tr>
+   <tr${tip("En combate recuperas Aguante ÷ 5 de Energía cada turno.")}><td>Energía por turno</td><td>${Math.max(1,Math.floor(pj.atr.agu/5))*((talentoSauce(pj)||{}).corriente||1)}</td></tr>
    <tr${tip("5 % + Suerte ÷ 2, máximo 40 %. Un crítico hace ×1,5 de daño.")}><td>Crítico</td><td>${Math.round(Math.min(40,5+P.a.sue/2))} %</td></tr>
    <tr${tip("El tipo de daño de tu ataque básico depende de tu arma.")}><td>Daño del arma</td><td>${esc(P.base)}</td></tr>
    <tr${tip("Porcentaje del daño que haces con el arma que llevas. Es mayor con las armas de tu clase y sube 1 por combate ganado con ella.")}><td>Maestría con el arma</td><td>${Math.round(P.maes*100)} %</td></tr></table>
-   <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p>${pj.talento==="Lomo Duro"?pj.lomo?`<p>Elegiste ${ATR_NOMBRE[pj.lomo]}: +3.</p>`:`<p class="alerta">Elige el atributo que sube 3 puntos. No se puede cambiar después.</p><p><select id="lomoA" aria-label="Atributo">${ATR.map(k=>`<option value="${k}">${ATR_NOMBRE[k]}</option>`).join("")}</select> <button id="lomoB">Subir 3</button></p>`:""}</div>
-   ${(s=>s?`<div class="talento"><b>Talento del sauce de ${esc(ALDEAS[pj.natal].nombre)}: ${esc(s.nombre)}</b><p>${esc(s.desc)}</p></div>`:"")(talentoSauce(pj))}
+   <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p>${(s=>s?`<p class="nota">Exclusivo del sauce de ${esc(ALDEAS[s.aldea].nombre)}.</p>`:"")(talentoSauce(pj))}${pj.talento==="Lomo Duro"?pj.lomo?`<p>Elegiste ${ATR_NOMBRE[pj.lomo]}: +3.</p>`:`<p class="alerta">Elige el atributo que sube 3 puntos. No se puede cambiar después.</p><p><select id="lomoA" aria-label="Atributo">${ATR.map(k=>`<option value="${k}">${ATR_NOMBRE[k]}</option>`).join("")}</select> <button id="lomoB">Subir 3</button></p>`:""}</div>
    <div class="talento"><b>Rasgo de raza (${RAZAS[pj.raza].nombre})</b><p>${esc(RAZAS[pj.raza].rasgo)}</p></div></section></div>`;
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ponerLibre(pj,b.dataset.l);hecho()});
@@ -1666,7 +1665,7 @@ const PARTIDA_V=1;
 const aldeaPrueba=()=>{try{return ESCRITORIO?"":sessionStorage.getItem("vado_aldea")||""}catch(e){return""}};
 function aldeaNueva(){const q=new URLSearchParams(location.search).get("aldea")||aldeaPrueba(),l=aldeasDeInicio();if(ALDEAS[q]&&!MULTI)return q;
  return l[MULTI?[...String(MULTI.codigo)].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,0)%l.length:Math.floor(Math.random()*l.length)]||ALDEA_BASE}
-function prepararPartida(g){g.aldea=g.aldea||ALDEA_BASE;g.pj.natal=g.aldea;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
+function prepararPartida(g){g.aldea=g.aldea||ALDEA_BASE;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
 // ---------- exportar e importar partidas (formato en docs/formato-partida.md) ----------
 // La huella (FNV-1a de 32 bits) solo detecta archivos dañados o editados por accidente; no autentica nada.
 const FORMATO="vado-partida",FORMATO_V=1,IMPORT_MAX=2e6;
@@ -2294,8 +2293,8 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
 function abrirProbador(){const aspecto=E?E.pj.aspecto:{};if(E)guardar();PROBADOR={menu(){}};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR=crearProbador({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,ponMapa:m=>mapa=m,get CB(){return CB}},aspecto);PROBADOR.abrir()}
 window._dbg={get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
-window.empezarPartida=function(pj){migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
- usarAldea(aldeaNueva());pj.natal=ALDEA.id;if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
+window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
+ if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
  rito(pj,invitarGremio)};
@@ -2323,7 +2322,7 @@ function rito(pj,fin){
   [10,`<p>Un calor sube desde el pecho...</p>`],
   [12.5,`<p class="cine-don" style="color:${col}">${esc(C.don)}</p>`],
   [14.6,`<p class="cine-don" style="color:${col}">${esc(C.don)}</p><h1 class="cine-clase">${esc(C.nombre)}</h1>`],
-  [17,`<h1 class="cine-clase" style="font-size:44px">${esc(C.nombre)}</h1><p>Y algo más despierta en ti: <b style="color:${col}">${esc(pj.talento)}</b></p><p class="cine-desc">${esc(TALENTO_DESC[pj.talento]||"")}</p>${(s=>s?`<p>El sauce de ${esc(ALDEA.nombre)} te deja algo suyo: <b style="color:${col}">${esc(s.nombre)}</b></p><p class="cine-desc">${esc(s.desc)} ${esc(s.frase)}</p>`:"")(talentoSauce(pj))}${pj.ritoTexto?`<div class="cine-narr">${esc(pj.ritoTexto).replace(/\n+/g,"<br>")}</div>`:`<p class="cine-desc">${ALDEA.rito.otros}</p>`}<button class="cine-ok">Comenzar</button>`]];
+  [17,`<h1 class="cine-clase" style="font-size:44px">${esc(C.nombre)}</h1><p>Y algo más despierta en ti: <b style="color:${col}">${esc(pj.talento)}</b></p><p class="cine-desc">${esc(TALENTO_DESC[pj.talento]||"")}</p>${(s=>s?`<p class="cine-desc">${esc(s.frase)} Solo el sauce de ${esc(ALDEAS[s.aldea].nombre)} da este talento.</p>`:"")(talentoSauce(pj))}${pj.ritoTexto?`<div class="cine-narr">${esc(pj.ritoTexto).replace(/\n+/g,"<br>")}</div>`:`<p class="cine-desc">${ALDEA.rito.otros}</p>`}<button class="cine-ok">Comenzar</button>`]];
  // El reloj corre hasta justo antes del siguiente texto y se detiene: el jugador avanza con Siguiente, clic, toque, flecha, Enter o espacio.
  let t=0,antes=performance.now(),paso=-1,hasta=0,vivo=true;const ult=guion.length-1,sig=cap.querySelector(".cine-sig");
  const avanzar=()=>{if(paso===hasta&&hasta<ult)hasta++};
@@ -2995,7 +2994,7 @@ function mostrarTitulo(){
  const ultima=()=>E?{nombre:E.pj.nombre,clase:(CLASES[E.pj.clase]||{}).nombre||"",nivel:E.pj.nivel}:(listaPartidas()[0]||null);
  const volver='<div class="botones"><button id="ttVolver" class="sec">Volver</button></div>';
  const instrucciones=`<h2>Instrucciones</h2>
-  <h3>Qué haces</h3><p>Creas a un joven del Valle que cumple 16 años. En el rito del sauce se revela tu clase y tu talento, y recibes además el talento propio del sauce de tu aldea. Después, Pip te lleva al <b>Gremio de Aventureros</b>: inscríbete con Lía y toma encargos en el tablón. Los avisos van cambiando con los días.</p>
+  <h3>Qué haces</h3><p>Creas a un joven del Valle que cumple 16 años. En el rito del sauce se revela tu clase y tu talento. Cada sauce guarda algunos talentos que solo salen en su aldea. Después, Pip te lleva al <b>Gremio de Aventureros</b>: inscríbete con Lía y toma encargos en el tablón. Los avisos van cambiando con los días.</p>
   <h3>Combate</h3><p>Si un monstruo te alcanza, la pelea es por turnos: Atacar, Técnicas (gastan Energía), Hechizos (gastan Maná), Objetos, Defender o Huir. Haz clic en un enemigo para apuntarle. Pasa el ratón por una acción para ver qué hace y cuánto daño estimas. Los estados (veneno, aturdido, enredado…) tienen color y explican su efecto.</p>
   <h3>Subir de nivel</h3><p>Con experiencia subes de nivel. Cada nivel te da <b>5 puntos de atributo</b> para repartir a tu gusto (pestaña Personaje) y <b>2 puntos de habilidad</b> (pestaña Habilidades). Los atributos clave de tu clase suben solos.</p>
   <h3>Si caes</h3><p>Despiertas en la posada con un cuarto de tu Vida. Pierdes el 10 % del dinero y la mitad de la experiencia que pide tu nivel. Si no tienes tanta, lo que falta se descuenta del nivel anterior y bajas de nivel. No pierdes atributos, pero al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos: solo al superar tu nivel más alto. Si un objeto exige un nivel que ya no tienes, se desequipa.</p>

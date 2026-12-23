@@ -14,7 +14,10 @@
   alrededores:["dehesa_1","dehesa_2","carrizo_1","carrizo_2","tumulos_1","tumulos_2","catacumba_1","catacumba_2"]},
 
  sauce:{mapa:"ph_plaza",edad:"unos 250 años en 412 ER",
-  talento:{nombre:"Rienda Suelta",desc:"En el primer turno de cada combate tienes +30 % de Velocidad y haces un 20 % más de daño.",frase:"Los de Prado Hondo aprenden a correr antes que a frenar.",velIni:30,danoIni:.2}},
+  talentos:[ // exclusivos: solo pueden salir en el rito de esta aldea
+   {nombre:"Rienda Suelta",desc:"En el primer turno de cada combate tienes +30 % de Velocidad y haces un 20 % más de daño.",frase:"Los de Prado Hondo aprenden a correr antes que a frenar.",velIni:30,danoIni:.2},
+   {nombre:"Contra la Manada",desc:"Haces un 12 % más de daño mientras haya dos o más enemigos en pie.",frase:"Una yegua sola no se asusta de diez lobos. Se enfada.",manada:.12},
+   {nombre:"Potro Terco",desc:"+4 de Velocidad.",frase:"Te soltaron la rienda y todavía no has parado.",atr:["vel",4]}]},
  rito:{oficia:"lino",
   intro:"En Prado Hondo, cada joven llega al sauce guiando al potro que crió, y lo suelta antes de tocar el tronco.",
   mano:"El Hermano Lino apoya la mano en la frente de <b>{nombre}</b>.<br>\"Suelta la rienda. Que Aurel vea hacia dónde corres.\"",

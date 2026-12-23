@@ -37,12 +37,13 @@ function donAzar(){const peso={},perso=norm($("perso")?$("perso").value:""),pal=
   const w=Object.fromEntries(Object.entries(peso).filter(([c])=>!tomadas.includes(c)).map(([c,p])=>[c,p*p]));let t=Math.random()*Object.values(w).reduce((x,y)=>x+y),clase=Object.keys(w)[0];for(const c in w){t-=w[c];if(t<=0){clase=c;break}}
   const encaja=rasgos.filter(r=>(AFIN[r]||[]).includes(clase)),C=CLASES[clase];
   const texto=`{oficia} te mira largo rato antes de hablar.\n—${encaja.length?`Te veo ${encaja.length>1?encaja.slice(0,-1).join(", ")+" y "+encaja[encaja.length-1]:encaja[0]}`:rasgos.length?`Te veo ${rasgos.join(", ")}, aunque el sauce mira más hondo`:"El sauce te conoce mejor que tú mismo"}${pal[clase]?", y por lo que cuentas de ti, el camino ya te llamaba":""}. El sauce te da el ${C.don}: serás ${C.nombre.toLowerCase()}.`;
-  return{clase,talento:TALENTOS[Math.random()*TALENTOS.length|0],texto,porque:`Recibió el ${C.don} (${C.nombre}).${encaja.length?" Rasgos que encajan: "+encaja.join(", ")+".":""}`}}
+  return{clase,texto,porque:`Recibió el ${C.don} (${C.nombre}).${encaja.length?" Rasgos que encajan: "+encaja.join(", ")+".":""}`}}
 $("rito").addEventListener("click",async()=>{const n=$("nombre").value.trim();if(!n){$("err").hidden=false;$("err").textContent="Escribe un nombre para tu personaje.";pestana("quien");$("nombre").focus();return}
  const b=$("rito"),perso=$("perso").value.trim();b.dataset.t=b.dataset.t||b.textContent;b.disabled=true;b.textContent="El sauce te observa…";
  const don=donAzar();
  const asp={...a,clase:don.clase};delete asp.armadura;delete asp.arma;delete asp.escudo;
- const pj=crearPersonaje({nombre:n,raza:a.raza,clase:don.clase,talento:don.talento,aspecto:asp,personalidad:perso,rasgos});
+ // sin talento: lo sortea empezarPartida, cuando ya se sabe en qué aldea nace (talentoAlAzar)
+ const pj=crearPersonaje({nombre:n,raza:a.raza,clase:don.clase,aspecto:asp,personalidad:perso,rasgos});
  if(don.texto){pj.ritoTexto=don.texto;pj.ritoPorque=don.porque}
  window.empezarPartida(pj)});
 }
