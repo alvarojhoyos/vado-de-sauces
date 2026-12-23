@@ -13,8 +13,10 @@ combate.js
 continente.js
 conversaciones.js
 creador.js
+cronica.js
 datos.js
 editor-mapas.js
+encargos.js
 equipo-altos.js
 estilos.js
 evoluciones.js
@@ -43,3 +45,7 @@ arte/hojas/atlas.js
 arte/hojas/base_0.png
 arte/hojas/base_1.png
 arte/hojas/tarde_0.png
+arte/hojas/pj_1.png
+arte/hojas/gestos_pj_1.png
+arte/hojas/pj_2.png
+arte/hojas/gestos_pj_2.png

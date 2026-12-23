@@ -71,8 +71,8 @@ Escribe `arte/personajes/capa_pelo_largo_m_mediano_<frente|lado|espalda>.png` (y
 ## Nombres en el juego
 
 - Maniquí: `maniqui_<m|f>_<cuerpo>_<frente|lado|espalda>_<0|1|a0-a7|c0-c7>.png`, con `herramientas/pixellab.py` (prefijo `maniqui_m_mediano`; "alto" unos 2-3 píxeles menos que 71, porque sin pelo la figura es más baja: ajustarlo para que la cabeza mida lo mismo que en las figuras de hoy). El cuerpo es `mediano` en humanos y la raza en las demás (`halfling` para la raza mediano), igual que `pj_…`.
-- Capas: `capa_<pelo|rostro|barba>_<id>_<m|f>_<cuerpo>_<dir>.png` (+ `capa_pelo_<id>_…_frente_detras.png`). El `id` es el valor del creador (`largo`, `coleta`, `ovalado`, `corta`…).
-- Orden: pelo de detrás, maniquí, rostro, pelo, barba. Todo se tiñe con `tenirVarios` (piel, túnica, pantalón y pelo por matiz).
+- Capas: `capa_<pelo|rostro|barba>_<id>_<m|f>_<cuerpo>_<dir>.png`. El `id` es el valor del creador (`largo`, `coleta`, `ovalado`, `corta`…).
+- Orden: maniquí, rostro, pelo, barba. Todo se tiñe con `tenirVarios` (piel, túnica, pantalón y pelo por matiz).
 - Si hay maniquí pero falta la capa del peinado o la barba elegidos, el juego usa lo de siempre (figura entera o dibujo por código). Sin capa de rostro se ve la cara del maniquí. Las partidas guardadas no cambian.
 
 ## Otras razas y gestos con GPT (23-12-2026)
@@ -82,6 +82,8 @@ GPT no anima bien solo (repite las mismas piernas en los dos pasos), pero copia 
 1. `ficha` del humano → GPT dibuja encima a la raza nueva: es su ficha fija en tres vistas.
 2. `guia` de caminar y correr en cada vista → GPT dibuja encima, con la ficha como segunda imagen adjunta. Sin la ficha cambia la ropa entre hojas.
 3. `quieto` → un gesto de combate por imagen, con una postura escrita por cuadro.
-4. `maniqui` y `gestos` los reducen; luego `gestos.py` (revisar a ojo la mano del arma), `lista.js` y `hacer_atlas.py`.
+4. `maniqui`, `capa` y `gestos` los reducen; luego `gestos.py` (revisar a ojo la mano del arma), se añade el cuerpo a `CUERPOS_PJ` en `externos.js` y se lanza `hacer_atlas.py`. Los cuerpos van en sus propias hojas (`pj_<grupo>.png` y `gestos_pj_<grupo>.png`), sin líneas en `lista.js` ni en `atlas.js`.
+
+Todas las razas usan los peinados y barbas del humano, movidos a su coronilla y sin tapar orejas ni cuernos. Elfos y semielfos son el cuerpo humano con sus orejas. El dracónido no lleva pelo.
 
 Fondo amarillo, porque el magenta choca con el pantalón. Textos usados: `Archivos del proyecto/taller-sprites/prueba-personajes`.

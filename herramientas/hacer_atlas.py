@@ -61,6 +61,28 @@ def rescatar(lista):
                 Image.open(ARTE / h["f"]).convert("RGBA").crop((x, y, x + w, y + a)).save(ARTE / r)
 
 
+def cuerpos():
+    """Hojas en rejilla de los cuerpos del creador, con el mismo orden que CUERPOS_PJ en externos.js. Devuelve los dibujos que llevan y los nombres de las hojas."""
+    dentro, nombres = set(), []
+    N = [str(n) for n in range(8)]; D = ["frente", "lado", "espalda"]
+    for i, g in enumerate(json.loads(re.search(r"CUERPOS_PJ=(\[.*?\]);", (RAIZ / "externos.js").read_text(encoding="utf-8"))[1]), 1):
+        pj, ge = [], []
+        for c in g.split():
+            pj += [f"personajes/maniqui_{c}_{d}_{f}.png" for d in D for f in ["0", "1"] + ["a" + n for n in N] + ["c" + n for n in N]]
+            if not c.endswith("draconido"):
+                capas = ["pelo_" + p for p in "corto largo melena coleta trenza mono rizado flequillo cresta".split()] + (["barba_corta", "barba_larga"] if c[0] == "m" else [])
+                pj += [f"personajes/capa_{k}_{c}_{d}.png" for k in capas for d in D]
+            ge += [f"gestos/gesto_{c}_{m}_{n}.png" for m in "tajo mazazo estocada punetazo patada embate disparo conjuro".split() for n in N]
+        for nombre, rutas, n, w, h in ((f"hojas/pj_{i}.png", pj, 32, 64, 80), (f"hojas/gestos_pj_{i}.png", ge, 16, 128, 96)):
+            hoja = Image.new("RGBA", (n * w, (len(rutas) + n - 1) // n * h))
+            for j, r in enumerate(rutas):
+                hoja.paste(Image.open(ARTE / r).convert("RGBA"), (j % n * w, j // n * h))
+            hoja.save(ARTE / nombre)
+            print(f"{nombre}: {hoja.width}×{hoja.height}, {len(rutas)} dibujos, {(ARTE / nombre).stat().st_size // 1024} KB")
+            dentro |= set(rutas); nombres.append(nombre)
+    return dentro, nombres
+
+
 def main():
     lista = re.findall(r'"([^"]+\.png)"', (ARTE / "lista.js").read_text(encoding="utf-8"))
     rescatar(lista)
@@ -69,6 +91,8 @@ def main():
     HOJAS.mkdir(exist_ok=True)
     for viejo in HOJAS.glob("*.png"):
         viejo.unlink()
+    dentro, hojas_pj = cuerpos()
+    lista = [r for r in lista if r not in dentro]
     grupos = {"base": [r for r in lista if not es_tarde(r)], "tarde": [r for r in lista if es_tarde(r)]}
     datos = []
     for grupo, rutas in grupos.items():
@@ -82,7 +106,7 @@ def main():
     (HOJAS / "atlas.js").write_text(js, encoding="utf-8")
     print(f"{len(lista)} dibujos en {len(datos)} hojas.", f"Faltan en arte/: {faltan}" if faltan else "")
     web = sorted(p.name for p in RAIZ.iterdir() if p.is_file() and (p.name == "index.html" or p.suffix == ".js"))
-    web += ["arte/lista.js", "arte/gestos.js", "arte/hojas/atlas.js"] + ["arte/" + d["f"] for d in datos]
+    web += ["arte/lista.js", "arte/gestos.js", "arte/hojas/atlas.js"] + ["arte/" + d["f"] for d in datos] + ["arte/" + n for n in hojas_pj]
     (HOJAS / "archivos_web.txt").write_text("\n".join(web) + "\n", encoding="utf-8")
     print(f"Archivos para la web: {len(web)} de {TOPE_WEB} (lista en arte/hojas/archivos_web.txt). Los PNG sueltos no se suben.")
 

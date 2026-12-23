@@ -9,8 +9,16 @@ const _recorte=(i,x,y,w,h)=>{const c=document.createElement("canvas");c.width=w;
 const _nombre=r=>r.split("/").pop().replace(/\.png$/,"");
 const _suelto=r=>_img(r,i=>{ARTE[_nombre(r)]=_recorte(i,0,0,i.width,i.height)});
 // Si una hoja no llega, se piden sus PNG sueltos.
-function _hoja(h){return _img(h.f,i=>{for(const r in h.p)ARTE[_nombre(r)]=_recorte(i,...h.p[r])},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
-const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_enHoja=new Set(_hojas.flatMap(h=>Object.keys(h.p)));
+function _hoja(h){return _img(h.f,i=>{for(const r in h.p)if(_ultima.get(r)===h)ARTE[_nombre(r)]=_recorte(i,...h.p[r])},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
+// Cuerpos del creador: hojas en rejilla fija, sin líneas en atlas.js ni en lista.js. Un cuerpo nuevo va al final de un grupo nuevo; hacer_atlas.py lee esta lista y monta pj_<grupo>.png y gestos_pj_<grupo>.png.
+const CUERPOS_PJ=["m_mediano m_enano m_halfling m_gnomo m_orco m_tiflin m_draconido m_elfo m_semielfo","f_mediano f_enano f_elfo f_semielfo"];
+const _rejilla=(l,n,w,h)=>Object.fromEntries(l.map((r,i)=>[r,[i%n*w,(i/n|0)*h,w,h]]));
+if(typeof ARTE_HOJAS!=="undefined")CUERPOS_PJ.forEach((g,i)=>{const pj=[],ge=[],D=["frente","lado","espalda"],N=[0,1,2,3,4,5,6,7];
+ for(const c of g.split(" ")){for(const d of D)for(const f of["0","1",...N.map(n=>"a"+n),...N.map(n=>"c"+n)])pj.push(`personajes/maniqui_${c}_${d}_${f}.png`);
+  if(!c.endsWith("draconido"))for(const k of["pelo_corto","pelo_largo","pelo_melena","pelo_coleta","pelo_trenza","pelo_mono","pelo_rizado","pelo_flequillo","pelo_cresta",...(c[0]==="m"?["barba_corta","barba_larga"]:[])])for(const d of D)pj.push(`personajes/capa_${k}_${c}_${d}.png`);
+  for(const m of["tajo","mazazo","estocada","punetazo","patada","embate","disparo","conjuro"])for(const n of N)ge.push(`gestos/gesto_${c}_${m}_${n}.png`)}
+ ARTE_HOJAS.push({f:`hojas/pj_${i+1}.png`,tarde:false,p:_rejilla(pj,32,64,80)},{f:`hojas/gestos_pj_${i+1}.png`,tarde:true,p:_rejilla(ge,16,128,96)});ARTE_LISTA.push(...pj,...ge)});
+const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_ultima=new Map(_hojas.flatMap(h=>Object.keys(h.p).map(r=>[r,h]))),_enHoja=new Set(_ultima.keys()); // un dibujo repetido: vale el de la última hoja
 const _sueltos=(typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).filter(r=>!_enHoja.has(r)).map(_suelto);
 // ARTE_PRONTO: lo que se ve en el mapa (máx. 20 s). Retratos, monstruos y fondos de combate (hojas "tarde") bajan luego, mientras se juega.
 window.ARTE_PRONTO=Promise.race([Promise.all([..._hojas.filter(h=>!h.tarde).map(_hoja),..._sueltos]),new Promise(ok=>setTimeout(ok,20000))]);
@@ -48,28 +56,29 @@ function tenirVarios(n,cols){const k=n+cols.join("");if(_tinte[k])return _tinte[
  x.putImageData(im,0,0);c._k=k;return _tinte[k]=c}
 // Arma y escudo dibujados por código sobre una figura externa, junto a las manos de la figura quieta (64x80, pies en y=76).
 const nadaEq=v=>!v||v==="nada"||v==="no",_equipo={};
+const MANO_BAJA={enano:7,mediano:8,gnomo:10}; // las razas bajas tienen las manos más abajo
 function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo;if(_equipo[key])return _equipo[key];
- const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo;
- if(d==="frente"){escudo64(tf,e,13,44,20);if(a)arma64(tf,a,47,52,19)}
- else if(d==="lado"){escudo64(tb,e,22,42,1,true);if(a)arma64(tf,a,28,54,9)}
- else{if(a)arma64(tb,a,14,55,1);escudo64(tf,e,49,46,20)}
+ const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo,b=MANO_BAJA[o.raza]||0;
+ if(d==="frente"){escudo64(tf,e,13,44+b,20);if(a)arma64(tf,a,47,52+b,19)}
+ else if(d==="lado"){escudo64(tb,e,22,42+b,1,true);if(a)arma64(tf,a,28,54+b,9)}
+ else{if(a)arma64(tb,a,14,55+b,1);escudo64(tf,e,49,46+b,20)}
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");
  x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
 // Maniquí + capas (19-12): cuerpo calvo de PixelLab con sus animaciones, maniqui_<g>_<cuerpo>_<dir>_<cuadro>, y encima capas de cabeza
-// hechas sobre su cuadro quieto: capa_<rostro|pelo|barba>_<id>_<g>_<cuerpo>_<dir> (+ capa_pelo_<id>_…_detras, por detrás del cuerpo).
+// hechas sobre su cuadro quieto: capa_<rostro|pelo|barba>_<id>_<g>_<cuerpo>_<dir>.
 // Cada cuadro mueve las capas lo que se movió la coronilla respecto al quieto. Sin maniquí o sin la capa de pelo pedida, sigue lo de siempre.
 const _cor={};function coronilla(n){if(_cor[n])return _cor[n];const im=ARTE[n],c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
  const d=x.getImageData(0,0,c.width,c.height).data,W=c.width;let t=-1,a=W,b=-1;for(let i=3;i<d.length;i+=4)if(d[i]){t=(i>>2)/W|0;break}
  for(let y=t;y<t+6;y++)for(let X=0;X<W;X++)if(d[(y*W+X)*4+3]){a=Math.min(a,X);b=Math.max(b,X)}return _cor[n]=[(a+b)/2,t]}
-// Las capas de cabeza que pide un personaje, o null si falta la de su peinado o su barba.
-function capasManiqui(o,d,g,c){const capa=(t,id,x="")=>`capa_${t}_${id}_${g}_${c}_${d}${x}`,hay=n=>ARTE[n]&&n,pelo=o.pelo!=="rapado",barba=o.barba&&o.barba!=="no";
+// Las capas de cabeza que pide un personaje, o null si falta la de su peinado o su barba. Las razas sin pelo (dracónido) no piden ninguna.
+function capasManiqui(o,d,g,c){const capa=(t,id)=>`capa_${t}_${id}_${g}_${c}_${d}`,hay=n=>ARTE[n]&&n,calvo=(RAZAS_ASPECTO[o.raza]||{}).sinPelo,pelo=!calvo&&o.pelo!=="rapado",barba=!calvo&&o.barba&&o.barba!=="no";
  if(pelo&&!hay(capa("pelo",o.pelo))||barba&&!hay(capa("barba",o.barba)))return null;
- return{detras:hay(capa("pelo",o.pelo,"_detras")),encima:[capa("rostro",o.rostro),capa("pelo",o.pelo),barba&&capa("barba",o.barba)].filter(n=>n&&ARTE[n])}}
+ return{encima:[capa("rostro",o.rostro),pelo&&capa("pelo",o.pelo),barba&&capa("barba",o.barba)].filter(n=>n&&ARTE[n])}}
 function maniquiPJ(o,d,f,anim,g,c,cols){const base=`maniqui_${g}_${c}_${d}`,q=`${base}_0`;let m=`${base}_${f}`;if(anim&&ARTE[`${base}_${anim}`])m=`${base}_${anim}`;if(!ARTE[q]||!ARTE[m])return null;
- const K=capasManiqui(o,d,g,c);if(!K)return null;const L=[K.detras,m,...K.encima].filter(Boolean);
+ const K=capasManiqui(o,d,g,c);if(!K)return null;const L=[m,...K.encima];
  const k=L.join("|")+cols.join("");if(_capas[k])return _capas[k];const[qx,qy]=coronilla(q),[mx,my]=coronilla(m),dx=Math.round(mx-qx),dy=my-qy;
- const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:dy);cv._k=k;return _capas[k]=cv}
+ const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:Math.max(dy,-Math.max(0,coronilla(n)[1])));cv._k=k;return _capas[k]=cv}
 // Maniquí que le toca (género y cuerpo) y sus colores: piel, túnica, pantalón y pelo.
 const datosPJ=o=>({g:o.genero==="femenino"?"f":"m",c:o.raza==="humano"?"mediano":o.raza==="mediano"?"halfling":o.raza,cols:[PIEL[o.piel]||PIEL.media,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]});
 function capasPJ(o,dir,paso,anim){const hum=o.raza==="humano";const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);
