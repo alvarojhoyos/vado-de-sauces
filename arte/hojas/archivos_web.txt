@@ -25,6 +25,7 @@ mapas.js
 misiones.js
 motor.js
 pesca.js
+probador.js
 red.js
 saludos.js
 sprite.js
