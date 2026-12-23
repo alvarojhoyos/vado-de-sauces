@@ -84,6 +84,16 @@ Un evento es un suceso con el campo `cuando`: lo desata lo que hace el grupo (`s
 - `dicen` se ve también mientras dura: la última frase es la de «está pasando», y `suc_<id>_pasa` la de quien no fue.
 - Prueba: `node herramientas/prueba_eventos.js`; las opciones las recorre `prueba_sucesos.js`.
 
+## Encargos ganados y avisos del tablón (23-12-2026)
+
+La gente pide cosas por lo que has hecho, no solo si le preguntas: `aldeas/<id>-encargos.js`, con `ganados([...])` y `avisosTablon([...])`. Forma exacta al principio de `encargos.js`; ese archivo se carga en `index.html` después de los `-eventos.js`.
+
+- `si` dice la hazaña con las funciones de `TRAS`: `mato(criatura,n)`, `lleva(objeto,n)`, `gremio(aviso)`, `cumplio(encargo)`, `fue(mapa)`, `favores(n)`, `peces(n)`; o `hallo(id)` de `UTIL_HIST`. Todo tiene que poder hacerse en la comarca de esa aldea.
+- `pista` es lo que dice el vecino si le preguntas «¿Necesitas ayuda?» antes de haberlo abierto.
+- Límites (`HIST` en `combate.js`): 5 encargos de la gente a la vez; los ganados dejan de salir con 3 en marcha o 2 sin escuchar, y esperan una hora de juego entre uno y otro. Las historias llevan su cuenta aparte.
+- Medida de cada aldea: 45 historias, 45 avisos y 14 sucesos o más, y 2 encargos ganados por vecino como mínimo.
+- Prueba: `node herramientas/prueba_encargos.js`.
+
 ## En red: qué es de cada jugador y qué es de todos (22-12-2026)
 
 - De cada jugador: hallazgos, historias y sucesos vividos (`H.viv`), aprecio de los vecinos, saludos.

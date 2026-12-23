@@ -472,7 +472,7 @@ function pieza(tipo,nivel,rareza,atrArma,estilo){const ran=RANURA_DE(tipo),es=es
 // Puede ser una escena con decisiones, un encargo directo o un cambio en el pueblo. Con busca:true el NPC te busca; si no, te lo ofrece al hablarle.
 // Todo sale del estado de la partida: no usa IA. Las decisiones dejan marcas (flags) que abren o cierran pasos posteriores.
 var histMundo=()=>false; // lo reemplaza el juego: ¿ya cambió esto en el pueblo?
-const HIST={pausa:1,esperaNpc:2,maxPend:4,pausaMin:60,esperaMin:240}; // pausa y esperaNpc en días; las historias que ya tocan por nivel solo esperan pausaMin y esperaMin (minutos de juego)
+const HIST={pausa:1,esperaNpc:2,maxPend:4,pausaMin:60,esperaMin:240,maxEnc:5,encGana:3,pendGana:2}; // maxEnc: encargos de la gente a la vez; los ganados (encargos.js) dejan de abrirse con encGana en marcha o pendGana sin escuchar, para que las historias siempre quepan. // pausa y esperaNpc en días; las historias que ya tocan por nivel solo esperan pausaMin y esperaMin (minutos de juego)
 // Ritmo de las historias: cuando el grupo llega al nivel que la ficha de la aldea da a una historia, deja de esperar días, hace falta una sola baja donde pedía varias
 // y basta con cerca de la mitad de la confianza (nunca con alguien a quien le caes mal). Lo que cuenta la historia (jefe vencido, pista hallada, encargo cumplido) se sigue exigiendo.
 const RITMO=juntarAldeas("ritmo"),tocaPorNivel=(b,S)=>S.grupo>=(RITMO[b.id]||Infinity);
@@ -634,10 +634,13 @@ const HISTORIAS=[
 ];
 // Pasos que se abren ahora (función pura: sirve para pruebas).
 // H = {hechas, pend, flags, ult, ultNpc, ultMin, ultNpcMin}; S = estado de la partida (min = reloj, grupo = nivel medio del grupo); vivos = encargos de la gente en curso.
-function histProximos(H,S,vivos){const r=[],hace=(t,n)=>S.min-(t===undefined?-Infinity:t)>=n;
+function histProximos(H,S,vivos){const r=[],hace=(t,n)=>S.min-(t===undefined?-Infinity:t)>=n,gana=id=>(HISTORIAS.find(b=>b.id===id)||{}).gana,
+  pg=H.pend.filter(p=>gana(p.id)).length,lleno=H.pend.length-pg>=HIST.maxPend; // las historias y los encargos ganados llevan cuentas aparte
  for(const b of HISTORIAS){if(aldeaDeNpc(b.npc)!==ALDEA.id)continue; // cada aldea cuenta sus historias
   if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
-  if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.usaEnc&&vivos>=3)continue;
+  if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.usaEnc&&vivos>=(b.gana?HIST.encGana:HIST.maxEnc))continue;
+  if(b.gana){if(pg<HIST.pendGana&&hace(H.ultGana,HIST.pausaMin)&&historiaLista(b,S))r.push(b);continue}
+  if(lleno)continue;
   if(tocaPorNivel(b,S)||tocaPorExplorar(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)
    :S.dia-(H.ult===undefined?-99:H.ult)<HIST.pausa||((H.ultNpc||{})[b.npc]===undefined?-99:H.ultNpc[b.npc])+HIST.esperaNpc>S.dia)continue;
   if(historiaLista(b,S))r.push(b)}

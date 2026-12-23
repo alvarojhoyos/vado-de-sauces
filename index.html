@@ -571,6 +571,14 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/mesa_quebrada-eventos.js"></script>
 <script src="aldeas/hornalba-eventos.js"></script>
 <script src="aldeas/albanieve-eventos.js"></script>
+<script src="encargos.js"></script>
+<script src="aldeas/vado_de_sauces-encargos.js"></script>
+<script src="aldeas/prado_hondo-encargos.js"></script>
+<script src="aldeas/pena_del_sauce-encargos.js"></script>
+<script src="aldeas/oasis_salobre-encargos.js"></script>
+<script src="aldeas/mesa_quebrada-encargos.js"></script>
+<script src="aldeas/hornalba-encargos.js"></script>
+<script src="aldeas/albanieve-encargos.js"></script>
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
 <script src="forja.js"></script>
@@ -1195,7 +1203,7 @@ function aceptarEscolta(id){const C0=ESCOLTAS[id],D=C0.destino,f=fecha(E.min+C0.
  pasar(TIEMPO.charla);guardar();actualizarHUD();opciones(opcionesBase(id))}
 function dejarEscolta(id){const x=escoltaDe();linea("yo","Lo siento, aquí te dejo.");linea(id,"—Vaya… Me las apañaré.");if(x)escoltaFin(x,false,`Dejaste a ${primerNombre(id)} por el camino.`);
  const e=ents.find(z=>z.tipo==="npc"&&z.id===id);if(e){e.sol=1;e.ruta=[]}pasar(TIEMPO.charla);opciones(opcionesBase(id))}
-const opcionesEscolta=id=>E.escolta&&E.escolta.id===id?[["Aquí te dejo",()=>dejarEscolta(id)]]:(ESCOLTAS[id]&&!E.escolta&&!enGrupo(id)&&E.pj.nivel>=ESCOLTAS[id].nivelMin&&encargosVivos().length<3&&!encargosVivos().some(x=>x.npc===id)?[["¿Necesitas que te acompañe a algún sitio?",()=>ofrecerEscolta(id)]]:[]);
+const opcionesEscolta=id=>E.escolta&&E.escolta.id===id?[["Aquí te dejo",()=>dejarEscolta(id)]]:(ESCOLTAS[id]&&!E.escolta&&!enGrupo(id)&&E.pj.nivel>=ESCOLTAS[id].nivelMin&&encargosVivos().length<HIST.maxEnc&&!encargosVivos().some(x=>x.npc===id)?[["¿Necesitas que te acompañe a algún sitio?",()=>ofrecerEscolta(id)]]:[]);
 {const morir0=morir;morir=function(pj){const x=E&&escoltaDe();if(x)escoltaFin(x,false,`Caíste en el camino y ${primerNombre(x.npc)} se volvió sola.`);return morir0(pj)}}
 //<<COMBATE-GRUPO
 // Combate en grupo: los aliados son una lista aparte (C.alis); C.act sigue siendo [jugador, ...enemigos].
@@ -1427,7 +1435,7 @@ function accionMision(a,id,out){const h=String(a.id||"").startsWith("h");
  const pj=E.pj;if(x.tipo==="entregar"){const it=pj.inventario.find(i=>i.id===x.entrega);it.n-=x.n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
  const pr=mjParte(premioMision(x));if(mjActivo())mjEnviar("mi_enc",{titulo:x.titulo,x:pr});x.hecho="cumplido";histEncargo(x,true);pj.cobre+=pr.cobre;const sube=ganarXP(pj,pr.xp);evento(`${pj.nombre} cumplió el encargo «${x.titulo}» de ${NPCS[x.npc].nombre}.`);if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);
  out.lineas.push([`${primerNombre(x.npc)} te paga ${dinero(pr.cobre)}. +${pr.xp} XP${mjNotaPago()}.${sube?` ¡Subes al nivel ${pj.nivel}!`:""}`,"Cumplido"]);return null}
-function crearEncargo(a,id,out){if(delGremio(id)&&!E.gremio)return`no es miembro del gremio: el gremio solo da encargos a sus miembros (que se inscriba con ${recN()})`;if(encargosVivos().length>=3)return"ya lleva 3 encargos de gente del pueblo";
+function crearEncargo(a,id,out){if(delGremio(id)&&!E.gremio)return`no es miembro del gremio: el gremio solo da encargos a sus miembros (que se inscriba con ${recN()})`;if(encargosVivos().length>=HIST.maxEnc)return`ya lleva ${HIST.maxEnc} encargos de gente del pueblo`;
  const K=clamp(Math.round(+a.K)||1,1,5),tipo=["cazar","entregar","recado"].includes(a.meta)?a.meta:a.especie?"cazar":a.material?"entregar":"recado",x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:String(a.titulo||"Un favor").slice(0,60),objetivo:String(a.objetivo||"").slice(0,200),K,nivel:E.pj.nivel,tipo,prog:0,dia:fecha(E.min).diaAbs};
  if(tipo==="cazar"){if(!ESP_MISION().includes(a.especie))return"especie no válida";x.esp=a.especie;x.n=clamp(a.cantidad|0||3,1,8)}
  if(tipo==="entregar"){if(!matsMision()[a.material])return"material no válido";x.entrega=a.material;x.n=clamp(a.cantidad|0||1,1,5)}
@@ -1456,8 +1464,8 @@ function histMias(vivos){const H=histH();if(!E.multi)return histProximos(H,histE
  const M=estadoMio(S);return histProximos({...H,hechas:V,flags:M.flags},M,vivos).filter(b=>historiaLista(b,S))}
 function revisarHistorias(forzar){if(!E||!E.pj)return;const H=histH(),bl=Math.floor(E.min/30);
  if(forzar||H.chk!==bl){H.chk=bl;
-  if(revisarSucesos()!==1&&H.pend.length<HIST.maxPend){const l=histMias(encargosVivos().length);
-   if(l.length){const b=l[0],d=histEstado().dia;H.pend.push({id:b.id,desde:d});H.ult=d;H.ultNpc[b.npc]=d;H.ultMin=E.min;(H.ultNpcMin=H.ultNpcMin||{})[b.npc]=E.min;
+  if(revisarSucesos()!==1){const l=histMias(encargosVivos().length);
+   if(l.length){const b=l[0],d=histEstado().dia;H.pend.push({id:b.id,desde:d});if(b.gana)H.ultGana=E.min;else{H.ult=d;H.ultNpc[b.npc]=d;H.ultMin=E.min;(H.ultNpcMin=H.ultNpcMin||{})[b.npc]=E.min}
     const t=b.busca?b.aviso:`${primerNombre(b.npc)} tiene algo que contarte o pedirte. Habla con ${primerNombre(b.npc)}.`;registrar(t);aviso(t,1);guardar()}}}
  histEntrada()}
 // Si alguien te busca y está en este mapa, se te acerca a hablar (cuando estés libre).
@@ -1466,6 +1474,7 @@ function histEntrada(){if(!E||histTimer||!E.hist)return;const p=E.hist.pend.find
  if(!p)return;histTimer=setTimeout(()=>{histTimer=0;if(!E||bloqueo||charla||(typeof CB!=="undefined"&&CB))return;
   const q=E.hist.pend.find(q=>q.id===p.id);if(q)abrirHist(p.id,1)},1200)}
 function abrirHist(bid,auto){const b=HISTORIAS.find(x=>x.id===bid);if(!b)return false;
+ if(b.usaEnc&&encargosVivos().length>=HIST.maxEnc){if(!auto)aviso("Ya llevas demasiados encargos de la gente. Termina alguno y vuelve.",1);return false} // sin sitio, su encargo se perdería
  {const o=mjHistOcupada(bid);if(o){if(!auto)aviso(`${o} está hablando de esto con ${primerNombre(b.npc)}.`,1);return false}}
  if(charla&&charla.id===b.npc){histArrancar(b);return true}
  if(bloqueo||charla)return false;const e=ents.find(x=>x.tipo==="npc"&&x.id===b.npc);if(!e)return false;
@@ -2146,7 +2155,7 @@ const usarMesa=m=>()=>abrirMesa(m,{E,abrirModal,cerrarModal,aviso,guardar,pasar:
 window.pjTablon=()=>E&&E.pj?{nivel:E.pj.nivel,vencidos:E.vencidos||[]}:null;
 window.vivo=()=>E&&E.pj?{pj:E.pj,f:fecha(E.min)}:null; // T39: los códices miran tu personaje y la hora (botín, Faro en la noche)
 const cuantos=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n;
-{const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp)&&(!E.multi||S.mat(esp)>0);S.tiene=cuantos;S.min=E.min;S.grupo=nivelGrupo();
+{const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp)&&(!E.multi||S.mat(esp)>0);S.tiene=cuantos;S.min=E.min;S.favores=(E.encargos||[]).filter(x=>x.hecho==="cumplido").length;S.pez=id=>((E.peces||{})[id]||{n:0}).n;S.peces=Object.values(E.peces||{}).reduce((a,x)=>a+x.n,0);S.grupo=nivelGrupo();
  S.fue=id=>!!(E.visto||{})[id];S.hecha=id=>!!E.hist.hechas[id];S.eligio=(id,t)=>((E.hist.hechas[id]||{}).eleccion||"").startsWith(t);S.mia=id=>{const h=E.hist.hechas[id];return!!h&&(!E.multi||!h.por||h.por===E.multi.jid)};S.mio=f=>!!E.hist.flags[f]&&mjMio("f:"+f);S.vive=k=>vivido(E,k);S.cayo=esp=>(E.vencidos||[]).includes(esp);return S}}
 // Nivel medio de los jugadores conectados: marca el ritmo de las historias.
 function nivelGrupo(){const l=[E.pj.nivel];if(mjActivo())E.multi.miembros.forEach(m=>{const n=m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].nv;if(n)l.push(n)});return Math.round(l.reduce((a,b)=>a+b,0)/l.length)}
@@ -2324,9 +2333,9 @@ function darRegalo(id,it){const D=DIALOGO[id],pj=E.pj;
 function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPCIONES_NPC[id]||{}).ayuda||"¿Necesitas ayuda con algo?");pasar(TIEMPO.charla);
  if(c<=-2){decirN(id,"De ti, no.","serio");return charlaMenu(id)}
  if(encargosVivos().some(x=>x.npc===id)){decirN(id,"Primero termina lo que ya te pedí.","neutral");return charlaMenu(id)}
- const C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},hoy=fecha(E.min).diaAbs;if(r.favor!==undefined&&hoy-r.favor<3){decirN(id,"Por ahora no, gracias. Vuelve en unos días.","sonrie");return charlaMenu(id)}
+ const pista=pistaEncargo(id,histH(),histEstado()),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},hoy=fecha(E.min).diaAbs;if(r.favor!==undefined&&hoy-r.favor<3){decirN(id,...(pista?[pista,"pensativo"]:["Por ahora no, gracias. Vuelve en unos días.","sonrie"]));return charlaMenu(id)}
  const nm=nivelMat(),niv=f=>f[0]==="cazar"?(ESPECIES[f[1]]||{}).nivel:nm[f[1]];
- const l=(D.pide||[]).filter(f=>{const n=niv(f);return n&&n<=pj.nivel+1});if(!l.length){decirN(id,"Nada que puedas hacer aún. Cuando tengas más oficio, quizá.","neutral");return charlaMenu(id)}
+ const l=(D.pide||[]).filter(f=>{const n=niv(f);return n&&n<=pj.nivel+1});if(!l.length){decirN(id,...(pista?[pista,"pensativo"]:["Nada que puedas hacer aún. Cuando tengas más oficio, quizá.","neutral"]));return charlaMenu(id)}
  const f=l.reduce((a,b)=>Math.abs(niv(b)-pj.nivel)<Math.abs(niv(a)-pj.nivel)?b:a),out={lineas:[]};
  const err=crearEncargo({meta:f[0],especie:f[0]==="cazar"?f[1]:undefined,material:f[0]==="entregar"?f[1]:undefined,cantidad:f[2],K:f[3],titulo:f[4],objetivo:f[5]},id,out);
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}

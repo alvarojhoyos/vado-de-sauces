@@ -16,8 +16,8 @@ const R=await p.evaluate(explora=>{const{pesoGesto,xpGrupo}=_dbg;
   for(let dia=1;dia<=dias;dia++){avanzarTablon(M,dia);
    const ids=Object.keys(NPCS);for(let i=0;i<charlas;i++){const id=ids[(dia*charlas+i)%ids.length];g(id,1,1)}
    for(let k=0;k<porDia;k++){
-    const S={dia,h:12,nivel:pj.nivel,gremio:true,oro:500,etapa:tramaDia(dia).etapa,min:dia*1440+k*960/porDia,grupo:pj.nivel,rel:id=>rel[id]||0,hechas:M.hechas,mat:e=>mat[e]||0,combates:porDia*(dia-1)+k,noche:0,flags:H.flags,vencido:e=>venc.includes(e),tiene:id=>inv[id]||0,fue:id=>!!visto[id]};
-    if(H.pend.length<HIST.maxPend){const l=histProximos(H,S,enc.length);if(l.length){const b=l[0];H.pend.push({id:b.id});H.ult=dia;H.ultNpc[b.npc]=dia;H.ultMin=S.min;(H.ultNpcMin=H.ultNpcMin||{})[b.npc]=S.min}}
+    const S={dia,h:12,nivel:pj.nivel,gremio:true,oro:500,etapa:tramaDia(dia).etapa,min:dia*1440+k*960/porDia,grupo:pj.nivel,rel:id=>rel[id]||0,hechas:M.hechas,mat:e=>mat[e]||0,combates:porDia*(dia-1)+k,noche:Math.floor((dia-1)/2),favores:hoja.cumplidos||0,peces:Math.floor((dia-1)/3),pez:()=>0,flags:H.flags,vencido:e=>venc.includes(e),tiene:id=>inv[id]||(deMat(id)&&mat[deMat(id)]>=2?1:0),fue:id=>!!visto[id]};
+    {const l=histProximos(H,S,enc.length);if(l.length){const b=l[0];H.pend.push({id:b.id});if(b.gana)H.ultGana=S.min;else{H.ult=dia;H.ultNpc[b.npc]=dia;H.ultMin=S.min;(H.ultNpcMin=H.ultNpcMin||{})[b.npc]=S.min}}}
     // atiende lo pendiente al momento (mejor caso)
     for(const q of H.pend.splice(0)){const h=HISTORIAS.find(x=>x.id===q.id);H.hechas[h.id]={dia};hoja.push([h.id,dia,pj.nivel]);const o=h.esc.inicio.op.find(o=>!o[3]||o[3](S)),ef=o[1]||{};(ef.rel||[]).forEach(r=>r[1]&&g(r[0],r[1]));if(ef.flag)H.flags[ef.flag]=1;if(ef.enc)enc.push({b:h,npc:h.npc,K:ef.enc.K,nivel:pj.nivel,n:ef.enc.cantidad,esp:ef.enc.especie||deMat(ef.enc.material),prog:0});if(typeof histPremio==='function')sube(xpGrupo(histPremio(pj.nivel),jug));
      if(h.id==="veta_decidir")H.flags.veta_sellada=1}
@@ -29,16 +29,16 @@ const R=await p.evaluate(explora=>{const{pesoGesto,xpGrupo}=_dbg;
     const esp=jefe||(e0&&e0.esp)||(mi&&(mi.esp||deMat(mi.entrega)))||(l=>l[Math.floor(rnd()*l.length)])(salen.filter(e=>ESPECIES[e].nivel<=pj.nivel&&ESPECIES[e].nivel>=(k%4?Math.min(pj.nivel,17)-4:0)));
     if(pj.nivel>=17)H.flags.jonas_pista=1; // la nota de la vagoneta de la Mina
     // quien explora ve cada zona y encuentra lo que hay en ella al llegar a su nivel (--sin-explorar lo quita, para comparar)
-    if(explora)HALLAZGOS.forEach(h=>{if(pj.nivel>=h.nivel){H.flags['hallo_'+h.id]=1;visto[h.mapa]=1}});if(explora&&pj.nivel>=5)visto.ribera_3=visto.ribera_2=1;if(explora&&pj.nivel>=9)visto.bosque_2=1;if(explora&&pj.nivel>=14)visto.mina_1=1;
+    if(explora)HALLAZGOS.forEach(h=>{if(pj.nivel>=h.nivel){H.flags['hallo_'+h.id]=1;visto[h.mapa]=1}});if(explora&&pj.nivel>=5)visto.ribera_3=visto.ribera_2=1;if(explora&&pj.nivel>=6)visto.cripta_1=1;if(explora&&pj.nivel>=9)visto.bosque_2=1;if(explora&&pj.nivel>=14)visto.mina_1=1;
     if(jefe)venc.push(jefe);const n=jefe?1:media(esp);mat[esp]=(mat[esp]||0)+n;inv[esp==='corteza'?'corazon_roble':'x']=1;sube(xpGrupo(xpDe(esp)*n,jug));
-    if(e0&&esp===e0.esp){e0.prog+=n;if(e0.prog>=e0.n){enc.splice(enc.indexOf(e0),1);cobrar({K:e0.K,nivel:e0.nivel});g(e0.npc,1);H.flags[e0.b.id+'_ok']=1;((e0.b.alCumplir||{}).rel||[]).forEach(r=>g(r[0],r[1]));if((e0.b.alCumplir||{}).flag)H.flags[e0.b.alCumplir.flag]=1}}
+    if(e0&&esp===e0.esp){e0.prog+=n;if(e0.prog>=e0.n){enc.splice(enc.indexOf(e0),1);hoja.cumplidos=(hoja.cumplidos||0)+1;cobrar({K:e0.K,nivel:e0.nivel});g(e0.npc,1);H.flags[e0.b.id+'_ok']=1;((e0.b.alCumplir||{}).rel||[]).forEach(r=>g(r[0],r[1]));if((e0.b.alCumplir||{}).flag)H.flags[e0.b.alCumplir.flag]=1}}
     if(mi&&esp===(mi.esp||deMat(mi.entrega))){M.activas[act]+=n;if(M.activas[act]>=mi.n){delete M.activas[act];delete M.plazo[act];M.hechas.push(act);M.tablon=M.tablon.filter(q=>q.id!==act);M.enfria[act]=dia+3;cobrar(mi);g(mi.pide,pesoRel(mi));if(mi.pide!=='lia')g('lia',2,1)}}
     if(!dia20&&pj.nivel>=20)dia20=dia}
   }
-  return{dia20,hoja,faltan:HISTORIAS.filter(h=>!H.hechas[h.id]).map(h=>h.id)}}
+  return{dia20,hoja,faltan:HISTORIAS.filter(h=>!H.hechas[h.id]&&aldeaDeNpc(h.npc)===ALDEA.id).map(h=>h.id)}}
  const out=[];for(const jug of[1,2])for(const porDia of[8,16])for(const charlas of[3,14])out.push([jug,porDia,charlas,correr({jug,porDia,charlas,dias:90})]);
- return{out,total:HISTORIAS.length}},!process.argv.includes('--sin-explorar'));
-for(const[jug,porDia,ch,r]of R.out){const antes=r.hoja.filter(h=>h[2]<20);
- console.log(`${jug>1?'Grupo':'Solo '} · ${porDia} combates/día · ${ch} vecinos/día: nivel 20 el día ${r.dia20}; antes del 20 se abren ${antes.length} de ${R.total} historias; sin abrir en 90 días: ${r.faltan.join(', ')||'ninguna'}`);
+ return{out,total:HISTORIAS.filter(h=>!h.gana&&aldeaDeNpc(h.npc)===ALDEA.id).length,ganados:HISTORIAS.filter(h=>h.gana&&aldeaDeNpc(h.npc)===ALDEA.id).map(h=>h.id)}},!process.argv.includes('--sin-explorar'));
+for(const[jug,porDia,ch,r]of R.out){const ga=id=>R.ganados.includes(id),antes=r.hoja.filter(h=>h[2]<20&&!ga(h[0])),gan=r.hoja.filter(h=>h[2]<20&&ga(h[0]));
+ console.log(`${jug>1?'Grupo':'Solo '} · ${porDia} combates/día · ${ch} vecinos/día: nivel 20 el día ${r.dia20}; antes del 20 se abren ${antes.length} de ${R.total} historias y ${gan.length} de ${R.ganados.length} encargos ganados; sin abrir en 90 días: ${r.faltan.join(', ')||'ninguna'}`);
  if(process.argv.includes('--detalle'))console.log('   '+r.hoja.map(h=>`${h[0]} d${h[1]} n${h[2]}`).join(' · '))}
 await b.close();srv.close()})();
