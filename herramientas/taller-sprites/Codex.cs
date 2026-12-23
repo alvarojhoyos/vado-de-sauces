@@ -96,7 +96,7 @@ class Codex {
         foreach (var f in adjuntos) { a.Add("--image"); a.Add(f); }
         a.Add("--color"); a.Add("never"); a.Add("-");
         string texto = "$imagegen Usa UNA sola vez la herramienta integrada de generar imágenes, con las imágenes adjuntas como referencia de estilo o de personaje. " +
-            "Pásale el pedido de abajo entero, tal cual, sin resumirlo ni añadir nada. No uses la terminal, no uses claves de API, no edites, copies ni muevas archivos y no repitas el dibujo. Cuando salga la imagen, contesta solo «listo».\n\nPEDIDO:\n" + prompt;
+            "Pásale el pedido de abajo entero, tal cual, sin resumirlo ni añadir nada. Las imágenes adjuntas tienen que ir en la llamada como imágenes de referencia: si no van, el personaje sale distinto. No uses la terminal, no uses claves de API, no edites, copies ni muevas archivos y no repitas el dibujo. Cuando salga la imagen, contesta solo «listo».\n\nPEDIDO:\n" + prompt;
         var inicio = DateTime.UtcNow.AddSeconds(-2); var err = new StringBuilder(); string hilo = null, error = null, dicho = null; var reg = new StringBuilder();
         using (var p = Lanzar(a, dir)) {
             actual = p;

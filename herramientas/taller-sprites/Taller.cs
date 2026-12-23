@@ -64,6 +64,7 @@ class Taller {
         string ne = null; if ((string)t.R["m"] == "expresiones") { var de = Por.Values.First(x => x.Arch.Contains("arte/retratos/" + t.Adj[0])); ne = Final(de, de.Arch[0]); if (!File.Exists(ne)) ne = null; }
         var av = new List<string>(); List<Img> s;
         try { s = Recorte.Hacer(Img.Abrir(Original(t)), t.R, t.Tam, ne, av); } catch (Exception e) { s = new List<Img>(); av.Add(e.Message); }
+        if (ne != null && s.Count > 0) { var n0 = Img.Abrir(ne); if (s.Average(z => Recorte.OtrosColores(n0, z)) > 0.28) av.Add("no parece la misma persona que en el retrato neutral"); }
         foreach (var a in t.Arch) if (File.Exists(Final(t, a))) File.Delete(Final(t, a));
         for (int i = 0; i < Math.Min(s.Count, t.Arch.Count); i++) s[i].Guardar(Final(t, t.Arch[i]));
         t.Est = av.Count == 0 && s.Count == t.Arch.Count ? "hecho" : "revisar"; t.Nota = string.Join("; ", av);

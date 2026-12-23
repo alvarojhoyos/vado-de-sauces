@@ -177,6 +177,15 @@ class Recorte {
         }
         return s;
     }
+    /// Cuánto cambian los colores entre dos dibujos: 0 iguales, 1 nada en común.
+    public static double OtrosColores(Img a, Img b) {
+        var x = Colores(a); var y = Colores(b); return x.Zip(y, (p, q) => Math.Abs(p - q)).Sum() / 2;
+    }
+    static double[] Colores(Img a) {
+        var c = new double[64]; double n = 0;
+        foreach (int p in a.P) if (p != 0) { c[(p >> 22 & 3) * 16 + (p >> 14 & 3) * 4 + (p >> 6 & 3)]++; n++; }
+        return c.Select(v => v / Math.Max(1, n)).ToArray();
+    }
     static int CentroArriba(Img s, int filas) {
         var c = s.Caja(); int x0 = s.W, x1 = 0;
         for (int y = c.Top; y < Math.Min(c.Bottom, c.Top + filas); y++) for (int x = 0; x < s.W; x++) if (s.P[y * s.W + x] != 0) { x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); }
@@ -195,6 +204,7 @@ class Recorte {
         if (m == "fondo") {
             int[] e; var g = Manchas(fondo, o.W, o.H, out e).OrderByDescending(p => p.Area).FirstOrDefault(); if (g == null) throw new Exception("la imagen está vacía");
             var c = (RectangleF)g.C; float a = (float)N("w") / N("h");
+            c.Inflate(-4, -4); // el filo viene mezclado con el magenta
             if (Math.Abs(c.Width / c.Height / a - 1) > 0.06) {
                 if (Math.Abs(c.Width / c.Height / a - 1) > 0.25) Avisos.Add("el rectángulo tiene otra proporción y se recortó");
                 if (c.Width / c.Height > a) { float w = c.Height * a; c = new RectangleF(c.X + (c.Width - w) / 2, c.Y, w, c.Height); } else { float h = c.Width / a; c = new RectangleF(c.X, c.Y + (c.Height - h) / 2, c.Width, h); }
