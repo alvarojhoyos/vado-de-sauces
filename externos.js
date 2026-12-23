@@ -9,8 +9,16 @@ const _recorte=(i,x,y,w,h)=>{const c=document.createElement("canvas");c.width=w;
 const _nombre=r=>r.split("/").pop().replace(/\.png$/,"");
 const _suelto=r=>_img(r,i=>{ARTE[_nombre(r)]=_recorte(i,0,0,i.width,i.height)});
 // Si una hoja no llega, se piden sus PNG sueltos.
-function _hoja(h){return _img(h.f,i=>{for(const r in h.p)ARTE[_nombre(r)]=_recorte(i,...h.p[r])},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
-const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_enHoja=new Set(_hojas.flatMap(h=>Object.keys(h.p)));
+function _hoja(h){return _img(h.f,i=>{for(const r in h.p)if(_ultima.get(r)===h)ARTE[_nombre(r)]=_recorte(i,...h.p[r])},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
+// Cuerpos del creador: hojas en rejilla fija, sin líneas en atlas.js ni en lista.js. Un cuerpo nuevo va al final de un grupo nuevo; hacer_atlas.py lee esta lista y monta pj_<grupo>.png y gestos_pj_<grupo>.png.
+const CUERPOS_PJ=["m_mediano m_enano m_halfling m_gnomo m_orco m_tiflin m_draconido m_elfo m_semielfo","f_mediano f_enano f_elfo f_semielfo"];
+const _rejilla=(l,n,w,h)=>Object.fromEntries(l.map((r,i)=>[r,[i%n*w,(i/n|0)*h,w,h]]));
+if(typeof ARTE_HOJAS!=="undefined")CUERPOS_PJ.forEach((g,i)=>{const pj=[],ge=[],D=["frente","lado","espalda"],N=[0,1,2,3,4,5,6,7];
+ for(const c of g.split(" ")){for(const d of D)for(const f of["0","1",...N.map(n=>"a"+n),...N.map(n=>"c"+n)])pj.push(`personajes/maniqui_${c}_${d}_${f}.png`);
+  if(!c.endsWith("draconido"))for(const k of["pelo_corto","pelo_largo","pelo_melena","pelo_coleta","pelo_trenza","pelo_mono","pelo_rizado","pelo_flequillo","pelo_cresta",...(c[0]==="m"?["barba_corta","barba_larga"]:[])])for(const d of D)pj.push(`personajes/capa_${k}_${c}_${d}.png`);
+  for(const m of["tajo","mazazo","estocada","punetazo","patada","embate","disparo","conjuro"])for(const n of N)ge.push(`gestos/gesto_${c}_${m}_${n}.png`)}
+ ARTE_HOJAS.push({f:`hojas/pj_${i+1}.png`,tarde:false,p:_rejilla(pj,32,64,80)},{f:`hojas/gestos_pj_${i+1}.png`,tarde:true,p:_rejilla(ge,16,128,96)});ARTE_LISTA.push(...pj,...ge)});
+const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_ultima=new Map(_hojas.flatMap(h=>Object.keys(h.p).map(r=>[r,h]))),_enHoja=new Set(_ultima.keys()); // un dibujo repetido: vale el de la última hoja
 const _sueltos=(typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).filter(r=>!_enHoja.has(r)).map(_suelto);
 // ARTE_PRONTO: lo que se ve en el mapa (máx. 20 s). Retratos, monstruos y fondos de combate (hojas "tarde") bajan luego, mientras se juega.
 window.ARTE_PRONTO=Promise.race([Promise.all([..._hojas.filter(h=>!h.tarde).map(_hoja),..._sueltos]),new Promise(ok=>setTimeout(ok,20000))]);

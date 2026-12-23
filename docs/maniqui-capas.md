@@ -82,6 +82,8 @@ GPT no anima bien solo (repite las mismas piernas en los dos pasos), pero copia 
 1. `ficha` del humano → GPT dibuja encima a la raza nueva: es su ficha fija en tres vistas.
 2. `guia` de caminar y correr en cada vista → GPT dibuja encima, con la ficha como segunda imagen adjunta. Sin la ficha cambia la ropa entre hojas.
 3. `quieto` → un gesto de combate por imagen, con una postura escrita por cuadro.
-4. `maniqui` y `gestos` los reducen; luego `gestos.py` (revisar a ojo la mano del arma), `lista.js` y `hacer_atlas.py`.
+4. `maniqui`, `capa` y `gestos` los reducen; luego `gestos.py` (revisar a ojo la mano del arma), se añade el cuerpo a `CUERPOS_PJ` en `externos.js` y se lanza `hacer_atlas.py`. Los cuerpos van en sus propias hojas (`pj_<grupo>.png` y `gestos_pj_<grupo>.png`), sin líneas en `lista.js` ni en `atlas.js`.
+
+Todas las razas usan los peinados y barbas del humano, movidos a su coronilla y sin tapar orejas ni cuernos. Elfos y semielfos son el cuerpo humano con sus orejas. El dracónido no lleva pelo.
 
 Fondo amarillo, porque el magenta choca con el pantalón. Textos usados: `Archivos del proyecto/taller-sprites/prueba-personajes`.
