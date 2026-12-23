@@ -1,0 +1,68 @@
+# Vado de Sauces
+
+RPG web en JavaScript sin módulos ni paso de compilación: `index.html` carga los scripts en orden y todos comparten el ámbito global. La versión de Windows (`escritorio/`, Tauri) empaqueta los mismos archivos.
+
+## Trampa principal: código incrustado
+
+- El bucle del juego que se ejecuta está **dentro de `index.html`**, en el `<script>` que empieza por `/* juego.js incrustado`. `juego.js` suelto es una copia vieja que nadie carga: no lo leas ni lo edites.
+- El motor del juego es el bloque `/* motor.js incrustado` de `index.html`. `motor.js` suelto solo lo carga `editor-mapas.html`, y difiere al menos en `xpSubir`. Si cambias una regla del motor, hazlo en `index.html` y mira si el editor también la necesita.
+- Si una búsqueda da resultados en `juego.js` o `motor.js`, busca el mismo nombre en `index.html`.
+
+## Leer poco
+
+Lo que se lee se queda en el contexto y se vuelve a pagar en cada paso.
+
+- Busca primero y abre después solo el tramo necesario (`offset` y `limit`, unas 100 líneas). No leas enteros los archivos de más de 30 KB: `index.html`, `combate.js`, `conversaciones.js`, `arte.js`, `zonas.js`, `misiones.js`, `fragua.js`, `pesca.js`, `editor-mapas.js`, `arte/lista.js`, `aldeas/*-historias.js`, `aldeas/vado_de_sauces-sucesos.js`.
+- `index.html` tiene líneas de hasta 93 KB con imágenes y fuentes en base64. Recorta siempre la salida:
+
+```bash
+grep -nE '^// -{5,}' index.html | cut -c1-140            # índice de secciones
+grep -nE 'function guardar\b' index.html | cut -c1-200   # una función
+```
+
+- No abras `arte/hojas/atlas.js` (generado), `escritorio/src-tauri/Cargo.lock` ni `escritorio/package-lock.json`.
+- Para añadir contenido a una aldea, mira una sola entrada parecida como modelo, no el archivo entero ni las otras aldeas.
+- No vuelvas a leer un archivo que ya está en el contexto y no ha cambiado.
+- En pruebas y simulaciones, muestra solo los fallos y el resumen final.
+
+## Dónde está cada cosa
+
+| Tema | Archivos |
+|---|---|
+| Bucle, ventanas, guardado, multijugador, título, sonido | `index.html` |
+| Combate, habilidades, botín, niveles | `combate.js`, `arreglos-combate.js`, `evoluciones.js`, `equipo-altos.js` |
+| Estilos de armas y armaduras | `estilos.js` |
+| Árbol de habilidades y subclases | `arbol.js` |
+| Códices y glosario | `codice.js`, `glosario.js` |
+| Forja, alquimia y cocina; forja a mano | `forja.js`; `fragua.js` |
+| Pesca | `pesca.js` |
+| Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
+| Misiones, oficios, cripta | `misiones.js` |
+| Hallazgos, sucesos y eventos | `explorar.js` |
+| Diálogos | `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
+| Canon | `canon.js`, `datos.js` |
+| Dibujo por código; personajes; PNG externos | `arte.js`; `sprite.js`; `externos.js`, `arte-png.js`, `arte/lista.js` |
+| Gestos de combate | `gestos.js`, `arte/gestos.js` |
+| Red (sin DOM) | `red.js` |
+| Herramientas solo web | `admin.js`, `probador.js`, `editor-mapas.html`, `editor-mapas.js` |
+
+Cada aldea tiene su ficha en `aldeas/<id>.js`. Seis tienen además `-mapas`, `-historias` y `-eventos`; `vado_de_sauces` tiene `-mina`, `-sucesos` y `-eventos`.
+
+Lee el documento solo si la tarea lo toca: `docs/ficha-aldea.md` (aldeas), `docs/formato-partida.md` (guardar e importar), `docs/pixellab-*.md` y `docs/maniqui-capas.md` (sprites).
+
+## Reglas del código
+
+- No cambies ni borres un `id` ya publicado, ni el `nombre` de un talento: las partidas guardadas los recuerdan.
+- El orden de los `<script>` de `index.html` importa, y `editor-mapas.html` tiene su propia lista. Un archivo nuevo va después de los que usa.
+- `escritorio/copiar-web.mjs` busca el texto exacto `<script src="zonas.js">`: no lo cambies.
+
+## Pruebas
+
+Están en `herramientas/`, se lanzan desde la raíz y usan Node con Playwright. Ejecuta primero la del módulo que tocaste, por ejemplo:
+
+```bash
+node herramientas/prueba_forja.js
+node herramientas/prueba_aldea.js hornalba
+```
+
+`ls herramientas/prueba_*` da la lista. `simular_grupo.js` mide el equilibrio y `simular_ritmo.js`, el ritmo de las historias.
