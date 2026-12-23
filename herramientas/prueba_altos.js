@@ -47,5 +47,5 @@ await p.waitForFunction(()=>_dbg.CB&&!_dbg.CB.ocupado&&document.querySelector('[
 for(const a of["tec","hech"]){if(await p.$(`[data-a="${a}"]`)&&!await p.$('[data-h="tajo"]'))await p.click(`[data-a="${a}"]`)}
 ok(/Tajo hondo/.test(await p.textContent('[data-h="tajo"]')),"en combate sale con su nombre nuevo");await p.hover('[data-h="tajo"]');await foto("altos-combate");
 // red: lo que ve el invitado
-{const r=await p.evaluate(()=>{const m=crearMonstruoNivel("osobuho",0,40);return typeof _dbg.remEnem==="function"?[m.N,_dbg.remEnem({esp:"osobuho",N:m.N,v:9,vm:10}).N,_dbg.remEnem({esp:"osobuho",v:9,vm:10}).N,ESPECIES.osobuho.nivel]:null});ok(r&&r[0]===40&&r[1]===40&&r[2]===r[3],"en red, el invitado ve la criatura con su nivel real (y sin el dato, con el de antes) "+r)}
+{const r=await p.evaluate(()=>{const esp=Object.keys(ESPECIES).find(e=>FICHA[e]&&!ESPECIES[e].jefe&&ESPECIES[e].nivel>=12),m=crearMonstruoNivel(esp,0,40),r=N=>_dbg.remEnem({esp,N,v:9,vm:10}).N;return[m.N,r(m.N),r(),ESPECIES[esp].nivel]});ok(r[0]===40&&r[1]===40&&r[2]===r[3],"en red, el invitado ve la criatura con su nivel real (y sin el dato, con el de antes) "+r)}
 console.log(A.join('\n'));if(errs.length)console.log('ERRORES',errs);await b.close();srv.close();process.exitCode=errs.length||A.some(x=>/^FALLA/.test(x))?1:0})();
