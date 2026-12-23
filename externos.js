@@ -66,17 +66,17 @@ function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo;if(_equipo[ke
  x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
 // Maniquí + capas (19-12): cuerpo calvo de PixelLab con sus animaciones, maniqui_<g>_<cuerpo>_<dir>_<cuadro>, y encima capas de cabeza
-// hechas sobre su cuadro quieto: capa_<rostro|pelo|barba>_<id>_<g>_<cuerpo>_<dir> (+ capa_pelo_<id>_…_detras, por detrás del cuerpo).
+// hechas sobre su cuadro quieto: capa_<rostro|pelo|barba>_<id>_<g>_<cuerpo>_<dir>.
 // Cada cuadro mueve las capas lo que se movió la coronilla respecto al quieto. Sin maniquí o sin la capa de pelo pedida, sigue lo de siempre.
 const _cor={};function coronilla(n){if(_cor[n])return _cor[n];const im=ARTE[n],c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
  const d=x.getImageData(0,0,c.width,c.height).data,W=c.width;let t=-1,a=W,b=-1;for(let i=3;i<d.length;i+=4)if(d[i]){t=(i>>2)/W|0;break}
  for(let y=t;y<t+6;y++)for(let X=0;X<W;X++)if(d[(y*W+X)*4+3]){a=Math.min(a,X);b=Math.max(b,X)}return _cor[n]=[(a+b)/2,t]}
 // Las capas de cabeza que pide un personaje, o null si falta la de su peinado o su barba. Las razas sin pelo (dracónido) no piden ninguna.
-function capasManiqui(o,d,g,c){const capa=(t,id,x="")=>`capa_${t}_${id}_${g}_${c}_${d}${x}`,hay=n=>ARTE[n]&&n,calvo=(RAZAS_ASPECTO[o.raza]||{}).sinPelo,pelo=!calvo&&o.pelo!=="rapado",barba=!calvo&&o.barba&&o.barba!=="no";
+function capasManiqui(o,d,g,c){const capa=(t,id)=>`capa_${t}_${id}_${g}_${c}_${d}`,hay=n=>ARTE[n]&&n,calvo=(RAZAS_ASPECTO[o.raza]||{}).sinPelo,pelo=!calvo&&o.pelo!=="rapado",barba=!calvo&&o.barba&&o.barba!=="no";
  if(pelo&&!hay(capa("pelo",o.pelo))||barba&&!hay(capa("barba",o.barba)))return null;
- return{detras:pelo&&hay(capa("pelo",o.pelo,"_detras")),encima:[capa("rostro",o.rostro),pelo&&capa("pelo",o.pelo),barba&&capa("barba",o.barba)].filter(n=>n&&ARTE[n])}}
+ return{encima:[capa("rostro",o.rostro),pelo&&capa("pelo",o.pelo),barba&&capa("barba",o.barba)].filter(n=>n&&ARTE[n])}}
 function maniquiPJ(o,d,f,anim,g,c,cols){const base=`maniqui_${g}_${c}_${d}`,q=`${base}_0`;let m=`${base}_${f}`;if(anim&&ARTE[`${base}_${anim}`])m=`${base}_${anim}`;if(!ARTE[q]||!ARTE[m])return null;
- const K=capasManiqui(o,d,g,c);if(!K)return null;const L=[K.detras,m,...K.encima].filter(Boolean);
+ const K=capasManiqui(o,d,g,c);if(!K)return null;const L=[m,...K.encima];
  const k=L.join("|")+cols.join("");if(_capas[k])return _capas[k];const[qx,qy]=coronilla(q),[mx,my]=coronilla(m),dx=Math.round(mx-qx),dy=my-qy;
  const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:Math.max(dy,-Math.max(0,coronilla(n)[1])));cv._k=k;return _capas[k]=cv}
 // Maniquí que le toca (género y cuerpo) y sus colores: piel, túnica, pantalón y pelo.

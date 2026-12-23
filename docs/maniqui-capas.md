@@ -71,8 +71,8 @@ Escribe `arte/personajes/capa_pelo_largo_m_mediano_<frente|lado|espalda>.png` (y
 ## Nombres en el juego
 
 - Maniquí: `maniqui_<m|f>_<cuerpo>_<frente|lado|espalda>_<0|1|a0-a7|c0-c7>.png`, con `herramientas/pixellab.py` (prefijo `maniqui_m_mediano`; "alto" unos 2-3 píxeles menos que 71, porque sin pelo la figura es más baja: ajustarlo para que la cabeza mida lo mismo que en las figuras de hoy). El cuerpo es `mediano` en humanos y la raza en las demás (`halfling` para la raza mediano), igual que `pj_…`.
-- Capas: `capa_<pelo|rostro|barba>_<id>_<m|f>_<cuerpo>_<dir>.png` (+ `capa_pelo_<id>_…_frente_detras.png`). El `id` es el valor del creador (`largo`, `coleta`, `ovalado`, `corta`…).
-- Orden: pelo de detrás, maniquí, rostro, pelo, barba. Todo se tiñe con `tenirVarios` (piel, túnica, pantalón y pelo por matiz).
+- Capas: `capa_<pelo|rostro|barba>_<id>_<m|f>_<cuerpo>_<dir>.png`. El `id` es el valor del creador (`largo`, `coleta`, `ovalado`, `corta`…).
+- Orden: maniquí, rostro, pelo, barba. Todo se tiñe con `tenirVarios` (piel, túnica, pantalón y pelo por matiz).
 - Si hay maniquí pero falta la capa del peinado o la barba elegidos, el juego usa lo de siempre (figura entera o dibujo por código). Sin capa de rostro se ve la cara del maniquí. Las partidas guardadas no cambian.
 
 ## Otras razas y gestos con GPT (23-12-2026)
