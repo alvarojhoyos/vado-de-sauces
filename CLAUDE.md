@@ -31,6 +31,7 @@ python3 herramientas/grafo.py explica "guardar()"
 - Para añadir contenido a una aldea, mira una sola entrada parecida como modelo, no el archivo entero ni las otras aldeas.
 - No vuelvas a leer un archivo que ya está en el contexto y no ha cambiado.
 - En pruebas y simulaciones, muestra solo los fallos y el resumen final.
+- Para una búsqueda amplia o una lectura grande (muchos archivos o tramos largos), lanza el agente `Explore` pasando siempre `model: "haiku"` en la llamada; queda autorizado sin que nadie lo pida. Para lo pequeño, como localizar una función, busca tú con el grafo o `grep`: repartirlo gasta más. Comprueba en el archivo lo que vayas a editar.
 
 ## Respuestas cortas
 
