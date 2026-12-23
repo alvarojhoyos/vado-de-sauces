@@ -47,6 +47,6 @@ const foto=n=>process.env.FOTO?p.screenshot({path:`${process.env.FOTO}/${n}.png`
 for(const[v,n]of[["armas",/1 de \d+ estilos/],["armaduras",/1 de \d+ estilos/],["peces",/0 de \d+ especies/]]){await p.click(`.pz-tabs [data-v="${v}"]`);ok(n.test(await p.textContent('.pz-libro')),`libro de ${v}`);await foto('libro-'+v)}
 await p.click('.pz-tabs [data-v="criaturas"]');await p.waitForSelector('.pz-tabs [data-v="criaturas"][aria-pressed=true]');ok(await p.locator('.libro-b').count()===1,'vuelve a las criaturas');
 await p.evaluate(()=>{_dbg.abrirPanel("inventario")});await p.click('[data-b="0"]');{const t=await p.textContent('#detalle');ok(/dos manos/.test(t)&&/5 puntos de crítico/.test(t)&&/doble de Fuerza/.test(t),'la ficha del mandoble explica qué hace');await foto('mandoble')}
-await p.evaluate(()=>{_dbg.cerrarModal();_dbg.E.pj.armeria={};_dbg.abrirTienda("herreria")});ok(await p.evaluate(()=>!!_dbg.E.pj.armeria.espada_ancha),'ver un estilo en la tienda lo anota en el libro');await foto('tienda');
+await p.click('#libroX');await p.evaluate(()=>{_dbg.cerrarModal();_dbg.E.pj.armeria={};_dbg.abrirTienda("herreria")});ok(await p.evaluate(()=>!!_dbg.E.pj.armeria.espada_ancha),'ver un estilo en la tienda lo anota en el libro');await foto('tienda');
 console.log(A.join('\n'));errs.forEach(e=>console.log('FALLA error de página: '+e));
 await b.close();srv.close();if(errs.length||A.some(x=>x.startsWith('FALLA')))process.exitCode=1})().catch(e=>{console.error(e);process.exit(1)});
