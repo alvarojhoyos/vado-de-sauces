@@ -54,8 +54,9 @@ input[type=text]{background:var(--panel);border:1px solid var(--line);border-rad
 @media (max-width:980px){body{height:auto}main{grid-template-columns:1fr;grid-auto-rows:auto}#mesa{height:60vh;order:-1}aside{overflow:visible}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Pixelify+Sans:wght@700&display=swap">
+<nav class="barra" aria-label="Herramientas de Admin"><h1 style="margin-right:6px">Admin</h1><button aria-pressed="true">Mapas</button><button data-ad="animaciones">Animaciones</button><button data-ad="combate">Combate</button><button data-ad="pesca">Pesca</button><button data-ad="forja">Forja</button><button data-ad="sprites">Sprites</button><button data-ad="iconos">Iconos</button><button data-ad="personaje">Personaje</button><button data-ad="criaturas">Criaturas</button><a href="index.html" class="volver" style="margin-left:auto">Salir</a></nav>
+<script>document.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{try{sessionStorage.setItem("vado_admin",b.dataset.ad)}catch(e){}location.href="index.html"})</script>
 <header>
- <a href="index.html" class="volver">◀ Volver al juego</a>
  <h1>Editor de mapas</h1>
  <div class="barra"><label>Mapa <select id="mapa"></select></label>
  <label>Zoom <select id="zoom"><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="3">300 %</option></select></label>

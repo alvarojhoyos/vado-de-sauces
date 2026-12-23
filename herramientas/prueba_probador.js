@@ -1,4 +1,4 @@
-// Prueba del probador de animaciones: cada ataque de la lista se resuelve con el motor y pide su efecto; se abre desde el título, no guarda nada y no toca la partida.
+// Prueba del probador de animaciones (pestaña «Animaciones» de Admin): cada ataque de la lista se resuelve con el motor y pide su efecto; se abre desde el título, no guarda nada y no toca la partida.
 // Uso, desde la raíz del repo: node herramientas/prueba_probador.js   (FOTOS=carpeta guarda capturas)
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
@@ -10,10 +10,10 @@ await p.addInitScript(()=>{if(!localStorage.getItem('ya')){sessionStorage.setIte
 await p.goto(url);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
 await p.evaluate(()=>empezarPartida(migrarPJ(crearPersonaje({nombre:"Lin",raza:"humano",clase:"mago",talento:"",aspecto:{},personalidad:"",rasgos:[],azar:["vit","vit","vit"]}))));
 await p.waitForFunction(()=>localStorage.getItem('vado_partida_v1'),null,{timeout:15000});
-await p.reload();await p.waitForSelector('#ttProbar',{timeout:30000});await p.waitForTimeout(500);await foto('titulo');const antes=await guardado();
-await p.click('#ttProbar');await p.waitForSelector('#prUsar:enabled',{timeout:15000});await foto('abierto');
+await p.reload();await p.waitForSelector('#ttAdmin',{timeout:30000});await p.waitForTimeout(500);await foto('titulo');const antes=await guardado();
+await p.click('#ttAdmin');await p.waitForSelector('#prUsar:enabled',{timeout:15000});await foto('abierto');
 // el motor: todos los ataques, con acierto, crítico y fallo
-const r=await p.evaluate(()=>{const P=_dbg.PROBADOR,mal=[],caidos=[],sinCrit=[],sinFallo=[];for(const a of P.L){P.est.a=a;
+const r=await p.evaluate(()=>{const P=_dbg.PROBADOR.anim,mal=[],caidos=[],sinCrit=[],sinFallo=[];for(const a of P.L){P.est.a=a;
  P.est.res="acierta";let[C,ev]=P.preparar();if(!ev.length||a.fx&&!ev.some(x=>x.fx===a.fx)||/No tienes|Necesitas|no funciona/.test(ev[0].txt)||ev.some(x=>x.crit)&&!["ataque_furtivo"].includes(a.k)&&!(a.h&&a.h.esp==="furtivo"))mal.push(a.k+": "+ev.map(x=>x.txt+"|"+x.fx).join(" / "));if(C.pj.vida<=0||C.enem.some(m=>m.vida<=0))caidos.push(a.k);
  if(!ev.some(x=>x.golpe))continue;P.est.res="critico";if(!P.preparar()[1].some(x=>x.crit))sinCrit.push(a.k);P.est.res="falla";const f=P.preparar()[1];if(!f.some(x=>x.fallo)&&!(a.h&&a.h.nofalla))sinFallo.push(a.k)}
  P.est.a=P.L.find(a=>a.k==="tajo");P.est.res="acierta";return{n:P.L.length,hab:P.L.filter(a=>a.h).length,habs:Object.keys(HAB).length,mal,caidos,sinCrit,sinFallo}});
@@ -33,5 +33,5 @@ await p.waitForTimeout(5500);ok(await guardado()===antes,"la partida guardada no
 await p.click('#prSalir');await p.waitForSelector('#ttCont',{timeout:30000});ok(/Lin/.test(await p.textContent('#ttCont')),"al salir vuelve el título con tu partida");
 // y sin ninguna partida
 await Promise.all([p.waitForNavigation(),p.evaluate(()=>{localStorage.clear();localStorage.setItem('ya','1');location.reload()})]);
-await p.waitForSelector('#ttProbar',{timeout:30000});await p.click('#ttProbar');await p.waitForSelector('#prUsar:enabled',{timeout:15000});await p.click('#prUsar');await p.waitForSelector('#prUsar:enabled',{timeout:15000});ok(1,"también se abre sin partida");
+await p.waitForSelector('#ttAdmin',{timeout:30000});await p.click('#ttAdmin');await p.waitForSelector('#prUsar:enabled',{timeout:15000});await p.click('#prUsar');await p.waitForSelector('#prUsar:enabled',{timeout:15000});ok(1,"también se abre sin partida");
 ok(!errs.length,"sin errores en la página "+errs.join(" | "));console.log(A.join("\n"));await b.close();srv.close();process.exit(A.some(x=>x.startsWith("FALLA"))?1:0)})().catch(e=>{console.error(e);process.exit(1)});
