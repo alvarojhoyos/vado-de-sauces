@@ -1,5 +1,5 @@
 // pesca.js — la pesca: caña, cebos, biblioteca de peces y ventana de pesca. Se carga después de misiones.js.
-// El oficio (nivel y experiencia) sigue en misiones.js (window.oficioUtil). La biblioteca de 12 peces está aprobada por Alvaro (22-12-2026).
+// El oficio (nivel y experiencia) sigue en misiones.js (window.oficioUtil). Los 12 peces del Serena están aprobados por Alvaro (22-12-2026); los de otras aguas (23-12-2026) son propuesta.
 // Guardado: E.peces = {id:{n, max (kg), dia}}. Las partidas viejas cargan igual.
 // Arte (PNG de Alvaro; si falta, dibujo por código): arte/peces/pez_<id>.png (96×48, mirando a la izquierda), arte/fondos/fondo_pesca.png (640×360), arte/iconos/icono_<id>.png (32×32).
 // Nunca cambiar ni borrar un id ya publicado: rompería partidas guardadas.
@@ -19,7 +19,37 @@ const PECES={
  siluro:{nombre:"Siluro bigotudo",nivel:7,peso:.1,xp:22,precio:40,vida:60,F:1.5,dist:10,ast:60,pauta:[2,4,1,4],zonas:["ribera_3"],horas:NOCHE_PEZ,kg:[6,35],cebo:"carne_cangrejo",col:["#4a4a52","#b0a898","#2e2e36"],bigotes:1,t:[1,.44],d:"Un gigante de boca ancha. Vive en lo hondo del Remanso."},
  trucha_luna:{nombre:"Trucha de luna",nivel:8,peso:.08,xp:26,precio:48,vida:66,F:1.4,dist:10,ast:75,pauta:[2,3,5,1],zonas:["ribera_1"],horas:NOCHE_PEZ,kg:[.8,3],cebo:"migas",col:["#8a9ad0","#f0f4ff","#5a68a0"],pintas:"#ffffff",t:[.8,.36],d:"Tan clara que parece brillar. Solo sube a comer de noche."},
  esturion:{nombre:"Esturión del Serena",nivel:9,peso:.06,xp:32,precio:62,vida:80,F:1.7,dist:12,ast:75,pauta:[2,5,2,3],zonas:["ribera_1"],kg:[12,60],cebo:"carne_cangrejo",col:["#6a6a62","#d0c8b0","#44443e"],placas:"#a8a490",bigotes:1,t:[1,.32],d:"Remonta el río con el lomo acorazado. Pocos lo han sacado."},
- abuelo_rio:{nombre:"Abuelo del río",nivel:10,peso:.025,xp:60,precio:130,vida:120,F:2,dist:14,ast:100,pauta:[2,4,2,4],zonas:["ribera_3"],horas:NOCHE_PEZ,kg:[40,90],cebo:"carne_cangrejo",col:["#5c5040","#c8b890","#3a3226"],bigotes:1,placas:"#8a7c5c",t:[1,.52],d:"Un siluro viejísimo, con anzuelos ajenos clavados en el labio."}};
+ abuelo_rio:{nombre:"Abuelo del río",nivel:10,peso:.025,xp:60,precio:130,vida:120,F:2,dist:14,ast:100,pauta:[2,4,2,4],zonas:["ribera_3"],horas:NOCHE_PEZ,kg:[40,90],cebo:"carne_cangrejo",col:["#5c5040","#c8b890","#3a3226"],bigotes:1,placas:"#8a7c5c",t:[1,.52],d:"Un siluro viejísimo, con anzuelos ajenos clavados en el labio."},
+ // --- otras aguas (23-12-2026, PROPUESTOS): solo pican en las suyas ---
+ gobio:{nombre:"Gobio de cañada",aguas:"carrizal",nivel:1,peso:.6,xp:3,precio:3,vida:9,F:.65,dist:5,ast:0,pauta:[4,2,1,3],kg:[.03,.12],cebo:"lombrices",col:["#8a8052","#e0d8b0","#5a5232"],pintas:"#4a4226",t:[.5,.28],d:"Vive pegado al fondo, donde abrevan los rebaños. Los niños de Prado Hondo aprenden con él."},
+ sabalo:{nombre:"Sábalo de feria",aguas:"carrizal",nivel:4,peso:.24,xp:12,precio:17,vida:34,eneP:.1,F:1.15,dist:9,ast:30,pauta:[2,3,4,1],kg:[.8,3],cebo:"migas",col:["#7a94a8","#eef4f6","#4a6274"],t:[.8,.42],d:"Sube la cañada en primavera, a la vez que el ganado. Salta por gusto."},
+ lamprea:{nombre:"Lamprea del carrizo",aguas:"carrizal",nivel:7,peso:.12,xp:22,precio:41,vida:58,F:1.45,dist:10,ast:60,pauta:[2,3,1,5],horas:NOCHE_PEZ,kg:[.5,2],cebo:"carne_cangrejo",col:["#4a4a3a","#a8a07a","#2c2c22"],largo:1,t:[1,.18],d:"No tiene mandíbula, tiene un problema contigo. En guiso, eso sí, es de lo mejor."},
+ piscardo:{nombre:"Piscardo de acequia",aguas:"acequia",nivel:1,peso:.6,xp:3,precio:3,vida:9,F:.6,dist:5,ast:0,pauta:[4,2,3,1],kg:[.02,.1],cebo:"migas",col:["#6a8a5a","#e8c8a0","#3e5a36"],rayas:"#38502e",t:[.5,.26],d:"Cabe en la palma. Baja por la acequia de terraza en terraza."},
+ trucha_pizarra:{nombre:"Trucha de pizarra",aguas:"acequia",nivel:5,peso:.18,xp:15,precio:25,vida:44,F:1.3,dist:9,ast:40,pauta:[2,3,5,1],horas:CREP_PEZ,kg:[.4,2.2],cebo:"lombrices",col:["#5a6270","#c8ccd4","#363c48"],pintas:"#1e222a",t:[.78,.34],d:"Gris como la piedra de la Peña. Si no salta, no la ves."},
+ camaron_ciego:{nombre:"Camarón ciego",aguas:"gruta",nivel:1,peso:.6,xp:4,precio:3,vida:9,F:.6,dist:5,ast:5,pauta:[4,1,2,3],kg:[.01,.05],cebo:"migas",col:["#e0c8c0","#fff4f0","#b09890"],bigotes:1,t:[.44,.24],d:"Blanco y sin ojos. En la gruta no le hacen falta."},
+ congrio:{nombre:"Congrio de gruta",aguas:"gruta",nivel:5,peso:.18,xp:16,precio:26,vida:44,F:1.35,dist:9,ast:45,pauta:[2,3,1,5],kg:[2,14],cebo:"carne_cangrejo",col:["#4a5058","#a8b0b4","#2a3036"],largo:1,t:[1,.18],d:"Duerme en las grietas y se atranca en ellas cuando pica."},
+ rape_farol:{nombre:"Rape farolero",aguas:"gruta",nivel:9,peso:.07,xp:32,precio:60,vida:70,mana:15,F:1.65,dist:12,ast:80,pauta:[3,3,1,5],kg:[3,20],cebo:"carne_cangrejo",col:["#4e3e34","#c8a070","#30241c"],bigotes:1,pintas:"#ffe88a",t:[.8,.62],d:"Pesca con su propia luz. Es raro ser quien pesca al pescador."},
+ pupo:{nombre:"Pupo de charca",aguas:"charca",nivel:1,peso:.6,xp:3,precio:3,vida:9,F:.6,dist:5,ast:0,pauta:[4,2,2,2],kg:[.01,.06],cebo:"migas",col:["#4a90a8","#d8f0e8","#2c6076"],rayas:"#2a5a70",t:[.44,.34],d:"Azul y terco. Aguanta un agua en la que nadie más querría vivir."},
+ pulmonado:{nombre:"Dormilón del barro",aguas:"charca",nivel:5,peso:.18,xp:15,precio:25,vida:42,eneP:.15,F:1.25,dist:9,ast:40,pauta:[5,3,1,3],kg:[1,6],cebo:"lombrices",col:["#7a6446","#c8b088","#4e3e28"],largo:1,t:[1,.18],d:"Pasa la sequía dormido bajo la tierra. Despierta de mal humor."},
+ boqueron:{nombre:"Boquerón",aguas:"playa",nivel:1,peso:.6,xp:3,precio:3,vida:9,F:.6,dist:5,ast:0,pauta:[4,3,2,1],kg:[.01,.05],cebo:"migas",col:["#4a78a0","#f0f6fa","#2e5272"],t:[.52,.22],d:"Donde hay uno hay mil, y todos miran a la vez."},
+ dorada:{nombre:"Dorada de los Restos",aguas:"playa",nivel:4,peso:.24,xp:12,precio:18,vida:36,F:1.15,dist:9,ast:30,pauta:[2,4,2,2],kg:[.4,4],cebo:"carne_cangrejo",col:["#8a98a4","#f4f0dc","#5c6872"],pintas:"#e0b040",t:[.72,.54],d:"Lleva una ceja de oro. Ronda los barcos hundidos."},
+ raya_arena:{nombre:"Raya de arena",aguas:"playa",nivel:7,peso:.12,xp:23,precio:42,vida:60,F:1.5,dist:10,ast:60,pauta:[2,2,1,6],kg:[2,18],cebo:"carne_cangrejo",col:["#c0a478","#f4e8cc","#8a7250"],pintas:"#7a6242",t:[.96,.26],d:"Se tapa con arena y se pega al suelo. Levantarla es media pelea."},
+ chispilla:{nombre:"Chispilla de vapor",aguas:"termal",nivel:1,peso:.6,xp:3,precio:3,vida:9,F:.6,dist:5,ast:0,pauta:[5,2,2,1],kg:[.02,.08],cebo:"migas",col:["#e08a5a","#ffe0c0","#a85a34"],t:[.46,.3],d:"Color de brasa. Mordisquea los pies de quien se baña."},
+ carpa_banos:{nombre:"Carpa de los baños",aguas:"termal",nivel:6,peso:.15,xp:18,precio:33,vida:44,eneP:.25,F:1.25,dist:9,ast:50,pauta:[4,3,1,2],kg:[2,11],cebo:"migas",col:["#c84a32","#fff0e0","#8a2c1c"],pintas:"#fff4e8",t:[.86,.54],d:"Lleva cuarenta años en remojo y no piensa salir ahora."},
+ blenio:{nombre:"Blenio de roca",aguas:"vidrio",nivel:1,peso:.6,xp:3,precio:3,vida:9,F:.65,dist:5,ast:0,pauta:[3,2,3,2],kg:[.02,.1],cebo:"migas",col:["#6a5a4a","#d0b890","#403428"],rayas:"#38302a",t:[.52,.32],d:"Te mira desde su agujero con cara de vecino molesto."},
+ escorpora:{nombre:"Escórpora de ceniza",aguas:"vidrio",nivel:5,peso:.18,xp:16,precio:26,vida:40,quita:["Veneno"],F:1.3,dist:9,ast:45,pauta:[3,2,1,5],kg:[.3,2],cebo:"lombrices",col:["#8a3e30","#e0a080","#54241c"],placas:"#6a2c22",t:[.7,.52],d:"Todo espinas. El caldo de su cabeza saca el veneno del cuerpo."},
+ vela_vidrio:{nombre:"Pez vela de vidrio",aguas:"vidrio",nivel:9,peso:.06,xp:33,precio:63,vida:82,F:1.75,dist:13,ast:75,pauta:[1,5,5,1],kg:[15,70],cebo:"carne_cangrejo",col:["#2e4a78","#b8dcf0","#1a2c4c"],rayas:"#7ac0e8",t:[1,.34],d:"La vela deja pasar la luz como un cristal. El más rápido de la costa."},
+ eperlano:{nombre:"Eperlano",aguas:"hielo",nivel:1,peso:.6,xp:3,precio:3,vida:9,F:.6,dist:5,ast:0,pauta:[4,2,3,1],kg:[.02,.09],cebo:"migas",col:["#a8c0cc","#f4fcff","#7890a0"],t:[.52,.24],d:"Huele a pepino. Nadie en Albanieve sabe por qué ni pregunta."},
+ farra:{nombre:"Farra nevada",aguas:"hielo",nivel:4,peso:.24,xp:12,precio:18,vida:36,F:1.15,dist:9,ast:30,pauta:[3,3,2,2],kg:[.4,3],cebo:"lombrices",col:["#c0ccd4","#ffffff","#8a98a4"],t:[.78,.4],d:"Blanca sobre blanco. Se ahúma para todo el invierno."},
+ lota:{nombre:"Lota de medianoche",aguas:"hielo",nivel:7,peso:.12,xp:22,precio:41,vida:60,F:1.45,dist:10,ast:60,pauta:[3,2,1,5],horas:NOCHE_PEZ,kg:[1,8],cebo:"carne_cangrejo",col:["#6a5c3c","#d0c090","#42381f"],pintas:"#322a16",bigotes:1,t:[.96,.34],d:"Solo despierta cuando el lago está a oscuras y hace un frío que duele."},
+ abuela_hielo:{nombre:"Abuela del hielo",aguas:"hielo",nivel:10,peso:.025,xp:60,precio:130,vida:120,F:2,dist:14,ast:100,pauta:[2,4,3,3],horas:NOCHE_PEZ,kg:[30,75],cebo:"carne_cangrejo",col:["#8aa4b8","#f0faff","#546c80"],placas:"#d8ecf8",t:[1,.5],d:"Un lucio blanco más viejo que el pueblo. Hay quien le deja pan en el agujero."}};
+// Qué agua es cada mapa. Los que no están aquí son «serena». En las dulces pican también, menos, los peces comunes del Serena.
+const AGUAS={carrizo_1:"carrizal",carrizo_2:"carrizal",terrazas_2:"acequia",gruta_1:"gruta",palmeral_1:"charca",palmeral_2:"playa",banos_1:"termal",vidrio_1:"vidrio",lago_1:"hielo"};
+const AGUA_NOMBRE={serena:"Aguas del Serena",carrizal:"Cañada del Carrizo",acequia:"Acequia de la Peña",gruta:"Gruta marina",charca:"Charcas del Palmeral",playa:"Playa de los Restos",termal:"Baños Viejos",vidrio:"Costa de Vidrio",hielo:"Lago helado"};
+const AGUA_DULCE=["carrizal","acequia","hielo"];
+// Los del Serena que llevan su nombre o un sitio suyo no salen fuera de él.
+["trucha","carpa","lucio","esturion","abuelo_rio"].forEach(id=>PECES[id].solo=1);
+const pescaAqui=(p,mapa)=>{const w=AGUAS[mapa]||"serena";return p.aguas?p.aguas===w:w==="serena"||AGUA_DULCE.includes(w)&&!p.solo};
 // Cebos. migas = siempre a mano. Los demás se gastan de la bolsa, uno por lance.
 const CEBOS={migas:["Migas de pan","Gratis. Cualquier pez puede morder, y a algunos les encantan."],lombrices:["Lombrices","Atraen a truchas, percas, tencas, barbos y anguilas."],carne_cangrejo:["Carne de cangrejo","Para los grandes cazadores del río."]};
 const PESCA_LANCES=3,PESCA_MIN=30,PESCA_TURNOS=16; // lances por sitio y día · minutos de juego por lance · turnos hasta que cede el anzuelo
@@ -28,8 +58,8 @@ const PESCA_LANCES=3,PESCA_MIN=30,PESCA_TURNOS=16; // lances por sitio y día ·
 const PescaMotor=(()=>{
  const INT=["descansa","tira","salta","fondo"],BUENA={descansa:"recoger",tira:"ceder",salta:"bajar",fondo:"ladear"},tope=(v,a,b)=>Math.max(a,Math.min(b,v));
  // Qué pica: nivel de oficio, sitio, hora y cebo. o:{nivel,mapa,fase,cebo}
- const pesoPez=(p,o)=>p.nivel>o.nivel?0:p.peso*(!p.zonas||p.zonas.includes(o.mapa)?1:.2)*(!p.horas||p.horas.includes(o.fase)?1:.15)*(p.cebo===o.cebo?2:o.cebo==="migas"?.7:.5)*(p.nivel===1?Math.max(.15,1-.09*(o.nivel-1)):1+.1*(o.nivel-p.nivel));
- function elegirPez(o,rnd=Math.random){const l=Object.keys(PECES).map(id=>[id,pesoPez(PECES[id],o)]);let r=rnd()*l.reduce((s,x)=>s+x[1],0);for(const[id,w]of l){r-=w;if(w&&r<=0)return id}return"alburno"}
+ const pesoPez=(p,o)=>p.nivel>o.nivel||!pescaAqui(p,o.mapa)?0:p.peso*(!p.zonas||p.zonas.includes(o.mapa)?1:.2)*(!p.horas||p.horas.includes(o.fase)?1:.15)*(p.cebo===o.cebo?2:o.cebo==="migas"?.7:.5)*(p.nivel===1?Math.max(.15,1-.09*(o.nivel-1)):1+.1*(o.nivel-p.nivel));
+ function elegirPez(o,rnd=Math.random){const l=Object.keys(PECES).map(id=>[id,pesoPez(PECES[id],o)]);let r=rnd()*l.reduce((s,x)=>s+x[1],0);for(const[id,w]of l){r-=w;if(w&&r<=0)return id}return l.find(x=>x[1])[0]}
  // j: {nivel (oficio), fue, des, per}. limpia: clavó el anzuelo enseguida.
  function crear(id,j,limpia,rnd=Math.random){const p=PECES[id],C={id,j,dist:p.dist+rnd()*2,tension:limpia?20:38,fuerza:100,turno:0,fin:null,grande:rnd()<Math.min(.4,j.nivel*.04)};
   C.dist0=C.dist;C.kg=Math.round((p.kg[0]+(p.kg[1]-p.kg[0])*(C.grande?.75+.25*rnd():.75*Math.pow(rnd(),1.4)))*100)/100;prepara(C,rnd);return C}
@@ -52,9 +82,9 @@ const PescaMotor=(()=>{
 
 // ---------- objetos ----------
 if(typeof OBJ!=="undefined"){
- Object.assign(OBJ,{cana_pescar:{nombre:"Caña de pescar",icono:"cana_pescar",precio:20,util:1,d:"Sirve para pescar en los juncos de la Ribera del Serena. No se gasta"},
+ Object.assign(OBJ,{cana_pescar:{nombre:"Caña de pescar",icono:"cana_pescar",precio:20,util:1,d:"Sirve para pescar donde el agua brilla en azul. No se gasta"},
   lombrices:{nombre:"Lombrices",icono:"lombrices",precio:2,util:1,d:"Cebo de pesca. Se gasta una por lance"}});
- for(const id in PECES){const p=PECES[id];OBJ[id]={nombre:p.nombre,icono:"pescado",precio:p.precio,vida:p.vida,...(p.eneP?{eneP:p.eneP}:{}),d:`Cura ${p.vida} de Vida${p.eneP?` y +${Math.round(p.eneP*100)} % de Energía`:""}`}}}
+ for(const id in PECES){const p=PECES[id];OBJ[id]={nombre:p.nombre,icono:"pescado",precio:p.precio,vida:p.vida,...(p.eneP?{eneP:p.eneP}:{}),...(p.mana?{mana:p.mana}:{}),...(p.quita?{quita:p.quita}:{}),d:`Cura ${p.vida} de Vida${p.eneP?` y +${Math.round(p.eneP*100)} % de Energía`:""}${p.mana?` y +${p.mana} de Maná`:""}${p.quita?` y quita ${p.quita.join(" y ")}`:""}`}}}
 
 // ---------- dibujo por código (hasta que estén los PNG) ----------
 const _pez={};
@@ -123,7 +153,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onmouseenter=b.onfocus=()=>di(`<h4>${esc(CEBOS[b.dataset.k][0])}</h4><p>${esc(CEBOS[b.dataset.k][1])}</p>`))};
  const lanzar=()=>{const u=U.usos(E,c,PESCA_LANCES);if(!u)return cerrar();
   if(V.cebo!=="migas"){const it=E.pj.inventario.find(i=>i.id===V.cebo);if(!it)return faseCebo();if(--it.n<=0)E.pj.inventario.splice(E.pj.inventario.indexOf(it),1)}
-  u.n++;V.presup=PESCA_MIN;guardar();V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:MAPAS[E.mapa].como||E.mapa,fase:fase(fecha(E.min).h),cebo:V.cebo});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
+  u.n++;V.presup=PESCA_MIN;guardar();V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:E.mapa,fase:fase(fecha(E.min).h),cebo:V.cebo});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
   pintarBarras();di("<h4>Esperas…</h4><p>Mira el corcho. No tires hasta que se hunda del todo: a veces solo tiembla.</p>");
   menu(`<button data-k="tirar" class="pz-tirar"><i>↑</i>¡Tirar!<kbd>Espacio</kbd></button>`,tirar)};
  const tirar=()=>{if(V.fase==="pica"){V.C=PescaMotor.crear(V.pez,{nivel:nivel(),fue:atrFinal(E.pj,"fue"),des:atrFinal(E.pj,"des"),per:atrFinal(E.pj,"per")},V.t<.8);V.C.fuerza*=1-((talentoSauce(E.pj)||{}).pesca||0);V.fase="duelo";V.fx.push({t:"agua",x:xPez(),v:1});faseDuelo(V.t<.8?"¡Bien clavado!":"Clavado por poco: el sedal empieza tenso.")}
@@ -190,12 +220,10 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
 if(typeof window!=="undefined"&&typeof OBJ!=="undefined"){const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="pescar"?abrirPesca(o,c):ue?ue(o,c):undefined}
 
 // ---------- libro de peces: segunda parte del Bestiario ----------
-let verPeces=false;
-const pezDonde=p=>p.zonas?p.zonas.map(z=>MAPAS[z].nombre.split(" · ")[1]).join(" y "):"toda la Ribera",pezCuando=p=>p.horas?p.horas.join(", "):"a cualquier hora";
-function libroPeces(el){const{esc,actualizarPanel}=JP,E=JP.E(),pon=()=>{const b=document.createElement("div");b.className="pz-tabs";b.innerHTML=`<button data-v="0" aria-pressed="${!verPeces}" class="${verPeces?"sec":""}">Criaturas</button><button data-v="1" aria-pressed="${verPeces}" class="${verPeces?"":"sec"}">Peces</button>`;el.prepend(b);b.querySelectorAll("button").forEach(z=>z.onclick=()=>{verPeces=z.dataset.v==="1";actualizarPanel()})};
- if(!verPeces){queueMicrotask(()=>{if(JP.enBestiario()&&!verPeces&&!el.querySelector(".pz-tabs"))pon()});return false}
+const pezDonde=p=>p.aguas?AGUA_NOMBRE[p.aguas]:p.zonas?p.zonas.map(z=>MAPAS[z].nombre.split(" · ")[1]).join(" y "):"toda la Ribera",pezCuando=p=>p.horas?p.horas.join(", "):"a cualquier hora";
+function libroPeces(el){const{esc}=JP,E=JP.E();
  const L=E.peces||{},ids=Object.keys(PECES),U=oficioUtil,niv=U.nivelOficio(U.oficio(E,"pesca").xp);
- el.innerHTML=`<div class="pz-libro"><h2>Peces del Serena</h2><p>${ids.filter(k=>L[k]).length} de ${ids.length} especies · Oficio de pescador: ${U.estado(E,"pesca")}</p><div class="pz-lista">${ids.map(k=>{const p=PECES[k],r=L[k];return`<article class="${r?"":"oculto"}"><canvas width="96" height="48" data-pez="${k}"></canvas><div><b>${r?esc(p.nombre):"Sin descubrir"}</b>${r?`<p>${esc(p.d)}</p><p class="nota">Pescados: ${r.n} · Mejor marca: ${kgTxt(r.max)} · ${OBJ[k].d}</p>`:""}<p class="nota">${niv<p.nivel?`Pica desde el nivel ${p.nivel} del oficio.`:`Mejor en ${esc(pezDonde(p))}, ${esc(pezCuando(p))}.${r?` Cebo: ${esc(CEBOS[p.cebo][0].toLowerCase())}.`:""}`}</p></div></article>`}).join("")}</div></div>`;
+ el.innerHTML=`<div class="pz-libro"><h2>Libro de peces</h2><p>${ids.filter(k=>L[k]).length} de ${ids.length} especies · Oficio de pescador: ${U.estado(E,"pesca")}</p>${Object.keys(AGUA_NOMBRE).map(w=>`<h3 class="eq-t">${AGUA_NOMBRE[w]}</h3><div class="pz-lista">${ids.filter(k=>(PECES[k].aguas||"serena")===w).map(k=>{const p=PECES[k],r=L[k];return`<article class="${r?"":"oculto"}"><canvas width="96" height="48" data-pez="${k}"></canvas><div><b>${r?esc(p.nombre):"Sin descubrir"}</b>${r?`<p>${esc(p.d)}</p><p class="nota">Pescados: ${r.n} · Mejor marca: ${kgTxt(r.max)} · ${OBJ[k].d}</p>`:""}<p class="nota">${niv<p.nivel?`Pica desde el nivel ${p.nivel} del oficio.`:`Mejor en ${esc(pezDonde(p))}, ${esc(pezCuando(p))}.${r?` Cebo: ${esc(CEBOS[p.cebo][0].toLowerCase())}.`:""}`}</p></div></article>`}).join("")}</div>`).join("")}</div>`;
  el.querySelectorAll("[data-pez]").forEach(c=>{const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(dibujoPez(c.dataset.pez),0,0,96,48);if(!L[c.dataset.pez]){x.globalCompositeOperation="source-in";x.fillStyle="#6a5236";x.fillRect(0,0,96,48)}});
- pon();return true}
-if(typeof module!=="undefined")module.exports={PECES,CEBOS,PescaMotor,PESCA_LANCES,PESCA_MIN,PESCA_TURNOS};
+}
+if(typeof module!=="undefined")module.exports={PECES,AGUAS,CEBOS,PescaMotor,PESCA_LANCES,PESCA_MIN,PESCA_TURNOS};
