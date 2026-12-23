@@ -444,9 +444,9 @@ function morir(pj){const perdido=Math.floor(pj.cobre*.1);pj.cobre-=perdido;pj.ni
  const r=recursos(pj);pj.vida=Math.max(1,Math.round(r.vida*.25));pj.mana=Math.min(pj.mana,r.mana);pj.energia=Math.min(pj.energia,r.energia);return perdido}
 
 // ---------- tiendas, servicios y misiones (Doc Parte 3) ----------
-const NOMBRE_PIEZA={espada:["Espada corta","Espada de hierro","Espada larga"],hacha:["Hacha de mano","Hacha de hierro","Hacha de guerra"],maza:["Maza","Maza de hierro","Maza de pinchos"],lanza:["Lanza","Lanza de hierro","Partesana"],daga:["Daga","Daga de hierro","Puñal fino"],
- arco:["Arco corto","Arco de tejo","Arco largo"],baculo:["Báculo de fresno","Báculo de roble","Báculo rúnico"],tela:["Túnica","Túnica de lana","Túnica bordada"],cuero:["Jubón de cuero","Cuero tachonado","Cuero endurecido"],malla:["Cota de malla","Cota de anillas","Cota de escamas"],
- redondo:["Escudo redondo","Escudo reforzado","Escudo de roble y hierro"],cometa:["Escudo de cometa","Cometa de hierro","Cometa templada"],amuleto:["Amuleto de hueso","Amuleto de cobre","Amuleto de plata"]};
+const NOMBRE_PIEZA={espada:["Espada corta","Espada de hierro","Espada larga","Espada de acero","Espada de duelo"],hacha:["Hacha de mano","Hacha de hierro","Hacha de guerra","Hacha de acero","Hacha de verdugo"],maza:["Maza","Maza de hierro","Maza de pinchos","Maza de acero","Martillo de guerra"],lanza:["Lanza","Lanza de hierro","Partesana","Lanza de acero","Alabarda"],daga:["Daga","Daga de hierro","Puñal fino","Daga de acero","Estilete"],
+ arco:["Arco corto","Arco de tejo","Arco largo","Arco recurvo","Arco de guerra"],baculo:["Báculo de fresno","Báculo de roble","Báculo rúnico","Báculo de ébano","Báculo de los sabios"],tela:["Túnica","Túnica de lana","Túnica bordada","Túnica de seda","Túnica de ceremonia"],cuero:["Jubón de cuero","Cuero tachonado","Cuero endurecido","Cuero hervido","Cuero de cazador mayor"],malla:["Cota de malla","Cota de anillas","Cota de escamas","Coraza de láminas","Coraza de placas"],
+ redondo:["Escudo redondo","Escudo reforzado","Escudo de roble y hierro","Rodela de acero","Rodela de guardia"],cometa:["Escudo de cometa","Cometa de hierro","Cometa templada","Escudo de acero","Pavés de asedio"],amuleto:["Amuleto de hueso","Amuleto de cobre","Amuleto de plata","Amuleto de oro","Amuleto de ébano"]};
 const RANURA_DE=t=>["cuero","malla","tela"].includes(t)?"cuerpo":["redondo","cometa"].includes(t)?"secundaria":t==="amuleto"?"cuello":"arma";
 // La estadística que da un arma depende del arma, no de la clase de quien la lleva (espada, hacha, maza y lanza: Fuerza; daga y arco: Destreza; báculo: Magia).
 const ATR_ARMA={espada:"fue",hacha:"fue",maza:"fue",lanza:"fue",daga:"des",arco:"des",baculo:"mag"};
@@ -455,8 +455,8 @@ function corregirArmas(pj){[...Object.values(pj.equipo||{}),...(pj.inventario||[
 // Monjes de partidas anteriores con un arma o un escudo puestos: vuelve a la bolsa (aunque esté llena, para no perderla) y pelean con los puños.
 function soltarArmas(pj){if(pj.clase!=="monje"||!pj.equipo)return;for(const r of["arma","secundaria"]){const it=pj.equipo[r];if(!armaVetada(pj,it))continue;delete pj.equipo[r];
   const i=r==="arma"?pj.inventario.findIndex(x=>x.ranura==="arma"&&x.tipo==="no"):-1;if(i>=0)pj.equipo.arma=pj.inventario.splice(i,1)[0];pj.inventario.push(it);pj.avisoPunos=1}}
-function pieza(tipo,nivel,rareza,atrArma){const ran=RANURA_DE(tipo),i=nivel>=5?2:nivel>=3?1:0;
- return{nombre:NOMBRE_PIEZA[tipo][i]+(rareza==="Poco común"&&ran!=="cuello"&&["espada","hacha","maza","lanza","daga","malla","redondo","cometa"].includes(tipo)?ALDEA.sello:""),ranura:ran,tipo,rareza,nivel,
+function pieza(tipo,nivel,rareza,atrArma){const ran=RANURA_DE(tipo),l=NOMBRE_PIEZA[tipo],i=Math.min(l.length-1,nivel>=38?4:nivel>=23?3:nivel>=5?2:nivel>=3?1:0);
+ return{nombre:l[i]+(rareza==="Poco común"&&ran!=="cuello"&&["espada","hacha","maza","lanza","daga","malla","redondo","cometa"].includes(tipo)?ALDEA.sello:""),ranura:ran,tipo,rareza,nivel,
   atr:ran==="arma"?(ATR_ARMA[tipo]||atrArma):ran==="cuello"?"dfm":"dff",dosManos:ran==="arma"&&DOS_MANOS.includes(tipo)}}
 // ---------- historias de los NPC: pasos que se abren según lo que haces, sin IA ----------
 // Cada paso (beat) pertenece a un NPC y se abre cuando se cumple su condición (confianza, encargos hechos, monstruos derrotados, días, pasos anteriores).
