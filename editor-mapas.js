@@ -69,7 +69,7 @@ function preparar(){
  hornear();calcSolido();dirty=1}
 function calcSolido(){
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
- for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
+ for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","lava","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
  m.objs.forEach(o=>{let s=[];try{s=solidosDe(o)}catch(e){}s.forEach(([x,y])=>{if(m.solido[y])m.solido[y][x]=1})});
  (m.puertas||[]).forEach(p=>{if(m.solido[p.y])m.solido[p.y][p.x]=1})}
 

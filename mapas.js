@@ -24,7 +24,7 @@ MAPAS.pueblo=(()=>{const m=mapaVacio(40,30);m.nombre="Vado de Sauces";m.zona="pu
  [[14,11],[26,11],[14,19],[26,19],[18,9],[21,9]].forEach(([x,y])=>obj(m,"farol",x,y));
  obj(m,"pozo",24,13);
  obj(m,"banco",16,13);obj(m,"banco",16,18);obj(m,"banco",23,18);
- [[12,19],[13,19],[13,25]].forEach(([x,y])=>obj(m,"barril",x,y));obj(m,"cajas",26,24);obj(m,"cajas",27,19);obj(m,"yunque",33,19);obj(m,"heno",33,24);obj(m,"carro",16,22);
+ [[12,19],[13,19],[13,25]].forEach(([x,y])=>obj(m,"barril",x,y));obj(m,"cajas",26,24);obj(m,"cajas",27,19);obj(m,"yunque",33,19);obj(m,"heno",33,24);obj(m,"carro",21,28);
  obj(m,"cartel",21,2,{texto:"Norte: Llanos de Trigoalto (1 hora). Más allá, las Faldas de los Dientes Grises."});
  obj(m,"cartel",32,14,{texto:"Este: Puente de Piedra y la Ribera del Serena (1 hora)."});
  for(let y=0;y<30;y++){if(y!==15){obj(m,y%3?"arbol":"pino",0,y,{v:y%2});if(y%2)obj(m,"pino",1,y)}}

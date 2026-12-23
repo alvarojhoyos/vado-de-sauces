@@ -1,0 +1,163 @@
+// Ficha de la aldea Albanieve (valle helado bajo la cordillera norte). Textos PROPUESTOS hasta que Alvaro los apruebe. Guía de los campos: docs/ficha-aldea.md.
+// Sus criaturas y mapas están en albanieve-mapas.js; sus encargos, historias, sucesos y charlas, en albanieve-historias.js.
+(globalThis.ALDEAS=globalThis.ALDEAS||{}).albanieve={
+ id:"albanieve",
+ nombre:"Albanieve",
+ tipo:"aldea_inicial",
+ // aprobada por Alvaro (22-12-2026). Sin «lista» hasta tener sus dibujos: de momento se elige en la pantalla de título, no sale al azar
+ region:"Valle helado del norte",
+ habitantes:180,
+ centro:"al_plaza",
+ mapas:{
+  aldea:["al_plaza"],
+  edificios:["al_gremio","al_sala","al_herreria","al_templo","al_tienda"],
+  alrededores:["trampas_1","trampas_2","escarcha_1","escarcha_2","lago_1","lago_2","galerias_1","galerias_2"]},
+
+ sauce:{mapa:"al_plaza",edad:"unos 270 años en 412 ER"},
+ rito:{oficia:"nieves",
+  intro:"En Albanieve el rito empieza antes del alba. El sauce está cubierto de hielo, y para tocarlo hay que quitárselo con las manos.",
+  mano:"Entre todos calientan un trozo de corteza hasta que asoma la madera. La Hermana Nieves pone ahí la mano de <b>{nombre}</b>.<br>\"Que Aurel te abra siempre la puerta. Y si no está, que te la abra quien esté.\"",
+  otros:"Bersi, Uzka y Silán también recibieron su Don hoy."},
+ bienvenida:{npc:"uzka",lineas:[
+  "—¡{nombre}! ¡{clase}! ¡JA! ¡Se te ha quedado la mano pegada al árbol! ¡A mí también! ¡Es que no avisan!",
+  "—Bersi ha tropezado con la raíz, y Silán se ha dormido de pie mientras le daban el Don. Lo ha recibido roncando. Yo creo que cuenta igual.",
+  "—Ve al gremio, la casa baja del suroeste. Entra sin llamar. Aquí nadie llama: no hay cerrojos. Si una puerta se cierra, alguien se queda fuera, y fuera hace mucho frío."]},
+ companeroHistoria:"uzka",
+ gremio:{mapa:"al_gremio",recepcion:"eirlys",maestro:"sigrid",
+  senas:"La Casa del Gremio está al suroeste, medio enterrada en la nieve. Tiene unas astas de reno sobre la puerta.",
+  alta:"—Tu nombre ya está en el mapa: te he puesto un punto. Si el punto no se mueve en dos días, salimos a buscarte. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Las liebres cornudas son un buen principio. Embisten, pero avisan.",
+  consejo:"El concejo te ha dado una casa: cama, baúl y una puerta sin cerrojo. No le pongas uno. Es la única norma que no se discute. Y a las diez, bajo techo, sea el techo que sea: con el Tirón y la ventisca juntos no vuelve nadie."},
+ tablon:["al_liebres","al_ratas","al_ruda","al_zorros","al_lobos"],
+ casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
+ casaPared:"madera",
+ posada:{mapa:"al_sala",npc:"yrsa",nombre:"la Sala Común",cuida:"La Abuela Yrsa te tapó con cuatro mantas y se sentó encima del borde para que no te destaparas.",despierta:[6,7]},
+ comida:"yrsa",
+ sello:" de Pielgruesa",
+
+ lugares:{
+  al_plaza:"Aldea de unos 180 habitantes, la más pequeña de las siete. Casas medio enterradas, techos de turba y ni un solo cerrojo.",
+  al_gremio:"Casa del Gremio: mapas del valle, astas de reno y un punto de tinta por cada persona que anda fuera.",
+  al_sala:"La Sala Común: una mesa donde cabe todo el pueblo, una olla donde ya no cabe tanto y un tapiz enorme sin terminar.",
+  al_herreria:"Curtiduría y Forja Pielgruesa: huele a cuero, a humo y a pan de orco. De noche falta leña.",
+  al_templo:"Templo de Aurel: la Llama arde dentro de un farol de hielo. La sacerdotisa lleva tres abrigos.",
+  al_tienda:"Pieles Joren: blancas, grises, rojizas. Hay algunas muy pequeñas al fondo. Están vueltas del revés.",
+  trampas:"Valle de las Trampas: nieve limpia y hierro debajo. Mira dónde pisas y dónde no pisa nadie.",
+  escarcha:"Bosque Escarchado: los pinos crujen, el viento tintinea. De noche se ve humo donde no vive nadie.",
+  lago:"Lago Helado: un espejo de una hora de ancho. El hielo canta. Lúa sabe qué dice.",
+  galerias:"Galerías de Hielo: túneles azules bajo la montaña. Hay pelo blanco en las paredes, a la altura de tu cabeza."},
+
+ npcs:{
+  sigrid:{nombre:"Sigrid Mantoblanco",papel:"Maestra del gremio y de la caza",nacido:357,
+   a:{complexion:"robusto",altura:"alta",rostro:"cuadrado",armadura:"cuero",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"clara",pelo:"trenza",peloColor:"plata",ropa:"blanco"},
+   saludo:"—Entra. ¿Has comido? No contestes por educación. ¿Has comido?",
+   canon:"Maestra del gremio y de la caza, humana, 55 años, madre de Bersi. Firme, protectora, cuenta los platos de la mesa todas las noches. Su hijo mayor, Arne, se fue al sur hace dos inviernos sin despedirse. Le escribe cada mes y le da la carta a Lúa, que cruza el lago.",
+   secretos:[["Las reservas de primavera ya se han comido. En la despensa hay sacos llenos de paja para que nadie se asuste.",7]]},
+  eirlys:{nombre:"Eirlys Copo",papel:"Recepción y mapas",nacido:372,
+   a:{complexion:"delgado",altura:"alta",rostro:"alargado",armadura:"tela",arma:"nada",escudo:"no",raza:"elfo",genero:"femenino",piel:"clara",pelo:"largo",peloColor:"blanco",ropa:"azul"},
+   saludo:"—Bienvenida sea tu huella. La he visto llegar desde la colina: pisas más con el pie izquierdo.",
+   canon:"Recepcionista y cartógrafa del gremio, elfa, 40 años, hermana de Lúa y de Silán. Serena, exacta, habla poco y dibuja mucho. Lee la nieve como quien lee una carta. Inscribe a los nuevos y paga los encargos.",
+   secretos:[["Sabe dónde están los renos. No lo ha dicho porque teme que los cacen a todos.",5]]},
+  grom:{nombre:"Grom Pielgruesa",papel:"Herrero y curtidor",nacido:365,
+   a:{complexion:"robusto",altura:"alta",rostro:"cuadrado",armadura:"cuero",arma:"nada",escudo:"no",raza:"orco",genero:"masculino",piel:"verde",pelo:"coleta",peloColor:"negro",barba:"corta",ropa:"marron"},
+   saludo:"—Tú, frío. Yo, fuego. Pasa. …Mi hija dice que hable con frases enteras. Pasa, por favor.",
+   canon:"Herrero y curtidor, orco, 47 años, padre de Uzka. Enorme, delicado, cose mejor que nadie. Llegó hace veinte años y le dejaron la puerta abierta. Lo cuenta a menudo.",
+   secretos:[["Cada noche enciende hogueras en el bosque para guiar a su clan hasta el paso. No ha pedido permiso.",6]],
+   regala:[]},
+  yrsa:{nombre:"Abuela Yrsa",corto:"Yrsa",papel:"Sala común y cocina",nacido:334,
+   a:{complexion:"mediano",altura:"baja",rostro:"redondo",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"clara",pelo:"mono",peloColor:"blanco",ropa:"rojo"},
+   saludo:"—Ven aquí, que te vea. Más cerca. Más. Ya está. Traes el frío metido hasta las narices.",
+   canon:"Cuida de la Sala Común y de la olla, humana, 78 años. Mandona, tierna, teje sin mirar. Lleva cuarenta años con el tapiz del pueblo, donde sale cada familia. Crio a Joren, que apareció en una puerta. Cama por 8 cobres.",
+   secretos:[["En el tapiz falta una familia, y no es un descuido. Una noche de ventisca llamaron a su puerta y ella no abrió.",7]],
+   regala:["racion","vendas"]},
+  nieves:{nombre:"Hermana Nieves",corto:"Nieves",papel:"Templo de Aurel y rito",nacido:380,
+   a:{complexion:"delgado",altura:"media",rostro:"ovalado",armadura:"tela",arma:"nada",escudo:"no",raza:"humano",genero:"femenino",piel:"morena",pelo:"rizado",peloColor:"negro",ropa:"morado"},
+   saludo:"—Que Aurel te… cierra, cierra, ¡cierra! No, ¡no se puede cerrar! ¡Pues entorna!",
+   canon:"Sacerdotisa de Aurel, humana, 32 años. Viene del sur. Valiente, friolera, se cae mucho y se levanta más. Los cazadores le hablan despacio, como si el frío la volviera tonta.",
+   secretos:[["Pidió este destino por el nombre. Pensó que era una broma de Aurel. Nunca había visto la nieve.",5]],
+   regala:["pocion_menor","agua_bendita","vendas"]},
+  joren:{nombre:"Joren Trampas",papel:"Tienda y pieles",nacido:376,
+   a:{complexion:"delgado",altura:"alta",rostro:"alargado",armadura:"cuero",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"clara",pelo:"corto",peloColor:"castano",barba:"corta",ropa:"gris"},
+   saludo:"—Compro, vendo y no pregunto. En primavera me voy. Lo digo todos los años, pero esta vez es verdad.",
+   canon:"Trampero y tendero, humano, 36 años. Burlón, solitario, muy bueno en lo suyo. Lo encontraron recién nacido en una puerta, una mañana de ventisca. Quiere ser rico y marcharse al sur.",
+   secretos:[["Dos inviernos seguidos cazó hembras de reno preñadas, porque la piel se paga el doble.",6]],
+   regala:[]},
+  lua:{nombre:"Lúa Copo",papel:"Guía del lago",nacido:388,
+   a:{complexion:"delgado",altura:"media",rostro:"ovalado",armadura:"cuero",arma:"nada",escudo:"no",raza:"elfo",genero:"femenino",piel:"clara",pelo:"corto",peloColor:"plata",ropa:"verde"},
+   saludo:"—El hielo aguanta. ¿A que no has preguntado? Pues aguanta.",
+   canon:"Guía del Lago Helado, elfa, 24 años, hermana de Eirlys. Rápida, orgullosa, ríe poco desde hace dos inviernos. Cruza el lago cada día, aunque no haya nadie a quien cruzar.",
+   secretos:[["Arne no se fue al sur. Se hundió en el lago, cruzando con ella. No se lo ha dicho a nadie.",6]]},
+  bersi:{nombre:"Bersi Mantoblanco",papel:"Compañero del Rito",nacido:396,
+   a:{complexion:"robusto",altura:"alta",rostro:"redondo",armadura:"cuero",arma:"nada",escudo:"no",raza:"humano",genero:"masculino",piel:"clara",pelo:"flequillo",peloColor:"rubio",ropa:"azul"},
+   saludo:"—¡Hola! Cuidado con la flecha. No, esa no. Esa. Se me ha escapado un poco.",
+   canon:"Bersi Mantoblanco, humano, 16 años, hijo de Sigrid. Recibió el Don hoy. Torpe con el arco en un pueblo de cazadores. Bondadoso, paciente, los animales se le acercan solos. Lleva el abrigo de su hermano Arne.",
+   secretos:[]},
+  uzka:{nombre:"Uzka Pielgruesa",papel:"Compañera del Rito",nacido:396,
+   a:{complexion:"robusto",altura:"media",rostro:"redondo",armadura:"cuero",arma:"nada",escudo:"no",raza:"orco",genero:"femenino",piel:"verde",pelo:"trenza",peloColor:"negro",ropa:"rojo"},
+   saludo:"—¡JA! ¡Hola! ¡No me río de ti! ¡Me río y resulta que estás tú!",
+   canon:"Uzka Pielgruesa, orca, 16 años, hija de Grom. Recibió el Don hoy. Ríe tan alto que caen carámbanos. Fuerte, generosa, tiene miedo de que un día le digan que no es de aquí.",
+   secretos:[]},
+  silan:{nombre:"Silán Copo",papel:"Compañero del Rito",nacido:396,
+   a:{complexion:"delgado",altura:"alta",rostro:"alargado",armadura:"tela",arma:"nada",escudo:"no",raza:"elfo",genero:"masculino",piel:"clara",pelo:"coleta",peloColor:"blanco",ropa:"gris"},
+   saludo:"—Mmm. ¿Ya es…? Hola. Estaba escuchando con los ojos cerrados.",
+   canon:"Silán Copo, elfo, 16 años, hermano de Eirlys y de Lúa. Recibió el Don hoy. Duerme de pie, de día y en cualquier sitio, porque de noche escucha el valle. Habla despacio y suele tener razón.",
+   secretos:[]}
+ },
+
+ tiendas:{
+  al_tienda:{tipo:"almacen",npc:"joren",nombre:"Pieles Joren",vende:[
+   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
+   {piezas:["arco","tela"],niveles:[5],rareza:"Común"},
+   {piezas:["arco","baculo","tela"],niveles:[9],rareza:"Poco común",si:"al_sin_cepos"}]},
+  al_herreria:{tipo:"herreria",npc:"grom",nombre:"Forja Pielgruesa",vende:[
+   {piezas:["espada","hacha","maza","lanza","daga","cuero","malla","redondo"],niveles:[1,3,5],rareza:"Común"},
+   {piezas:["hacha","lanza","cuero","redondo","cometa"],niveles:[3,5],rareza:"Poco común"},
+   {piezas:["hacha","cuero","malla"],niveles:[7],rareza:"Poco común",si:"al_hogueras"}]},
+  al_cocina:{accion:"Comprar provisiones",npc:"yrsa",nombre:"La olla de la Sala Común",vende:[{objetos:["racion"]}]}},
+ mesas:{
+  forja:{nombre:"Forja Pielgruesa",npc:"grom",oficio:"herreria",oficioN:"Herrería",atr:["fue","des"],talento:"Manos de Forja",min:60,verbo:"Forjar",accion:"Usar la forja"},
+  alquimia:{nombre:"Botica del templo",npc:"nieves",oficio:"alquimia",oficioN:"Alquimia",atr:["int","per"],talento:"Nariz de Alquimista",min:30,verbo:"Preparar",accion:"Preparar remedios (alquimia)"},
+  cocina:{nombre:"La olla de la Sala Común",npc:"yrsa",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
+
+ rutinas:{
+  lua:{mapa:"al_plaza",puesto:[28,25],radio:2,casa:[27,5],tarde:{desde:19,hasta:22,mapa:"al_sala",pos:[4,6]}},
+  bersi:{mapa:"al_plaza",puesto:[23,20],radio:3,casa:[4,5]},
+  uzka:{mapa:"al_plaza",puesto:[17,21],radio:4,casa:[11,5]},
+  silan:{mapa:"al_plaza",puesto:[13,17],radio:1,casa:[34,5]}},
+ companeros:{
+  sigrid:{conf:4,favor:1,poder:12,si:"—Vamos. Come algo antes. No es un consejo.",no:"—No saco a nadie a la nieve sin saber cómo vuelve. A ti aún no te he visto volver.",favor:"—Trae algo a la mesa primero. Después hablamos de cazar.",adios:"—Me vuelvo. A las ocho cuento los platos.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
+  grom:{conf:4,favor:1,poder:12,si:"—Bien. Grom va delante. La nieve se abre mejor con espaldas.",no:"—Tú amable. Pero yo, trabajo. Mucho trabajo de noche.",favor:"—Un recado para Grom. Luego, Grom para ti.",adios:"—Vuelvo. La hija cena sola y se ríe menos.",clase:{c:"guerrero",arma:"maza",arm:"malla"}},
+  bersi:{conf:3,poder:9,si:"—¿Yo? ¿De verdad? ¡Voy! Dejo el arco, que así vamos más seguros.",no:"—Creo que te estorbaría. Hoy ya me he disparado en la bota.",adios:"—Me vuelvo. Hay un zorro que me espera. No me preguntes.",clase:{c:"druida",arma:"baculo",arm:"cuero"}},
+  uzka:{conf:3,poder:11,si:"—¡JA! ¡Sí! ¡Que nos oigan venir!",no:"—¡Uy, no! …Todavía no. ¡Pero me ha gustado que lo pidas!",adios:"—¡Me voy! ¡Mi padre hace pan! ¡Pan de orco! ¡Se come con cuchillo!",clase:{c:"barbaro",arma:"hacha",arm:"cuero"}},
+  silan:{conf:3,poder:10,si:"—Voy. Si me duermo, sigue andando. Yo también sigo.",no:"—Hoy el valle habla demasiado. Mañana.",adios:"—Vuelvo a escuchar. Desde casa se oye mejor.",clase:{c:"mago",arma:"baculo",arm:"tela"}}},
+ escoltas:{
+  joren:{titulo:"Acompañar a Joren al fondo del valle",destino:{mapa:"trampas_2",x:20,y:12,r:2,lugar:"el fondo del Valle de las Trampas"},horas:4,K:1,nivelMin:2,
+   pide:"—Tengo cepos que revisar al fondo del valle. Sé dónde están casi todos. El «casi» es el motivo de que te lo pida.",gracias:"—Diez dedos en los pies. Bien. Otros años he cobrado menos."},
+  nieves:{titulo:"Escoltar a la Hermana Nieves hasta el lago",destino:{mapa:"lago_1",x:20,y:12,r:2,lugar:"la orilla del Lago Helado"},horas:8,K:3,nivelMin:8,
+   pide:"—Quiero bendecir el lago. Los cazadores apuestan a que me caigo antes de llegar. Yo he apostado por mí. ¿Me das el brazo?",gracias:"—¡He llegado! ¡Me he caído solo cuatro veces! ¡Aurel, perdóname, voy a cobrar una apuesta!"}},
+
+ // Desde el pueblo se elige: sur (valle) o este (bosque); al Lago Helado se llega por los dos lados.
+ zonas:[
+  {id:"al_plaza",nombre:"Albanieve",nivel:"Seguro",x:34,y:60},
+  {id:"trampas",nombre:"Valle de las Trampas",nivel:"1–4",x:40,y:84},
+  {id:"escarcha",nombre:"Bosque Escarchado",nivel:"4–9",x:62,y:48},
+  {id:"lago",nombre:"Lago Helado",nivel:"8–13",x:76,y:72},
+  {id:"galerias",nombre:"Galerías de Hielo",nivel:"14–20",jefe:"madre_blanca",x:82,y:18}],
+ caminos:[["al_plaza","trampas",0],["al_plaza","escarcha",0],["trampas","lago",0],["escarcha","lago",0],["lago","galerias",0]],
+
+ trama:[
+  [1,"En Albanieve los renos deberían haber vuelto con la luna nueva. No han vuelto. Se dice en voz baja, para que no se entere la despensa."],
+  [20,"La olla de la Sala Común lleva más agua que ayer. La Abuela Yrsa dice que es sopa clara. Nadie pregunta."],
+  [45,"Se han visto hogueras en el Bosque Escarchado. Los cazadores han sacado las lanzas. Grom ha pedido prestada más leña."],
+  [75,"Anoche, durante la ventisca, algo grande caminó entre las casas. No rompió nada. Empujó, una a una, todas las puertas que se habían quedado entornadas. Hacia dentro."]],
+ ritmo:{al_sigrid_despensa:1,al_bersi_arco:2,al_silan_sueno:2,al_nieves_nevada:3,al_uzka_risa:4,al_yrsa_hueco:5,al_joren_cepos:6,al_eirlys_renos:7,al_grom_hogueras:8,
+  al_lua_lago:9,al_sigrid_paja:10,al_grom_clan:11,al_yrsa_puerta:12,al_sigrid_galerias:14,al_joren_cuna:15,al_decidir:20,al_sigrid_despues:20,al_joren_despues:20},
+ rumores:"Lo que todo Albanieve sabe: los renos no han vuelto y el invierno va a ser largo. Lo que nadie dice es que en el tapiz de la Abuela Yrsa hay un hueco del tamaño de una familia.",
+ pistas:[
+  "En el Valle de las Trampas hay más cepos que liebres. Los cepos no se comen.",
+  "Al este, en el Bosque Escarchado, se ve humo de noche. Grom dice que será niebla. La niebla no huele a pan.",
+  "Al Lago Helado se llega por el valle o por el bosque. Si oyes cantar al hielo, escucha. Si deja de cantar, corre.",
+  "En las Galerías de Hielo vive la Madre Blanca, una huargo del tamaño de una cabaña. Los viejos no la maldicen nunca. Se callan.",
+  "Dicen que en Albanieve no hay cerrojos desde una noche de hace treinta y seis años. Pregunta por qué y te servirán más sopa."]
+};
+if(typeof module!=="undefined")module.exports=globalThis.ALDEAS.albanieve;

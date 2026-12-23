@@ -306,7 +306,7 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
 // ---------- Arte propio de objetos e iconos nuevos ----------
 // Objetos de mapa con dibujo propio. El tipo del objeto no cambia (las zarzas siguen siendo "arbusto" para los mapas del editor): solo se dibuja otro.
 window.tipoArte=o=>o.tipo==="arbusto"&&o.usar==="rec_moras"?"zarza_moras":o.tipo==="arbusto"&&o.usar==="rec_ruda"?"zarza_ruda":o.tipo==="juncos"&&o.usar==="pescar"?"punto_pesca":o.tipo==="roca"&&o.usar==="minar"?"veta_mena":o.tipo;
-{const sust=(k,fb)=>()=>{const r=fb(),c=ARTE["obj_"+k];if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r};
+{const sust=(k,fb)=>()=>{const r=fb(),c=arteDe("obj_"+k);if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r};
  PROP.zarza_moras=sust("zarza_moras",PROP.arbusto);PROP.zarza_ruda=sust("zarza_ruda",PROP.arbusto);PROP.punto_pesca=sust("punto_pesca",PROP.juncos);PROP.veta_mena=sust("veta_mena",PROP.roca);
  PROP.trampilla=()=>{const c=ARTE.obj_trampilla;return c?{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)}:{px:Object.assign(new Px(2,2),{esc:2}),ox:0,oy:0}}}
 // Iconos que ya existían en el arte sin usarse: setas, ruda y lingote.

@@ -96,7 +96,7 @@ const kgTxt=k=>k<1?Math.round(k*1000)+" g":k.toFixed(k<10?1:0).replace(".",",")+
 function sitioPesca(E,o){if(o.usar!=="pescar"&&o.usar!=="perla")return false;const u=(E.oficioUsos||{})[E.mapa+":"+o.x+","+o.y];return!u||u.n<PESCA_LANCES||u.dia!==fecha(E.min).diaAbs}
 function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjViva,registrar,pasar,guardar,actualizarHUD}=JP,E=c.E,U=oficioUtil,tiene=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n||0;
  if(PESCA)return;
- if(!E.pj.inventario.some(i=>i.id==="cana_pescar"))return c.aviso(`Aquí se puede pescar, pero necesitas una caña de pescar. Corvin las vende en el Almacén Merlán por ${dinero(OBJ.cana_pescar.precio)}.`,1);
+ if(!E.pj.inventario.some(i=>i.id==="cana_pescar"))return c.aviso(`Aquí se puede pescar, pero necesitas una caña de pescar. ${(t=>`${nombreCorto(t.npc)} las vende en ${ALDEA.id===ALDEA_BASE?"el "+t.nombre:t.nombre}`)(Object.values(ALDEA.tiendas).find(t=>t.tipo==="almacen"))} por ${dinero(OBJ.cana_pescar.precio)}.`,1);
  if(!U.usos(E,c,PESCA_LANCES))return c.aviso(o.texto+" Hoy ya has pescado aquí lo bastante. Los peces vuelven mañana.",1);
  JP.bloquear({});document.getElementById("aviso").hidden=true;MJ.act="pesca";MJ.actT=Infinity;
  const d=document.createElement("div"),nivel=()=>U.nivelOficio(U.oficio(E,"pesca").xp);d.id="escena";d.className="pesca listo";
@@ -123,7 +123,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onmouseenter=b.onfocus=()=>di(`<h4>${esc(CEBOS[b.dataset.k][0])}</h4><p>${esc(CEBOS[b.dataset.k][1])}</p>`))};
  const lanzar=()=>{const u=U.usos(E,c,PESCA_LANCES);if(!u)return cerrar();
   if(V.cebo!=="migas"){const it=E.pj.inventario.find(i=>i.id===V.cebo);if(!it)return faseCebo();if(--it.n<=0)E.pj.inventario.splice(E.pj.inventario.indexOf(it),1)}
-  u.n++;V.presup=PESCA_MIN;guardar();V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:E.mapa,fase:fase(fecha(E.min).h),cebo:V.cebo});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
+  u.n++;V.presup=PESCA_MIN;guardar();V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:MAPAS[E.mapa].como||E.mapa,fase:fase(fecha(E.min).h),cebo:V.cebo});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
   pintarBarras();di("<h4>Esperas…</h4><p>Mira el corcho. No tires hasta que se hunda del todo: a veces solo tiembla.</p>");
   menu(`<button data-k="tirar" class="pz-tirar"><i>↑</i>¡Tirar!<kbd>Espacio</kbd></button>`,tirar)};
  const tirar=()=>{if(V.fase==="pica"){V.C=PescaMotor.crear(V.pez,{nivel:nivel(),fue:atrFinal(E.pj,"fue"),des:atrFinal(E.pj,"des"),per:atrFinal(E.pj,"per")},V.t<.8);V.fase="duelo";V.fx.push({t:"agua",x:xPez(),v:1});faseDuelo(V.t<.8?"¡Bien clavado!":"Clavado por poco: el sedal empieza tenso.")}

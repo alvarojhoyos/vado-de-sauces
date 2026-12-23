@@ -3,6 +3,7 @@ const TIPO_ARMA={espada:"Cortante",hacha:"Cortante",maza:"Contundente",lanza:"Pe
 const RAR_COSTO={C:5,P:7,R:10},RAR_NOM={C:"Común",P:"Poco común",R:"Raro"},RAR_PTS={C:1,P:2,R:3};
 // Habilidades de clase niveles 1-10 (Doc Parte 2a). g: ene|mana. Sin p = solo efecto.
 // mej: mejora sobre sí mismo {id,t, atk,def,hace,recibe,evade,vel,huida (en %)}; anima/protege/presteza usan +(10+Car/4) %.
+// canto: coplas del bardo; multiplica anima/protege/presteza y duran un turno más.
 const HAB={
  golpe_brutal:{c:"barbaro",n:1,nombre:"Golpe de trilla",r:"C",g:"ene",p:17},
  furia:{c:"barbaro",n:1,nombre:"Arrebato",r:"C",g:"ene",mej:{id:"Arrebato",t:3,atk:25,def:-15}},
@@ -35,11 +36,11 @@ const HAB={
  embate_de_escudo:{c:"custodio",n:7,nombre:"Embate de escudo",r:"P",g:"ene",p:12,t:"Contundente",atr:"dff",todos:1},
  bastion:{c:"custodio",n:10,nombre:"Bastión",r:"R",g:"ene",grupo:1,mej:{id:"Bastión",t:3,recibe:-30}},
  burla_hiriente:{c:"bardo",n:1,nombre:"Pulla afilada",r:"C",g:"mana",p:13,t:"Psíquico",est:["Debilitado",30]},
- cancion_de_animo:{c:"bardo",n:1,nombre:"Copla de ánimo",r:"C",g:"mana",anima:1},
+ cancion_de_animo:{c:"bardo",n:1,nombre:"Copla de ánimo",r:"C",g:"mana",anima:1,grupo:1,canto:1.5},
  nana:{c:"bardo",n:3,nombre:"Arrullo",r:"C",g:"mana",est:["Sueño",60]},
  acorde_atronador:{c:"bardo",n:5,nombre:"Acorde de tormenta",r:"P",g:"mana",p:12,t:"Rayo",todos:1},
- cancion_de_descanso:{c:"bardo",n:7,nombre:"Copla de hogar",r:"P",g:"mana",cura:12},
- himno_heroico:{c:"bardo",n:10,nombre:"Himno del Vado",r:"R",g:"mana",anima:1,protege:1},
+ cancion_de_descanso:{c:"bardo",n:7,nombre:"Copla de hogar",r:"P",g:"mana",cura:12,grupo:1},
+ himno_heroico:{c:"bardo",n:10,nombre:"Himno del Vado",r:"R",g:"mana",anima:1,protege:1,grupo:1,canto:1.5},
  descarga_sobrenatural:{c:"brujo",n:1,nombre:"Saeta de sombra",r:"C",g:"mana",p:15,t:"Sombra"},
  maleficio:{c:"brujo",n:1,nombre:"Mal de ojo",r:"C",g:"mana",est:["Marcado",100]},
  brazo_de_las_sombras:{c:"brujo",n:3,nombre:"Zarpa de la sombra",r:"C",g:"mana",p:10,t:"Sombra",est:["Debilitado",30]},
@@ -74,7 +75,7 @@ const HAB={
  imposicion_de_manos:{c:"paladin",n:1,nombre:"Palma sanadora",r:"C",g:"mana",cura:15},
  escudo_de_fe:{c:"paladin",n:3,nombre:"Escudo de la Llama",r:"C",g:"mana",escudo:15},
  castigo_atronador:{c:"paladin",n:5,nombre:"Juramento tronante",r:"P",g:"ene",p:15,t:"Rayo",atr:"fue",est:["Aturdido",30]},
- aura_de_proteccion:{c:"paladin",n:7,nombre:"Cobijo del juramento",r:"P",g:"mana",protege:1},
+ aura_de_proteccion:{c:"paladin",n:7,nombre:"Cobijo del juramento",r:"P",g:"mana",protege:1,grupo:1},
  castigo_luminoso:{c:"paladin",n:10,nombre:"Golpe de alba",r:"R",g:"ene",p:20,t:"Luz",atr:"fue",est:["Ceguera",30]},
  disparo_certero:{c:"explorador",n:1,nombre:"Saeta certera",r:"C",g:"ene",p:12,nofalla:1},
  marca_del_cazador:{c:"explorador",n:1,nombre:"Rastro fresco",r:"C",g:"mana",est:["Marcado",100]},
@@ -120,7 +121,7 @@ function mejRango(m,k){m={...m};if(!k)return m;
 function habRango(h,rg=1){const k=Math.max(1,Math.min(RANGO_MAX,rg||1))-1,r={...h},E=ESP_RANGO[h.esp];
  for(const c of["p","cura","escudo","regen"])if(h[c])r[c]=h[c]+(h.paso||3)*k;
  if(E)r.v=E[0]+E[1]*k;if(h.est)r.est=estRango(h.est,k);if(h.mej)r.mej=mejRango(h.mej,k);
- if(h.anima||h.protege||h.presteza){r.apoyo=1+.1*k;r.apoyoT=k>=2?4:3}
+ if(h.anima||h.protege||h.presteza){r.apoyo=(h.canto||1)*(1+.1*k);r.apoyoT=(k>=2?4:3)+(h.canto?1:0)}
  if(h.y){r.y={...h.y};if(h.y.est)r.y.est=estRango(h.y.est,k);if(h.y.mej)r.y.mej=mejRango(h.y.mej,k);if(h.y.limpia&&!h.mej&&k)r.cura=5*k} // Rezo breve: además cura
  return r}
 // base = tipo de daño del arma que lleva el personaje, para decirlo entre paréntesis.
@@ -134,7 +135,7 @@ const mejTxt=m=>`${turnosTxt(m.t)}: `+[m.atk&&`${signo(m.atk)} % de ataque`,m.de
  m.huida&&(m.huida>=100?"huida segura (salvo de jefes o si estás enredado)":`+${m.huida} % a tu huida`),m.potencia&&`tu siguiente hechizo hace ×${coma(m.potencia)} de daño`,m.critSeguro&&"tu siguiente ataque es crítico seguro",m.inmune&&"eres inmune a los estados alterados"].filter(Boolean).join(" y ");
 // Partes de la explicación de una habilidad (ya pasada por habRango). Con pj, las curas y escudos dicen también los puntos reales de ese personaje.
 function habPartes(h,base,pj){const r=pj&&recursos(pj),pts=(n,atr,cura)=>pj?` (${Math.round(n*atrFinal(pj,atr)/20*(cura?1+(rzPJ(pj).cura||0):1))} puntos)`:"",de=(n,q)=>pj?` (${Math.round(r[q]*n/100)} puntos)`:"",
-  ap=(n,q)=>`${n} (${pj?`+${Math.round(Math.min(50,10+atrFinal(pj,"car")/4)*h.apoyo)} % de ${q}`:`+${q}${h.apoyo>1?` ×${coma(h.apoyo.toFixed(1))}`:""}`}, ${turnosTxt(h.apoyoT||3)})`,y=h.y||{},gr=h.grupo?" a todo tu grupo":"";
+  ap=(n,q)=>`${n} (${pj?`+${Math.round(Math.min(50,10+atrFinal(pj,"car")/4)*h.apoyo)} % de ${q}`:`+${q}${h.apoyo>1?` ×${coma(h.apoyo.toFixed(1))}`:""}`}, ${turnosTxt(h.apoyoT||3)})${gr}`,y=h.y||{},gr=h.grupo?" a todo tu grupo":"";
  return[h.d,h.vidaCosto&&`paga un ${Math.round(h.vidaCosto*100)} % de tu Vida máxima`,h.p&&`Poder ${h.p}${tipoTxt(h.t,base)}${h.golpes?` ×${h.golpes} golpes`:""}${h.todos?" a todos los enemigos":""}`,h.esp==="palma"&&`otro golpe de Poder ${h.p} al final del turno siguiente`,
   h.est&&`${!h.p&&h.todos?"A todos los enemigos: ":""}${estTxt(h.est)}`,h.cura&&`Cura Poder ${h.cura}${pts(h.cura,"mag",1)}${gr}`,h.escudo&&`Escudo de Poder ${h.escudo}${pts(h.escudo,h.atr||"mag")}${gr}`,h.regen&&`Regeneración: cura Poder ${coma(h.regen)}${pts(h.regen,"mag")} al final de cada turno durante 3 turnos`,
   h.esp==="aliento"&&`Recuperas un ${h.v} % de tu Vida máxima${de(h.v,"vida")}, una vez por combate`,h.esp==="pacto"&&`Sin costo: pierdes un ${PACTO_VIDA*100} % de tu Vida${de(PACTO_VIDA*100,"vida")} y recuperas un ${h.v} % de tu Maná${de(h.v,"mana")}`,
@@ -270,7 +271,7 @@ function finTurno(C,c,log){if(c.vida<=0)return;
 function salvaOrco(c,log){if(c.pj&&c.raza==="orco"&&!c.usado.orco){c.usado.orco=1;log("Tu furia orca te mantiene en pie con 1 de Vida.");return 1}return 0}
 function ponerEstado(C,at,def,est,base,atr,log,rnd,turnos=DUR[est]){const p=probEstado(at,def,est,base,atr);const ok=rnd()*100<p;
  if(at.pj&&C.best)C.best(def,"estado",est,ok);
- if(ok){def.estados[est]={t:turnos};log(`${def.nombre}: ${est}.`,{obj:def,estado:est})}else log(`${def.nombre} resiste ${est.toLowerCase()==="sueño"?"el sueño":est}.`,{obj:def,resiste:est});return ok}
+ if(ok){def.estados[est]={t:turnos,por:at};log(`${def.nombre}: ${est}.`,{obj:def,estado:est})}else log(`${def.nombre} resiste ${est.toLowerCase()==="sueño"?"el sueño":est}.`,{obj:def,resiste:est});return ok}
 // Un golpe: acierto, crítico, daño, escudo, estados. h = {p, t?, nofalla, crit, roba, nombre, est}
 function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  if(rnd()*100>=probAcierto(at,def,h)){
@@ -291,7 +292,7 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  if(def.escudo&&d>0){const ab=Math.min(def.escudo.v,d);def.escudo.v-=ab;d-=ab;if(def.escudo.v<=0)def.escudo=null;if(ab)log(`El escudo absorbe ${ab}.`)}
  def.vida-=d;if(def.estados.Sueño&&d>0)delete def.estados.Sueño;
  if(def.vida<=0)def.vida=salvaOrco(def,log)||def.vida;
- log(`${at.nombre} usa ${h.nombre}${crit?" ¡crítico!":""}: ${d} de daño${rel!==1?` (${ETIQ(rel).toLowerCase()})`:""}.`,{a:at,obj:def,dano:d,crit,golpe:1,tipo,magico:MAGICOS.has(atr),rel});
+ log(`${at.nombre} usa ${h.nombre}${crit?" ¡crítico!":""}: ${d} de daño${rel!==1?` (${ETIQ(rel).toLowerCase()})`:""}.`,{a:at,obj:def,hab:h.nombre,dano:d,crit,golpe:1,tipo,magico:MAGICOS.has(atr),rel});
  if(h.roba&&d>0){const c=Math.round(d*h.roba);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}
  if(def.vida<=0){log(`${def.nombre} cae.`);if(rz.matarCura){const c=Math.round(at.vidaMax*rz.matarCura);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}if(rz.matarEscudo)at.escudo={v:Math.round(rz.matarEscudo*at.a.mag/20),t:3}}
  return d}
@@ -318,14 +319,14 @@ function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[ac
  if(h.escudo){P.escudo={v:Math.round(h.escudo*P.a[h.atr||"mag"]/20),t:3};log(`${h.nombre}: un escudo de ${P.escudo.v} te protege.`,{a:P,mejora:1});return}
  if(h.regen){P.mods=P.mods.filter(m=>m.id!=="Regeneración");P.mods.push({id:"Regeneración",t:3,regen:h.regen*P.a.mag/20});log(`${h.nombre}: te regeneras.`,{a:P,mejora:1});return}
  if(h.mej){const l=h.grupo?(C.bando||[P]).filter(c=>c.vida>0):[P];l.forEach(c=>{c.mods=c.mods.filter(m=>m.id!==h.mej.id);c.mods.push({...h.mej})});log(`Usas ${h.nombre}${l.length>1?": protege a todo el grupo":""}.`,{a:P,mejora:1});return}
- const v=apoyo(P)*(h.apoyo||1),refuerza=(id,k)=>{P.mods=P.mods.filter(m=>m.id!==id);P.mods.push({id,t:h.apoyoT,[k]:v})};
+ const v=apoyo(P)*(h.apoyo||1),refuerza=(id,k)=>(h.grupo?(C.bando||[P]).filter(c=>c.vida>0):[P]).forEach(c=>{c.mods=c.mods.filter(m=>m.id!==id);c.mods.push({id,t:h.apoyoT,[k]:v})});
  if(h.presteza)refuerza("Presteza","vel");if(h.anima)refuerza("Ánimo","hace");if(h.protege)refuerza("Protección","def");
- if(h.anima||h.protege){log(`${h.nombre}: ${[h.anima&&"Ánimo",h.protege&&"Protección",h.presteza&&"Presteza"].filter(Boolean).join(" y ")} (+${Math.round(v)} %).`,{a:P,mejora:1});if(!h.est)return}
+ if(h.anima||h.protege){log(`${h.nombre}: ${[h.anima&&"Ánimo",h.protege&&"Protección",h.presteza&&"Presteza"].filter(Boolean).join(" y ")}${h.grupo&&(C.bando||[]).length>1?" para todo el grupo":""} (+${Math.round(v)} %).`,{a:P,mejora:1});if(!h.est)return}
  const objetivos=h.todos?en:[obj];
  for(const o of objetivos){if(o.vida<=0)continue;
   if(h.p){let extra={};if(h.esp==="furtivo"&&(P._orden<o._orden||Object.keys(o.estados).length))extra.critSeguro=1;if(h.esp==="mortal"&&o.vida<o.vidaMax*.3)extra.mult=2;
    let total=0;for(let g=0;g<(h.golpes||1)&&o.vida>0;g++)total+=golpe(C,P,o,h,atr,tipo,log,rnd,extra);
-   if(h.esp==="palma")(C.diferido=C.diferido||[]).push({ronda:C.ronda+1,obj:o,p:h.p,t:tipo});
+   if(h.esp==="palma")(C.diferido=C.diferido||[]).push({ronda:C.ronda+1,obj:o,p:h.p,t:tipo,de:P});
    if(h.est&&o.vida>0&&total>0)ponerEstado(C,P,o,h.est[0],h.est[1],atr,log,rnd,h.est[2])}
   else if(h.est)ponerEstado(C,P,o,h.est[0],h.est[1],atr,log,rnd,h.est[2])}
  P.mods=P.mods.filter(m=>!(m.id==="Escondido"))}
@@ -417,7 +418,7 @@ function corregirArmas(pj){[...Object.values(pj.equipo||{}),...(pj.inventario||[
 function soltarArmas(pj){if(pj.clase!=="monje"||!pj.equipo)return;for(const r of["arma","secundaria"]){const it=pj.equipo[r];if(!armaVetada(pj,it))continue;delete pj.equipo[r];
   const i=r==="arma"?pj.inventario.findIndex(x=>x.ranura==="arma"&&x.tipo==="no"):-1;if(i>=0)pj.equipo.arma=pj.inventario.splice(i,1)[0];pj.inventario.push(it);pj.avisoPunos=1}}
 function pieza(tipo,nivel,rareza,atrArma){const ran=RANURA_DE(tipo),i=nivel>=5?2:nivel>=3?1:0;
- return{nombre:NOMBRE_PIEZA[tipo][i]+(rareza==="Poco común"&&ran!=="cuello"&&["espada","hacha","maza","lanza","daga","malla","redondo","cometa"].includes(tipo)?" de Yunquehondo":""),ranura:ran,tipo,rareza,nivel,
+ return{nombre:NOMBRE_PIEZA[tipo][i]+(rareza==="Poco común"&&ran!=="cuello"&&["espada","hacha","maza","lanza","daga","malla","redondo","cometa"].includes(tipo)?ALDEA.sello:""),ranura:ran,tipo,rareza,nivel,
   atr:ran==="arma"?(ATR_ARMA[tipo]||atrArma):ran==="cuello"?"dfm":"dff",dosManos:ran==="arma"&&DOS_MANOS.includes(tipo)}}
 // ---------- historias de los NPC: pasos que se abren según lo que haces, sin IA ----------
 // Cada paso (beat) pertenece a un NPC y se abre cuando se cumple su condición (confianza, encargos hechos, monstruos derrotados, días, pasos anteriores).
@@ -427,9 +428,12 @@ var histMundo=()=>false; // lo reemplaza el juego: ¿ya cambió esto en el puebl
 const HIST={pausa:1,esperaNpc:2,maxPend:4,pausaMin:60,esperaMin:240}; // pausa y esperaNpc en días; las historias que ya tocan por nivel solo esperan pausaMin y esperaMin (minutos de juego)
 // Ritmo de las historias: cuando el grupo llega al nivel que la ficha de la aldea da a una historia, deja de esperar días, hace falta una sola baja donde pedía varias
 // y basta con cerca de la mitad de la confianza (nunca con alguien a quien le caes mal). Lo que cuenta la historia (jefe vencido, pista hallada, encargo cumplido) se sigue exigiendo.
-const tocaPorNivel=(b,S)=>S.grupo>=((ALDEA.ritmo||{})[b.id]||Infinity);
+const RITMO=juntarAldeas("ritmo"),tocaPorNivel=(b,S)=>S.grupo>=(RITMO[b.id]||Infinity);
 const estadoRelajado=S=>({...S,dia:Infinity,etapa:Infinity,rel:id=>{const r=S.rel(id);return r<0?r:1+2*r},mat:e=>S.mat(e)?Infinity:0});
-const historiaLista=(b,S)=>{try{return!!b.c(S)&&!(b.dia&&S.dia<b.dia)||tocaPorNivel(b,S)&&!!b.c(estadoRelajado(S))}catch(e){return false}};
+// Explorar también abre historias (ALDEA.explora, explorar.js): con una pista hallada o la zona pisada no se pide confianza, salvo que le caigas mal.
+const tocaPorExplorar=(b,S)=>(EXPLORA[b.id]||[]).some(k=>k.startsWith("mapa:")?!!(S.fue&&S.fue(k.slice(5))):!!(S.flags[k]||S.flags["hallo_"+k]));
+const estadoExplorado=S=>({...estadoRelajado(S),rel:id=>S.rel(id)<0?S.rel(id):Infinity});
+const historiaLista=(b,S)=>{try{return!!b.c(S)&&!(b.dia&&S.dia<b.dia)||tocaPorExplorar(b,S)&&!!b.c(estadoExplorado(S))||tocaPorNivel(b,S)&&!!b.c(estadoRelajado(S))}catch(e){return false}};
 const MUNDO={empanadas:"Fenna vende empanadas de jabalí en el Horno y Despensa Trigal.",herreria_7:"Brokk ofrece piezas más finas en la herrería (nivel 7).",ysolde_remedio:"Madre Ysolde te da su remedio de la Llama una vez al día, sin cobrar.",gremio_secreto:"Hagen y tú compartís el secreto de la Mina Honda."};
 const MUNDO_SALUDO=[
  ["empanadas","fenna","—¡Ay, la que salvó a mi Nilo! Pasa, que acabo de sacar las empanadas de jabalí."],
@@ -584,19 +588,22 @@ const HISTORIAS=[
 // Pasos que se abren ahora (función pura: sirve para pruebas).
 // H = {hechas, pend, flags, ult, ultNpc, ultMin, ultNpcMin}; S = estado de la partida (min = reloj, grupo = nivel medio del grupo); vivos = encargos de la gente en curso.
 function histProximos(H,S,vivos){const r=[],hace=(t,n)=>S.min-(t===undefined?-Infinity:t)>=n;
- for(const b of HISTORIAS){if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
+ for(const b of HISTORIAS){if(aldeaDeNpc(b.npc)!==ALDEA.id)continue; // cada aldea cuenta sus historias
+  if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
   if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.usaEnc&&vivos>=3)continue;
-  if(tocaPorNivel(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)
+  if(tocaPorNivel(b,S)||tocaPorExplorar(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)
    :S.dia-(H.ult===undefined?-99:H.ult)<HIST.pausa||((H.ultNpc||{})[b.npc]===undefined?-99:H.ultNpc[b.npc])+HIST.esperaNpc>S.dia)continue;
   if(historiaLista(b,S))r.push(b)}
- return r}
+ return r.sort((a,b)=>tocaPorExplorar(b,S)-tocaPorExplorar(a,S))} // primero, lo que nace de explorar
 
 // Caja de cada tienda (C6): capital total por tienda, sin tope por objeto. Aldea 10 oro (Alvaro, 18-12; el doc 05 decía 5); pueblo 20, ciudad 300, lujo 3.000.
 const CAPITAL={aldea:1000,pueblo:2000,ciudad:30000,lujo:300000};
 // Tiendas de la ficha de la aldea (T40): su surtido se arma con los grupos de «vende» (objetos, piezas × niveles, si = historia del pueblo).
 function surtido(grupos,pj){const a=CLASES[pj.clase].ataca,l=[];
  grupos.forEach(g=>{if(g.si&&!histMundo(g.si))return;(g.objetos||[]).forEach(id=>l.push(consumible(id)));(g.niveles||[]).forEach(n=>(g.piezas||[]).forEach(t=>l.push(pieza(t,n,g.rareza,a))))});return l}
-const TIENDAS=Object.fromEntries(Object.entries(ALDEA.tiendas).map(([id,t])=>[id,{...t,vende:pj=>surtido(t.vende,pj)}]));
+const TIENDAS=Object.fromEntries(Object.entries(juntarAldeas("tiendas")).map(([id,t])=>[id,{...t,vende:pj=>surtido(t.vende,pj)}]));
+// Suma surtido a todas las tiendas de un tipo («herreria», «almacen») de cualquier aldea. f(lista, pj) → lista.
+const ampliarTiendas=(tipo,f)=>Object.values(TIENDAS).filter(t=>t.tipo===tipo).forEach(t=>{const v=t.vende;t.vende=pj=>f(v(pj),pj)});
 // cajas = lo que guarda la partida ({id:{c,dia}}). Lo que compras entra en la caja y lo que vendes sale de ella.
 // Cada día la caja se acerca 1/5 de su capital a ese capital (aldea: 2 plata) (repone o gasta en surtido). Sin caja guardada, empieza llena.
 function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=cajas[id]||(cajas[id]={c:base,dia}),d=dia-c.dia;
@@ -622,14 +629,17 @@ const premioMision=m=>({xp:m.K*3*m.nivel,cobre:m.K*2*V(m.nivel)});
 // ---------- tablón vivo: lo renueva el motor con los días, sin IA ----------
 // Cada aviso dura de 5 a 9 días; si nadie lo toma, caduca. Al cumplir un encargo, vuelve a salir a los 3 días. Cada día puede llegar uno nuevo (hasta 6 a la vez).
 // Todo sale de la fecha del juego (diaAbs) con un azar fijo por día, así el resultado no depende de cuántas veces se mire.
-const TABLON={max:6,minDur:5,maxDur:9,enfria:3,pausa:2},plazoMision=m=>m.plazo||4+m.nivel,urgencia=m=>plazoMision(m)<=4?"Urgente":plazoMision(m)<=6?"Con algo de prisa":"Sin prisa",pesoRel=m=>m.K>=3?2:1,INICIALES=["ratas","chupa","carne","lobos","trasgos","grukk"];
+const TABLON={max:6,minDur:5,maxDur:9,enfria:3,pausa:2},plazoMision=m=>m.plazo||4+m.nivel,urgencia=m=>plazoMision(m)<=4?"Urgente":plazoMision(m)<=6?"Con algo de prisa":"Sin prisa",pesoRel=m=>m.K>=3?2:1;
+// Cada aldea tiene su tablón: solo salen los encargos que pide su gente, y la ficha dice cuáles salen el primer día (tablon).
+// atajo: la partida guarda un solo tablón; cuando se pueda viajar de una aldea a otra habrá que guardar uno por aldea.
+const deAqui=m=>aldeaDeNpc(m.pide)===ALDEA.id;
 function rngDia(dia,sal){let s=(Math.imul(dia,2654435761)^Math.imul(sal+1,40503))>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const durAviso=r=>TABLON.minDur+Math.floor(r()*(TABLON.maxDur-TABLON.minDur+1));
-// Primer tablón (partida nueva o guardada antes de que existiera): los seis encargos de siempre; los ya cumplidos esperan su turno.
+// Primer tablón (partida nueva o guardada antes de que existiera): los encargos iniciales de la aldea; los ya cumplidos esperan su turno.
 function iniciarTablon(M,dia){M.activas=M.activas||{};M.hechas=M.hechas||[];M.enfria=M.enfria||{};M.plazo=M.plazo||{};M.tablon=[];M.dia=dia;
  Object.keys(M.activas).forEach(id=>{const m=MISIONES.find(x=>x.id===id);if(M.plazo[id]===undefined)M.plazo[id]=dia+(m?plazoMision(m):6)});
  const r=rngDia(dia,1);M.hechas.forEach(id=>{M.enfria[id]=dia+TABLON.enfria});
- INICIALES.forEach(id=>{if(M.activas[id]===undefined&&M.hechas.includes(id))return;M.tablon.push({id,desde:dia,hasta:dia+durAviso(r)})});
+ (ALDEA.tablon||[]).forEach(id=>{if(M.activas[id]===undefined&&M.hechas.includes(id))return;M.tablon.push({id,desde:dia,hasta:dia+durAviso(r)})});
  Object.keys(M.activas).forEach(id=>{if(!M.tablon.some(p=>p.id===id))M.tablon.push({id,desde:dia,hasta:dia+durAviso(r)})})}
 // Un día del tablón: caducan los avisos que nadie tomó, vencen los encargos tomados que no se cumplieron a tiempo (listo(id): ya está cumplido, solo falta cobrar, y no vence) y puede llegar uno nuevo.
 // Devuelve {nuevos, vencidas}.
@@ -640,8 +650,8 @@ function diaTablon(M,dia,listo){const r=rngDia(dia,2),nuevos=[],vencidas=[];M.pl
  M.tablon=M.tablon.filter(p=>{if(M.activas[p.id]!==undefined||p.hasta>dia)return true;M.enfria[p.id]=dia+TABLON.pausa;return false});
  const visibles=()=>M.tablon.filter(p=>M.activas[p.id]===undefined).length,
   poner=m=>{M.tablon.push({id:m.id,desde:dia,hasta:dia+durAviso(r)});nuevos.push(m.id)};
- if(visibles()<TABLON.max&&(visibles()<=2||r()<.6)){const l=MISIONES.filter(m=>!M.tablon.some(p=>p.id===m.id)&&M.activas[m.id]===undefined&&(M.enfria[m.id]||0)<=dia&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])}
- if(!visibles()){const l=MISIONES.filter(m=>M.activas[m.id]===undefined&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])} // el tablón nunca se queda vacío
+ if(visibles()<TABLON.max&&(visibles()<=2||r()<.6)){const l=MISIONES.filter(m=>!M.tablon.some(p=>p.id===m.id)&&M.activas[m.id]===undefined&&(M.enfria[m.id]||0)<=dia&&deAqui(m)&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])}
+ if(!visibles()){const l=MISIONES.filter(m=>M.activas[m.id]===undefined&&deAqui(m)&&tablonApto(m));if(l.length)poner(l[Math.floor(r()*l.length)])} // el tablón nunca se queda vacío
  return{nuevos,vencidas}}
 // Pone el tablón al día hasta la fecha dada (máximo 40 días atrás). Devuelve {nuevos, vencidas}: avisos que salieron y encargos tomados que vencieron.
 function avanzarTablon(M,dia,listo){if(!M.tablon){iniciarTablon(M,dia);return{nuevos:[],vencidas:[]}}
@@ -670,7 +680,7 @@ const ACC_DESC={atacar:"Golpe básico con tu arma (Poder 10). No gasta nada.",te
 // atajo: los rasgos que no son un número simple (tótems, oleada salvaje, compañero animal…) solo se describen por ahora.
 const SUBCLASES={
  barbaro:[["Sangre Caliente","Pelea sin medir el riesgo y abusa de Furia","+10 puntos de probabilidad de crítico",{crit:10},{nombre:"Torbellino",p:10,golpes:2}],
-  ["Pelaje del Oso","Convive con bestias, rastrea, protege a los suyos","Tótem del oso: −15 % de daño recibido",{recibe:-15},{nombre:"Llamada de la manada",anima:1,protege:1}]],
+  ["Pelaje del Oso","Convive con bestias, rastrea, protege a los suyos","Tótem del oso: −15 % de daño recibido",{recibe:-15},{nombre:"Llamada de la manada",anima:1,protege:1,grupo:1}]],
  guerrero:[["Primer Brazo","Busca el combate directo y la gloria","+10 puntos de probabilidad de crítico",{crit:10},{nombre:"Golpe de campeón de feria",p:18,crit:25}],
   ["Veterano de Frontera","Pelea con táctica, combina habilidades","Disciplina táctica: +10 % de daño",{dmg:.1},{nombre:"Zancadilla",p:10,est:["Debilitado",60]}],
   ["Espada Letrada","Se interesa por la magia, lee, visita al templo o a Sareth","Recibe −10 % de daño mágico",{recibeMag:-10},{nombre:"Filo de tinta",p:14,t:"Arcano",atr:"fue",est:["Marcado",40]}]],
@@ -683,7 +693,7 @@ const SUBCLASES={
  custodio:[["Baluarte","Protege a otros, se pone delante","Recibe −10 % de daño",{recibe:-10},{nombre:"Escudo compartido",escudo:12,atr:"dff"}],
   ["Atalaya","Vigila refugios, caravanas y la noche","Recibe −10 % de daño mágico",{recibeMag:-10},{nombre:"Voz de alarma",est:["Marcado",60],todos:1}]],
  bardo:[["Juglar de Archivo","Pregunta, investiga, colecciona historias","+10 % de daño",{dmg:.1},{nombre:"Verso cortante",p:10,t:"Psíquico",est:["Confusión",30]}],
-  ["Juglar de Estandarte","Anima y lidera a otros en combate","Sus curaciones curan un 10 % más",{cura:.1},{nombre:"Canto de marcha",anima:1,presteza:1}]],
+  ["Juglar de Estandarte","Anima y lidera a otros en combate","Sus curaciones curan un 10 % más",{cura:.1},{nombre:"Canto de marcha",anima:1,presteza:1,grupo:1,canto:1.5}]],
  brujo:[["Pacto de la Niebla","Engaña, seduce, hace tratos","Los enemigos tienen −10 % de acierto contra él",{evade:10},{nombre:"Presencia de la niebla",est:["Miedo",50],todos:1}],
   ["Pacto de la Ceniza","Es agresivo y no perdona","Al derrotar a un enemigo gana un escudo",{matarEscudo:10},{nombre:"Castigo de ceniza",p:17,t:"Fuego",est:["Quemadura",40]}],
   ["Pacto del Pozo","Persigue secretos y lo prohibido","+10 % de daño",{dmg:.1},{nombre:"Susurros del pozo",p:15,t:"Psíquico",est:["Miedo",30]}]],

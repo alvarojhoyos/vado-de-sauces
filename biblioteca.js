@@ -28,7 +28,7 @@ const BIB={
  // Frases fijas del combate (T07). Momentos: inicio_jefe, vida_baja, victoria_jefe, derrota.
  // "momento" vale para todos; "momento:especie" solo para ese jefe (se mezclan con las generales). {pj} = tu nombre, {enemigo} = el monstruo.
  combate:{
-  "inicio_jefe":["El aire se queda quieto. {enemigo} te ha visto y no piensa apartarse.","Notas el pulso en las sienes. Con {enemigo} no habrá segundas oportunidades.","Aprietas el arma. {enemigo} avanza sin prisa, seguro de sí mismo.","Nadie en el Vado te creería si lo contaras. {enemigo} está justo delante de ti."],
+  "inicio_jefe":["El aire se queda quieto. {enemigo} te ha visto y no piensa apartarse.","Notas el pulso en las sienes. Con {enemigo} no habrá segundas oportunidades.","Aprietas el arma. {enemigo} avanza sin prisa, seguro de sí mismo.","Nadie en el pueblo te creería si lo contaras. {enemigo} está justo delante de ti."],
   "inicio_jefe:grukk":["Grukk el Tuerto escupe al suelo y te mira con su único ojo: «Aquí se paga peaje».","El tuerto ríe, y las ratas de los alrededores callan de golpe."],
   "inicio_jefe:juncia":["Los juncos se cierran a tu espalda. Madre Juncia sonríe desde el agua negra.","El Remanso huele a cieno viejo. Madre Juncia ya ha empezado a susurrar."],
   "inicio_jefe:corteza":["Las raíces crujen bajo tus pies. Viejo Corteza se despereza, rama a rama.","El bosque entero parece contener la respiración ante Viejo Corteza."],

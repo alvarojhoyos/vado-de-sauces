@@ -79,10 +79,10 @@ Object.assign(TAM,{espinoso:2.4,hongo:2.2,sapo:2,cangrejo:2,serpiente:2.2,cieno:
 const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.6,.45],engendro:[.45,.55]};
 // Equipo hasta nivel 20: la herrería y el almacén venden piezas Poco común de nivel 8, 11, 14, 17 y 20 cuando te acercas a ese nivel (2 niveles antes).
 {const tramos=pj=>[8,11,14,17,20].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
- const h0=TIENDAS.herreria.vende;TIENDAS.herreria.vende=pj=>{const a=CLASES[pj.clase].ataca,l=h0(pj);tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l};
- const a0=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>{const a=CLASES[pj.clase].ataca,l=a0(pj);tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l}}
+ ampliarTiendas("herreria",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l});
+ ampliarTiendas("almacen",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l})}
 const _crear=crearMonstruo;
-crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp];
+crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp]||F.ajuste; // las especies de otras aldeas llevan su ajuste en su ficha
  if(aj){m.vida=m.vidaMax=Math.round(m.vida*aj[0]);m.dm*=aj[1]}
  if(F.inmuneEst){m.inmuneA=m.inmuneA||{};F.inmuneEst.forEach(k=>m.inmuneA[k]=1e9)}
  if(F.petrificada)m.mods.push({id:"Petrificada",t:99,recibe:-50});
@@ -120,7 +120,7 @@ function huellaObj(o,objArte){if(SIN_PISAR.has(o.tipo))return[];if(SIN_HUELLA.ha
  const tx0=Math.floor(x0/T),tx1=Math.floor((x0+W/2-1)/T),ty0=casa?Math.floor(y0/T):o.y;
  for(let ty=ty0;ty<=o.y;ty++)for(let tx=tx0;tx<=tx1;tx++)if(cubre(tx,ty)>=(casa?.5:.4))out.push([tx,ty]);
  return out.length?out:null}
-const pngProp=(k,fb,extra={})=>()=>{const c=ARTE["obj_"+k];if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
+const pngProp=(k,fb,extra={})=>()=>{const c=arteDe("obj_"+k);if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
 Object.assign(PROP,{
  roble:pngProp("roble",()=>arbol(0),{dy:4}),arbol_muerto:pngProp("arbol_muerto",()=>arbol(2),{dy:4}),setas:pngProp("setas",PROP.arbusto),tocon:pngProp("tocon",PROP.roca),
  tronco_caido:pngProp("tronco_caido",PROP.roca),juncos:pngProp("juncos",PROP.arbusto),nenufares:pngProp("nenufares",vacio),barca:pngProp("barca",PROP.carro),
@@ -303,7 +303,7 @@ for(const[m,x,y,destino,llegada,dir]of[["pueblo",39,15,"ribera_1",[1,15],"der"],
 
 // Mapa del valle: las zonas (abiertas, con sus niveles y la Mina Honda) y sus caminos están en la ficha de la aldea (T40).
 // Partes de una zona y qué parte se abre al pulsar la zona en el mapa del valle.
-window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||"pueblo")===z);
+window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||(ALDEAS[aldeaDeMapa(k)]||ALDEAS[ALDEA_BASE]).centro)===z);
 window.spawnsZona=z=>partesZona(z).flatMap(k=>MAPAS[k].spawns||[]);
 window.mapaDeZona=(z,actual,visto)=>{const p=partesZona(z);return p.includes(actual)?actual:p.find(k=>(visto||{})[k])||p[0]||z};
 window.navPartes=(id,visto)=>{const z=(MAPAS[id]||{}).zona,p=z?partesZona(z).filter(k=>(visto||{})[k]):[];
@@ -321,7 +321,7 @@ Object.assign(PROP,{
 SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
 
 // Colocación: cada pieza va en la casilla libre más cercana al punto pedido (sin pisar casas, objetos, puertas, salidas, agua ni paredes).
-{const OK=new Set(["pasto","flores","tierra","hierba_seca","roca","grava","arena","barro","bosque","hojarasca","ceniza","madera","piedra_int","colina"]);
+{const OK=new Set(["pasto","flores","tierra","hierba_seca","roca","grava","arena","barro","bosque","hojarasca","ceniza","madera","piedra_int","colina","nieve","hielo"]);
  const caja=o=>o.tipo==="casa"?[o.x,o.y-o.h+1,o.x+o.w-1,o.y]:[o.x,o.y,o.x,o.y];
  const libre=(m,x,y,w)=>{const hw=w>1?(w-1)>>1:0;for(let i=x-hw;i<=x+hw;i++){if(i<2||i>=m.w-2||y<2||y>=m.h-(m.interior?3:2)||!OK.has(m.suelo[y][i]))return false;
    for(const o of m.objs){const[a,b,c,d]=caja(o);if(i>=a-1&&i<=c+1&&y>=b-1&&y<=d+1)return false}
@@ -338,6 +338,17 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
  pon("ribera_2","bote",24,20,3);pon("faldas_1","fogata",20,18);
  pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);
  pon("templo","mesa_alquimia",9,3,3);pon("templo","caldero",1,3);pon("torre","cofre",10,3)}
+// Piezas para armar los mapas de otras aldeas (aldeas/<id>-mapas.js).
+window.UTIL_MAPA={cerco,arboles,salida,zonaN,arboleda,salpica,pngProp,
+ pon:(m,tipo,l,f)=>l.forEach(([x,y],i)=>obj(m,tipo,x,y,f?f(x,y,i):{})),fijo:(x,y)=>({solido:[[x,y]]}),
+ campo:(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(40,30,suelo),zona,fondo);m.nombre=nombre;m.como=como;return MAPAS[id]=m},
+ dentro:fuera=>(id,como,nombre,suelo,pared,cosas,npcs)=>{const m=interior(id,nombre,suelo,pared,cosas,npcs);m.fuera=fuera;m.como=como;MAPAS[id]=m}, // interiores de una aldea
+ leer:(mapa,t)=>MAPAS[mapa].objs.forEach(o=>{const M=MAPAS[mapa];if(t[o.tipo]&&!o.texto&&o.x>0&&o.y>0&&o.x<M.w-1&&o.y<M.h-1)Object.assign(o,typeof t[o.tipo]==="string"?{texto:t[o.tipo]}:t[o.tipo])}),
+ picar:l=>l.forEach(id=>{const M=MAPAS[id];M.objs.filter(o=>o.tipo==="roca"&&!o.texto&&o.x>2&&o.x<M.w-3&&o.y>2&&o.y<M.h-3).forEach(o=>{o.usar="minar";o.texto="Una veta asoma en la roca."})}),
+ pescar:(l,tipo,texto)=>l.forEach(id=>MAPAS[id].objs.filter(o=>o.tipo===tipo&&!o.texto).slice(0,3).forEach(o=>{o.usar="pescar";o.texto=texto}))};
+// Piezas cortas para escribir encargos e historias de una aldea.
+window.UTIL_HIST={venc:(S,e)=>!!(S.vencido&&S.vencido(e)),F:k=>S=>!!S.flags[k],hallo:k=>S=>!!S.flags["hallo_"+k],
+ caza:(especie,cantidad,K,titulo,objetivo)=>({meta:"cazar",especie,cantidad,K,titulo,objetivo}),trae:(material,cantidad,K,titulo,objetivo)=>({meta:"entregar",material,cantidad,K,titulo,objetivo})};
 }
 
 // Zonas hechas con el Editor de mapas: cada archivo mapas/mapa_<id>.js reemplaza esa zona entera (mismo id, nada se borra).

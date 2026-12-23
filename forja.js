@@ -7,7 +7,8 @@
 // Guardado: solo añade pj.oficios {herreria,alquimia,cocina} y pj.recetas [ids]. Las partidas viejas cargan igual.
 
 const icoK2=it=>typeof window.icoK==="function"?window.icoK(it):(it.tipo||it.id); // icono propio del objeto si lo tiene
-const MESAS=ALDEA.mesas; // de la ficha de la aldea (T40)
+// forja, alquimia y cocina son las mismas en todas las aldeas (recetas y oficio); la ficha dice de quién es y cómo se llama la de aquí.
+const MESAS=Object.defineProperties({},Object.fromEntries(Object.entries(ALDEA.mesas).map(([id,m])=>[id,{enumerable:true,get:()=>(ALDEA.mesas||{})[id]||m}])));
 const MESA_ALQUILER=5; // cobre por usar una mesa ajena; gratis con el talento de la mesa o confianza 3 con su dueño
 
 // Materiales que se compran (lingote en la herrería, frasco en el almacén).
@@ -28,8 +29,7 @@ function repararNombres(pj){for(const it of [...Object.values(pj.equipo||{}),...
 Object.assign(OBJ,{
  guiso_cangrejo:{nombre:"Guiso de cangrejo",icono:"racion",precio:16,vida:40,eneP:.2,d:"Cura 40 de Vida y +20 % de Energía"},
  caldo_huesos:{nombre:"Caldo de huesos",icono:"racion",precio:8,vida:15,eneP:.15,d:"Cura 15 de Vida y +15 % de Energía"}});
-{const h=TIENDAS.herreria.vende;TIENDAS.herreria.vende=pj=>[itemBib("lingote_hierro"),...h(pj)];
- const a=TIENDAS.almacen.vende;TIENDAS.almacen.vende=pj=>[itemBib("frasco"),...a(pj)]}
+ampliarTiendas("herreria",l=>[itemBib("lingote_hierro"),...l]);ampliarTiendas("almacen",l=>[itemBib("frasco"),...l]);
 
 // ---------- valores ----------
 const valorMat=id=>{const it=itemBib(id);return it?valor(it):1};

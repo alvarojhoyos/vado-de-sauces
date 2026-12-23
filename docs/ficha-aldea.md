@@ -25,6 +25,11 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - `mesas`: forja, alquimia, cocina (dueño, oficio, atributos, talento, minutos, verbo).
 - `zonas` (para el mapa del valle, con `x`, `y` en %) y `caminos` `[a, b, horas]`.
 - `trama` `[[día, texto]]` y `rumores`.
+- `lista`: 1 cuando la aldea está terminada. `ritmo`: nivel al que se abre cada historia.
+- `rito` (`oficia`, `intro`, `mano`, `otros`), `bienvenida` (`npc`, `lineas` con `{nombre}` y `{clase}`), `companeroHistoria`.
+- `gremio` (`mapa`, `recepcion`, `maestro`, `senas`, `alta`, `consejo`), `tablon` (encargos del primer día), `posada` (`mapa`, `npc`, `nombre`, `cuida`, `despierta`), `comida` (quién sirve el guiso), `sello` (lo que añade su herrero a las piezas).
+- `rutinas`, `companeros` (con `clase`), `escoltas`: mismas filas que `RUTINAS`, `COMPANEROS`/`COMP_CLASE` y `ESCOLTAS` de `index.html`. `pistas`: rumores sobre sus zonas.
+- En `tiendas`, `tipo` (`herreria` o `almacen`) recibe el surtido común y `accion` cambia el texto del botón. En un mapa, `como:"<id de un mapa de Vado>"` le da el mismo sonido.
 
 ## Aldea nueva
 
@@ -32,7 +37,44 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 2. Hacer sus mapas con el editor (cuando el editor cree mapas desde cero; hoy edita los que existen).
 3. Añadir `<script src="aldeas/<id>.js"></script>` en `index.html` y en `editor-mapas.html`, antes de `datos.js`.
 
-Hoy el juego usa una sola aldea (`ALDEA_ID` en `datos.js`). Elegir la aldea al azar al empezar (aparición) es trabajo aparte, cuando haya una segunda ficha.
+4. El contenido que no es ficha (mapas, misiones, historias, charlas) va en `aldeas/<id>-*.js`, cargado después de `conversaciones.js`.
+5. Probarla abriendo el juego con `?aldea=<id>` y pasar `node herramientas/prueba_aldeas.js` y `node herramientas/prueba_aldea.js <id>` (mapas e historias de esa aldea). Prado Hondo es el modelo: `aldeas/prado_hondo.js` (ficha), `-mapas.js` (criaturas, objetos y mapas, cargado tras `zonas.js` con las piezas de `UTIL_MAPA`) y `-historias.js` (encargos, hallazgos, historias y charlas, cargado antes de `explorar.js`). Una criatura sin dibujo propio usa el de otra con `como`.
+6. Cuando esté terminada, poner `lista:1`: desde entonces entra en el sorteo de las partidas nuevas.
+
+## Varias aldeas a la vez (22-12-2026)
+
+- Todas las fichas cargadas forman un solo mundo: gente, tiendas, zonas y mapas existen a la vez, así que **ningún id se repite** (el juego avisa en la consola si pasa).
+- `ALDEA` es la ficha del lugar donde está el jugador; la cambia `entrarMapa`. `E.aldea` es la aldea natal y no cambia. Las partidas sin ese dato son de Vado.
+- Tablón, historias, trama, rumores, mapa de la comarca, posada, gremio, mesas y nombre de las piezas del herrero salen de la aldea donde estás.
+- En red, la aldea inicial sale del código de la sala: todo el grupo empieza en la misma.
+- Pendiente: viajar de una aldea a otra. Entonces hará falta un tablón guardado por aldea.
+
+## Explorar abre historias (22-12-2026)
+
+Tres campos opcionales de la ficha, con su forma exacta al principio de `explorar.js`. Ejemplo completo: `aldeas/vado_de_sauces-mina.js`.
+
+- `hallazgos`: algo que se encuentra una vez en un objeto del mapa (brilla en dorado). Es de cada jugador (lo que hay de valor se lo lleva el primero), sale en el diario y se puede hablar con los vecinos de `dicen`.
+- `explora`: qué hallazgo, mapa visitado o marca abre cada historia sin esperar días ni pedir confianza.
+- `cambios`: objetos que aparecen en un mapa cuando el pueblo cambia.
+- Prueba: `node herramientas/prueba_explorar.js`. Ritmo con y sin explorar: `node herramientas/simular_ritmo.js [--sin-explorar] [--detalle]`.
+
+## Sucesos de zona (22-12-2026)
+
+Historias pequeñas de los alrededores con una elección que no se deshace y consecuencias posteriores: campo `sucesos` de la ficha. Forma exacta al principio de `explorar.js`; modelo: `aldeas/vado_de_sauces-sucesos.js`.
+
+- Cada opción lleva su propia `flag`. Con ella se escriben las consecuencias: `despues` (días más tarde), `dicen` (temas de los vecinos), `NOVEDADES`, `SALUDOS`, `cambios` (objetos del mapa) y nuevas `HISTORIAS` que se abren con `explora:{historia:["flag"]}`.
+- Prueba: `node herramientas/prueba_sucesos.js` (recorre todas las opciones de todas las aldeas).
+
+## En red: qué es de cada jugador y qué es de todos (22-12-2026)
+
+- De cada jugador: hallazgos, historias y sucesos vividos (`H.viv`), aprecio de los vecinos, saludos.
+- De todos: lo decidido (`H.hechas`, `H.flags`), los cambios del pueblo (`H.mundo`) y los jefes.
+- Decide el primero que llega. A los demás la historia se les abre cuando ellos la desbloquean: ven la escena y lo que ya se decidió, ganan su aprecio y siguen con el paso siguiente. Si el mundo cambió y esa escena ya no puede ocurrir, se la cuentan y no bloquea.
+- En las condiciones, una marca nacida de una elección solo cuenta para quien ya vivió esa escena; su negación mira el mundo entero. No hay que escribir nada especial.
+
+## Saludos (22-12-2026)
+
+`saludos.js`: el saludo de cada vecino depende de lo que ese jugador ha vivido con él y de su confianza; en red, cada uno recibe el suyo. El primero es el `saludo` de la ficha. Un vecino nuevo añade su entrada en `aldeas/<id>-*.js`: `SALUDOS.<vecino>={conoce,amigo,mal,historia}` (forma exacta al principio de `saludos.js`). Prueba: `node herramientas/prueba_saludos.js`.
 
 ## Partidas guardadas
 
@@ -50,3 +92,7 @@ No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mi
 - `misiones.js` vuelve a poner textos y usos (zarzas, rocas, barcas…) sobre los mapas guardados, porque el editor no los conoce.
 - Si un mapa encoge y una partida estaba fuera, el jugador aparece en el inicio de ese mapa.
 - Los archivos `mapas/mapa_<id>.js` con `ZONAS_EDITADAS` siguen funcionando; lo guardado en el juego va encima.
+
+## Casas de los jugadores
+
+Cada aldea inicial tiene cuatro casas para jugadores (`casas.js`). En la ficha, `casas:[]` basta si la plaza ya tiene cuatro casas sin puerta (`edificio(m,null,…)`); si faltan, se añaden como `[x,y,ancho,alto,{estilo}]`. El interior, la cama y el baúl se crean solos. Prueba: `node herramientas/prueba_casas.js`.

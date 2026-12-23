@@ -345,12 +345,15 @@ function pxDePNG(c){let t=_pxPNG.get(c);if(!t){t=new Px(c.width,c.height);t.esc=
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const o=(y*c.width+x)*4;if(d[o+3]>127)t.g[y][x]="#"+((1<<24)+(d[o]<<16)+(d[o+1]<<8)+d[o+2]).toString(16).slice(1)}_pxPNG.set(c,t)}
  const u=new Px(t.w,t.h);u.esc=2;u.g=t.g.map(f=>f.slice());return u}
 for(const k of ["cartel", "espantapajaros", "farol", "pozo", "arbusto", "banco", "barril", "cajas", "flores", "heno", "roca", "valla_v", "carro", "tablon", "valla_h", "mesa", "mostrador_centro", "mostrador_der", "mostrador_izq", "taburete", "cama", "estante", "ventana_int", "chimenea", "horno_pan", "forja", "sacos", "yunque", "altar", "banco_igl"]){const f=PROP[k];if(!f)continue;
- PROP[k]=(...q)=>{const r=f(...q),c=ARTE["obj_"+k];if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r}}
+ PROP[k]=(...q)=>{const r=f(...q),c=arteDe("obj_"+k);if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r}}
 {const f=PROP.mostrador;PROP.mostrador=(w=3)=>{const r=f(w),I=ARTE.obj_mostrador_izq,C=ARTE.obj_mostrador_centro,D=ARTE.obj_mostrador_der;
  if(!(I&&C&&D)||r.px.w!==w*64||r.px.h!==80)return r;
  const t=new Px(w*64,80);t.esc=2;
  for(let i=0;i<w;i++){const s=pxDePNG(w===1?C:i===0?I:i===w-1?D:C);for(let y=0;y<80;y++)for(let x=0;x<64;x++)t.g[y][i*64+x]=s.g[y][x]}
  r.px=t;return r}}
 for(const k of ["barro","bosque","grava","hojarasca","pared_piedra","sendero_bosque","ceniza","hierba_seca","mina","pared_mina","roca","vias"])
- SUELO[k]=(x0,y0)=>{const c=ARTE["suelo_"+k];return c&&c.width===64&&c.height===64?pxDePNG(c):SUELO.tierra(x0,y0)};
+ SUELO[k]=(x0,y0)=>{const c=arteDe("suelo_"+k);return c&&c.width===64&&c.height===64?pxDePNG(c):SUELO.tierra(x0,y0)};
+// Suelos de nieve, hielo y lava (aldeas del volcán y del norte): dibujo sencillo por código mientras no exista arte/suelos/suelo_<nombre>.png de 64x64.
+{const LISO={nieve:["#cfdbe8","#e6edf5","#f8fbff"],hielo:["#8fbbd6","#abd1e6","#d2ebf5"],lava:["#7a2412","#cf4a1c","#f6a23a"]};
+ for(const k in LISO)SUELO[k]=(x0,y0)=>{const c=arteDe("suelo_"+k);if(c&&c.width===64&&c.height===64)return pxDePNG(c);const t=P64(),C=LISO[k];cada(t,x0,y0,(X,Y)=>{const n=suave(X,Y,11,21)*.7+suave(X,Y,4,22)*.3;return n<.36?C[0]:n>.62?C[2]:C[1]});return t}}
 

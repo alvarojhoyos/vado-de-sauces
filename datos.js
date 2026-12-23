@@ -30,9 +30,19 @@ const RASGOS=["valiente","cauto","impulsivo","paciente","curioso","compasivo","o
 const ARMA_NOMBRE={espada:"Espada corta",hacha:"Hacha de mano",maza:"Maza",lanza:"Lanza",arco:"Arco corto",baculo:"Báculo de fresno",daga:"Daga",no:"Vendas de puño"};
 const ARMADURA_NOMBRE={tela:"Túnica",cuero:"Jubón de cuero",malla:"Cota de malla"};
 // NPCs: aspecto (capas del sprite) y saludo provisional hasta que hable la IA.
-// Aldea de la partida (ficha en aldeas/<id>.js, T40). La gente, las tiendas y las zonas salen de su ficha.
-const ALDEA_ID="vado_de_sauces",ALDEA=ALDEAS[ALDEA_ID];
-const NPCS=Object.fromEntries(Object.entries(ALDEA.npcs).map(([id,{canon,secretos,regala,...n}])=>[id,n]));
+// Aldeas (fichas en aldeas/<id>.js, T40). Todas las fichas cargadas forman un solo mundo: su gente y sus tiendas existen a la vez, así que ningún id se repite.
+// ALDEA es la ficha del lugar donde está el jugador (la cambia entrarMapa); la aldea natal queda guardada en E.aldea. Las partidas sin aldea son de ALDEA_BASE.
+const ALDEA_BASE="vado_de_sauces";
+let ALDEA=ALDEAS[ALDEA_BASE];
+const usarAldea=id=>ALDEA=ALDEAS[id]||ALDEAS[ALDEA_BASE];
+const mapasDeAldea=A=>Object.values(A.mapas).flat(),aldeaDeMapa=m=>(Object.values(ALDEAS).find(A=>mapasDeAldea(A).includes(m))||{}).id;
+const aldeaDeNpc=n=>(Object.values(ALDEAS).find(A=>A.npcs[n])||{}).id||ALDEA_BASE;
+const juntarAldeas=k=>Object.assign({},...Object.values(ALDEAS).map(A=>A[k]||{}));
+// Aldeas donde puede empezar una partida. Una ficha nueva no entra en el sorteo hasta llevar lista:1.
+const aldeasDeInicio=()=>Object.values(ALDEAS).filter(A=>A.tipo==="aldea_inicial"&&A.lista).map(A=>A.id);
+{const v={};for(const A of Object.values(ALDEAS))for(const k of["npcs","tiendas","ritmo","lugares"])for(const id in A[k]||{}){console.assert(!v[k+id],`aldeas: ${k} «${id}» está en dos fichas`);v[k+id]=1}
+ for(const A of Object.values(ALDEAS))for(const m of[...mapasDeAldea(A),...A.zonas.map(z=>"zona "+z.id)]){console.assert(!v["m"+m],`aldeas: «${m}» está en dos fichas`);v["m"+m]=1}}
+const NPCS=Object.fromEntries(Object.entries(juntarAldeas("npcs")).map(([id,{canon,secretos,regala,...n}])=>[id,n]));
 // Monstruos de los Llanos (fichas completas en la Parte 2c; aquí lo que usa el mapa).
 const ESPECIES={
  rata:{nombre:"Rata de granero",nivel:1,rango:"esbirro",vista:3,lenta:1},
@@ -41,7 +51,6 @@ const ESPECIES={
  lobo:{nombre:"Lobo de pradera",nivel:2,rango:"esbirro",vista:4},
  trasgo:{nombre:"Rapiñero de charca",nivel:2,rango:"esbirro",vista:4},
  grukk:{nombre:"Grukk el Tuerto",nivel:4,rango:"jefe",vista:0,jefe:1}};
-const ZONAS_VALLE=ALDEA.zonas,CAMINOS=ALDEA.caminos;
 if(typeof module!=="undefined")module.exports={ATR,ATR_NOMBRE,RAZAS,CLASES,TALENTOS,RASGOS,NPCS,ESPECIES,ARMA_NOMBRE,ARMADURA_NOMBRE};
 // Efectos de los talentos (Parte 2b del motor). En la parte 1 solo se muestran.
 // Atributos que da el talento al nacer (también se reponen al cargar partidas que no los recibieron: ver reponerTalento).
