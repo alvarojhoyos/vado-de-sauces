@@ -22,14 +22,37 @@ class Taller {
     public readonly List<Grupo> Gs = new List<Grupo>(); public readonly HashSet<string> Prueba; public readonly Dictionary<string, Tarea> Por = new Dictionary<string, Tarea>();
     public string Carpeta; public readonly string Casa = AppDomain.CurrentDomain.BaseDirectory;
     static List<string> L(object o) { return ((System.Collections.IEnumerable)o).Cast<object>().Select(x => x.ToString()).ToList(); }
+    const int Version = 2; // súbela cuando una tanda necesite un programa más nuevo («necesita» en tareas.json)
+    static Dic Abrir(string texto) {
+        var d = (Dic)Codex.J.DeserializeObject(texto); if (d == null || !d.ContainsKey("grupos")) throw new Exception("ese archivo no trae tareas para el taller");
+        if (d.ContainsKey("necesita") && Convert.ToInt32(d["necesita"]) > Version) throw new Exception("esas tareas piden un programa más nuevo. Cierra el taller y descomprime el ZIP nuevo encima de esta carpeta"); return d;
+    }
+    string Tandas { get { return Path.Combine(Casa, "tandas"); } }
     public Taller() {
-        var d = (Dic)Codex.J.DeserializeObject(File.ReadAllText(Path.Combine(Casa, "tareas.json"), Encoding.UTF8)); Prueba = new HashSet<string>(L(d["prueba"]));
+        var d = Abrir(File.ReadAllText(Path.Combine(Casa, "tareas.json"), Encoding.UTF8)); Prueba = new HashSet<string>(L(d["prueba"])); Sumar(d);
+        if (Directory.Exists(Tandas)) foreach (var f in Directory.GetFiles(Tandas, "*.json").OrderBy(z => File.GetLastWriteTimeUtc(z))) Sumar(Abrir(File.ReadAllText(f, Encoding.UTF8)));
+        Gs.RemoveAll(g => g.Ts.Count == 0);
+    }
+    /// Guarda en «tandas» las tareas de un ZIP (o .json) y copia sus referencias. No toca los dibujos hechos.
+    public void Traer(string archivo) {
+        string texto; var refs = new Dictionary<string, byte[]>();
+        if (archivo.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) texto = File.ReadAllText(archivo, Encoding.UTF8);
+        else using (var z = new ZipArchive(File.OpenRead(archivo))) {
+            var e = z.Entries.FirstOrDefault(x => x.Name == "tareas.json"); if (e == null) throw new Exception("ese ZIP no trae tareas para el taller");
+            using (var l = new StreamReader(e.Open(), Encoding.UTF8)) texto = l.ReadToEnd();
+            foreach (var x in z.Entries.Where(x => x.Name.EndsWith(".png") && x.FullName.Replace('\\', '/').EndsWith("referencias/" + x.Name))) using (var m = new MemoryStream()) using (var o = x.Open()) { o.CopyTo(m); refs[x.Name] = m.ToArray(); }
+        }
+        Abrir(texto); Directory.CreateDirectory(Tandas); Directory.CreateDirectory(Path.Combine(Casa, "referencias"));
+        foreach (var x in refs) File.WriteAllBytes(Path.Combine(Casa, "referencias", x.Key), x.Value);
+        File.WriteAllText(Path.Combine(Tandas, Path.GetFileNameWithoutExtension(archivo) + ".json"), texto, new UTF8Encoding(false));
+    }
+    void Sumar(Dic d) {
         foreach (Dic g in (System.Collections.IEnumerable)d["grupos"]) {
-            var x = new Grupo { N = (string)g["n"], Quien = (string)g["quien"] }; x.Dir = string.Join("", x.N.Replace(":", " -").Split(Path.GetInvalidFileNameChars().Concat(":*?\"<>|/\\").ToArray())); Gs.Add(x);
+            var x = Gs.FirstOrDefault(z => z.N == (string)g["n"]); if (x == null) { x = new Grupo { N = (string)g["n"], Quien = (string)g["quien"] }; Gs.Add(x); } x.Dir = string.Join("", x.N.Replace(":", " -").Split(Path.GetInvalidFileNameChars().Concat(":*?\"<>|/\\").ToArray()));
             foreach (Dic t in (System.Collections.IEnumerable)g["tareas"]) {
                 var y = new Tarea { Id = (string)t["id"], T = (string)t["t"], Paquete = (string)t["paquete"], P = (string)t["p"], Adj = L(t["adj"]), Arch = L(t["arch"]), Ya = (bool)t["ya"], R = (Dic)t["r"], G = x,
                     Tam = ((System.Collections.IEnumerable)t["tam"]).Cast<object>().Select(o => ((System.Collections.IEnumerable)o).Cast<object>().Select(Convert.ToInt32).ToArray()).ToList() };
-                x.Ts.Add(y); Por[y.Id] = y;
+                Tarea v; if (Por.TryGetValue(y.Id, out v)) v.G.Ts.Remove(v); x.Ts.Add(y); Por[y.Id] = y; // la tanda más nueva manda
             }
         }
     }
@@ -83,7 +106,7 @@ class Taller {
 
 class Ventana : Form {
     [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
-    readonly Taller ta = new Taller(); readonly string fAj; Dic aj = new Dic(); Codex cx;
+    Taller ta = new Taller(); readonly string fAj; Dic aj = new Dic(); Codex cx;
     readonly TextBox tCarpeta = new TextBox { ReadOnly = true, Dock = DockStyle.Fill }, tReg = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.White };
     readonly TreeView arbol = new TreeView { CheckBoxes = true, Dock = DockStyle.Fill, HideSelection = false };
     readonly Label lCodex = new Label { AutoSize = true }, lEst = new Label { AutoSize = true }, lNota = new Label { Dock = DockStyle.Fill, AutoEllipsis = true }, lMarcados = new Label { AutoSize = true };
@@ -107,15 +130,15 @@ class Ventana : Form {
         vivo.Cambio += s => { if (pVivo.Text != s) pVivo.Text = s; }; Shown += (s, e) => { if (pVivo.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pVivo; }; // --ver: abre en «En vivo»
         for (int i = 0; i < 6; i++) t.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : i == 5 ? new RowStyle(SizeType.Absolute, 92) : new RowStyle(SizeType.AutoSize));
         t.Controls.Add(Fila(lCodex, B("Comprobar", (s, e) => Comprobar())), 0, 0);
-        var fc = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        fc.Controls.Add(new Label { Text = "Guardar en:", AutoSize = true, Margin = new Padding(3, 8, 3, 3) }); tCarpeta.Margin = new Padding(3, 5, 3, 3); fc.Controls.Add(tCarpeta); fc.Controls.Add(B("Elegir carpeta…", (s, e) => Elegir())); fc.Controls.Add(B("Abrir carpeta", (s, e) => { Directory.CreateDirectory(ta.Carpeta); Process.Start(ta.Carpeta); })); t.Controls.Add(fc, 0, 1);
+        var fc = new TableLayoutPanel { ColumnCount = 5, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        fc.Controls.Add(new Label { Text = "Guardar en:", AutoSize = true, Margin = new Padding(3, 8, 3, 3) }); tCarpeta.Margin = new Padding(3, 5, 3, 3); fc.Controls.Add(tCarpeta); fc.Controls.Add(B("Elegir carpeta…", (s, e) => Elegir())); fc.Controls.Add(B("Abrir carpeta", (s, e) => { Directory.CreateDirectory(ta.Carpeta); Process.Start(ta.Carpeta); })); fc.Controls.Add(B("Añadir tareas nuevas…", (s, e) => Anadir())); t.Controls.Add(fc, 0, 1);
         t.Controls.Add(Fila(B("Marcar solo los 3 de prueba", (s, e) => { Marcar(x => ta.Prueba.Contains(x.Id)); }), B("Desmarcar todo", (s, e) => Marcar(x => false)), lMarcados, new Label { Text = "Dibuja con:", AutoSize = true }, cModelo, new Label { Text = "Reservar para mí:", AutoSize = true }, nRes, new Label { Text = "% de la semana", AutoSize = true }), 0, 2);
         var sp = new SplitContainer { Dock = DockStyle.Fill, Size = new Size(1000, 400) }; sp.SplitterDistance = 430; sp.Panel1.Controls.Add(arbol);
         var der = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1 }; der.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); der.RowStyles.Add(new RowStyle(SizeType.Absolute, 40)); der.RowStyles.Add(new RowStyle(SizeType.AutoSize)); der.Controls.Add(foto, 0, 0); der.Controls.Add(lNota, 0, 1); der.Controls.Add(Fila(bBien, bRep), 0, 2); sp.Panel2.Controls.Add(der); t.Controls.Add(sp, 0, 3);
         var ab = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Fill }; ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bIr.Font = new Font(Font, FontStyle.Bold); lEst.Margin = new Padding(3, 8, 3, 3); ab.Controls.Add(bIr); ab.Controls.Add(lEst); ab.Controls.Add(barra); ab.Controls.Add(Fila(B("Abrir los ZIP para colaboradores", (s, e) => { var z = Path.Combine(ta.Carpeta, "para subir"); Directory.CreateDirectory(z); Process.Start(z); }), B("Preparar ZIP para subir", (s, e) => Zip()))); t.Controls.Add(ab, 0, 4); t.Controls.Add(tReg, 0, 5);
 
-        foreach (var g in ta.Gs) { g.Nodo = arbol.Nodes.Add(g.N); g.Nodo.Tag = g; foreach (var x in g.Ts) { x.Nodo = g.Nodo.Nodes.Add(x.T); x.Nodo.Tag = x; } }
+        Armar();
         Cargar(); var sel = Aj("marcados", null); Marcar(x => sel == null ? ta.Prueba.Contains(x.Id) : ("," + sel + ",").Contains("," + x.Id + ","));
         arbol.AfterCheck += (s, e) => { if (marcando) return; marcando = true; if (e.Node.Tag is Grupo) foreach (TreeNode n in e.Node.Nodes) n.Checked = e.Node.Checked && !((Tarea)n.Tag).Ya; else e.Node.Parent.Checked = e.Node.Parent.Nodes.Cast<TreeNode>().All(n => n.Checked); marcando = false; Contar(); };
         arbol.AfterSelect += (s, e) => Ensenar(); bIr.Click += (s, e) => Boton();
@@ -127,6 +150,7 @@ class Ventana : Form {
             var ids = p[i + 1].Split(','); foreach (var x in ta.Por.Values.Where(z => ids.Contains(z.Id))) { x.Est = ""; x.Nota = ""; Pintar(x); }
             ta.Guardar(); Marcar(x => ids.Contains(x.Id)); Boton();
         };
+        Shown += (s, e) => { var p = Environment.GetCommandLineArgs(); int i = Array.IndexOf(p, "--tanda"); if (i > 0 && i + 1 < p.Length) Anadir(p[i + 1]); }; // --tanda <zip>: añade tareas nuevas
         Shown += (s, e) => { if (Environment.GetCommandLineArgs().Contains("--todo")) { Marcar(x => !x.Ya && Pendiente(x)); Boton(); } }; // --todo: marca todo lo que falta y empieza
         FormClosing += Cerrar; barra.Minimum = 0;
     }
@@ -169,6 +193,18 @@ class Ventana : Form {
     void Elegir() {
         if (hilo != null) { MessageBox.Show(this, "Pausa primero el trabajo."); return; }
         using (var d = new FolderBrowserDialog { Description = "¿Dónde guardo los dibujos?", SelectedPath = Directory.Exists(ta.Carpeta) ? ta.Carpeta : "" }) if (d.ShowDialog(this) == DialogResult.OK) { ta.Carpeta = tCarpeta.Text = d.SelectedPath; Cargar(); Ensenar(); GuardarAj(); }
+    }
+    void Armar() { arbol.Nodes.Clear(); foreach (var g in ta.Gs) { g.Nodo = arbol.Nodes.Add(g.N); g.Nodo.Tag = g; foreach (var x in g.Ts) { x.Nodo = g.Nodo.Nodes.Add(x.T); x.Nodo.Tag = x; } } }
+    void Anadir() {
+        if (hilo != null) { MessageBox.Show(this, "Pausa primero el trabajo."); return; }
+        using (var d = new OpenFileDialog { Title = "Elige el ZIP con las tareas nuevas", Filter = "Tareas del taller|*.zip;*.json" }) if (d.ShowDialog(this) == DialogResult.OK) Anadir(d.FileName);
+    }
+    void Anadir(string archivo) {
+        try {
+            var antes = new HashSet<string>(ta.Por.Keys); var sel = new HashSet<string>(ta.Por.Values.Where(x => x.Nodo.Checked).Select(x => x.Id));
+            ta.Traer(archivo); ta = new Taller { Carpeta = ta.Carpeta }; Armar(); Cargar(); Marcar(x => sel.Contains(x.Id) || !antes.Contains(x.Id) && !x.Ya && Pendiente(x)); Ensenar(); GuardarAj();
+            int n = ta.Por.Values.Count(x => !antes.Contains(x.Id) && !x.Ya && Pendiente(x)); Anotar(n == 0 ? "Ese archivo no trae tareas que no tuvieras." : n + " tareas nuevas añadidas y marcadas. Pulsa Empezar."); lEst.Text = n + " tareas nuevas";
+        } catch (Exception e) { MessageBox.Show(this, "No pude añadirlas: " + e.Message); }
     }
     void Zip() {
         try { int n = ta.Empaquetar(); if (n == 0) { MessageBox.Show(this, "Todavía no hay dibujos terminados."); return; } Anotar(n + " imágenes empaquetadas en «para subir»."); Process.Start(Path.Combine(ta.Carpeta, "para subir")); } catch (Exception e) { MessageBox.Show(this, "No pude hacer el ZIP: " + e.Message); }
