@@ -111,6 +111,8 @@ class Recorte {
         var filas = Filas; int n = filas.Sum();
         var l = Manchas(fondo, o.W, o.H, out et).Where(p => p.Area > o.P.Length / 40000).OrderByDescending(p => p.Area).ToList();
         if (l.Count == 0) throw new Exception("la imagen está vacía");
+        // si se pide un solo dibujo y salen varios parecidos, vale el primero (arriba a la izquierda), como dice el pedido
+        if (n == 1) { var g = l.Where(p => p.Area > l[0].Area / 3).ToList(); if (g.Count > 3) { var p1 = g.OrderBy(p => p.C.Left + p.C.Top).First(); l = l.Where(p => p == p1 || Hueco(p.C, p1.C) <= o.W / 60).ToList(); } }
         // trozos sueltos: se unen a la pieza de al lado si están muy cerca; si no, se quitan
         while (l.Count > n) {
             var c = l[l.Count - 1]; l.RemoveAt(l.Count - 1);
