@@ -2,7 +2,7 @@
 // La regla de la forja no cambia (1d100 + oficio/3 + atributos/10): trabajar a mano solo le suma entre −15 y +15 («mano»). El botón «Rápido» forja como siempre, con mano 0.
 // Variedad: cada pieza forjada guarda it.rasgos=[{n, …}] con uno o dos rasgos buenos y, a veces, uno malo. Los lee efectosPieza (estilos.js). Las piezas viejas no llevan.
 // Claves: dan, crit, acierto, perfora (puntos de %); def (fracción de su defensa); mod:{atributo:fracción}; est:{estado:% de causarlo}.
-// Arte opcional: arte/fondos/fondo_forja.png (640×360). Si falta, el taller se dibuja aquí con obj_forja y obj_yunque.
+// Arte opcional: arte/fondos/fondo_forja.png (640×360), solo pared y suelo; si falta, se pintan aquí. La fragua y el yunque (obj_forja, obj_yunque) van siempre encima.
 
 // ---------- rasgos ----------
 // [nombre, clave, mínimo, máximo]; clave "mod.vel" = atributo. Cada temple tiene sus rasgos buenos.
@@ -91,13 +91,13 @@ const ACC_FRAGUA={fuerte:["Golpe fuerte","Aplana los bultos. Es lo que más calo
 const FIN_FRAGUA={lista:"La pieza ya tiene su forma.",fria:"El material no da más de sí: hay que terminarla como está.",rajada:"La pieza se raja. Habrá que salvar lo que se pueda."};
 let FRAGUA=null; // la ventana abierta, o null
 function fondoFragua(){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
- if(ARTE.fondo_forja){x.drawImage(ARTE.fondo_forja,0,0,W_ESC,H_ESC);return c}
- x.fillStyle="#3a302a";x.fillRect(0,0,W_ESC,190);
+ if(ARTE.fondo_forja)x.drawImage(ARTE.fondo_forja,0,0,W_ESC,H_ESC);
+ else{x.fillStyle="#3a302a";x.fillRect(0,0,W_ESC,190);
  for(let y=0;y<10;y++)for(let i=-1;i<14;i++){const v=ruido(i,y,8),a=i*48+(y%2)*24;x.fillStyle=v<.33?"#4a3e36":v<.66?"#44382f":"#50443a";x.fillRect(a+2,y*19+2,44,15);x.fillStyle="#5e5146";x.fillRect(a+2,y*19+2,44,2);x.fillStyle="#2c2420";x.fillRect(a+2,y*19+15,44,2)}
  x.fillStyle="#3a2b1c";x.fillRect(0,190,W_ESC,170);
  for(let y=0;y<9;y++)for(let i=-1;i<9;i++){const v=ruido(i,y,5);x.fillStyle=v<.5?"#5a4632":"#523f2c";x.fillRect(i*84+(y%2)*42,190+y*20,82,18);x.fillStyle="#3a2b1c";x.fillRect(i*84+(y%2)*42,208+y*20,84,2)}
- x.fillStyle="#241a12";x.fillRect(0,186,W_ESC,6);x.fillStyle="#6a4a2c";x.fillRect(440,62,170,8);x.fillStyle="#3a2716";x.fillRect(440,70,170,3); // estante de herramientas
- ["espada","hacha","maza","daga"].forEach((k,i)=>x.drawImage(ICONO(k),448+i*40,24,36,36));
+ x.fillStyle="#241a12";x.fillRect(0,186,W_ESC,6);x.fillStyle="#6a4a2c";x.fillRect(440,62,170,8);x.fillStyle="#3a2716";x.fillRect(440,70,170,3);
+ ["espada","hacha","maza","daga"].forEach((k,i)=>x.drawImage(ICONO(k),448+i*40,24,36,36));}
  const F=ARTE.obj_forja,Y=ARTE.obj_yunque;if(F)x.drawImage(F,20,38,192,216);if(Y)x.drawImage(Y,310,164,144,120);else{x.fillStyle="#2a2a30";x.fillRect(320,178,124,24);x.fillRect(356,202,52,50)}
  return c}
 // o: {r (receta), tipo, min, maestro, hacer(op) → {titulo, html, texto, item}, volver()}. hacer es quien gasta los materiales, una sola vez y al final: si algo se corta antes, no se pierde nada.
