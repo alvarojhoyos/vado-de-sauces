@@ -10,7 +10,7 @@ const {A,T}=await p.evaluate(()=>{const A=[],T=[],ok=(c,t)=>A.push((c?'OK    ':'
  const C0=(pj,rangos,esp="jabali")=>{const P=combatientePJ(pj);P.vida=1e5;P.vidaMax=1e6;P.mana=1e4;P.manaMax=P.eneMax=1e5;P.ene=1e4;const m=crearMonstruo(esp);m.vida=m.vidaMax=1e8;ATR.forEach(k=>{m.a[k]=10;P.a[k]=30});return{pj:P,pjBase:pj.atr,enem:[m],rangos,clase:pj.clase,inv:[],alis:[],ent:{esp},ronda:1}};
  const claseDe=h=>CLASES[h.c]?h.c:"guerrero";
  // Lo que de verdad deja una habilidad en el combate, en cifras donde más es mejor. suerte 0 = todo entra.
- const real=(id,rg)=>{const pj=nuevo(claseDe(HAB[id])),C=C0(pj,{[id]:rg}),P=C.pj,m=C.enem[0],r=HAB[id].req;P.armaEq=r?(r[0]==="@filo"?"espada":r[0]==="@punos"?"no":r[0]==="@dosmanos"?"lanza":r[0]):"no";P.escudoEq=true;
+ const real=(id,rg)=>{const pj=nuevo(claseDe(HAB[id])),C=C0(pj,{[id]:rg}),P=C.pj,m=C.enem[0],r=HAB[id].req;P.armaEq=r?(r[0]==="@filo"?"espada":r[0]==="@punos"?"no":r[0]==="@dosmanos"?"lanza":r[0]):"no";P.dosEq=!!r&&r[0]==="@dosmanos";P.escudoEq=true;
   if(HAB[id].esp==="pacto"||HAB[id].vidaCosto)P.vida=5e5;const v0=P.vida,m0=P.mana;let prob=0;const pe=probEstado;probEstado=(a,d,e,b,k)=>{prob+=b;return pe(a,d,e,b,k)};
   try{accionPJ(C,{tipo:"hab",id,obj:0},()=>{},()=>0)}finally{probEstado=pe}
   const o={dano:1e8-m.vida,vida:P.vida-v0,mana:P.mana-m0,escudo:P.escudo?P.escudo.v:0,prob,dif:(C.diferido||[]).reduce((s,d)=>s+d.p,0),fuera:m.fuera?1:0};

@@ -1,5 +1,6 @@
 // fragua.js — forjar a mano: ventana propia (calor, golpes y temple) y variedad de las piezas. Se carga después de forja.js.
-// La regla de la forja no cambia (1d100 + oficio/3 + atributos/10): trabajar a mano solo le suma entre −15 y +15 («mano»). El botón «Rápido» forja como siempre, con mano 0.
+// La regla de la forja no cambia (1d100 + oficio/3 + atributos/10): lo bien que trabajas le suma entre −15 y +15 («mano»).
+// Tiempo (Alvaro, 23-12-2026): no hay duración fija. El reloj del juego corre, al ritmo de estar quieto, lo que el jugador tarde.
 // Variedad: cada pieza forjada guarda it.rasgos=[{n, …}] con uno o dos rasgos buenos y, a veces, uno malo. Los lee efectosPieza (estilos.js). Las piezas viejas no llevan.
 // Claves: dan, crit, acierto, perfora (puntos de %); def (fracción de su defensa); mod:{atributo:fracción}; est:{estado:% de causarlo}.
 // Arte opcional: arte/fondos/fondo_forja.png (640×360), solo pared y suelo; si falta, se pintan aquí. La fragua y el yunque (obj_forja, obj_yunque) van siempre encima.
@@ -64,9 +65,9 @@ const FraguaMotor=(()=>{
 // ---------- dibujo de la pieza por código ----------
 // Perfil de cada tipo: mitad del alto en 12 puntos, de la punta (izquierda) al mango. Empieza como barra y toma su forma según avanza el trabajo.
 const PERFIL={espada:[1,5,6,6,6,6,6,7,14,4,4,5],hacha:[18,20,18,12,5,4,4,4,4,4,4,4],maza:[12,16,16,12,5,4,4,4,4,4,4,5],lanza:[1,7,9,5,3,3,3,3,3,3,3,3],daga:[1,5,7,8,8,8,13,5,5,5,6,6],arco:[3,5,6,6,5,5,5,5,6,6,5,3],baculo:[9,12,9,4,4,4,4,4,4,4,4,4],
- cuero:[12,18,20,20,19,18,18,19,20,20,16,8],malla:[12,18,20,20,19,18,18,19,20,20,16,8],tela:[20,20,19,18,17,16,16,17,19,20,14,6],redondo:[8,16,20,22,23,24,24,23,22,20,16,8],cometa:[2,6,10,14,17,20,22,22,22,20,18,14],amuleto:[2,8,12,14,14,12,8,3,2,2,2,2],anillo:[4,9,12,13,14,14,14,14,13,12,9,4]};
-const LARGO={espada:210,lanza:240,daga:130,arco:220,baculo:230,hacha:170,maza:170,amuleto:80,anillo:56,redondo:110,cometa:130};
-const BLANDOS=["cuero","tela","arco","baculo"];
+ cuero:[12,18,20,20,19,18,18,19,20,20,16,8],malla:[12,18,20,20,19,18,18,19,20,20,16,8],tela:[20,20,19,18,17,16,16,17,19,20,14,6],redondo:[8,16,20,22,23,24,24,23,22,20,16,8],cometa:[2,6,10,14,17,20,22,22,22,20,18,14],laud:[10,16,18,17,13,7,4,4,4,4,6,6],casco:[4,12,18,21,23,24,24,23,21,18,12,10],guantes:[8,11,12,12,13,15,16,14,12,12,14,14],botas:[8,10,11,11,12,14,20,24,24,23,23,22],amuleto:[2,8,12,14,14,12,8,3,2,2,2,2],anillo:[4,9,12,13,14,14,14,14,13,12,9,4]};
+const LARGO={espada:210,lanza:240,daga:130,arco:220,baculo:230,hacha:170,maza:170,amuleto:80,anillo:56,redondo:110,cometa:130,laud:170,casco:90,guantes:110,botas:110};
+const BLANDOS=["cuero","tela","arco","baculo","laud","casco","guantes","botas"];
 const mezcla=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 // Color del metal según el calor: gris, rojo oscuro, naranja y amarillo claro.
 function colorCalor(c){const E=[[0,[92,98,110]],[30,[110,60,58]],[50,[196,58,34]],[75,[244,132,40]],[100,[255,226,140]]];let i=0;while(i<3&&c>E[i+1][0])i++;return mezcla(E[i][1],E[i+1][1],Math.max(0,Math.min(1,(c-E[i][0])/(E[i+1][0]-E[i][0]))))}
@@ -100,7 +101,7 @@ function fondoFragua(){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas");
  ["espada","hacha","maza","daga"].forEach((k,i)=>x.drawImage(ICONO(k),448+i*40,24,36,36));}
  const F=ARTE.obj_forja,Y=ARTE.obj_yunque;if(F)x.drawImage(F,20,38,192,216);if(Y)x.drawImage(Y,310,164,144,120);else{x.fillStyle="#2a2a30";x.fillRect(320,178,124,24);x.fillRect(356,202,52,50)}
  return c}
-// o: {r (receta), tipo, min, maestro, hacer(op) → {titulo, html, texto, item}, volver()}. hacer es quien gasta los materiales, una sola vez y al final: si algo se corta antes, no se pierde nada.
+// o: {r (receta), tipo, maestro, hacer(op) → {titulo, html, texto, item}, volver()}. hacer es quien gasta los materiales, una sola vez y al final: si algo se corta antes, no se pierde nada.
 function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,pj=JP.E().pj,blando=BLANDOS.includes(o.tipo),mat=blando?"blando":"metal",g=RANURA_DE(o.tipo==="anillo"?"amuleto":o.tipo),gi=g==="arma"?0:g==="cuello"?2:1,CAL=blando?"Vapor":"Calor";
  JP.bloquear({});document.getElementById("aviso").hidden=true;MJ.act="forja";MJ.actT=Infinity;
  const d=document.createElement("div");d.id="escena";d.className="pesca fragua listo";
@@ -129,7 +130,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
   menu([["otra","Volver a la forja","⚒"],["salir","Salir","➜","sec"]],k=>{cerrar();if(k==="otra")o.volver()})};
  // Dejarlo sin haber dado un golpe no gasta nada. A medias, el maestro termina la pieza con lo que haya: no se repite gratis ni se pierden los materiales.
  // ya = entra en un combate: la ventana se quita en el acto.
- const cerrar=ya=>{if(!V.vivo)return;const aMedias=!V.hecha&&C.turno>0;V.vivo=false;FRAGUA=null;removeEventListener("keydown",tecla,true);MJ.act="";MJ.actT=0;JP.bloquear(null);
+ const cerrar=ya=>{if(!V.vivo)return;reloj(0,1);const aMedias=!V.hecha&&C.turno>0;V.vivo=false;FRAGUA=null;removeEventListener("keydown",tecla,true);MJ.act="";MJ.actT=0;JP.bloquear(null);
   if(ya)d.remove();else{d.classList.add("sale");setTimeout(()=>d.remove(),350)}
   if(aMedias){const R=remata();o.avisar(`${o.maestro} termina la pieza por ti. ${R.texto}`)}JP.actualizarHUD()};
  V.cerrar=cerrar;q("pzSalir").onclick=()=>{if(!JP.pausa())cerrar()};
@@ -138,9 +139,13 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
   const n=+e.key,l=q("pzMenu").querySelectorAll("[data-k]"),b=V.fase==="temple"&&["Space","Enter","KeyE"].includes(e.code)?l[0]:l[n-1];
   if(b){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)b.click()}};
  addEventListener("keydown",tecla,true);
+ // Reloj: minutos de juego según el tiempo real; en red, además se sigue al que vaya más adelantado, sin saltos.
+ let seg=0,tReloj=0;const reloj=(dt,ya)=>{seg+=dt*JP.ritmo;tReloj+=dt;if(tReloj<.5&&!ya)return;tReloj=0;const E=JP.E();let m=E.min+seg;
+  if(JP.mjActivo())for(const z of E.multi.miembros)if(z.jid!==E.multi.jid&&JP.mjViva(z.jid))m=Math.max(m,MJ.rem[z.jid].min);
+  const g=ya?seg:m-E.min;if(ya?g>0:g>=1){seg=0;JP.pasar(Math.min(g,Math.max(15,g/4)))}};
  const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches;
  const cuadro=now=>{if(!V.vivo&&!d.isConnected)return;requestAnimationFrame(cuadro);const dt=Math.min(.1,(now-antes)/1000);antes=now;
-  if(V.vivo&&!JP.pausa()){V.t+=dt;V.golpe+=dt;if(V.fase==="temple"&&V.t>9)templar()}pinta(now/1000,dt)};
+  if(V.vivo&&!JP.pausa()){reloj(dt);V.t+=dt;V.golpe+=dt;if(V.fase==="temple"&&V.t>9)templar()}pinta(now/1000,dt)};
  const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const T=V.golpe,fuego=V.hizo==="fuego"&&T<1&&V.fase==="trabajo",px=506,pie=262,s=1.5;
   // brasas y resplandor
   const luz=.24+Math.sin(t*7)*.03+Math.sin(t*13)*.02+(fuego?.2:0),G=x.createRadialGradient(116,162,8,116,162,230);G.addColorStop(0,`rgba(255,150,50,${luz})`);G.addColorStop(1,"rgba(255,120,30,0)");x.fillStyle=G;x.fillRect(0,0,W_ESC,H_ESC);
@@ -164,7 +169,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
    x.fillStyle="#1a1410";x.fillRect(X-6,Y-6,W+12,32);x.fillStyle="#3a2716";x.fillRect(X-3,Y-3,W+6,26);x.fillStyle=T2.tono;x.globalAlpha=.35;x.fillRect(X,Y,W,20);x.globalAlpha=1;x.fillStyle="#f6d860";x.fillRect(X+W*(.5-w),Y,W*w*2,20);x.fillStyle="#1a1410";x.fillRect(X+W*m-5,Y-10,10,40);x.fillStyle="#fff";x.fillRect(X+W*m-3,Y-8,6,36);
    if(V.fase==="sale"){V.humo=Math.max(0,V.humo-dt*1.2);x.fillStyle=T2.tono;for(let i=0;i<16;i++){const k=1-V.humo;x.globalAlpha=V.humo*.7;x.beginPath();x.arc(280+i*13+Math.sin(i*5)*10,168-k*(60+i*11%50),8+k*14,0,7);x.fill()}x.globalAlpha=1}}
   V.fx=V.fx.filter(f=>(f.v-=dt*2.2)>0);V.fx.forEach(f=>{const k=1-f.v,n=f.bien?18:8;for(let i=0;i<n;i++){const a=Math.PI*(.05+.9*i/(n-1)),R=k*(50+i*17%40);x.globalAlpha=Math.min(1,f.v*1.6);x.fillStyle=blando?"#d8b48a":i%3?"#ffc050":"#fff2c0";x.fillRect(Math.round(f.x+Math.cos(a)*R),Math.round(f.y-Math.sin(a)*R*.8+k*k*40),3,3)}x.globalAlpha=1});
-  if(V.fase==="fin"&&V.item){const I=ICONO(V.item.tipo),b=Math.sin(t*2.5)*3;x.fillStyle="rgba(20,14,6,.6)";x.beginPath();x.ellipse(376,120,92,78,0,0,7);x.fill();
+  if(V.fase==="fin"&&V.item){const I=ICONO(icoK2(V.item)),b=Math.sin(t*2.5)*3;x.fillStyle="rgba(20,14,6,.6)";x.beginPath();x.ellipse(376,120,92,78,0,0,7);x.fill();
    if(V.calidad==="logrado"&&!quieto)for(let i=0;i<12;i++){const a=t*.6+i*Math.PI/6;x.fillStyle="#ffe08a";x.globalAlpha=.5+.5*Math.sin(t*4+i);x.fillRect(Math.round(376+Math.cos(a)*74),Math.round(120+Math.sin(a)*62),4,4)}x.globalAlpha=1;x.drawImage(I,328,72+b,96,96)}};
  trabajo();requestAnimationFrame(cuadro)}
 if(typeof module!=="undefined")module.exports={TEMPLES,FALLOS,FraguaMotor,rasgoDe,rasgoMalo,FRAGUA_GOLPES,FRIO};

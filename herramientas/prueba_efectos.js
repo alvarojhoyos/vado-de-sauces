@@ -8,7 +8,7 @@ await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p
 // el motor: qué efecto pide cada acción
 for(const[c,t]of await p.evaluate(()=>{const R=[],mal=[],nuevo=(clase,hab={})=>{const pj=migrarPJ(crearPersonaje({nombre:"Lin",raza:"humano",clase,talento:"",aspecto:{},personalidad:"",rasgos:[],azar:["vit","vit","vit"]}));Object.assign(pj.hab,hab);return pj};
  const lucha=(clase,hab,esp="jabali",n=2)=>{const pj=nuevo(clase,hab),P=combatientePJ(pj);P.vida=P.mana=P.ene=P.manaMax=P.eneMax=5e4;P.vidaMax=1e5;P.escudoEq=true;const en=Array.from({length:n},()=>{const m=crearMonstruo(esp);m.vida=m.vidaMax=1e8;return m});return{pj:P,pjBase:pj.atr,enem:en,rangos:pj.hab,clase,inv:pj.inventario,alis:[],ent:{esp}}};
- let n=0;for(const id in HAB){n++;const h=HAB[id],C=lucha(CLASES[h.c]?h.c:"guerrero",{[id]:1}),r=(h.req||REQ_ARMA[id]||["no"])[0];C.pj.armaEq=r==="@filo"?"espada":r==="@punos"||r==="@escudo"?"no":r==="@dosmanos"?"lanza":r;
+ let n=0;for(const id in HAB){n++;const h=HAB[id],C=lucha(CLASES[h.c]?h.c:"guerrero",{[id]:1}),r=(h.req||REQ_ARMA[id]||["no"])[0];C.pj.armaEq=r==="@filo"?"espada":r==="@punos"||r==="@escudo"?"no":r==="@dosmanos"?"lanza":r;C.pj.dosEq=r==="@dosmanos";
   const ev=[],al=Math.random;Math.random=()=>.01;try{accionPJ(C,{tipo:"hab",id,obj:0},(txt,x={})=>ev.push({txt,...x}),()=>.01)}finally{Math.random=al}
   const con=ev.filter(x=>x.fx),bien=fxPropio(id)?con.length===1&&con[0].a===C.pj:con.length===(h.todos?2:1)*(h.golpes||1)&&con.every(x=>C.enem.includes(x.obj));if(!bien||con.some(x=>x.fx!==id))mal.push(id+":"+con.length)}
  R.push([!mal.length,`${n} habilidades piden su efecto una vez por golpe o por objetivo ${mal}`]);
