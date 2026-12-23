@@ -10,6 +10,9 @@ for(const[c,t]of await p.evaluate(()=>{const R=[],q=(...a)=>gestoDe(...a),malos=
  const v=[["com_corte","espada"],["com_golpe","maza"],["com_daga","daga"],["com_flecha","arco"],["com_punetazo","no"],["com_punetazo",undefined],["tajo","espada"],["tajo","arco"],["golpe_brutal","no"],["rayo_de_fuego","baculo"],["com_fuego","espada",true],["com_curarse","espada"],[undefined,"espada"]].map(a=>q(...a)).join(" ");
  R.push([v==="tajo mazazo estocada disparo punetazo punetazo tajo disparo punetazo conjuro conjuro  ","cada arma con su gesto: "+v]);return R}))ok(c,t);
 await p.evaluate(()=>empezarPartida(migrarPJ(crearPersonaje({nombre:"Lin",raza:"humano",clase:"guerrero",talento:"",aspecto:{genero:"masculino",pelo:"rapado",barba:"no",ropa:"rojo"},personalidad:"",rasgos:[],azar:["vit","vit","vit"]}))));
+// los gestos ya dibujados están enteros y se montan; luego se apartan para probar con unos de mentira
+await p.waitForFunction(()=>ARTE.gesto_m_mediano_tajo_7,null,{timeout:30000}).catch(()=>{});
+{const r=await p.evaluate(()=>{const o={...aspectoPJ(_dbg.E.pj),pelo:"rapado",barba:"no"},f=GESTOS_8.filter(g=>{const G=gestoPJ(o,g);return!G||G.n!==8||[...Array(8).keys()].some(k=>!G.img(k))});delete GESTOS.m_mediano;for(const k in _gesto)delete _gesto[k];return f});ok(!r.length,"los 8 gestos del hombre humano están dibujados "+r)}
 for(let i=0;i<30;i++){if(!await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return !!c}))break;await p.waitForTimeout(200)}
 await p.evaluate(()=>{document.querySelectorAll('.cine').forEach(c=>c.remove());if(!document.querySelector('#capa').hidden)_dbg.cerrarModal();_dbg.iniciarCombate({tipo:"mon",esp:"lobo",id:"x",x:0,y:0,n:1});
  window.ver=async(x,para)=>{const C=_dbg.CB,yo=C.act[0],de=c=>c==="yo"?C.pj:c===undefined?c:C.enem[c],g=new Set(),t0=performance.now();let fin=0,dx=0,foto=0;C.fx=[];

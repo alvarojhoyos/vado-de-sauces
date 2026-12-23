@@ -9,13 +9,19 @@ casas.js
 charlas.js
 codice.js
 combate.js
+continente.js
 conversaciones.js
 creador.js
 datos.js
 editor-mapas.js
+equipo-altos.js
+estilos.js
+evoluciones.js
 explorar.js
 externos.js
 forja.js
+fragua.js
+gestos.js
 glosario.js
 index.html
 juego.js
@@ -31,6 +37,7 @@ saludos.js
 sprite.js
 zonas.js
 arte/lista.js
+arte/gestos.js
 arte/hojas/atlas.js
 arte/hojas/base_0.png
 arte/hojas/base_1.png
