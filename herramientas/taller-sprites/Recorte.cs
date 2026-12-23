@@ -252,6 +252,8 @@ class Recorte {
         } else if (m == "figuras") {
             // una sola escala para todas: la que da a la primera figura la medida pedida
             double k = (double)l[0].C.Height / N("h"); if (r.ContainsKey("w")) k = Math.Max(k, (double)l[0].C.Width / N("w"));
+            // si otra figura (un salto, unas alas abiertas) no cabe en el lienzo, encogen todas igual
+            if (r.ContainsKey("w")) for (int i = 0; i < l.Count; i++) k = Math.Max(k, Math.Max((double)l[i].C.Width / (tam[i][0] - 4), (double)l[i].C.Height / N("by")));
             for (int i = 0; i < l.Count; i++) {
                 var c = l[i].C; int w = Math.Max(1, (int)Math.Round(c.Width / k)), h = Math.Max(1, (int)Math.Round(c.Height / k));
                 if (!r.ContainsKey("w") && Math.Abs(h - N("h")) > 3) Avisos.Add("la figura " + (i + 1) + " mide " + h + " de alto y se pidieron " + N("h"));

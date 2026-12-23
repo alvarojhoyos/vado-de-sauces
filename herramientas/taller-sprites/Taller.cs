@@ -118,7 +118,8 @@ class Ventana : Form {
         arbol.AfterSelect += (s, e) => Ensenar(); bIr.Click += (s, e) => Boton();
         bRep.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est == "dibujando") return; x.Est = ""; x.Nota = ""; ta.Guardar(); x.Nodo.Checked = true; Pintar(x); Ensenar(); Anotar("Se repetirá: " + x.T); };
         bBien.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est != "revisar") return; x.Est = "hecho"; ta.Guardar(); Pintar(x); Ensenar(); };
-        Shown += (s, e) => { Comprobar(); if (Environment.GetCommandLineArgs().Contains("--prueba")) { Marcar(x => ta.Prueba.Contains(x.Id)); Boton(); } }; // --prueba: hace solo los 3 de prueba FormClosing += Cerrar; barra.Minimum = 0;
+        Shown += (s, e) => { Comprobar(); if (Environment.GetCommandLineArgs().Contains("--prueba")) { Marcar(x => ta.Prueba.Contains(x.Id)); Boton(); } }; // --prueba: hace solo los 3 de prueba
+        FormClosing += Cerrar; barra.Minimum = 0;
     }
     string Aj(string k, string por) { object o; return aj != null && aj.TryGetValue(k, out o) && o != null ? o.ToString() : por; }
     void GuardarAj() {
@@ -234,7 +235,7 @@ class Ventana : Form {
 
     [STAThread] static int Main(string[] a) {
         if (a.Length == 4 && a[0] == "--recortar") { // --recortar <id> <imagen> <carpeta>: solo el recorte, para pruebas
-            var t = new Taller { Carpeta = a[3] }; var x = t.Por[a[1]]; Directory.CreateDirectory(Path.GetDirectoryName(t.Original(x))); if (Path.GetFullPath(a[2]) != Path.GetFullPath(t.Original(x))) File.Copy(a[2], t.Original(x), true); t.Recortar(x); Console.WriteLine(x.Est + ": " + x.Nota); return 0;
+            var t = new Taller { Carpeta = a[3] }; t.Leer(); var x = t.Por[a[1]]; Directory.CreateDirectory(Path.GetDirectoryName(t.Original(x))); if (Path.GetFullPath(a[2]) != Path.GetFullPath(t.Original(x))) File.Copy(a[2], t.Original(x), true); t.Recortar(x); t.Guardar(); Console.WriteLine(x.Est + ": " + x.Nota); return 0;
         }
         bool uno; using (new Mutex(true, "TallerSpritesEredia", out uno)) {
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);

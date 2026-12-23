@@ -71,9 +71,11 @@ class Codex {
                 if (cuenta != null && lim != null) listo.Set(); // llegan en cualquier orden
             };
             p.BeginOutputReadLine();
-            Escribir(p, "{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"taller-sprites\",\"title\":\"Taller de sprites\",\"version\":\"1.0\"}}}\n{\"method\":\"initialized\"}\n{\"id\":2,\"method\":\"account/read\",\"params\":{}}\n{\"id\":3,\"method\":\"account/rateLimits/read\"}\n");
+            // la línea en blanco: si Windows antepone la marca UTF-8, se la lleva ella y no el primer mensaje
+            Escribir(p, "\n{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"taller-sprites\",\"title\":\"Taller de sprites\",\"version\":\"1.0\"}}}\n{\"method\":\"initialized\"}\n{\"id\":2,\"method\":\"account/read\",\"params\":{}}\n{\"id\":3,\"method\":\"account/rateLimits/read\"}\n");
             listo.WaitOne(30000);
             if (cuenta == null) { e.Error = "Codex no contestó. Pulsa Comprobar otra vez."; return e; }
+            var fallo = Ver(cuenta, "error", "message") as string; if (fallo != null) { e.Error = "Codex contestó con un error: " + fallo; return e; }
             e.Conectado = Ver(cuenta, "result", "account") != null; e.Plan = Ver(cuenta, "result", "account", "planType") as string ?? "";
             if (Ver(cuenta, "result", "account", "type") as string == "apiKey") { e.Conectado = false; e.Error = "Codex está usando una clave de API, que cobra por imagen. Entra con tu cuenta de ChatGPT."; }
             e.Permitido = Ver(lim, "result", "ordinaryUsageAllowed") as bool?;
