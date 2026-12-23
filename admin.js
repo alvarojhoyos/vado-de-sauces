@@ -1,6 +1,6 @@
 // Admin (23-12-2026): todas las herramientas de prueba en un solo sitio, desde el título del prototipo web.
 // Usa el motor, las ventanas y los dibujos de verdad. Trabaja con un personaje de prueba, el reloj está parado, nunca guarda y al salir recarga la página.
-// J = lo que el bloque del juego (index.html) le presta: lo del probador (probador.js) más quitarCombate, panel, cerrarPanel, abrirModal, cerrarModal, aviso, iconoHab, esEditor y E (la partida de prueba).
+// J = lo que el bloque del juego (index.html) le presta: lo del probador (probador.js) más quitarCombate, panel, cerrarPanel, abrirModal, cerrarModal, aviso, iconoHab y E (la partida de prueba).
 // Una pestaña nueva = una entrada en TABS y una función en ABRIR.
 const ADMIN_TABS=[["mapas","Mapas"],["animaciones","Animaciones"],["combate","Combate"],["pesca","Pesca"],["forja","Forja"],["sprites","Sprites"],["iconos","Iconos"],["personaje","Personaje"],["criaturas","Criaturas"]]; // editor-mapas.html repite estos botones
 function crearAdmin(J,aspecto){
@@ -46,9 +46,8 @@ function crearAdmin(J,aspecto){
 @media(max-width:900px){#adZona>.ad-p{overflow:auto}.gal,.ad-pj{grid-template-columns:minmax(0,1fr);flex:none}.gal-v{order:-1}.gal-g{height:200px}.gal-l{max-height:60vh}.ad-pj #adLibro{height:80vh}.ad-escena{min-height:300px;flex:1 0 300px}#adBarra{flex-wrap:nowrap;overflow-x:auto}#adBarra button{flex:none}.ad-tabla{flex:none;max-height:75vh}}`;
  document.head.append(st);
  const d=document.createElement("div");d.id="admin";
- d.innerHTML=`<nav id="adBarra" role="tablist" aria-label="Herramientas"><h1>Admin</h1>${ADMIN_TABS.map(([k,t])=>`<button role="tab" data-ad="${k}" aria-selected="false"${k==="mapas"?" hidden":""}>${t}</button>`).join("")}<button id="prSalir">Salir</button></nav><div id="adZona"></div>`;
+ d.innerHTML=`<nav id="adBarra" role="tablist" aria-label="Herramientas"><h1>Admin</h1>${ADMIN_TABS.map(([k,t])=>`<button role="tab" data-ad="${k}" aria-selected="false">${t}</button>`).join("")}<button id="prSalir">Salir</button></nav><div id="adZona"></div>`;
  document.body.append(d);const zona=$("adZona");d.append($("capa"),$("aviso"));$("aviso").hidden=true;
- J.esEditor.then(ok=>{d.querySelector("[data-ad=mapas]").hidden=!(ok||!window.claude)}); // el editor sigue siendo solo de quien puede editar el prototipo (y de quien lo abre en su equipo)
  $("prSalir").onclick=()=>location.reload();
  d.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>ir(b.dataset.ad));
  // Las ventanas del juego (combate, pesca, forja) se abren en el body: se traen a la pestaña abierta.

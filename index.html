@@ -2334,8 +2334,8 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
-function abrirAdmin(tab,esEditor){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
- PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,esEditor,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
+function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
+ PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
 window._dbg={get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
@@ -3050,8 +3050,8 @@ function mostrarTitulo(){
   <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto) o el botón ⚙ Menú. Desde ahí se vuelve al menú principal.</li></ul>
   <h3>En combate</h3><ul><li><b>Acciones:</b> teclas 1 a 6, o clic en el botón.</li><li><b>Cambiar de objetivo:</b> Tab, o clic en el enemigo.</li><li><b>Volver atrás:</b> Esc.</li></ul>
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
- // El Editor de mapas (en Admin) solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan).
- const esEditor=(async()=>{try{const u=window.claude&&await window.claude.use("user");return!!(u&&await u.canEdit())}catch(e){return false}})();
+ // Admin solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan) y a quien lo abre en su equipo; nunca en la versión descargable.
+ const esEditor=(async()=>{if(ESCRITORIO)return false;if(!window.claude)return/^(localhost|127\.0\.0\.1)?$/.test(location.hostname);try{const u=await window.claude.use("user");return!!(u&&await u.canEdit())}catch(e){return false}})();
  // Versión descargable: número de versión y, si hay otra publicada, botón para bajarla y abrirla (escritorio/src-tauri/src/actualizar.rs).
  const avisoVersion=async()=>{const{invoke,Channel}=window.__TAURI__.core;let v;try{v=await buscarVersion()}catch(e){return}
   if(!$("ttVer"))return;$("ttVer").textContent=" Versión "+v.actual+".";if(!v.nueva)return;
@@ -3064,11 +3064,11 @@ function mostrarTitulo(){
   d.innerHTML=`<div class="tt-caja"><h1>Los Sauces de Eredia</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button><button id="ttMulti" class="sec">Multijugador local</button>
-   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button>${ESCRITORIO?"":`<button id="ttAdmin" class="sec">Admin</button>`}</div>
+   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button><button id="ttAdmin" class="sec" hidden>Admin</button></div>
    ${ESCRITORIO?"":`<label class="tt-aldea">Aldea de la partida nueva (para probar)<select id="ttAldea"><option value="">La normal del juego</option>${Object.values(ALDEAS).map(a=>`<option value="${a.id}"${a.id===aldeaPrueba()?" selected":""}>${esc(a.nombre)}</option>`).join("")}</select></label>`}<p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();$("ttMulti").onclick=()=>menuMulti(cerrar);
-  if($("ttAdmin"))$("ttAdmin").onclick=()=>abrirAdmin("",esEditor);
+  $("ttAdmin").onclick=()=>abrirAdmin("");esEditor.then(ok=>{if(ok&&$("ttAdmin"))$("ttAdmin").hidden=false});
   if(ESCRITORIO)avisoVersion();else $("ttAldea").onchange=e=>{try{sessionStorage.setItem("vado_aldea",e.target.value)}catch(_){}};
   $("ttCont").onclick=()=>{if(E)return cerrar();
    if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar
@@ -3080,7 +3080,7 @@ function mostrarTitulo(){
    saltarTitulo();location.reload()}};
  pintar();$("ttCont").focus();
  // desde el editor de mapas se vuelve a otra pestaña de Admin
- if(!ESCRITORIO)try{const t=sessionStorage.getItem("vado_admin");sessionStorage.removeItem("vado_admin");if(t)abrirAdmin(t,esEditor)}catch(e){console.error(e)}}
+ if(!ESCRITORIO)try{const t=sessionStorage.getItem("vado_admin");sessionStorage.removeItem("vado_admin");if(t)esEditor.then(ok=>{if(ok&&TITULO)abrirAdmin(t)})}catch(e){console.error(e)}}
 // mientras el título está abierto, las teclas del juego no hacen nada (salvo escribir en un campo o cerrar una ventana)
 addEventListener("keydown",e=>{if((TITULO||PROBADOR&&PROBADOR.sinTeclas())&&$("capa").hidden&&!e.target.closest("input,textarea"))e.stopImmediatePropagation()},true);
 mostrarTitulo();
