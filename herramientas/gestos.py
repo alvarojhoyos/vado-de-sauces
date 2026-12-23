@@ -83,7 +83,7 @@ def main(g, c, este, pares):
     q = arr(quieto); qx, qy = caja(q); e = Image.open(este).convert("RGBA"); ex, ey = caja(arr(e))
     k = (qy[-1] - qy[0] + 1) / (ey[-1] - ey[0] + 1); oy = qy[-1] + 1 - round((ey[-1] + 1) * k); ox = round((qx[0] + qx[-1] + 1) / 2 - (ex[0] + ex[-1] + 1) / 2 * k)
     top = qy[0]; hx = np.nonzero((q[top:top + 12, :, 3] > 128).any(0))[0]; x0, x1, y1 = hx[0], hx[-1], top + 15; mo = q[top:y1 + 1, x0:x1 + 1]
-    v, n = np.unique(mo[mo[..., 3] > 128][:, :3], axis=0, return_counts=True); piel = v[(n >= 3) & (v.max(1) > 90) & (v.min(1) < 225)]  # sin contorno ni blanco de los ojos; vale para cualquier color de piel
+    v, n = np.unique(mo[mo[..., 3] > 128][:, :3], axis=0, return_counts=True); n[:] = n if n.max() >= 3 else 3; piel = v[(n >= 3) & (v.max(1) > 90) & (v.min(1) < 225)]  # sin contorno ni blanco de los ojos; vale para cualquier color de piel
     os.makedirs("arte/gestos", exist_ok=True); datos = {}; filas = []
     for ges, ruta in pares:
         assert ges in ANGULO, f"gesto desconocido: {ges}"

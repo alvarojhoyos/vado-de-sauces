@@ -42,5 +42,8 @@ arte/gestos.js
 arte/hojas/atlas.js
 arte/hojas/base_0.png
 arte/hojas/base_1.png
+arte/hojas/base_2.png
 arte/hojas/tarde_0.png
 arte/hojas/tarde_1.png
+arte/hojas/tarde_2.png
+arte/hojas/tarde_3.png
