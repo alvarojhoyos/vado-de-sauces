@@ -289,7 +289,7 @@ canvas.ico.grande{width:48px;height:48px}
 .hoja-ant,.hoja-sig{position:absolute;top:50%;transform:translateY(-50%);background:#6a2a1a;border:3px solid #3a160c;border-radius:50%;width:52px;height:52px;padding:0}.hoja-ant{left:-40px}.hoja-sig{right:-40px}
 .folio{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:14px;color:#6a5236}
 #contenido svg.valle{max-height:62vh;display:block;margin:0 auto;background:#e3cc94;border:2px solid #8a6a3a;border-radius:4px}#contenido svg.valle line{stroke:#7a4a22;stroke-width:.6;stroke-dasharray:1.5 1}
-#contenido svg.valle circle{fill:#b84a3a;stroke:#4a2a10;stroke-width:.5}#contenido svg.valle text{fill:#3a2210;font-family:"Alegreya Sans"}#contenido svg.valle text.h{fill:#6a4a28}#contenido svg.valle .aqui circle{fill:#d9572b;stroke:#fff}
+#contenido svg.valle circle{fill:#b84a3a;stroke:#4a2a10;stroke-width:.5}#contenido svg.valle text{fill:#3a2210;font-family:"Alegreya Sans"}#contenido svg.valle text.h{fill:#6a4a28}#contenido svg.valle .aqui circle{fill:#d9572b;stroke:#fff}#contenido svg.valle .oidas circle{fill:none}
 #contenido svg .rosa{fill:#4a2a10;font-size:4px;font-weight:700;text-anchor:middle}
 #contenido canvas.mloc{max-height:62vh;border:2px solid #8a6a3a;filter:sepia(.25)}
 #modal.tablon-m{background:#ead6a6;color:#2a1c10;border:6px solid #6a4a2c;box-shadow:inset 0 0 40px #b8955a,0 10px 40px rgba(0,0,0,.6);width:min(720px,94vw)}
@@ -530,6 +530,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/vado_de_sauces-mina.js"></script>
 <script src="aldeas/vado_de_sauces-sucesos.js"></script>
 <script src="explorar.js"></script>
+<script src="continente.js"></script>
 <script src="forja.js"></script>
 <script src="arbol.js"></script>
 <script src="codice.js"></script>
@@ -1257,7 +1258,7 @@ function falloMision(id,vencio,pronto){const m=MISIONES.find(x=>x.id===id);if(!m
 function abandonarMision(id){const M=E.misiones;if(!M||M.activas[id]===undefined)return false;const pronto=aTiempoMision(id);delete M.activas[id];if(M.plazo)delete M.plazo[id];falloMision(id,false,pronto);return true}
 const diasPlazo=id=>{const M=E.misiones||{},p=(M.plazo||{})[id];return p===undefined?null:p-fecha(E.min).diaAbs};
 const textoPlazo=d=>d===null?"":d<=0?"vence hoy":d===1?"queda 1 día":`quedan ${d} días`;
-function renovarTablon(){const M=E.misiones=E.misiones||{activas:{},hechas:[]};
+function renovarTablon(){const M=E.misiones=E.misiones||{activas:{},hechas:[]};tablonDeAqui(M,E.aldea,fecha(E.min).diaAbs);
  const r=avanzarTablon(M,fecha(E.min).diaAbs,id=>{const m=MISIONES.find(x=>x.id===id);return!!m&&(misionLista(m)||misionAguanta(id))});
  r.vencidas.forEach(id=>falloMision(id,true));return r.nuevos}
 const enTablon=id=>((E.misiones||{}).tablon||[]).some(p=>p.id===id);
@@ -1601,7 +1602,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.innerHTML=`<div class="pergamino"><h2>${esc(ALDEA.region)}</h2><svg viewBox="0 0 100 80" class="valle">${ALDEA.caminos.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const A=ALDEA.zonas.find(z=>z.id===a),B=ALDEA.zonas.find(z=>z.id===b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>${h?`<text x="${(A.x+B.x)/2+1}" y="${(A.y+B.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
    ${ALDEA.zonas.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
    <text x="92" y="10" class="rosa">N</text><path d="M92 12 L90 18 L92 16.5 L94 18 Z" class="rosa"/></svg>
-   <p>Solo aparecen los lugares donde ya estuviste. Haz clic en uno para desplegar su mapa.</p></div>`;
+   <p>Solo aparecen los lugares donde ya estuviste. Haz clic en uno para desplegar su mapa.</p>${continenteHTML(zs,ALDEA.id)}</div>`;
   el.querySelectorAll("g[data-z]").forEach(g=>g.onclick=()=>{mapaAbierto=mapaDeZona(g.dataset.z,E.mapa,E.visto);actualizarPanel()})}}
 
 // ---------- guardar ----------
