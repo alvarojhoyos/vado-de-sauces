@@ -84,6 +84,18 @@ Un evento es un suceso con el campo `cuando`: lo desata lo que hace el grupo (`s
 - `dicen` se ve también mientras dura: la última frase es la de «está pasando», y `suc_<id>_pasa` la de quien no fue.
 - Prueba: `node herramientas/prueba_eventos.js`; las opciones las recorre `prueba_sucesos.js`.
 
+## El mundo sigue tras el día 75 (23-12-2026, textos PROPUESTOS)
+
+`cronica.js` completa la ficha de cada aldea; la forma exacta está al principio del archivo.
+
+- `trama` sigue los días 110, 150 y 200 mientras nadie resuelva la historia del pueblo.
+- `tras`: lo que pasa 10, 40 y 120 días después de cada final. Desde que se decide, la trama por días se calla.
+- `temporadas`: seis por aldea, desde el día 76 y cada año. Días del año de 1 a 360, sin pisarse.
+- Efectos: criaturas de más en una zona (`cria`) o precio de compra en una tienda (`precio`, entre 0,85 y 1,1). El diario los explica.
+- No se manda nada por red: todo sale de la fecha y de lo decidido. `temporadaDe(aldea, día)` y `estadoPueblo(aldea, E, día)` sirven para atar otro contenido.
+- Una aldea nueva necesita su entrada en `CRONICA`; sin ella, solo tiene la trama de su ficha.
+- Prueba: `node herramientas/prueba_cronica.js`.
+
 ## En red: qué es de cada jugador y qué es de todos (22-12-2026)
 
 - De cada jugador: hallazgos, historias y sucesos vividos (`H.viv`), aprecio de los vecinos, saludos.
