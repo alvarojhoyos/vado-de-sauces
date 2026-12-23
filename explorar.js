@@ -35,7 +35,7 @@ const origenDe=f=>{if(!origenes){origenes={};const de=(f,id)=>f&&(origenes[f]=or
 // El estado visto por este jugador: no cuentan las marcas de lo que decidió otro y él todavía no ha vivido.
 const estadoMio=S=>S.vive?{...S,flags:Object.fromEntries(Object.entries(S.flags).filter(([f])=>{const o=origenDe(f);return!o||o.some(S.vive)})),hecha:S.vive,eligio:(id,t)=>S.vive(id)&&S.eligio(id,t)}:S;
 // Como si yo ya hubiera explorado y hecho todo lo mío: si ni así toca, es que el mundo ya cambió y esa escena no puede vivirse.
-const estadoPleno=S=>({...S,nivel:Infinity,grupo:Infinity,dia:Infinity,etapa:Infinity,min:Infinity,combates:Infinity,noche:Infinity,oro:Infinity,gremio:true,hechas:{includes:()=>true},rel:()=>Infinity,mat:()=>Infinity,fue:()=>true,tiene:()=>Infinity,
+const estadoPleno=S=>({...S,nivel:Infinity,grupo:Infinity,dia:Infinity,etapa:Infinity,min:Infinity,combates:Infinity,noche:Infinity,oro:Infinity,favores:Infinity,peces:Infinity,pez:()=>Infinity,gremio:true,hechas:{includes:()=>true},rel:()=>Infinity,mat:()=>Infinity,fue:()=>true,tiene:()=>Infinity,
  flags:{...S.flags,...Object.fromEntries(HALLAZGOS.map(h=>["hallo_"+h.id,1]))}});
 // ---- eventos (sucesos con «cuando») ----
 const EVENTOS=SUCESOS.filter(s=>s.cuando),EV_PAUSA=720; // minutos de juego entre el final de un evento y el principio del siguiente

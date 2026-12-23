@@ -84,6 +84,28 @@ Un evento es un suceso con el campo `cuando`: lo desata lo que hace el grupo (`s
 - `dicen` se ve también mientras dura: la última frase es la de «está pasando», y `suc_<id>_pasa` la de quien no fue.
 - Prueba: `node herramientas/prueba_eventos.js`; las opciones las recorre `prueba_sucesos.js`.
 
+## El mundo sigue tras el día 75 (23-12-2026, textos PROPUESTOS)
+
+`cronica.js` completa la ficha de cada aldea; la forma exacta está al principio del archivo.
+
+- `trama` sigue los días 110, 150 y 200 mientras nadie resuelva la historia del pueblo.
+- `tras`: lo que pasa 10, 40 y 120 días después de cada final. Desde que se decide, la trama por días se calla.
+- `temporadas`: seis por aldea, desde el día 76 y cada año. Días del año de 1 a 360, sin pisarse.
+- Efectos: criaturas de más en una zona (`cria`) o precio de compra en una tienda (`precio`, entre 0,85 y 1,1). El diario los explica.
+- No se manda nada por red: todo sale de la fecha y de lo decidido. `temporadaDe(aldea, día)` y `estadoPueblo(aldea, E, día)` sirven para atar otro contenido.
+- Una aldea nueva necesita su entrada en `CRONICA`; sin ella, solo tiene la trama de su ficha.
+- Prueba: `node herramientas/prueba_cronica.js`.
+
+## Encargos ganados y avisos del tablón (23-12-2026)
+
+La gente pide cosas por lo que has hecho, no solo si le preguntas: `aldeas/<id>-encargos.js`, con `ganados([...])` y `avisosTablon([...])`. Forma exacta al principio de `encargos.js`; ese archivo se carga en `index.html` después de los `-eventos.js`.
+
+- `si` dice la hazaña con las funciones de `TRAS`: `mato(criatura,n)`, `lleva(objeto,n)`, `gremio(aviso)`, `cumplio(encargo)`, `fue(mapa)`, `favores(n)`, `peces(n)`; o `hallo(id)` de `UTIL_HIST`. Todo tiene que poder hacerse en la comarca de esa aldea.
+- `pista` es lo que dice el vecino si le preguntas «¿Necesitas ayuda?» antes de haberlo abierto.
+- Límites (`HIST` en `combate.js`): 5 encargos de la gente a la vez; los ganados dejan de salir con 3 en marcha o 2 sin escuchar, y esperan una hora de juego entre uno y otro. Las historias llevan su cuenta aparte.
+- Medida de cada aldea: 45 historias, 45 avisos y 14 sucesos o más, y 2 encargos ganados por vecino como mínimo.
+- Prueba: `node herramientas/prueba_encargos.js`.
+
 ## En red: qué es de cada jugador y qué es de todos (22-12-2026)
 
 - De cada jugador: hallazgos, historias y sucesos vividos (`H.viv`), aprecio de los vecinos, saludos.
@@ -115,3 +137,11 @@ No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mi
 ## Casas de los jugadores
 
 Cada aldea inicial tiene cuatro casas para jugadores (`casas.js`). En la ficha, `casas:[]` basta si la plaza ya tiene cuatro casas sin puerta (`edificio(m,null,…)`); si faltan, se añaden como `[x,y,ancho,alto,{estilo}]`. El interior, la cama y el baúl se crean solos. Prueba: `node herramientas/prueba_casas.js`.
+
+## Pueblos y ciudades (no son aldea inicial)
+
+`tipo:"pueblo"` o `"ciudad"` (ver `redeluna.js` y `aurelia.js`): la ficha es la misma, sin `rito`, `bienvenida`, `casas`, `lista` ni `sauce.talentos`. No se empieza en ellos ni salen en el selector del título. Los precios y la caja de las tiendas dependen del tipo.
+
+Las etapas largas cuestan más tiempo: `min` en una salida son sus minutos de juego; en `continente.js`, el tercer dato de cada ruta. Sin él, lo de cambiar de zona.
+
+Todos los mapas, zonas, vecinos, criaturas, materiales y marcas comparten nombres internos entre lugares: antes de poner uno nuevo, buscar que no exista ya.

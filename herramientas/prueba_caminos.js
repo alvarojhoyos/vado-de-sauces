@@ -22,12 +22,12 @@ const probar=async(nombre,nube)=>{const x=await b.newContext({viewport:{width:12
  r=await p.evaluate(async()=>{const mal=[],{RUTAS,borde,llegada}=RUTAS_CAMINO,T={arriba:"KeyW",abajo:"KeyS",izq:"KeyA",der:"KeyD"},esp=ms=>new Promise(k=>setTimeout(k,ms));
   const cruza=async(u,v)=>{const t={code:T[u.lado],key:T[u.lado][3].toLowerCase(),bubbles:true};document.body.dispatchEvent(new KeyboardEvent("keydown",t));for(let i=0;i<60&&_dbg.E.mapa===u.mapa;i++)await esp(100);document.body.dispatchEvent(new KeyboardEvent("keyup",t));await esp(500);return _dbg.E.mapa===v.mapa&&ALDEA.id===aldeaDeMapa(v.mapa)};
   for(const[a,c]of RUTAS){_dbg.entrarMapa(a.mapa,...llegada(a));_dbg.ents.length=0;const min=_dbg.E.min;if(!await cruza(a,c))mal.push(a.mapa+"→"+c.mapa);_dbg.ents.length=0;if(!await cruza(c,a))mal.push(c.mapa+"→"+a.mapa);if(!(_dbg.E.min>min))mal.push("el reloj no corre")}return mal});
- ok(!r.length,nombre+": los ocho caminos se andan en los dos sentidos "+r.join("; "));
+ ok(!r.length,nombre+": los caminos se andan en los dos sentidos "+r.join("; "));
  return{x,p}};
 const nube=fs.readFileSync(path.join(raiz,'mapas/nube.js'),'utf8');
 const[{x,p}]=await Promise.all([probar("mapas del repositorio"),probar("mapas del editor",nube).then(o=>o.x.close())]);
 // 3) las siete aldeas quedan unidas
-let r=await p.evaluate(()=>{const v=new Set(["vado_de_sauces"]);for(let i=0;i<9;i++)RUTAS_CAMINO.VECINAS.forEach(([a,b])=>{if(v.has(a)||v.has(b)){v.add(a);v.add(b)}});return[v.size,Object.keys(ALDEAS).filter(a=>!v.has(a))]});ok(r[0]===7&&!r[1].length,"desde Vado se llega a las siete aldeas "+r[1]);
+let r=await p.evaluate(()=>{const v=new Set(["vado_de_sauces"]);for(let i=0;i<9;i++)RUTAS_CAMINO.VECINAS.forEach(([a,b])=>{if(v.has(a)||v.has(b)){v.add(a);v.add(b)}});return[v.size,Object.keys(ALDEAS).filter(a=>!v.has(a))]});ok(r[0]===9&&!r[1].length,"desde Vado se llega a todos los lugares "+r[1]);
 // 4) tablón por aldea: el encargo aceptado viaja contigo y el de casa espera
 r=await p.evaluate(()=>{const D=_dbg,E=D.E,ids=()=>E.misiones.tablon.map(t=>t.id),de=l=>[...new Set(l.map(id=>aldeaDeNpc(MISIONES.find(m=>m.id===id).pide)))];const ir=a=>{const c=ALDEAS[a].centro;D.entrarMapa(c,...MAPAS[c].inicio);D.pasar(1)};
  E.gremio=1;E.misiones={activas:{},hechas:[]};ir("vado_de_sauces");const v=ids(),mia=v[0];E.misiones.activas[mia]=0;E.misiones.plazo[mia]=99;ir("hornalba");const h=ids(),o={mia,v:de(v),h:de(h.filter(i=>i!==mia)),va:h.includes(mia)};
@@ -35,7 +35,7 @@ r=await p.evaluate(()=>{const D=_dbg,E=D.E,ids=()=>E.misiones.tablon.map(t=>t.id
 ok(r.v.join()==="vado_de_sauces"&&r.w.join()==="vado_de_sauces"&&r.h.join()==="hornalba"&&r.h2.join()==="hornalba"&&r.va&&r.igual&&!r.hecha,"cada aldea tiene su tablón y el encargo aceptado va contigo "+JSON.stringify(r));
 // 5) mapa del continente: visitadas y anunciadas
 r=await p.evaluate(()=>{const D=_dbg;D.E.zonas=["pueblo","ho_plaza"];D.abrirPanel("mapa");const g=s=>[...document.querySelectorAll('[data-aldea]'+s)].map(n=>n.dataset.aldea).sort().join();return[g('.aqui'),g(':not(.oidas)'),g('.oidas')]});
-ok(r[0]==="hornalba"&&r[1]==="hornalba,vado_de_sauces"&&r[2]==="albanieve,mesa_quebrada,pena_del_sauce,prado_hondo","mapa de Eredia "+JSON.stringify(r));if(process.argv[2]){await p.evaluate(()=>document.querySelector('.oidas').scrollIntoView({block:'center'}));await p.screenshot({path:process.argv[2]})};
+ok(r[0]==="hornalba"&&r[1]==="hornalba,vado_de_sauces"&&r[2]==="albanieve,mesa_quebrada,pena_del_sauce,prado_hondo,redeluna","mapa de Eredia "+JSON.stringify(r));if(process.argv[2]){await p.evaluate(()=>document.querySelector('.oidas').scrollIntoView({block:'center'}));await p.screenshot({path:process.argv[2]})};
 // 6) guardar lejos de casa y volver a abrir
 await p.evaluate(()=>{_dbg.cerrarModal();_dbg.E.gremio=1});const antes=await p.evaluate(()=>{const E=_dbg.E;_dbg.entrarMapa("caravanas_2",...RUTAS_CAMINO.llegada(RUTAS_CAMINO.RUTAS[2][1]));return[E.mapa,E.x,E.y,E.aldea].join()});await p.close();const p2=await abrir(x);await p2.waitForTimeout(500);r=await p2.evaluate(()=>_dbg.E&&[_dbg.E.mapa,_dbg.E.x,_dbg.E.y,_dbg.E.aldea,ALDEA.id].join());ok(r===antes+",mesa_quebrada","la partida se abre donde quedó y conserva la aldea natal "+r);
 ok(!errs.length,"sin errores "+errs.join("\n"));console.log(A.join("\n"));await b.close();srv.close();process.exit(A.some(l=>l.startsWith("FALLA"))?1:0)})();

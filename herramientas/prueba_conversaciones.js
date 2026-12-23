@@ -57,9 +57,9 @@ ok(r.join()==='false,true,false,false','en red, lo que hizo un compañero no te 
 // 7) ritmo: con el nivel del grupo se abre la historia aunque sea pronto; un día sin nivel, no
 r=await p.evaluate(()=>{const ab=n=>{const E=nueva(),H=_dbg.H;E.gremio=1;E.pj.nivel=n;Object.keys(ESPECIES).forEach(e=>E.bestiario[e]={derrotados:9});let t=0;while(E.min<1440*3){_dbg.revisarHistorias(1);H.pend.forEach(q=>{const h=HISTORIAS.find(b=>b.id===q.id);H.hechas[h.id]={dia:1};if(h.flag)H.flags[h.flag]=1});H.pend=[];E.min+=30}return Object.keys(H.hechas).length};return[ab(1),ab(5),ab(12)]});
 ok(r[0]<r[1]&&r[1]<r[2],`historias abiertas en dos días a nivel 1, 5 y 12: ${r.join(', ')}`);
-// 8) con la Veta sellada la trama de fondo no sigue
-r=await p.evaluate(()=>{const f=v=>{const E=nueva();_dbg.H.flags[v]=1;E.min=1440*46;E.etapa=2;E.min-=1;_dbg.pasar(5);return[E.etapa,E.eventos.filter(e=>/^En el pueblo/.test(e.texto)).length].join()};return[f("veta_sellada"),f("veta_explotada")]});
-ok(r[0]==='3,0'&&r[1]==='3,1','con la Veta sellada no llegan sucesos de la mina despierta; explotada, sí: '+r.join(' / '));
+// 8) con la Veta decidida, de cualquier forma, la trama de fondo no sigue (lo que viene después lo prueba prueba_cronica.js)
+r=await p.evaluate(()=>{const f=v=>{const E=nueva();E.cronica=undefined;_dbg.H.flags[v]=1;E.min=1440*46;E.etapa=2;E.min-=1;_dbg.pasar(5);return[E.etapa,E.eventos.filter(e=>/^En el pueblo/.test(e.texto)).length].join()};return[f("veta_sellada"),f("veta_explotada")]});
+ok(r[0]==='3,0'&&r[1]==='3,0','con la Veta decidida no llega la trama de la mina sin resolver: '+r.join(' / '));
 if(capt){await p.evaluate(()=>{const E=nueva(),H=_dbg.H;["nilo_ojos","hagen_verdad"].forEach(h=>H.hechas[h]={dia:1});E.pj.nivel=9;E.visto={mina_1:"1"};H.flags.cajas_sello=1;E.relaciones.hagen={confianza:3,recuerdos:[]};const n=Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id==="hagen")),q=MAPAS[n].npcs.find(n=>n.id==="hagen");_dbg.entrarMapa(n,q.x,q.y+1);_dbg.hablarCon("hagen");_dbg.charlaMenu("hagen")});await p.waitForTimeout(700);await p.screenshot({path:path.join(capt,'menu.png')});
  await p.evaluate(()=>_dbg.temasMenu("hagen"));await p.waitForTimeout(400);await p.screenshot({path:path.join(capt,'temas.png')})}
 errs.forEach(e=>A.push('FALLA error de página: '+e));console.log(A.join('\n'));await b.close();srv.close();if(A.some(x=>x.startsWith('FALLA')))process.exitCode=1})().catch(e=>{console.log(A.join('\n'));console.error(e.message);process.exit(1)});

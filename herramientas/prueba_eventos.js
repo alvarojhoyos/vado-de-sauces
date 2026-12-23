@@ -29,7 +29,7 @@ let r=await p.evaluate(()=>{const mal=[],raro=/undefined|NaN|\[object/;for(const
   const ef=s.pasa[1]||{};if(ef.mundo&&!_dbg.H.mundo[ef.mundo])mal.push(q+"no cambia el pueblo");if(sucesoToca(s,_dbg.histEstado()))mal.push(q+"sigue abierto al acabar");
   Object.keys(s.dicen||{}).forEach(n=>{if(!_dbg.temasDe(n).some(t=>t.t.id==="s_"+s.id))mal.push(q+n+" no lo comenta")});
   _dbg.abrirPanel("misiones");if(!document.body.textContent.includes("Lo que pasó sin ti"))mal.push(q+"no queda en el diario")}return{mal,n:EVENTOS.length}});
-ok(!r.mal.length&&r.n===22,`los ${r.n} eventos empiezan por su causa, avisan una vez y acaban solos `+r.mal.join('; '));
+ok(!r.mal.length&&r.n===24,`los ${r.n} eventos empiezan por su causa, avisan una vez y acaban solos `+r.mal.join('; '));
 // 2) azar: el mismo código da lo mismo, no ocurren siempre, y nunca hay dos a la vez en una aldea ni seguidos
 r=await p.evaluate(()=>{const o=[],s=ev("ev_marca")||EVENTOS[0],al=aldeaDeMapa(s.mapa);o.push(azarDe("abc")===azarDe("abc"));let n=0;for(let i=0;i<2000;i++)n+=azarDe("p"+i+s.id)<(s.cuando.prob||100);o.push(Math.abs(n/20-(s.cuando.prob||100))<4);
  const E=nueva(s.nivel,al);empieza(s,E);E.semilla=semillaDe(s,1);o.push(!!_dbg.H.flags["ev_"+s.id]);
