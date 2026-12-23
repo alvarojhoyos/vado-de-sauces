@@ -22,6 +22,7 @@ button:disabled{opacity:.45;cursor:default}
 button.on,button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 select,input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 6px;min-height:32px}
+.volver{color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 10px}.volver:hover{border-color:var(--accent)}
 .barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .barra label{display:flex;gap:6px;align-items:center;color:var(--muted)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr) 290px;gap:10px}
@@ -54,6 +55,7 @@ input[type=text]{background:var(--panel);border:1px solid var(--line);border-rad
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Pixelify+Sans:wght@700&display=swap">
 <header>
+ <a href="index.html" class="volver">◀ Volver al juego</a>
  <h1>Editor de mapas</h1>
  <div class="barra"><label>Mapa <select id="mapa"></select></label>
  <label>Zoom <select id="zoom"><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="3">300 %</option></select></label>
