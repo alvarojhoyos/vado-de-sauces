@@ -73,6 +73,17 @@ Historias pequeñas de los alrededores con una elección que no se deshace y con
 - Cada opción lleva su propia `flag`. Con ella se escriben las consecuencias: `despues` (días más tarde), `dicen` (temas de los vecinos), `NOVEDADES`, `SALUDOS`, `cambios` (objetos del mapa) y nuevas `HISTORIAS` que se abren con `explora:{historia:["flag"]}`.
 - Prueba: `node herramientas/prueba_sucesos.js` (recorre todas las opciones de todas las aldeas).
 
+## Eventos (22-12-2026)
+
+Un evento es un suceso con el campo `cuando`: lo desata lo que hace el grupo (`si`), una hora (`horas`) o unos días del mes (`dias`). Van en `aldeas/<id>-eventos.js`; la forma exacta está al principio de `explorar.js`.
+
+- `prob`: de cada 100 partidas, en cuántas puede ocurrir. Sale de la semilla de la partida (en red, del código de la sala), así que no cambia al recargar.
+- `dura`: días de juego que espera. Si nadie va, ocurre `pasa` (texto y, si hace falta, `rel` y `mundo`; nunca una `flag`). Todo evento lleva `anuncia` y `pasa`.
+- `criaturas`: las que aparecen en una zona mientras dura, o después con `con` y `dias`.
+- Uno a la vez por aldea, con 12 horas de juego entre uno y otro, desde el segundo día y con el gremio visitado. `nivel` pide un grupo de ese nivel o uno menos.
+- `dicen` se ve también mientras dura: la última frase es la de «está pasando», y `suc_<id>_pasa` la de quien no fue.
+- Prueba: `node herramientas/prueba_eventos.js`; las opciones las recorre `prueba_sucesos.js`.
+
 ## En red: qué es de cada jugador y qué es de todos (22-12-2026)
 
 - De cada jugador: hallazgos, historias y sucesos vividos (`H.viv`), aprecio de los vecinos, saludos.

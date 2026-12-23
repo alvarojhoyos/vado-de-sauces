@@ -48,7 +48,8 @@ const eventoNuevo=(S,semilla,dm,ult,aldea)=>{const f=S.flags,de=EVENTOS.filter(s
  return de.filter(s=>{const c=s.cuando;return!f["ev_"+s.id]&&s.nivel<=S.grupo+1&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,S)&&(!c.dias||c.dias.includes(dm))&&(!c.si||!!c.si(S))&&azarDe(semilla+s.id)<(c.prob||100)})
   .sort((a,b)=>azarDe(semilla+a.id+"o")-azarDe(semilla+b.id+"o"))[0]};
 // Las criaturas de más: van con su condición, que mira la partida abierta (window.eventoCriatura, en index.html).
-EVENTOS.forEach(s=>(s.criaturas||[]).forEach(c=>MAPAS[c.mapa].spawns.push({especie:c.especie,area:c.area,n:c.n||1,cuando:()=>window.eventoCriatura(s,c)})));
+const ponerCriaturas=()=>EVENTOS.forEach(s=>(s.criaturas||[]).forEach((c,i)=>{const l=MAPAS[c.mapa].spawns,ev=s.id+":"+i;if(!l.some(q=>q.ev===ev))l.push({especie:c.especie,area:c.area,n:c.n||1,ev,cuando:()=>window.eventoCriatura(s,c)})}));
+ponerCriaturas();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerCriaturas()}} // también sobre los mapas del editor
 // ¿Puede ocurrir ahora? S = estado de la partida (histEstado). Un jefe vencido vale para todos (S.cayo). Lo que se exige debe haberlo vivido este jugador; lo que lo impide mira el mundo entero.
 const sucesoReq=(s,M)=>(s.req||[]).every(k=>M.flags[k]||M.flags["hallo_"+k]||M.flags["suc_"+k]);
 const sucesoToca=(s,S0)=>{const S=S0.cayo?{...S0,vencido:S0.cayo}:S0,f=S.flags,M=estadoMio(S);return(!s.cuando||eventoVivo(s,f)&&eventoHora(s,S.h))&&!f["suc_"+s.id]&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,M)&&(!s.si||!!s.si(S)&&!!s.si(M))};
