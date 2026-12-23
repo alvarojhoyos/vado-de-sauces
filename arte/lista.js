@@ -790,5 +790,12 @@ const ARTE_LISTA=[
  "iconos/icono_seda.png",
  "iconos/icono_sello_contrabando.png",
  "iconos/icono_semilla_driade.png",
- "iconos/icono_trenza_junco.png"
+ "iconos/icono_trenza_junco.png",
+ "objetos/obj_yegua.png",
+ "objetos/obj_yegua_torda.png",
+ "objetos/obj_yegua_blanca.png",
+ "objetos/obj_tumulo.png",
+ "objetos/obj_muro_nichos.png",
+ "objetos/obj_entrada_catacumba.png",
+ "objetos/obj_sauce_prado_hondo.png"
 ];
