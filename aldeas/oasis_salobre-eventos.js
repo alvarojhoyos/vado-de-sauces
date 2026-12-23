@@ -6,6 +6,8 @@ Object.assign(MUNDO,{
  ev_os_medusas:"La Playa de los Restos huele mal desde la noche de las medusas. Coral ha dejado de bajar.",
  ev_os_camello:"Hay un camello en la plaza de Oasis Salobre. Se llama Moneda. No es de nadie y come de todos."});
 
+// Lo que deja un evento y se ve en el mapa: solo cuando exista su dibujo (obj_<mundo>.png).
+A.cambios=(A.cambios||[]).concat([{mundo:"ev_os_camello",mapa:"os_plaza",tipo:"heno",x:11,y:21,conArte:1,texto:MUNDO.ev_os_camello}]);
 A.sucesos=(A.sucesos||[]).concat([
  {id:"os_e_vaso",mapa:"os_plaza",tipo:"cuencos_gnoll",x:24,y:21,pone:1,nivel:2,tema:"El día del vaso prestado",cita:"el día del vaso prestado",pregunta:"Un gnoll se puso en la fila del agua. ¿Qué te parece?",
   cuando:{dias:[5,6,7,15,16,17,25,26,27],horas:[8,19],prob:75,dura:2},hasta:["os_final_pacto"],
