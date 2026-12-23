@@ -32,7 +32,7 @@ const listo=await p.evaluate(()=>{const F=["0","c0","c1","c2","c3","c4","c5","0"
  const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");x.fillStyle="#00ff00";x.fillRect(30,2,4,3);ARTE.capa_pelo_prueba_m_mediano_lado=cv;const H=gestoPJ({...o,pelo:"prueba"},"tajo");
  const dat=im=>im.getContext("2d").getImageData(0,0,im.width,im.height).data,sitio=k=>{const h=dat(H.img(k)),g=dat(G.img(k));for(let i=0;i<h.length;i++)if(h[i]!==g[i])return[(i>>2)%H.img(k).width,Math.floor((i>>2)/H.img(k).width)];return[0,0]},a=sitio(0),e=sitio(2);
  R.push([e[0]-a[0]===12&&e[1]-a[1]===5,`el pelo sigue a la cabeza en cada cuadro (${e[0]-a[0]}, ${e[1]-a[1]})`]);
- R.push([gestoPJ({...o,pelo:"no_existe"},"tajo")===null&&gestoPJ({...o,genero:"femenino"},"tajo")===null&&gestoPJ({arte:"varo"},"tajo")===null,"sin peinado, sin gesto de ese maniquí o con figura propia: como siempre"]);
+ R.push([gestoPJ({...o,pelo:"no_existe"},"tajo")===null&&gestoPJ({...o,raza:"no_existe"},"tajo")===null&&gestoPJ({arte:"varo"},"tajo")===null,"sin peinado, sin gesto de ese maniquí o con figura propia: como siempre"]);
  _dbg.E.pj.aspecto={..._dbg.E.pj.aspecto,pelo:"rapado",barba:"no"};return R});for(const[c,t]of listo)ok(c,t);
 {const r=await ver(golpe);ok(r.n>=6&&r.quieto&&r.dx>50,`tajo: el cuerpo pasa por ${r.n} cuadros, avanza y vuelve a su sitio, ${r.ms} ms`)}
 {const r=await ver({...golpe,magico:1,fx:"rayo_de_fuego"});ok(r.n>=6&&r.quieto&&!r.dx,`hechizo: gesto sin moverse del sitio, ${r.ms} ms`)}

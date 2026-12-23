@@ -69,7 +69,7 @@ function capasManiqui(o,d,g,c){const capa=(t,id,x="")=>`capa_${t}_${id}_${g}_${c
 function maniquiPJ(o,d,f,anim,g,c,cols){const base=`maniqui_${g}_${c}_${d}`,q=`${base}_0`;let m=`${base}_${f}`;if(anim&&ARTE[`${base}_${anim}`])m=`${base}_${anim}`;if(!ARTE[q]||!ARTE[m])return null;
  const K=capasManiqui(o,d,g,c);if(!K)return null;const L=[K.detras,m,...K.encima].filter(Boolean);
  const k=L.join("|")+cols.join("");if(_capas[k])return _capas[k];const[qx,qy]=coronilla(q),[mx,my]=coronilla(m),dx=Math.round(mx-qx),dy=my-qy;
- const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:dy);cv._k=k;return _capas[k]=cv}
+ const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:Math.max(dy,-Math.max(0,coronilla(n)[1])));cv._k=k;return _capas[k]=cv}
 // Maniquí que le toca (género y cuerpo) y sus colores: piel, túnica, pantalón y pelo.
 const datosPJ=o=>({g:o.genero==="femenino"?"f":"m",c:o.raza==="humano"?"mediano":o.raza==="mediano"?"halfling":o.raza,cols:[PIEL[o.piel]||PIEL.media,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]});
 function capasPJ(o,dir,paso,anim){const hum=o.raza==="humano";const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);

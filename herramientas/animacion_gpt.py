@@ -3,6 +3,7 @@
   python3 -I herramientas/animacion_gpt.py quieto <g> <cuerpo> hoja.png                la figura de lado repetida 8 veces, para los gestos de combate
   python3 -I herramientas/animacion_gpt.py ficha <g> <cuerpo> hoja.png                 las tres vistas quietas
   python3 -I herramientas/animacion_gpt.py maniqui <g> <cuerpo> carpeta                saca maniqui_<g>_<cuerpo>_* de ficha.png, caminar-<dir>.png y correr-<dir>.png
+  python3 -I herramientas/animacion_gpt.py capa <g> <cuerpo> <pelo|barba> <id> con.png sin.png   la capa de un peinado o barba: lo que cambia entre dos fichas de tres vistas
   python3 -I herramientas/animacion_gpt.py gestos <g> <cuerpo> carpeta salida          saca los 8 gestos (<gesto>.png) y da la orden de gestos.py
 No redibuja: cada píxel del juego toma el color más repetido de su cuadrado, en la misma rejilla de la guía. Después, hacer_atlas.py."""
 import sys, os, numpy as np
@@ -69,11 +70,24 @@ def maniqui(g, c, dir_):
             for k, im in enumerate(r): im.save(f"{base}_{t}{k}.png")
             if t == "a": max(r, key=lambda im: np.ptp(np.nonzero(np.asarray(im)[68:77, :, 3].any(0))[0])).save(f"{base}_1.png")  # paso, para el código de dos cuadros
 
+def capa(g, c, tipo, id_, con, sin):
+    """Lo que cambia entre la ficha con pelo y la calva, a dos píxeles o menos de algo verde (el color marcador del pelo)."""
+    A, B = abrir(con), abrir(sin)
+    for i, d in enumerate(DIRS):
+        p, q = (np.asarray(reducir(*h, *vista(i), 10, 64, 80, (i * 512, i * 512 + 512))).astype(int) for h in (A, B))
+        cambia = (np.abs(p[..., :3] - q[..., :3]).sum(2) > 45) | (p[..., 3] != q[..., 3])
+        cerca = cambia & (p[..., 3] > 0) & (p[..., 1] > p[..., 0] + 10) & (p[..., 2] < p[..., 1] + 16)
+        for _ in range(2):
+            n = np.pad(cerca, 1); cerca = np.any([n[1 + y:81 + y, 1 + x:65 + x] for y in (-1, 0, 1) for x in (-1, 0, 1)], 0)
+        o = p.astype(np.uint8); o[~(cerca & cambia) | (p[..., 2] > p[..., 1] + 20)] = 0  # sin trozos de la túnica azul
+        sin_motas(o).save(f"arte/personajes/capa_{tipo}_{id_}_{g}_{c}_{d}.png")
+
 def main(m, g, c, *r):
     if m == "guia": poner([sprite(g, c, r[1], f"{r[0]}{i}") for i in range(8)], 6, lambda i: celda(i, 6, 64, 76), r[2])
     elif m == "quieto": poner([sprite(g, c, "lado", 0)] * 8, 5, lambda i: celda(i, 5, 64, 76), r[0])
     elif m == "ficha": poner([sprite(g, c, d, 0) for d in DIRS], 10, vista, r[0])
     elif m == "maniqui": maniqui(g, c, r[0])
+    elif m == "capa": capa(g, c, *r)
     elif m == "gestos":
         for n in GESTOS:
             os.makedirs(f"{r[1]}/{n}", exist_ok=True)
