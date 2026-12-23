@@ -77,7 +77,8 @@ function capasPJ(o,dir,paso,anim){const hum=o.raza==="humano";const armado=!nada
 // (pj_m_elfo_…, pj_f_enano_…; la raza "mediano" usa "halfling" para no chocar con los humanos). Sin su figura, otra raza se dibuja por código.
  const{g,c,cols}=datosPJ(o),d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=cols[0];
  // Figura entera (estilo tanda 1): pj_<g>_<complexion>_<rostro>_<pelo>_<dir>_<cuadro>, con piel, túnica, pantalón y pelo en colores de código.
- const mq=maniquiPJ(o,d,f,anim,g,c,cols);
+ // La figura entera con sus animaciones (el hombre ovalado de pelo corto de Alvaro) va antes que el maniquí.
+ const entera=!(o.barba&&o.barba!=="no")&&ARTE[`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_a0`],mq=entera?null:maniquiPJ(o,d,f,anim,g,c,cols);
  if(mq){const im=armado?equipoSobrePJ(mq._k,mq,o,d):mq;return dir==="izq"?espejo(im._k,im):im}
  if(o.barba&&o.barba!=="no")return null;
  let pj=`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${f}`;const pa=anim&&`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${anim}`;if(pa&&ARTE[pa])pj=pa;
