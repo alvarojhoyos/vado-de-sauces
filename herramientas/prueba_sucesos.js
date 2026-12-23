@@ -2,7 +2,9 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..'),A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+t),capt=process.argv[2],tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
-(async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
+(async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),errs=[];
+// la partida de prueba, en una pestaña nueva
+const abrir=async()=>{const p=await b.newPage({viewport:{width:1280,height:720}});p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
 p.on('console',m=>{if(/explorar|conversaciones|Assertion/.test(m.text()))errs.push(m.text())});
 await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
 await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]}));
@@ -11,13 +13,16 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
   const c=D.bfs(o.x,o.y);if(!c.length)return 0;const V={arriba:[0,-1],abajo:[0,1],izq:[-1,0],der:[1,0]};for(const d of c){if(d.startsWith("mirar:")){D.jugador.dir=d.slice(6);break}D.jugador.x+=V[d][0];D.jugador.y+=V[d][1]}return 1};
  window.botones=()=>[...document.querySelectorAll('#modal button')];window.pulsa=t=>{const x=botones().find(x=>x.textContent.includes(t));if(x)x.click();return!!x};
  // deja la partida lista para que ocurra el suceso
- window.lista=s=>{const E=nueva(20,aldeaDeMapa(s.mapa)),H=_dbg.H;E.vencidos=Object.keys(ESPECIES).filter(e=>ESPECIES[e].jefe);E.vencidos.forEach(e=>E.bestiario[e]={derrotados:1});(s.req||[]).forEach(k=>["hallo_"+k,"suc_"+k,k].forEach(f=>H.flags[f]=1));return E};
+ window.lista=s=>{const E=nueva(20,aldeaDeMapa(s.mapa)),H=_dbg.H;E.vencidos=Object.keys(ESPECIES).filter(e=>ESPECIES[e].jefe);E.vencidos.forEach(e=>E.bestiario[e]={derrotados:1});(s.req||[]).forEach(k=>["hallo_"+k,"suc_"+k,k].forEach(f=>H.flags[f]=1));
+  if(s.cuando){const h=(s.cuando.horas||[12])[0];E.min=(h*60-HORA_INICIO%1440+2880)%1440;H.flags["ev_"+s.id]=1;H.eventos={[s.id]:{fin:E.min+1440*s.cuando.dura,dicho:1}}} // un evento: ya empezado y a su hora
+  return E};
  window.objeto=s=>{const M=MAPAS[s.mapa];_dbg.entrarMapa(s.mapa,...(M.inicio||Object.values(MAPAS).flatMap(q=>q.salidas).find(q=>q.destino===s.mapa&&q.llegada).llegada));return M.objs.find(o=>o.usar==="suc_"+s.id)}});
 for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
-await p.waitForTimeout(500);
+await p.waitForTimeout(500);return p};
+const PARTES=4,ps=await Promise.all(Array.from({length:PARTES},abrir)),p=ps[0];
 // 1) cada opción de cada suceso: se llega andando, se elige, deja su marca, no se repite y sus consecuencias llegan en su día
-let r=await p.evaluate(()=>{const mal=[],raro=/undefined|NaN|\[object|null/;let n=0;
- for(const s of SUCESOS)for(const[t,ef]of s.op){n++;const E=lista(s),H=_dbg.H,o=objeto(s),q=s.id+" «"+t+"»: ";if(!o){mal.push(q+"no está en el mapa");continue}
+let r=(await Promise.all(ps.map((p,i)=>p.evaluate(([i,k])=>{const mal=[],raro=/undefined|NaN|\[object|null/;let n=0;
+ for(const s of SUCESOS.filter((s,j)=>j%k===i))for(const[t,ef]of s.op){n++;const E=lista(s),H=_dbg.H,o=objeto(s),q=s.id+" «"+t+"»: ";if(!o){mal.push(q+"no está en el mapa");continue}
   if(!junto(s.mapa,o)){mal.push(q+"no se llega");continue}if(!_dbg.sucesoPend(o))mal.push(q+"sin brillo");
   _dbg.interactuar();if(H.flags["suc_"+s.id])mal.push(q+"decidido antes de elegir");if(raro.test(document.querySelector('#modal').textContent))mal.push(q+"texto raro");
   if(!pulsa(t)){mal.push(q+"falta la opción "+document.querySelector('#modal').textContent.slice(0,80));continue}
@@ -27,7 +32,8 @@ let r=await p.evaluate(()=>{const mal=[],raro=/undefined|NaN|\[object|null/;let 
   _dbg.cerrarModal();_dbg.abrirSuceso(s,o);if(botones().some(b=>b.dataset.n!==undefined))mal.push(q+"se puede repetir");_dbg.cerrarModal();
   const dd=s.despues?s.despues.filter(d=>d[0]===ef.flag||d[0]==="suc_"+s.id):[];for(const d of dd){const txt=()=>E.registro.some(x=>x.t===d[2]);if(d[1]>1){E.min=600+1440*(d[1]-1);_dbg.revisarSucesos();if(txt())mal.push(q+"consecuencia antes de tiempo")}E.min=600+1440*(d[1]+1);for(let k=0;k<5;k++)_dbg.revisarSucesos();
    if(E.registro.filter(x=>x.t===d[2]).length!==1)mal.push(q+"consecuencia no llega una vez")}}
- return{mal,n}});ok(!r.mal.length,`las ${r.n} opciones funcionan y sus consecuencias llegan una vez `+r.mal.join('; '));
+ return{mal,n}},[i,PARTES])))).reduce((a,x)=>({mal:[...a.mal,...x.mal],n:a.n+x.n}));await Promise.all(ps.slice(1).map(p=>p.close()));
+ok(!r.mal.length,`las ${r.n} opciones funcionan y sus consecuencias llegan una vez `+r.mal.join('; '));
 // 2) las historias que nacen de ellos se abren al decidir, y no antes
 r=await p.evaluate(()=>{const mal=[];for(const[h,f]of[["nilo_saco","saco_callado"],["fenna_tartas","trasgo_libre"],["tobias_peaje","peaje_trabajo"],["corvin_vigia","vigia_rio"]]){const E=nueva(3),H=_dbg.H,hay=()=>_dbg.histMias(0).some(b=>b.id===h);if(hay())mal.push(h+" antes");const s=SUCESOS.find(s=>s.op.some(o=>o[1].flag===f));H.flags[f]=1;H.flags["suc_"+s.id]=1;if(!hay())mal.push(h+" no se abre")}return mal});ok(!r.length,'de cuatro elecciones nace una historia con un vecino '+r.join('; '));
 // 3) partida antigua: sin campos nuevos, y con la mina cerrada no se rumorea al minero
