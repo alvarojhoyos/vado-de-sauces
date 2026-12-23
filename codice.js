@@ -179,7 +179,7 @@ const horaJuego=()=>{const v=window.vivo&&window.vivo();return v?v.f.h:12};
  const y=h.y;if(!y)return;let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=vivos(C.enem)[0];
  if(y.est&&obj&&obj.vida>0)ponerEstado(C,P,obj,y.est[0],y.est[1],h.atr||P.ataca,log,rnd,y.est[2]);
  if(y.mej){P.mods=P.mods.filter(m=>m.id!==y.mej.id);P.mods.push({...y.mej})}
- if(y.limpia){const n=Object.keys(P.estados).length;P.estados={};log(n?"Quedas limpio de estados alterados.":"No tenías estados alterados.",{a:P,mejora:1})}
+ if(y.limpia){const n=Object.keys(P.estados).length;P.estados={};log(n?"Quedas limpio de estados alterados.":"No tenías estados alterados.",{a:P,mejora:1,fx:h.mej||h.cura?undefined:acc.id})}
  if(y.debil&&obj&&C.best){const d=Object.entries(obj.debil||{}).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1])[0];
   if(d){C.best(obj,"tipo",d[0]);log(`Descubres que ${obj.nombre} es débil a ${d[0]}.`,{obj,debil:d[0]})}else log(`${obj.nombre} no tiene una debilidad clara.`)}}}
 // Herrería: lo suma forja.js (extraPrueba) si existe.

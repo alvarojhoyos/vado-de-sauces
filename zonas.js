@@ -87,17 +87,20 @@ crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},a
  if(F.inmuneEst){m.inmuneA=m.inmuneA||{};F.inmuneEst.forEach(k=>m.inmuneA[k]=1e9)}
  if(F.petrificada)m.mods.push({id:"Petrificada",t:99,recibe:-50});
  return m};
+// Niveles 21-100: los enemigos de las zonas altas (nivel 12 o más, sin jefes) suben con el jugador. Hasta el 20 no cambia nada.
+function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],x=nivelPJ>20&&!S.jefe&&S.nivel>=12?nivelPJ-20:0,m=crearMonstruo(esp,noche+x);
+ if(x)m.vida=m.vidaMax=Math.round(m.vida/(1+.025*x));return m}
 // Turno de los monstruos nuevos: llamar refuerzos, furia, curarse o protegerse. Lo demás lo decide el turno de siempre.
 const _accion=accionMonstruo;
 accionMonstruo=function(C,m,log,rnd){const F=FICHA[m.esp]||{};
  if(F.petrificada&&m.mods.some(x=>x.id==="Petrificada")){m.mods=m.mods.filter(x=>x.id!=="Petrificada");log(`${m.nombre} despierta de su piedra.`)}
  if(F.llama&&!m.llamo&&m.vida<m.vidaMax*F.llama.umbral){m.llamo=1;C.enem.push(...Array.from({length:F.llama.n},()=>crearMonstruo(F.llama.esp)));log(`${m.nombre} ${F.llama.txt}`);C.nuevos=1;if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.info)||{nombre:"Llamada"});return}
- if(F.furia&&!m.furia&&m.vida<m.vidaMax*.5){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:apoyo(m)});log(`${m.nombre} se enfurece.`,{a:m,mejora:1});if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.nombre==="Furia")||{nombre:"Furia"});return}
+ if(F.furia&&!m.furia&&m.vida<m.vidaMax*.5){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:apoyo(m)});log(`${m.nombre} se enfurece.`,{a:m,mejora:1,fx:"com_animo"});if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.nombre==="Furia")||{nombre:"Furia"});return}
  const ap=(F.habs||[]).filter(h=>h.apoyo&&!(h.unaVez&&m["usó_"+h.nombre])&&(!h.cura||m.vida<m.vidaMax*.6)&&(!h.protege||!m.mods.some(x=>x.id==="Protección")));
  if(ap.length&&!m.estados.Confusión&&!m.estados.Provocado&&rnd()<.3){const h=ap[rnd()*ap.length|0];m["usó_"+h.nombre]=1;if(C.bestVisto)C.bestVisto(m,h);
   if(cortaHechizo(C,m,h,log,rnd))return;
-  if(h.cura)curar(C,m,h.cura,log,h.nombre);
-  if(h.protege){m.mods=m.mods.filter(x=>x.id!=="Protección");m.mods.push({id:"Protección",t:3,def:apoyo(m)});log(`${m.nombre} usa ${h.nombre}: Protección.`,{a:m,mejora:1})}
+  if(h.cura)curar(C,m,h.cura,conFx(log,"com_curarse",m),h.nombre);
+  if(h.protege){m.mods=m.mods.filter(x=>x.id!=="Protección");m.mods.push({id:"Protección",t:3,def:apoyo(m)});log(`${m.nombre} usa ${h.nombre}: Protección.`,{a:m,mejora:1,fx:"com_guardia"})}
   return}
  const habs=F.habs;if(!habs||!habs.some(h=>h.apoyo||h.info))return _accion(C,m,log,rnd);
  F.habs=habs.filter(h=>!h.apoyo&&!h.info);try{return _accion(C,m,log,rnd)}finally{F.habs=habs}};
