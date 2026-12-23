@@ -103,7 +103,9 @@ class Ventana : Form {
         ta.Carpeta = Aj("carpeta", Path.Combine(ta.Casa, "dibujos")); tCarpeta.Text = ta.Carpeta;
 
         var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(8) };
-        for (int i = 0; i < 6; i++) t.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : i == 5 ? new RowStyle(SizeType.Absolute, 92) : new RowStyle(SizeType.AutoSize)); Controls.Add(t);
+        var vivo = new Vivo(ta.Casa); var pMio = new TabPage("Mis dibujos"); var pVivo = new TabPage("En vivo"); pMio.Controls.Add(t); pVivo.Controls.Add(vivo); var tabs = new TabControl { Dock = DockStyle.Fill }; tabs.TabPages.Add(pMio); tabs.TabPages.Add(pVivo); Controls.Add(tabs);
+        vivo.Cambio += s => { if (pVivo.Text != s) pVivo.Text = s; }; Shown += (s, e) => { if (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver")) tabs.SelectedTab = pVivo; }; // --ver: abre en «En vivo»
+        for (int i = 0; i < 6; i++) t.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : i == 5 ? new RowStyle(SizeType.Absolute, 92) : new RowStyle(SizeType.AutoSize));
         t.Controls.Add(Fila(lCodex, B("Comprobar", (s, e) => Comprobar())), 0, 0);
         var fc = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         fc.Controls.Add(new Label { Text = "Guardar en:", AutoSize = true, Margin = new Padding(3, 8, 3, 3) }); tCarpeta.Margin = new Padding(3, 5, 3, 3); fc.Controls.Add(tCarpeta); fc.Controls.Add(B("Elegir carpeta…", (s, e) => Elegir())); fc.Controls.Add(B("Abrir carpeta", (s, e) => { Directory.CreateDirectory(ta.Carpeta); Process.Start(ta.Carpeta); })); t.Controls.Add(fc, 0, 1);
@@ -111,7 +113,7 @@ class Ventana : Form {
         var sp = new SplitContainer { Dock = DockStyle.Fill, Size = new Size(1000, 400) }; sp.SplitterDistance = 430; sp.Panel1.Controls.Add(arbol);
         var der = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1 }; der.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); der.RowStyles.Add(new RowStyle(SizeType.Absolute, 40)); der.RowStyles.Add(new RowStyle(SizeType.AutoSize)); der.Controls.Add(foto, 0, 0); der.Controls.Add(lNota, 0, 1); der.Controls.Add(Fila(bBien, bRep), 0, 2); sp.Panel2.Controls.Add(der); t.Controls.Add(sp, 0, 3);
         var ab = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Fill }; ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        bIr.Font = new Font(Font, FontStyle.Bold); lEst.Margin = new Padding(3, 8, 3, 3); ab.Controls.Add(bIr); ab.Controls.Add(lEst); ab.Controls.Add(barra); ab.Controls.Add(B("Preparar ZIP para subir", (s, e) => Zip())); t.Controls.Add(ab, 0, 4); t.Controls.Add(tReg, 0, 5);
+        bIr.Font = new Font(Font, FontStyle.Bold); lEst.Margin = new Padding(3, 8, 3, 3); ab.Controls.Add(bIr); ab.Controls.Add(lEst); ab.Controls.Add(barra); ab.Controls.Add(Fila(B("Abrir los ZIP para colaboradores", (s, e) => { var z = Path.Combine(ta.Carpeta, "para subir"); Directory.CreateDirectory(z); Process.Start(z); }), B("Preparar ZIP para subir", (s, e) => Zip()))); t.Controls.Add(ab, 0, 4); t.Controls.Add(tReg, 0, 5);
 
         foreach (var g in ta.Gs) { g.Nodo = arbol.Nodes.Add(g.N); g.Nodo.Tag = g; foreach (var x in g.Ts) { x.Nodo = g.Nodo.Nodes.Add(x.T); x.Nodo.Tag = x; } }
         Cargar(); var sel = Aj("marcados", null); Marcar(x => sel == null ? ta.Prueba.Contains(x.Id) : ("," + sel + ",").Contains("," + x.Id + ","));
