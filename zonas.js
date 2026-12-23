@@ -77,8 +77,8 @@ Object.assign(TAM,{espinoso:2.4,hongo:2.2,sapo:2,cangrejo:2,serpiente:2.2,cieno:
 // Inmunidades a estados y gárgola petrificada al empezar el combate.
 // Ajuste de dificultad (18-12-2026, todo lo abierto para niveles 1-20; el Engendro es el tope y pide nivel 20 bien entrenado): [vida, daño] sobre lo normal de su rango.
 const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.6,.45],engendro:[.45,.55]};
-// Equipo hasta nivel 20: la herrería y el almacén venden piezas Poco común de nivel 8, 11, 14, 17 y 20 cuando te acercas a ese nivel (2 niveles antes).
-{const tramos=pj=>[8,11,14,17,20].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
+// Equipo hasta nivel 50: la herrería y el almacén venden piezas Poco común cada 3 niveles, del 8 al 50, cuando te acercas a ese nivel (2 niveles antes).
+{const tramos=pj=>[8,11,14,17,20,23,26,29,32,35,38,41,44,47,50].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
  ampliarTiendas("herreria",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l});
  ampliarTiendas("almacen",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l})}
 const _crear=crearMonstruo;
@@ -88,7 +88,8 @@ crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},a
  if(F.petrificada)m.mods.push({id:"Petrificada",t:99,recibe:-50});
  return m};
 // Niveles 21-100: los enemigos de las zonas altas (nivel 12 o más, sin jefes) suben con el jugador. Hasta el 20 no cambia nada.
-function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],x=nivelPJ>20&&!S.jefe&&S.nivel>=12?nivelPJ-20:0,m=crearMonstruo(esp,noche+x);
+// La distancia que les saca el jugador se cierra poco a poco: a nivel 20 es la de siempre y del 30 en adelante van a su par, para que el equipo y las evoluciones se noten.
+function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],d=nivelPJ-20,x=d>0&&!S.jefe&&S.nivel>=12?d+Math.round((20-S.nivel)*Math.min(1,d/10)):0,m=crearMonstruo(esp,noche+x);
  if(x)m.vida=m.vidaMax=Math.round(m.vida/(1+.025*x));return m}
 // Turno de los monstruos nuevos: llamar refuerzos, furia, curarse o protegerse. Lo demás lo decide el turno de siempre.
 const _accion=accionMonstruo;

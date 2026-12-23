@@ -93,7 +93,7 @@ function piezaForjada(r,tipo,calidad,pj,nombre){const d=r.da,F=FICHA[d.esp]||{},
  let ri=RAR_ORDEN.indexOf(d.rareza),nivel=d.nivel;
  if(calidad==="logrado")ri=Math.min(4,ri+1);else if(calidad==="defectuoso"){if(ri>0)ri--;else nivel=Math.max(1,nivel-1)}
  const ran=RANURA_DE(tipo==="anillo"?"amuleto":tipo),[s,g]=SUST[tipo],adj=ADJ[calidad][g];
- const atr=ran==="arma"?(ATR_ARMA[tipo]||"fue"):tipo==="anillo"||tipo==="amuleto"?((F.altos||[])[0]||"dfm"):"dff"; // joyas: el atributo fuerte del monstruo
+ const atr=d.atr?d.atr[tipo]:ran==="arma"?(ATR_ARMA[tipo]||"fue"):tipo==="anillo"||tipo==="amuleto"?((F.altos||[])[0]||"dfm"):"dff"; // joyas: el atributo fuerte del monstruo
  const limpio=String(nombre||"").replace(/[<>"'&]/g,"").trim().slice(0,28);
  return{nombre:limpio||`${s}${adj?" "+adj:""} de ${mat.nombre.toLowerCase()}`,ranura:tipo==="anillo"?"anillo":ran,tipo,rareza:RAR_ORDEN[ri],nivel,atr,
   dosManos:ran==="arma"&&DOS_MANOS.includes(tipo),forjada:1,d:`${calidad==="logrado"?"Obra lograda. ":calidad==="defectuoso"?"Le faltó oficio. ":""}Hecha por ${pj.nombre} con ${mat.nombre.toLowerCase()}`}}
@@ -124,7 +124,7 @@ function experimentar(pj,mesa,ids){ids=[...new Set(ids)];if(ids.length<1||ids.le
  return{pista:cands.some(([,r])=>ids.every(id=>r.pide.some(p=>p[0]===id)))}}
 // Lo que enseña el maestro: recetas de monstruos que ya derrotaste (o sin monstruo). Precio: 10 + 5 × nivel.
 const precioEnsenar=r=>10+5*(r.nivel||1);
-function ensenables(pj,mesa,derrotados){return Object.entries(RECETAS).filter(([id,r])=>r.mesa===mesa&&!conoce(pj,id)&&
+function ensenables(pj,mesa,derrotados){return Object.entries(RECETAS).filter(([id,r])=>r.mesa===mesa&&!conoce(pj,id)&&pj.nivel>=(r.desde||1)&&
  r.pide.every(([m])=>COMPRADOS.includes(m)||!FICHA_DE(m)||derrotados(FICHA_DE(m)))).map(([id])=>id)}
 const FICHA_DE=id=>Object.keys(FICHA).find(esp=>[...(FICHA[esp].mat||[]),FICHA[esp].extra].some(m=>m&&m[0]===id));
 function aprenderReceta(pj,id){const r=RECETAS[id];if(!r||conoce(pj,id))return{error:"No hay nada que aprender."};const p=precioEnsenar(r);

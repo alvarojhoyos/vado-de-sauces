@@ -80,7 +80,7 @@ console.assert(Object.values(SUBCLASES).flat().every(([n])=>REGLA_SUB[n]),"T05: 
 
 // ---------- dibujo del sauce (pestaña Habilidades) ----------
 let selArbol=null,U; // U: ayudas de juego.js (esc, iconoHab, objArte), que viven dentro de su ámbito
-const ROM=["","I","II","III"];
+const ROM=["","I","II","III","✦"]; // ✦ = evolucionada (evoluciones.js)
 // Hojas de cada rama. estado: tiene | puede (hay nivel y puntos) | abierta (hay nivel, faltan puntos) | sellada (aún no brota) | dormida (rama sin abrir).
 function hojasArbol(pj){const pas=pj.pas||{},hoja=(o)=>o,lv=pj.nivel,pts=pj.puntosHab;
  const deHab=id=>{const h=HAB[id],rg=pj.hab[id],pr=precioRango(pj,id);
@@ -90,8 +90,8 @@ function hojasArbol(pj){const pas=pj.pas||{},hoja=(o)=>o,lv=pj.nivel,pts=pj.punt
  const dePas=(id,n,nombre,rz)=>{const pr=precioPasiva(pj,id);return hoja({k:"p:"+id,id,tipo:"pas",nombre,rz,n,pr,rg:pas[id],estado:pas[id]?"tiene":!pr||lv<n?"sellada":pts>=pr.pts?"puede":"abierta"})};
  // Clase: habilidades de clase y sus pasivas, por nivel.
  const clase=[...Object.keys(HAB).filter(id=>HAB[id].c===pj.clase&&!HAB[id].sub).map(deHab),...(PASIVAS[pj.clase]||[]).map(p=>dePas(...p))].sort((a,b)=>a.n-b.n);
- // Subclase: rasgo, habilidad y camino afianzado; luego dos hojas que brotan más allá del Valle (evoluciones, niveles 25 y 60).
- let sub;const lejos=[25,60].map(n=>({k:"s:lejos"+n,tipo:"lejos",estado:"sellada",n}));
+ // Subclase: rasgo, habilidad y camino afianzado; luego la hoja que brota más allá del Valle (evolución de nivel 60).
+ let sub;const lejos=[60].map(n=>({k:"s:lejos"+n,tipo:"lejos",estado:"sellada",n}));
  if(pj.subclase){const s=(SUBCLASES[pj.clase]||[]).find(x=>x[0]===pj.subclase)||[];
   sub=[{k:"s:rasgo",tipo:"rasgo",estado:"tiene",n:10,nombre:pj.subclase,texto:s[2]||""},deHab(SUBRASGO[pj.subclase].hab),dePas(AFIANZA.id,AFIANZA.n,"Camino afianzado",SUBRASGO[pj.subclase]),...lejos]}
  else sub=[{k:"s:rasgo",tipo:"rasgo",estado:"sellada",n:10},{k:"s:hab",tipo:"lejos",estado:"sellada",n:10},{k:"s:af",tipo:"lejos",estado:"sellada",n:AFIANZA.n},...lejos];
@@ -110,11 +110,11 @@ function iconoHoja(x){if(x.tipo==="hab")return U.iconoHab(HAB[x.id]);if(x.tipo==
 const pasTxt=(x,rg=x.rg)=>x.id===AFIANZA.id?`Tu rasgo de subclase rinde un ${pct(afianzaF(rg||1))} % más: ${pasDesc(Object.fromEntries(Object.entries(x.rz).map(([k,v])=>[k,typeof v==="number"?Math.round(v*afianzaF(rg||1)*1e3)/1e3:v])))}`:pasDesc(pasRango(x.rz,rg||1));
 // Pie común de toda hoja: qué gana en el siguiente rango y el botón para aprender o subir.
 function ganaRango(pj,x){const h=HAB[x.id];return(h?cambiosRango(...[x.rg,x.rg+1].map(r=>habPartes(habRango(h,r),baseDe(pj),pj))):cambiosRango([pasTxt(x)],[pasTxt(x,x.rg+1)])).join("; ")}
-function pieHoja(pj,x){const pr=x.pr,rg=x.rg;if(!pr)return`<p class="max">Rango máximo</p>`;const nv=pr.nivel&&pj.nivel<pr.nivel;
- return`${rg?`<p><b>Al subir a rango ${ROM[rg+1]}:</b> ${U.esc(ganaRango(pj,x))}.</p>`:""}<button data-arb="${x.k}"${nv||pj.puntosHab<pr.pts?" disabled":""}>${rg?`Subir a rango ${ROM[rg+1]}`:"Aprender"} · ${pr.pts} punto${pr.pts>1?"s":""}${nv?`<small>desde nivel ${pr.nivel}</small>`:""}</button>`}
+function pieHoja(pj,x){const pr=x.pr,rg=x.rg;if(!pr)return`<p class="max">${rg>=EVO_RANGO?"Evolucionada":"Rango máximo"}</p>`;const evo=rg===RANGO_MAX,sube=evo?"Evolucionar":`Subir a rango ${ROM[rg+1]}`;const nv=pr.nivel&&pj.nivel<pr.nivel;
+ return`${rg?`<p><b>${evo?`Al evolucionar a «${U.esc(EVO[x.id][0])}»`:`Al subir a rango ${ROM[rg+1]}`}:</b> ${U.esc(ganaRango(pj,x))}.</p>`:""}<button data-arb="${x.k}"${nv||pj.puntosHab<pr.pts?" disabled":""}>${rg?sube:"Aprender"} · ${pr.pts} punto${pr.pts>1?"s":""}${nv?`<small>desde nivel ${pr.nivel}</small>`:""}</button>`}
 // Al pasar el ratón por una hoja que ya se conoce: nombre, qué hace y sus palabras clave (glosario.js).
 function tipHoja(pj,x){if(!["tiene","puede","abierta"].includes(x.estado)||x.tipo==="mas"||x.tipo==="lejos")return"";const h=x.tipo==="hab"&&HAB[x.id],t=h?habDesc(habRango(h,x.rg),baseDe(pj),pj):x.tipo==="pas"?pasTxt(x):x.texto;
- return t?` data-tt="${U.esc(h?h.nombre:x.nombre)}" data-td="${U.esc(t)}."`:""}
+ return t?` data-tt="${U.esc(h?habRango(h,x.rg).nombre:x.nombre)}" data-td="${U.esc(t)}."`:""}
 function detalleCodice(pj,x){const C=CODICES[pj.codice.id],h=HAB[x.id],pr=x.pr||{};
  const que=x.tipo==="pas"?`Pasiva · ${RAR_NOM[x.r]}`:`${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[x.r]}`;
  const txt=x.tipo==="pas"?pasTxt(x):habDesc(habRango(h,x.rg),baseDe(pj),pj);
@@ -131,8 +131,8 @@ function detalleHoja(pj,x){
  if(x.estado==="sellada"&&x.tipo!=="hab"&&x.tipo!=="pas"||x.estado==="sellada"&&lv(pj)<x.n)return`<h4>Una hoja que aún no brota</h4><p>${x.n?`Se abre hacia el nivel ${x.n}.`:""}${x.k.startsWith("s:")&&!pj.subclase?" Tu camino se revela desde el nivel 10, según cómo juegues.":""}${x.n>20?" Más allá de lo que hoy se conoce del Valle.":""}</p>`;
  if(x.tipo==="rasgo")return`<h4>${U.esc(x.nombre)} · rasgo de subclase</h4><p>${U.esc(x.texto)}.${(pj.pas||{})[AFIANZA.id]?` Afianzado: +${pct(afianzaF(pj.pas[AFIANZA.id]))} %.`:""}</p><p class="nota">Pasiva: siempre activa. Mejora con la hoja «Camino afianzado», desde el nivel ${AFIANZA.n}.</p>`;
  if(x.tipo==="pas")return`<h4>${U.esc(x.nombre)}${x.rg?" "+ROM[x.rg]:""} · pasiva</h4><p>${U.esc(pasTxt(x))}.</p>${x.rg?`<p class="nota">Siempre activa.</p>`:""}${pieHoja(pj,x)}`;
- const h=HAB[x.id];
- return`<h4>${U.esc(h.nombre)}${x.rg?" "+ROM[x.rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(habRango(h,x.rg),baseDe(pj),pj))}.</p>${pieHoja(pj,x)}`}
+ const h=habRango(HAB[x.id],x.rg);
+ return`<h4>${U.esc(h.nombre)}${x.rg?" "+ROM[x.rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h,baseDe(pj),pj))}.</p>${pieHoja(pj,x)}`}
 const lv=pj=>pj.nivel;
 function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=ramas.flatMap(r=>r.hojas);
  if(!todas.some(x=>x.k===selArbol))selArbol=(todas.find(x=>x.estado==="puede")||todas.find(x=>x.estado==="tiene")||todas[0]).k;
@@ -144,7 +144,7 @@ function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=rama
   <div class="ramas">${ramas.map(r=>`<section class="rama rama-${r.id}" aria-label="Rama ${r.nombre}"><header><b>${r.nombre}</b><small>${U.esc(r.sub)}</small><small class="cuenta">${cuenta(r)}</small></header>
    <ol>${r.hojas.map(x=>`<li><button class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}"${tipHoja(pj,x)} aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button></li>`).join("")}</ol></section>`).join("")}</div></div>
   <div class="hoja-detalle" aria-live="polite">${detalleHoja(pj,sel)}</div></div>
-  <p class="nota">Las pasivas (hojas con borde de puntos) siempre están activas. Todas las hojas, también las pasivas, tienen tres rangos y mejoran en cada uno: elige una para ver qué gana. Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
+  <p class="nota">Las pasivas (hojas con borde de puntos) siempre están activas. Todas las hojas, también las pasivas, tienen tres rangos y mejoran en cada uno: elige una para ver qué gana. Desde el nivel 25, las de clase y subclase que estén en rango III pueden evolucionar. Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
  const copa=el.querySelector(".sauce-copa"),a=U.objArte({tipo:"sauce"}).img;copa.width=a.width;copa.height=Math.round(a.height*.62);copa.getContext("2d").drawImage(a,0,0);
  el.querySelectorAll(".hoja-h").forEach(b=>{const x=todas.find(y=>y.k===b.dataset.k),c=b.querySelector("canvas");if(c)c.getContext("2d").drawImage(iconoHoja(x),0,0);
   b.onclick=()=>{selArbol=x.k;pintarArbol(el,pj,hecho);const d=el.querySelector(".hoja-detalle");if(innerWidth<=760&&d.scrollIntoView)d.scrollIntoView({block:"nearest"})}});

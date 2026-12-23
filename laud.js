@@ -1,5 +1,5 @@
 // Instrumento del bardo (2/2): datos del laúd (daño, estadística, nombres), venta en el Almacén solo para bardos e icono de inventario.
-ARMA_NOMBRE.laud="Laúd de nogal";ARMA_NOMBRE.laud="Laúd de nogal";TIPO_ARMA.laud="Contundente";ATR_ARMA.laud="mag";NOMBRE_PIEZA.laud=["Laúd de nogal","Laúd de cedro","Laúd de maestro"];
+ARMA_NOMBRE.laud="Laúd de nogal";ARMA_NOMBRE.laud="Laúd de nogal";TIPO_ARMA.laud="Contundente";ATR_ARMA.laud="mag";NOMBRE_PIEZA.laud=["Laúd de nogal","Laúd de cedro","Laúd de maestro","Laúd de palosanto","Laúd de corte"];
 EST_EFECTO.Provocado="se lanza a por quien lo provocó: solo usa su ataque básico (ni habilidades ni curas) y baja la guardia, −15 % de defensa física y mágica";
 {const marcar=r=>window.marcarGlosario&&marcarGlosario(r); // las palabras clave se explican en glosario.js
  let pend=0;const st=document.createElement("style");st.textContent=".kw{border-bottom:1px dotted currentColor;cursor:help}.mon-mis{float:left;width:64px;height:64px;image-rendering:pixelated;margin:2px 12px 6px 0;background:rgba(0,0,0,.18);border-radius:8px}";document.head.append(st);
