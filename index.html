@@ -1043,7 +1043,8 @@ const TAM_GRUPO_MAX=4; // los compañeros de historia los decide Alvaro (compane
 // Lo que ganan los enemigos, [Vida, daño], por cada compañero: un jugador pesa más que un vecino, que pega y aguanta menos. Medido con herramientas/simular_grupo.js (niveles 1 a 20).
 const ESCALA_NPC={todos:[.7,.4],juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]},ESCALA_JUG={todos:[1,.6],juncia:[1,1],engendro:[1,.8]};
 // Ajusta Vida y daño del enemigo a los compañeros que hay ahora. m.esc = lo ya aplicado, así que se puede repetir cuando entra alguien o llegan refuerzos.
-function escalarGrupo(m,alis){const e=[1,1],x=m.esc||e;m.esc=alis.reduce((s,a)=>{const T=a.hum?ESCALA_JUG:ESCALA_NPC,[v,d]=T[m.esp]||T.todos;return[s[0]+v,s[1]+d]},e);
+function escalarGrupo(m,alis){alis=alis.filter(a=>!a.mascota); // la mascota no hace más fuertes a los enemigos
+ const e=[1,1],x=m.esc||e;m.esc=alis.reduce((s,a)=>{const T=a.hum?ESCALA_JUG:ESCALA_NPC,[v,d]=T[m.esp]||T.todos;return[s[0]+v,s[1]+d]},e);
  const f=m.esc[0]/x[0];m.vidaMax=Math.round(m.vidaMax*f);m.vida=Math.round(m.vida*f);m.dm=(m.dm||1)*m.esc[1]/x[1]}
 const tamGrupoNivel=N=>N>=15?4:N>=10?3:N>=5?2:1;
 function grupoIds(){if(E.companero){E.grupo=[...(E.grupo||[]),E.companero.id];E.companero=null} // migra partidas con un único compañero (T08)
@@ -1745,6 +1746,11 @@ const COLOR_TIPO={Cortante:"#e8eef6",Contundente:"#d8c8a0",Perforante:"#f0f0d0",
 const POS_ENEM=[[[470,222]],[[430,232],[548,206]],[[415,240],[525,206],[578,252]],[[408,244],[500,204],[590,236],[530,262]],[[408,244],[500,204],[590,236],[530,262],[450,196]],[[408,244],[500,204],[590,236],[530,262],[450,196],[600,190]]];
 const W_ESC=640,H_ESC=360,POS_ALI=[[60,236],[246,236],[60,322]];
 // rem: {enem, alis} cuando el combate lo resuelve otro jugador y aquí solo se muestra y se eligen las acciones propias.
+// Mascota de «Amigo de Bestias»: un perro pastor que pelea a tu lado (Poder 6, como dice el talento). Solo en solitario; el multijugador queda pendiente. No se guarda en la partida.
+function ponerPerro(C){if(mjActivo()||E.pj.talento!=="Amigo de Bestias")return;const N=E.pj.nivel,K=CLASES.guerrero,v=Math.max(25,Math.round(C.pj.vidaMax*.4)),a={};
+ ATR.forEach(k=>{const crudo=K.clave.includes(k)?13+3*(N-1):7+1.5*(N-1);a[k]=(crudo+.45*(2*N+4)/3)*(1+.1/3)});
+ const A={aliado:1,mascota:1,nombre:"Perro pastor",clase:"guerrero",N,a,vida:v,vidaMax:v,mana:0,manaMax:0,ene:0,eneMax:0,dm:1,ataca:K.ataca,base:"Cortante",poder:6,debil:{},estados:{},mods:[]};
+ C.alis.push(A);C.actAli.push({c:A,img:ARTE.perro_pastor_lado_0||sprMonstruo("lobo",0,false),x:295,y:272,s:1.3,dx:-320,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C)}
 function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].nombre}:ESPECIES[e.esp];if(bloqueo)return;teclas={};ruta=[];
  const h=horaAhora(),n=rem?rem.enem.length:S.jefe?1:e.n||tamGrupo(e.esp);
  const C={pj:du?rem.pj:combatientePJ(E.pj,h===0),pjBase:E.pj.atr,enem:rem?rem.enem:Array.from({length:n},()=>crearMonstruoNivel(e.esp,h<4?1:0,E.pj.nivel)),rangos:E.pj.hab,clase:E.pj.clase,inv:E.pj.inventario,ent:e,sel:0,menu:"principal",lobunas:h<4&&!du,ocupado:1};
@@ -1768,7 +1774,7 @@ function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].
  const noche=esNoche();C.fondo=fondoEscena(noche);
  C.act=[{c:C.pj,img:spritePJ(aspectoPJ(E.pj),"der",0),x:150,y:262,s:1.5,dx:-320,dy:0,a:1,fl:0}];
  C.enem.forEach((m,i)=>C.act.push(actorEnem(C,m,i,320)));
- C.actAli=C.alis.map((A,i)=>{let img;try{img=spritePJ(A.ap||NPCS[A.id].a,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}const p=POS_ALI[i]||POS_ALI[0];return{c:A,img,x:p[0],y:p[1],s:1.3,dx:-320,dy:0,a:1,fl:0,vacio:0,ali:1}});C.alFoto=fotosAli(C);
+ C.actAli=C.alis.map((A,i)=>{let img;try{img=spritePJ(A.ap||NPCS[A.id].a,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}const p=POS_ALI[i]||POS_ALI[0];return{c:A,img,x:p[0],y:p[1],s:1.3,dx:-320,dy:0,a:1,fl:0,vacio:0,ali:1}});C.alFoto=fotosAli(C);if(!rem&&!du)ponerPerro(C);
  C.fx=[];C.tw=[];C.t0=performance.now();C.vivo=true;requestAnimationFrame(t=>cuadroEscena(C,t));
  C.cv.addEventListener("click",ev=>{if(C.ocupado)return;const r=C.cv.getBoundingClientRect(),x=(ev.clientX-r.left)*W_ESC/r.width,y=(ev.clientY-r.top)*H_ESC/r.height;
   const a=C.act.slice(1).filter(a=>a.c.vida>0&&!a.c.fuera).find(a=>Math.abs(x-a.x)<a.img.width*a.s/2&&y<a.y&&y>a.y-a.img.height*a.s);if(a){C.sel=C.enem.indexOf(a.c);pintarCartas();pintarMenu()}});
@@ -1954,7 +1960,8 @@ const _icoH={};function iconoHab(h){const k=h.nombre;if(_icoH[k])return _icoH[k]
 // Entre dos o más jugadores, cada uno gana XP_GRUPO veces la experiencia que ganaría solo, en combates y misiones (Alvaro, 22-12). Los compañeros NPC siguen llevándose su parte.
 const XP_GRUPO=1.5,xpGrupo=(xp,jugadores,npc=0)=>Math.max(1,Math.round(xp*(jugadores>1?XP_GRUPO:1)/(1+npc)));
 console.assert(xpGrupo(12,1)===12&&xpGrupo(12,1,2)===4&&xpGrupo(12,2)===18&&xpGrupo(12,4)===18&&xpGrupo(12,2,1)===9,"xpGrupo");
-function terminarCombate(C){const pj=E.pj,P=C.pj;CB=null;bonoBotin([P,...(C.alis||[]).filter(a=>a.hum)]);cerrarEscena(C);
+function terminarCombate(C){C.alis=(C.alis||[]).filter(a=>!a.mascota); // ni se lleva experiencia
+ const pj=E.pj,P=C.pj;CB=null;bonoBotin([P,...(C.alis||[]).filter(a=>a.hum)]);cerrarEscena(C);
  pj.vida=Math.max(0,Math.round(P.vida));pj.mana=Math.round(P.mana);pj.energia=Math.round(P.ene);
  const caidos=C.enem.filter(m=>m.vida<=0&&!m.fuera);
  if(C.fin==="derrota"){narrarCombate(C,"derrota").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t});evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`);const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);ents=ents.filter(x=>x!==C.ent);E.bajoTecho=true;(mjActivo()&&(C.alis||[]).filter(a=>a.hum).length+1<E.multi.miembros.length?recuperar:pasar)(8*60);
