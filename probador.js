@@ -1,7 +1,7 @@
-// Probador de animaciones de combate (22-12-2026): se abre desde el título del prototipo web.
+// Probador de animaciones de combate (22-12-2026): es la pestaña «Animaciones» de Admin (admin.js), dentro de host.
 // Usa la escena, el motor y los dibujos de verdad: lo que se ve aquí es lo que se ve en una pelea. Trabaja con un personaje de prueba, nunca guarda y al salir recarga la página.
 // J = lo que el bloque del juego (index.html) le presta: iniciarCombate, reproducir, fondoEscena, actorEnem, pintarYo, pintarCartas, info, ponMapa, CB, E.
-function crearProbador(J,aspecto){
+function crearProbador(J,aspecto,host){
  const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  const GRUPOS_EXTRA={talento:"Talentos",raza:"Razas",codice:"Códices"},ARMAS=[["espada","Espada"],["hacha","Hacha"],["maza","Maza"],["lanza","Lanza"],["daga","Daga"],["arco","Arco"],["baculo","Báculo"],["laud","Laúd"],["no","Puños"]];
  // ---- la lista: básicos, habilidades de clase, talentos, razas, códices y monstruos ----
@@ -47,26 +47,24 @@ function crearProbador(J,aspecto){
  const visibles=()=>{const g=$("prGrupo").value,q=$("prBusca").value.trim().toLowerCase();return L.filter(a=>(!g||a.g===g)&&(!q||(a.n+" "+a.sub+" "+a.g).toLowerCase().includes(q)))};
  function lista(){const l=visibles();$("prCuenta").textContent=`${l.length} de ${L.length} · ${l.filter(conDibujo).length} con dibujo`;
   $("prLista").innerHTML=l.map(a=>`<button data-k="${L.indexOf(a)}" aria-pressed="${a===est.a}"><b>${esc(a.n)}</b><small>${esc(a.sub||a.g)}${conDibujo(a)?' · <i>con dibujo</i>':""}</small></button>`).join("")||'<p class="nota">Nada con ese nombre.</p>'}
- const st=document.createElement("style");st.textContent=`#probador{position:fixed;inset:0;z-index:40;background:#0b0f0d;color:#f4ecd0;display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;padding:12px;font:16px "Alegreya Sans",sans-serif}
-#probador .pr-izq{display:flex;flex-direction:column;gap:8px;min-height:0}#probador h2{margin:0;font:700 24px "Pixelify Sans",sans-serif;color:#f6e39a}#probador .nota{margin:0;color:#b9c9b4;font-size:14px}
+ const st=document.createElement("style");st.textContent=`#probador{position:absolute;inset:0;background:#0b0f0d;color:#f4ecd0;display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;padding:12px;font:16px "Alegreya Sans",sans-serif}
+#probador .pr-izq{display:flex;flex-direction:column;gap:8px;min-height:0}#probador .nota{margin:0;color:#b9c9b4;font-size:14px}
 #probador input,#probador select{font:inherit;min-height:44px;width:100%;box-sizing:border-box;padding:0 10px;background:#1c2620;color:#f4ecd0;border:1px solid #6a5a30;border-radius:6px}
 #prLista{flex:1;min-height:0;overflow:auto;display:grid;gap:4px;align-content:start}#prLista button{display:grid;justify-items:start;text-align:left;min-height:44px;padding:5px 10px;background:#1c2620;border:1px solid #35443a;color:#f4ecd0;border-radius:6px;box-shadow:none;transform:none}#prLista button:hover{border-color:#b9a050}#prLista button[aria-pressed=true]{background:#4a3a18;border-color:#f6d860}#prLista small{color:#b9c9b4;font:14px "Alegreya Sans",sans-serif}#prLista i{color:#8fe08a;font-style:normal}
-#probador .pr-der{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}#probador .pr-op{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:8px;align-items:end}#probador label{display:grid;gap:3px;font-size:14px;color:#b9c9b4}#probador .pr-op button{min-height:44px}
+#probador .pr-der{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}#probador .pr-op{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end}#probador label{display:grid;gap:3px;font-size:14px;color:#b9c9b4}#probador .pr-op button{min-height:44px}
 #prEscena{flex:1;min-height:0;display:grid;place-items:start center;container-type:size}#prEscena #escena{position:static;width:100%;height:100%;background:none;place-items:start center}#prEscena .esc-caja{width:min(100cqw,177.7cqh)}#prEscena .esc-titulo{display:none}#prUsar{grid-column:1/-1;font-size:clamp(18px,2vw,28px);min-height:48px}
 @media(max-width:900px){#probador{grid-template-columns:minmax(0,1fr);overflow:auto;align-content:start}#probador .pr-der{order:-1}#probador .pr-op{grid-template-columns:1fr 1fr}#prLista{max-height:50vh}#prEscena{container-type:inline-size;flex:none}#prEscena{padding-bottom:250px}#prEscena .esc-caja{width:100cqw;overflow:visible}#prEscena .esc-pie{position:absolute;top:100%;bottom:auto;height:240px;box-sizing:border-box;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:8px 0;background:none}#prEscena .esc-menu{grid-column:1/-1}#prEscena .esc-banda{display:none}#probador .pr-der{overflow-x:clip}#prEscena .esc-yo .mini{min-width:0}}`;
- document.head.append(st);
  const d=document.createElement("div");d.id="probador";const op=l=>l.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");
  const FONDOS=[["plaza","Pueblo"],["ribera","Ribera"],["bosque","Bosque"],["faldas","Faldas"],["mina","Mina"]];
- d.innerHTML=`<div class="pr-izq"><h2>Probar animaciones</h2><input id="prBusca" type="search" placeholder="Buscar ataque" aria-label="Buscar ataque"><select id="prGrupo" aria-label="Grupo">${op([["","Todos los grupos"],...GR.map(g=>[g,g])])}</select><p class="nota" id="prCuenta"></p><div id="prLista"></div></div>
-  <div class="pr-der"><div class="pr-op"><label>Enemigo<select id="prEsp">${op(Object.keys(FICHA).map(e=>[e,ESPECIES[e].nombre]).sort((a,b)=>a[1].localeCompare(b[1])))}</select></label><label>Cuántos<select id="prN">${op([[1,"1"],[2,"2"],[3,"3"]])}</select></label><label>Resultado<select id="prRes">${op([["acierta","Acierta"],["critico","Crítico"],["falla","Falla"]])}</select></label><label>Fondo<select id="prFondo">${op(FONDOS)}</select></label><label>Cuerpo<select id="prCuerpo">${op([...CUERPOS.map(k=>[k,`Maniquí ${k.replace("_"," ")}`]),["","Tu personaje"]])}</select></label><button id="prSalir" class="sec">Salir</button></div><div id="prEscena"></div></div>`;
- document.body.append(d);
+ d.innerHTML=`<div class="pr-izq"><input id="prBusca" type="search" placeholder="Buscar ataque" aria-label="Buscar ataque"><select id="prGrupo" aria-label="Grupo">${op([["","Todos los grupos"],...GR.map(g=>[g,g])])}</select><p class="nota" id="prCuenta"></p><div id="prLista"></div></div>
+  <div class="pr-der"><div class="pr-op"><label>Enemigo<select id="prEsp">${op(Object.keys(FICHA).map(e=>[e,ESPECIES[e].nombre]).sort((a,b)=>a[1].localeCompare(b[1])))}</select></label><label>Cuántos<select id="prN">${op([[1,"1"],[2,"2"],[3,"3"]])}</select></label><label>Resultado<select id="prRes">${op([["acierta","Acierta"],["critico","Crítico"],["falla","Falla"]])}</select></label><label>Fondo<select id="prFondo">${op(FONDOS)}</select></label><label>Cuerpo<select id="prCuerpo">${op([...CUERPOS.map(k=>[k,`Maniquí ${k.replace("_"," ")}`]),["","Tu personaje"]])}</select></label></div><div id="prEscena"></div></div>`;
+ d.prepend(st);host.append(d);
  $("prLista").onclick=e=>{const b=e.target.closest("[data-k]");if(!b||est.ocupado)return;est.a=L[+b.dataset.k];$("prLista").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));mostrar()};
  $("prBusca").oninput=$("prGrupo").onchange=lista;$("prEsp").value=est.esp;
  const cambia=f=>e=>{f(e.target.value);if(!est.ocupado&&J.CB)mostrar()};
  $("prEsp").onchange=cambia(v=>est.esp=v);$("prN").onchange=cambia(v=>est.n=+v);$("prRes").onchange=cambia(v=>est.res=v);
  $("prCuerpo").onchange=cambia(v=>est.cuerpo=v);
  $("prFondo").onchange=e=>{const v=e.target.value;J.ponMapa({nombre:"Prueba",zona:v==="plaza"?"pueblo":v});J.CB.fondo=J.fondoEscena(false)};
- $("prSalir").onclick=()=>location.reload();
- lista();Promise.resolve(window.ARTE_TARDE).then(lista,()=>{}); // los dibujos llegan por partes
+ lista();Promise.resolve(window.ARTE_TARDE).then(()=>d.isConnected&&lista(),()=>{}); // los dibujos llegan por partes
  J.E.pj=personaje();J.ponMapa({nombre:"Prueba",zona:"pueblo"});
  return{abrir(){J.iniciarCombate({tipo:"mon",esp:est.esp,id:"prueba",x:0,y:0,n:1});$("prEscena").append(J.CB.dom)},menu(){if(!est.ocupado)pintarBoton()},usar,L,est,preparar}}
