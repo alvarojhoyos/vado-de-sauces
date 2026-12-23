@@ -64,7 +64,7 @@ class Taller {
         string ne = null; if ((string)t.R["m"] == "expresiones") { var de = Por.Values.First(x => x.Arch.Contains("arte/retratos/" + t.Adj[0])); ne = Final(de, de.Arch[0]); if (!File.Exists(ne)) ne = null; }
         var av = new List<string>(); List<Img> s;
         try { s = Recorte.Hacer(Img.Abrir(Original(t)), t.R, t.Tam, ne, av); } catch (Exception e) { s = new List<Img>(); av.Add(e.Message); }
-        if (ne != null && s.Count > 0) { var n0 = Img.Abrir(ne); if (s.Average(z => Recorte.OtrosColores(n0, z)) > 0.28) av.Add("no parece la misma persona que en el retrato neutral"); }
+        if (ne != null && s.Count > 0) { var n0 = Img.Abrir(ne); if (s.Average(z => Recorte.OtrosColores(n0, z)) > 0.2 && s.Average(z => Recorte.Silueta(n0, z)) < 0.91) av.Add("no parece la misma persona que en el retrato neutral"); }
         foreach (var a in t.Arch) if (File.Exists(Final(t, a))) File.Delete(Final(t, a));
         for (int i = 0; i < Math.Min(s.Count, t.Arch.Count); i++) s[i].Guardar(Final(t, t.Arch[i]));
         t.Est = av.Count == 0 && s.Count == t.Arch.Count ? "hecho" : "revisar"; t.Nota = string.Join("; ", av);
@@ -120,6 +120,11 @@ class Ventana : Form {
         bRep.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est == "dibujando") return; x.Est = ""; x.Nota = ""; ta.Guardar(); x.Nodo.Checked = true; Pintar(x); Ensenar(); Anotar("Se repetirá: " + x.T); };
         bBien.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est != "revisar") return; x.Est = "hecho"; ta.Guardar(); Pintar(x); Ensenar(); };
         Shown += (s, e) => { Comprobar(); if (Environment.GetCommandLineArgs().Contains("--prueba")) { Marcar(x => ta.Prueba.Contains(x.Id)); Boton(); } }; // --prueba: hace solo los 3 de prueba
+        Shown += (s, e) => { // --dibujar <id,id…>: hace o repite solo esos
+            var p = Environment.GetCommandLineArgs(); int i = Array.IndexOf(p, "--dibujar"); if (i < 0 || i + 1 >= p.Length) return;
+            var ids = p[i + 1].Split(','); foreach (var x in ta.Por.Values.Where(z => ids.Contains(z.Id))) { x.Est = ""; x.Nota = ""; Pintar(x); }
+            ta.Guardar(); Marcar(x => ids.Contains(x.Id)); Boton();
+        };
         FormClosing += Cerrar; barra.Minimum = 0;
     }
     string Aj(string k, string por) { object o; return aj != null && aj.TryGetValue(k, out o) && o != null ? o.ToString() : por; }
@@ -237,6 +242,10 @@ class Ventana : Form {
     [STAThread] static int Main(string[] a) {
         if (a.Length == 4 && a[0] == "--recortar") { // --recortar <id> <imagen> <carpeta>: solo el recorte, para pruebas
             var t = new Taller { Carpeta = a[3] }; t.Leer(); var x = t.Por[a[1]]; Directory.CreateDirectory(Path.GetDirectoryName(t.Original(x))); if (Path.GetFullPath(a[2]) != Path.GetFullPath(t.Original(x))) File.Copy(a[2], t.Original(x), true); t.Recortar(x); t.Guardar(); Console.WriteLine(x.Est + ": " + x.Nota); return 0;
+        }
+        if (a.Length == 3 && a[0] == "--aprobar") { // --aprobar <id,id…> <carpeta>: da por buenos los que estaban en «revisar»
+            var t = new Taller { Carpeta = a[2] }; t.Leer(); int n = 0; foreach (var id in a[1].Split(',')) if (t.Por[id].Est == "revisar") { t.Por[id].Est = "hecho"; n++; }
+            t.Guardar(); Console.WriteLine(n + " aprobados"); return 0;
         }
         bool uno; using (new Mutex(true, "TallerSpritesEredia", out uno)) {
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);

@@ -181,6 +181,19 @@ class Recorte {
     public static double OtrosColores(Img a, Img b) {
         var x = Colores(a); var y = Colores(b); return x.Zip(y, (p, q) => Math.Abs(p - q)).Sum() / 2;
     }
+    /// Cuánto coincide la silueta de dos dibujos del mismo tamaño, probando a correr uno unos píxeles: 1 = igual.
+    public static double Silueta(Img a, Img b) {
+        double mejor = 0;
+        for (int dy = -6; dy <= 6; dy += 2) for (int dx = -6; dx <= 6; dx += 2) {
+            int y = 0, o = 0;
+            for (int j = 0; j < a.H; j++) for (int i = 0; i < a.W; i++) {
+                int u = i - dx, v = j - dy; bool p = a.P[j * a.W + i] != 0, q = u >= 0 && v >= 0 && u < b.W && v < b.H && b.P[v * b.W + u] != 0;
+                if (p && q) y++; if (p || q) o++;
+            }
+            mejor = Math.Max(mejor, (double)y / Math.Max(1, o));
+        }
+        return mejor;
+    }
     static double[] Colores(Img a) {
         var c = new double[64]; double n = 0;
         foreach (int p in a.P) if (p != 0) { c[(p >> 22 & 3) * 16 + (p >> 14 & 3) * 4 + (p >> 6 & 3)]++; n++; }
