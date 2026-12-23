@@ -76,9 +76,10 @@ for(const[id,r]of Object.entries(BIB.recetas))if(!r.retirado&&!BIB_ERRORES.some(
 // ---------- oficio y prueba ----------
 const oficioDe=(pj,mesa)=>{const M=MESAS[mesa],o=(pj.oficios||{})[M.oficio];return o!==undefined?o:(M.talento&&pj.talento===M.talento?10:0)};
 const extraPrueba=(pj,mesa)=>oficioDe(pj,mesa)/3+MESAS[mesa].atr.reduce((s,k)=>s+(pj.atr[k]||0),0)/10+(typeof forjaCodice==="function"?forjaCodice(pj,mesa):0); // + Notas de la Forja Negra (T39)
-function prueba(pj,mesa,rnd=Math.random){const d=1+Math.floor(rnd()*100),t=d+extraPrueba(pj,mesa);return{d,t:Math.round(t),calidad:t<25?"defectuoso":t>=110?"logrado":"normal"}}
+// mano: lo que suma forjar a mano en la ventana (fragua.js), de −15 a +15.
+function prueba(pj,mesa,rnd=Math.random,mano=0){const d=1+Math.floor(rnd()*100),t=d+extraPrueba(pj,mesa)+mano;return{d,t:Math.round(t),calidad:t<25?"defectuoso":t>=110?"logrado":"normal"}}
 // Probabilidades de la prueba (para mostrarlas al jugador).
-function chances(pj,mesa){const x=extraPrueba(pj,mesa),cnt=f=>Array.from({length:100},(_,i)=>f(i+1+x)).filter(Boolean).length;return{def:cnt(t=>t<25),log:cnt(t=>t>=110)}}
+function chances(pj,mesa,mano=0){const x=extraPrueba(pj,mesa)+mano,cnt=f=>Array.from({length:100},(_,i)=>f(i+1+x)).filter(Boolean).length;return{def:cnt(t=>t<25),log:cnt(t=>t>=110)}}
 // Se aprende haciendo: +1 al oficio si la receta aún enseña (hasta 10 × su nivel + 20), tope 100.
 function subirOficio(pj,mesa,r){const M=MESAS[mesa],o=oficioDe(pj,mesa);pj.oficios=pj.oficios||{};pj.oficios[M.oficio]=o;
  if(o<100&&o<10*(r.nivel||1)+20){pj.oficios[M.oficio]=o+1;return 1}return 0}
@@ -106,8 +107,8 @@ function hacerReceta(pj,id,op={},rnd=Math.random){const r=RECETAS[id];if(!r)retu
  if(!conoce(pj,id))return{error:"Aún no conoces esa receta."};
  const f=faltan(pj,r);if(f.length)return{error:"Te falta: "+f.map(([m,n])=>`${itemBib(m).nombre} ×${n}`).join(", ")};
  if(r.da.pieza&&!r.da.pieza.includes(op.tipo))return{error:"Elige qué pieza quieres hacer."};
- const p=prueba(pj,r.mesa,rnd);let it;
- if(r.da.pieza)it=piezaForjada(r,op.tipo,p.calidad,pj,op.nombre);
+ const p=prueba(pj,r.mesa,rnd,op.mano||0);let it;
+ if(r.da.pieza){it=piezaForjada(r,op.tipo,p.calidad,pj,op.nombre);it.rasgos=rasgosForja(r,it,p.calidad,op,rnd)} // fragua.js: dos piezas de la misma receta no salen iguales
  else{const d=r.da,n=d.n||1,k=p.calidad==="defectuoso"?Math.max(1,Math.floor(n/2)):p.calidad==="logrado"?n+1:n;it=itemBib(d.objeto||d.material||d.equipo,k);if(it.id)it.n=k}
  const copia=JSON.stringify(pj.inventario);r.pide.forEach(([m,n])=>quitarMat(pj,m,n));
  if(!aBolsa(pj,it)){pj.inventario=JSON.parse(copia);return{error:"La bolsa está llena."}} // no se pierden materiales
@@ -151,9 +152,9 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
  const derrot=esp=>E.bestiario&&E.bestiario[esp]&&E.bestiario[esp].derrotados>0,ens=ensenables(pj,mesa,derrot);
  const tab=(k,t)=>`<button class="${pest===k?"":"sec"}" data-p="${k}">${t}</button>`;
  let cuerpo="";
- if(pest==="recetas")cuerpo=mias.length?mias.map(id=>{const r=RECETAS[id],ok=!faltan(pj,r).length;return`<div class="mision">${cabR(r)}<b>${esc(r.nombre)}</b> <small>nivel ${r.nivel}</small><p class="nota">${ings(r)}</p><p class="nota">Sale: ${sale(r)}</p>
+ if(pest==="recetas")cuerpo=mesa==="forja"&&mias.length?`<p class="nota">Al forjar trabajas la pieza tú y eliges el temple: si lo haces bien, es más fácil que salga lograda. «Rápido» lo deja solo a tu oficio y a la suerte. Cada pieza sale con sus propios rasgos.</p>`:"",cuerpo+=mias.length?mias.map(id=>{const r=RECETAS[id],ok=!faltan(pj,r).length;return`<div class="mision">${cabR(r)}<b>${esc(r.nombre)}</b> <small>nivel ${r.nivel}</small><p class="nota">${ings(r)}</p><p class="nota">Sale: ${sale(r)}</p>
   ${r.da.pieza?`<select data-t="${id}">${r.da.pieza.map(t=>`<option value="${t}">${SUST[t][0]} · ${bono(r,t)}</option>`).join("")}</select> <input data-n="${id}" maxlength="28" placeholder="Nombre propio (opcional)" style="width:180px">`:""}
-  <button data-h="${id}"${ok?"":' disabled style="opacity:.45"'}>${M.verbo} (${r.minutos||M.min} min)</button></div>`}).join(""):`<p class="nota">No conoces recetas de esta mesa.</p>`;
+  <button data-h="${id}"${ok?"":' disabled style="opacity:.45"'}>${M.verbo} (${r.minutos||M.min} min)</button>${r.da.pieza?` <button class="sec" data-h="${id}" data-r="1"${ok?"":' disabled style="opacity:.45"'}>Rápido</button>`:""}</div>`}).join(""):`<p class="nota">No conoces recetas de esta mesa.</p>`;
  if(pest==="experimentar")cuerpo=`<p class="nota">Elige de 1 a 3 materiales. Si forman una receta que no conoces, la descubres sin gastarlos. Si no, pierdes 1 de cada uno. Tarda 30 minutos.</p>`+
   (mats.length?mats.map((it,i)=>`<label class="art" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-x="${esc(it.id)}">${ico(icoK2(it))} ${esc(it.nombre)} ×${it.n||1}</label>`).join("")+`<div class="botones"><button id="exp">Probar la mezcla</button></div>`:`<p class="nota">No llevas materiales.</p>`);
  if(pest==="aprender")cuerpo=`<p class="nota">${esc(NPCS[M.npc].nombre)} te enseña recetas con materiales de monstruos que ya has vencido. Aquí ves qué sale de cada una; lo que pide solo lo sabrás al aprenderla.</p>`+(ens.length?ens.map(id=>{const r=RECETAS[id];return`<div class="mision">${cabR(r)}<b>${esc(nomAprender(r))}</b> <small>nivel ${r.nivel}</small><p class="nota">Sale: ${sale(r)}</p><button data-a="${id}"${pj.cobre<precioEnsenar(r)?' disabled style="opacity:.45"':""}>Aprender (${dinero(precioEnsenar(r))})</button></div>`}).join(""):`<p class="nota">Ahora no tiene nada nuevo que enseñarte. Vence a otros monstruos y vuelve.</p>`);
@@ -163,10 +164,18 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
  const otra=p=>abrirMesa(mesa,ctx,p),hecho=t=>{ctx.registrar(t);ctx.guardar();ctx.actualizar();otra(pest);ctx.aviso(t,t.length>100)};
  const pagar=()=>{if(libre)return true;if(pj.cobre<MESA_ALQUILER){ctx.aviso("No te alcanza para el uso de la mesa.");return false}pj.cobre-=MESA_ALQUILER;return true};
  Q("[data-p]").forEach(b=>b.onclick=()=>otra(b.dataset.p));
- Q("[data-h]").forEach(b=>b.onclick=()=>{const id=b.dataset.h,t=document.querySelector(`#modal [data-t="${id}"]`),n=document.querySelector(`#modal [data-n="${id}"]`);
-  if(!pagar())return;const R=hacerReceta(pj,id,{tipo:t&&t.value,nombre:n&&n.value});if(R.error){if(!libre)pj.cobre+=MESA_ALQUILER;return ctx.aviso(R.error)}
-  ctx.pasar(RECETAS[id].minutos||M.min);const pOk=100-ch.def,c={defectuoso:`Te sale tosco: había un ${pOk} % de que saliera bien y esta vez no hubo suerte`,logrado:`¡Te sale una obra lograda! Solo había un ${ch.log} % de lograrla`,normal:`Te sale bien: había un ${pOk} % de que saliera bien`}[R.prueba.calidad]; // N11: sin números de dado; probabilidad y resultado
-  hecho(`${c}. ${R.item.nombre}${R.item.n>1?" ×"+R.item.n:""}${R.item.rareza&&R.item.ranura?` (${R.item.rareza}, nivel ${R.item.nivel})`:""}.${R.sube?` ${M.oficioN} sube a ${oficioDe(pj,mesa)}.`:""}`)});
+ const frase=(R,ch)=>{const pOk=100-ch.def,c={defectuoso:`Te sale tosco: había un ${pOk} % de que saliera bien y esta vez no hubo suerte`,logrado:`¡Te sale una obra lograda! Solo había un ${ch.log} % de lograrla`,normal:`Te sale bien: había un ${pOk} % de que saliera bien`}[R.prueba.calidad]; // N11: sin números de dado; probabilidad y resultado
+  return`${c}. ${R.item.nombre}${R.item.n>1?" ×"+R.item.n:""}${R.item.rareza&&R.item.ranura?` (${R.item.rareza}, nivel ${R.item.nivel})`:""}.${(R.item.rasgos||[]).map(x=>` ${rasgoTxt(x)}.`).join("")}${R.sube?` ${M.oficioN} sube a ${oficioDe(pj,mesa)}.`:""}`};
+ Q("[data-h]").forEach(b=>b.onclick=()=>{const id=b.dataset.h,r=RECETAS[id],t=document.querySelector(`#modal [data-t="${id}"]`),n=document.querySelector(`#modal [data-n="${id}"]`),op={tipo:t&&t.value,nombre:n&&n.value},min=r.minutos||M.min;
+  if(r.da.pieza&&!b.dataset.r){ // a mano: se ensaya sobre una copia para avisar antes de empezar; lo de verdad se gasta al acabar
+   if(!libre&&pj.cobre<MESA_ALQUILER)return ctx.aviso("No te alcanza para el uso de la mesa.");
+   const e=hacerReceta(JSON.parse(JSON.stringify(pj)),id,op).error;if(e)return ctx.aviso(e);ctx.cerrarModal();
+   return abrirFragua({r,tipo:op.tipo,maestro:NPCS[M.npc].nombre,volver:()=>abrirMesa(mesa,ctx,"recetas"),avisar:t=>ctx.aviso(t,1),hacer:o=>{const ch=chances(pj,mesa,o.mano),R=hacerReceta(pj,id,{...op,...o});
+    if(R.error){ctx.actualizar();return{titulo:"No se pudo terminar",html:`<p>${esc(R.error)}</p>`,texto:R.error}}
+    if(!libre)pj.cobre-=Math.min(pj.cobre,MESA_ALQUILER);const it=R.item,texto=frase(R,ch);JP.pasar(min);ctx.registrar(texto);ctx.guardar();ctx.actualizar();
+    return{item:it,calidad:R.prueba.calidad,texto,titulo:it.nombre,html:`<p>${{logrado:"¡Obra lograda!",normal:"Sale bien.",defectuoso:"Sale tosca."}[R.prueba.calidad]} ${it.rareza}, nivel ${it.nivel}. Tu trabajo: ${o.mano>0?"+":o.mano<0?"−":""}${Math.abs(o.mano)} a la prueba.</p>${it.rasgos.map(x=>`<p class="${rasgoMalo(x)?"mal":"efi"}">${esc(rasgoTxt(x))}</p>`).join("")}${R.sube?`<p class="nota">${M.oficioN} sube a ${oficioDe(pj,mesa)}.</p>`:""}`}}})}
+  if(!pagar())return;const R=hacerReceta(pj,id,op);if(R.error){if(!libre)pj.cobre+=MESA_ALQUILER;return ctx.aviso(R.error)}
+  ctx.pasar(min);hecho(frase(R,ch))});
  if(document.getElementById("exp"))document.getElementById("exp").onclick=()=>{const ids=[...Q("[data-x]:checked")].map(x=>x.dataset.x);if(!ids.length)return ctx.aviso("Marca algún material.");
   if(!pagar())return;const R=experimentar(pj,mesa,ids);if(R.error){if(!libre)pj.cobre+=MESA_ALQUILER;return ctx.aviso(R.error)}ctx.pasar(30);
   hecho(R.descubre?`¡Descubres una receta: ${RECETAS[R.descubre].nombre}!`:R.pista?"No sale nada, pero vas por buen camino: falta algo.":"No sale nada útil. Pierdes 1 de cada material.")};

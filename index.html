@@ -225,6 +225,7 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-menu:has(.lista-h){grid-template-rows:1fr auto}.esc-menu .pag~.volver{grid-column:2}
 .esc-menu .pag{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;white-space:nowrap}.esc-menu .pag button{padding:2px 12px;min-height:0}
 .pz-salir{position:absolute;top:12px;right:12px;z-index:3}.pesca .mini{height:17px;min-width:0}.pesca .mini span{font-size:12px;line-height:17px}.esc-yo .mini.ten i{background:#c98a2a}.esc-yo .mini.alta i{background:#d0453a}.esc-yo .mini.floja i{background:#7a8a94}.pesca .esc-yo .nota{grid-column:1/-1;margin:2px 0 0}.esc-menu .pz-tirar{grid-column:1/-1;font-size:clamp(18px,2vw,28px)}body:has(#escena.pesca) #cbBar{bottom:auto;top:10px}body:has(#escena.pesca:not(.sale)):has(#cbBar) .pz-salir{top:76px}
+.fragua .esc-info .mal{color:#ff9a8a}
 .pz-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 20px}.pz-libro{max-width:1100px;margin:0 auto}.pz-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.pz-lista article{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:#e9d5a4;color:#2a1c10;border:2px solid #b8955a;border-radius:8px;padding:10px}.pz-lista article p{margin:3px 0}.pz-lista article .nota{color:#5a4226}.pz-lista .oculto{opacity:.8}.pz-lista canvas{image-rendering:pixelated}
 .esc-fin{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,7vw,90px) "Pixelify Sans";color:#ffd060;text-shadow:0 5px 0 #000,0 0 30px #d9572b;z-index:6;animation:titulo 1.3s forwards;pointer-events:none}.esc-fin.derrota{color:#d0453a}.esc-fin.huida{color:#cfd8c8}
 /* ---- paneles a pantalla completa ---- */
@@ -541,6 +542,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
 <script src="forja.js"></script>
+<script src="fragua.js"></script>
 <script src="arbol.js"></script>
 <script src="codice.js"></script>
 <script src="glosario.js"></script>
@@ -2762,7 +2764,7 @@ const cbTrans=()=>!!bloqueo&&($("capa").hidden?!bloqueo.panel:!!bloqueo.fijo)||!
 function cbPeleas(){const l={};for(const {jid} of E.multi.miembros){const R=MJ.rem[jid];if(jid===E.multi.jid||!mjViva(jid)||!R.pe||R.pe.t&&Date.now()-R.pe.t>8000)continue;
   const p=l[R.pe.id]=l[R.pe.id]||{id:R.pe.id,esp:R.pe.esp,mapa:R.mapa,quien:[]};p.quien.push(mjNombre(jid));if(R.pe.h){p.host=jid;p.n=R.pe.n}}return Object.values(l)}
 const cbCabe=p=>!!p.host&&p.mapa===E.mapa&&p.n<3;
-function cbUnirse(p){if(CB||MJ.cbRem||MJ.cbHost)return;if(MJ.des)MJ.des.parar();if(PESCA)PESCA.cerrar(1);if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");
+function cbUnirse(p){if(CB||MJ.cbRem||MJ.cbHost)return;if(MJ.des)MJ.des.parar();if(PESCA)PESCA.cerrar(1);if(FRAGUA)FRAGUA.cerrar(1);if(cbTrans())return aviso("Espera a terminar lo que estás haciendo.");
  if(MJ.trato)tratoCancelar("",1);if(MJ.voto){if(!MJ.voto.mio)mjEnviar("vo_no",{a:MJ.voto.con,id:MJ.voto.id,motivo:"ha entrado en un combate"});votoFin("")}
  if(MJ.dormir){const S=MJ.dormir;mjEnviar(S.mio?"so_x":"so_no",{a:S.con,id:S.id,motivo:"ha entrado en un combate"});dormirFin("")}
  if(MJ.duelo)dueloAnular("","ha entrado en un combate");
@@ -2770,7 +2772,7 @@ function cbUnirse(p){if(CB||MJ.cbRem||MJ.cbHost)return;if(MJ.des)MJ.des.parar();
 function cbBarra(){const R=MJ.cbRem,l=!mjActivo()||CB||MJ.cbHost||TITULO||PAUSA_RED?[]:R?R.panel?[]:[R]:cbPeleas(),contra=p=>ESPECIES[p.esp]?` contra ${esc(ESPECIES[p.esp].nombre)}`:"";
  let d=$("cbBar");if(!l.length){if(d){d.remove();document.body.style.removeProperty("--cbBar")}return}
  const html=(R?`<div><span>⚔ Entras al combate${contra(R)} en el próximo turno…</span><button id="cbDejar" class="sec">Dejar de esperar</button></div>`
-  :l.map(p=>`<div><span>⚔ <b>${p.quien.map(esc).join(", ")}</b> ${p.quien.length>1?"luchan":"lucha"}${contra(p)}</span>${cbCabe(p)?`<button data-u="${esc(p.id)}">${PESCA?"Dejar la pesca y entrar":MJ.des?"Levantarte y entrar":"Entrar al próximo turno"}</button>`:`<small>${p.mapa!==E.mapa?`en ${esc((MAPAS[p.mapa]||{}).nombre||"otro mapa")}`:p.host?"no queda sitio":""}</small>`}</div>`).join("")
+  :l.map(p=>`<div><span>⚔ <b>${p.quien.map(esc).join(", ")}</b> ${p.quien.length>1?"luchan":"lucha"}${contra(p)}</span>${cbCabe(p)?`<button data-u="${esc(p.id)}">${PESCA?"Dejar la pesca y entrar":FRAGUA?"Dejar la forja y entrar":MJ.des?"Levantarte y entrar":"Entrar al próximo turno"}</button>`:`<small>${p.mapa!==E.mapa?`en ${esc((MAPAS[p.mapa]||{}).nombre||"otro mapa")}`:p.host?"no queda sitio":""}</small>`}</div>`).join("")
   +`<label class="op-auto"><input type="checkbox" id="cbAuto"${opc.autoUnir?" checked":""}> Unirse automáticamente a combates de aliados</label>`);
  if(!d){d=document.createElement("div");d.id="cbBar";d.setAttribute("role","status");document.body.append(d)}
  if(d.html===html)return;d.html=html;d.innerHTML=html;document.body.style.setProperty("--cbBar",d.offsetHeight+20+"px");
