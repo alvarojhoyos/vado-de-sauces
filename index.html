@@ -583,6 +583,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 
 <script src="arreglos-combate.js"></script>
 <script src="probador.js"></script>
+<script src="admin.js"></script>
 <script src="red.js"></script>
 <script>/* juego.js incrustado con el cambio T29 (NPC con rutina) T08 (compañeros) y T31 (escoltas); el juego.js suelto queda sin uso mientras no se pase al repositorio */
 // Espera al arte y a los mapas guardados desde el editor (T92), y aplica estos antes de empezar.
@@ -601,7 +602,7 @@ const dibMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);
 const origenMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);return it?`<p class="nota">Objeto: <b>${esc(it.nombre)}</b>${e?` · Lo suelta: <b>${esc(ESPECIES[e].nombre)}</b>`:""}</p>`:""};
 const CLAVE="vado_partida_v1";
 let E=null; // estado guardado
-let PROBADOR=null; // probador de animaciones abierto (probador.js): no se guarda nada y el mundo se detiene
+let PROBADOR=null; // Admin abierto (admin.js): no se guarda nada y el mundo y el reloj se detienen
 let TITULO=false; // pantalla de título abierta: el juego queda en pausa detrás
 // Arte al doble: lo dibujado a 64 px (esc 2) va tal cual; lo viejo de 32 px se amplía x2.
 const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
@@ -837,7 +838,7 @@ function recuperar(min){
  {const r=recursos(E.pj);E.regen=(E.regen||0)+min/60*regenVida(E.pj);const k=Math.floor(E.regen);if(k){E.regen-=k;E.pj.vida=Math.min(r.vida,E.pj.vida+k)}} // la Vida vuelve sola, despacio
  {const r=recursos(E.pj),a=E.pj.atr;E.regenM=(E.regenM||0)+min/60*(1+Math.floor(a.vol/5)+r.mana*.05);E.regenE=(E.regenE||0)+min/60*(1+Math.floor(a.agu/5)+r.energia*.05); // Maná (Voluntad) y Energía (Aguante) también vuelven con el tiempo, por hora de juego
   const km=Math.floor(E.regenM),ke=Math.floor(E.regenE);if(km){E.regenM-=km;E.pj.mana=Math.min(r.mana,E.pj.mana+km)}if(ke){E.regenE-=ke;E.pj.energia=Math.min(r.energia,E.pj.energia+ke)}}}
-function pasar(min){const antes=E.min;E.min+=min;recuperar(min);
+function pasar(min){if(PROBADOR)return;const antes=E.min;E.min+=min;recuperar(min);
  for(let t=Math.floor(antes/60)+1;t<=Math.floor(E.min/60);t++){const h=fecha(t*60-1+1).h;
   if(h===22)aviso("Suena la Campana del Refugio. Es hora de buscar techo.");
   if(h===0){const r=recursos(E.pj);if(!E.bajoTecho){E.pj.mana=Math.max(0,E.pj.mana-Math.floor(r.mana/2));E.pj.energia=Math.max(0,E.pj.energia-Math.floor(r.energia/2));aviso("Medianoche. Sientes el Tirón: pierdes la mitad de tu Maná y tu Energía.");efectoTiron(false)}else{aviso("Medianoche. Bajo techo, el Tirón apenas te roza.");efectoTiron(true)}}
@@ -1544,7 +1545,7 @@ function actualizarHUD(){if(!E)return;const f=fecha(E.min),r=recursos(E.pj);
 // ---------- paneles a pantalla completa (se abren con teclas o con la barra de abajo) ----------
 const PANELES=[["personaje","Personaje","KeyC","C"],["habilidades","Habilidades","KeyH","H"],["inventario","Inventario","KeyI","I"],["misiones","Misiones","KeyJ","J"],["bestiario","Bestiario","KeyB","B"],["mapa","Mapa","KeyM","M"],["registro","Registro","KeyR","R"],["relaciones","Relaciones","KeyN","N"]];
 let pestana=null,pagBest=0,mapaAbierto=null,selInv=null;
-function abrirPanel(p){if(CB)return;if(bloqueo&&!bloqueo.panel)return;if(pestana===p){cerrarPanel();return}
+function abrirPanel(p){if(CB)return;if(bloqueo&&!bloqueo.panel)return;if(pestana===p){if(!PROBADOR)cerrarPanel();return}
  const nuevo=!pestana;pestana=p;bloqueo={panel:1};teclas={};ruta=[];$("libro").hidden=false;$("libro").dataset.tema=p;if(nuevo){$("libro").classList.remove("abre");void $("libro").offsetWidth;$("libro").classList.add("abre")}
  if(p!=="mapa")mapaAbierto=null;actualizarPanel()}
 function cerrarPanel(){pestana=null;bloqueo=null;$("libro").hidden=true;selInv=null}
@@ -1816,7 +1817,7 @@ function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].
  pintarCartas();pintarYo();
  if(S.jefe)narrarCombate(C,"inicio_jefe").then(t=>bandaNarr(C,t));
  C.entrada=(async()=>{d.classList.add("entra");await anim(C,550,p=>{const q=1-Math.pow(1-p,3);C.act.forEach((a,i)=>a.dx=(i?320:-320)*(1-q));C.actAli.forEach(a=>a.dx=-320*(1-q))});
-  C.fx.push({t:"destello",v:1});await espera(700);d.classList.add("listo");if(rem)return;C.ocupado=0;pintarMenu();
+  C.fx.push({t:"destello",v:1});await espera(700);d.classList.add("listo");if(rem||CB!==C)return;C.ocupado=0;pintarMenu();
   $("cbLog").innerHTML=`<p>${S.jefe?"No se puede huir de un jefe.":"Elige tu acción. Haz clic en un enemigo para apuntarle."}</p>`;info("")})()}
 const _vacio={};function vacioArriba(img){const k=img.width+"x"+img.height+img.toDataURL().length;if(_vacio[k]!==undefined)return _vacio[k];const d=img.getContext("2d").getImageData(0,0,img.width,img.height).data;let y=0;for(;y<img.height;y++){let hay=0;for(let x=0;x<img.width;x++)if(d[(y*img.width+x)*4+3]){hay=1;break}if(hay)break}return _vacio[k]=y}
 function actorEnem(C,m,i,dx=0){if(C.duelo){let img;try{img=spritePJ(m.ap,"izq",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"izq",0)}return{c:m,img,x:470,y:262,s:1.5,dx,dy:0,a:1,fl:0,vacio:vacioArriba(img)}}const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=(TAM[m.esp]||3)/2;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
@@ -1938,7 +1939,7 @@ function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C
 const POR_PAG=6;
 function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
 const botonesPag=g=>g.n<2?"":`<div class="pag"><button class="sec volver" data-pag="${g.p-1}" aria-label="Página anterior">◀</button><span>Página ${g.p+1} de ${g.n}</span><button class="sec volver" data-pag="${g.p+1}" aria-label="Página siguiente">▶</button></div>`;
-function pintarMenu(){if(PROBADOR)return PROBADOR.menu();const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.ocupado){el.innerHTML="";return}
+function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.ocupado){el.innerHTML="";return}
  const atrDe=h=>h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(C.clase)?"mag":P.ataca);
  if(C.menu==="principal"){const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0);
   const B=[["atacar","Atacar","⚔"],["tec","Técnicas","✦"],["hech","Hechizos","✧"],["obj","Objetos","⚗"],["defender","Defender","⛨"],["huir","Huir","➜"]];
@@ -1994,7 +1995,7 @@ const _icoH={};function iconoHab(h){const k=h.nombre;if(_icoH[k])return _icoH[k]
 // Entre dos o más jugadores, cada uno gana XP_GRUPO veces la experiencia que ganaría solo, en combates y misiones (Alvaro, 22-12). Los compañeros NPC siguen llevándose su parte.
 const XP_GRUPO=1.5,xpGrupo=(xp,jugadores,npc=0)=>Math.max(1,Math.round(xp*(jugadores>1?XP_GRUPO:1)/(1+npc)));
 console.assert(xpGrupo(12,1)===12&&xpGrupo(12,1,2)===4&&xpGrupo(12,2)===18&&xpGrupo(12,4)===18&&xpGrupo(12,2,1)===9,"xpGrupo");
-function terminarCombate(C){C.alis=(C.alis||[]).filter(a=>!a.mascota); // ni se lleva experiencia
+function terminarCombate(C){if(PROBADOR){if(CB!==C)return;CB=null;cerrarEscena(C);return PROBADOR.fin(C)}C.alis=(C.alis||[]).filter(a=>!a.mascota); // ni se lleva experiencia
  const pj=E.pj,P=C.pj;CB=null;bonoBotin([P,...(C.alis||[]).filter(a=>a.hum)]);cerrarEscena(C);
  pj.vida=Math.max(0,Math.round(P.vida));pj.mana=Math.round(P.mana);pj.energia=Math.round(P.ene);
  const caidos=C.enem.filter(m=>m.vida<=0&&!m.fuera);
@@ -2332,9 +2333,9 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
  if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
  r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
 {const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
-// Probador de animaciones: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
-function abrirProbador(){const aspecto=E?E.pj.aspecto:{};if(E)guardar();PROBADOR={menu(){}};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
- PROBADOR=crearProbador({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,ponMapa:m=>mapa=m,get CB(){return CB}},aspecto);PROBADOR.abrir()}
+// Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
+function abrirAdmin(tab,esEditor){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
+ PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,esEditor,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
 window._dbg={get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
@@ -3049,7 +3050,7 @@ function mostrarTitulo(){
   <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto) o el botón ⚙ Menú. Desde ahí se vuelve al menú principal.</li></ul>
   <h3>En combate</h3><ul><li><b>Acciones:</b> teclas 1 a 6, o clic en el botón.</li><li><b>Cambiar de objetivo:</b> Tab, o clic en el enemigo.</li><li><b>Volver atrás:</b> Esc.</li></ul>
   <h3>En el móvil o la tableta</h3><ul><li>Usa la cruceta y el botón de acción, o elige «solo tocar» en el menú ⚙ y toca el suelo para caminar.</li><li>El botón 🏃 activa correr.</li><li>En combate, el primer toque en una acción muestra qué hace y el segundo la usa.</li></ul>${volver}`;
- // El Editor de mapas solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan).
+ // El Editor de mapas (en Admin) solo se ofrece a quien puede editar el prototipo (los lectores y comentadores solo juegan).
  const esEditor=(async()=>{try{const u=window.claude&&await window.claude.use("user");return!!(u&&await u.canEdit())}catch(e){return false}})();
  // Versión descargable: número de versión y, si hay otra publicada, botón para bajarla y abrirla (escritorio/src-tauri/src/actualizar.rs).
  const avisoVersion=async()=>{const{invoke,Channel}=window.__TAURI__.core;let v;try{v=await buscarVersion()}catch(e){return}
@@ -3063,12 +3064,11 @@ function mostrarTitulo(){
   d.innerHTML=`<div class="tt-caja"><h1>Los Sauces de Eredia</h1><p class="tt-sub">Un RPG de aventuras en el Valle del Serena</p><div class="tt-bot">
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button><button id="ttMulti" class="sec">Multijugador local</button>
-   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button>${ESCRITORIO?"":`<button id="ttProbar" class="sec">Probar animaciones</button>`}<button id="ttEditor" class="sec" hidden>Editor de mapas</button></div>
+   <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button>${ESCRITORIO?"":`<button id="ttAdmin" class="sec">Admin</button>`}</div>
    ${ESCRITORIO?"":`<label class="tt-aldea">Aldea de la partida nueva (para probar)<select id="ttAldea"><option value="">La normal del juego</option>${Object.values(ALDEAS).map(a=>`<option value="${a.id}"${a.id===aldeaPrueba()?" selected":""}>${esc(a.nombre)}</option>`).join("")}</select></label>`}<p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
-  esEditor.then(ok=>{const b=$("ttEditor");if(ok&&b){b.hidden=false;b.onclick=()=>{location.href="editor-mapas.html"}}}); // solo quien puede editar el prototipo
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();$("ttMulti").onclick=()=>menuMulti(cerrar);
-  if($("ttProbar"))$("ttProbar").onclick=abrirProbador;
+  if($("ttAdmin"))$("ttAdmin").onclick=()=>abrirAdmin("",esEditor);
   if(ESCRITORIO)avisoVersion();else $("ttAldea").onchange=e=>{try{sessionStorage.setItem("vado_aldea",e.target.value)}catch(_){}};
   $("ttCont").onclick=()=>{if(E)return cerrar();
    if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar
@@ -3078,9 +3078,11 @@ function mostrarTitulo(){
   $("ttNueva").onclick=()=>{if(!E)return cerrar(); // sin partida activa, el creador de personajes ya está detrás
    if(!archivar()){$("ttErr").textContent="No hay espacio en el navegador para guardar tu partida actual. Borra alguna guardada.";return}
    saltarTitulo();location.reload()}};
- pintar();$("ttCont").focus()}
+ pintar();$("ttCont").focus();
+ // desde el editor de mapas se vuelve a otra pestaña de Admin
+ if(!ESCRITORIO)try{const t=sessionStorage.getItem("vado_admin");sessionStorage.removeItem("vado_admin");if(t)abrirAdmin(t,esEditor)}catch(e){console.error(e)}}
 // mientras el título está abierto, las teclas del juego no hacen nada (salvo escribir en un campo o cerrar una ventana)
-addEventListener("keydown",e=>{if(TITULO&&$("capa").hidden&&!e.target.closest("input,textarea"))e.stopImmediatePropagation()},true);
+addEventListener("keydown",e=>{if((TITULO||PROBADOR&&PROBADOR.sinTeclas())&&$("capa").hidden&&!e.target.closest("input,textarea"))e.stopImmediatePropagation()},true);
 mostrarTitulo();
 {let p=null;try{p=JSON.parse(sessionStorage.getItem("vado_multi"));sessionStorage.removeItem("vado_multi")}catch(e){}if(p&&!E)iniciarMulti(p);else if(!TITULO)reanudarMultiSiToca()}
 }
