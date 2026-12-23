@@ -71,9 +71,11 @@ const hallazgoLista=E=>HALLAZGOS.filter(h=>hallado(E,h)).map(h=>({tema:h.tema,lu
 function cambiosMapa(E,id,solidosDe,S,cabe){const M=MAPAS[id];if(!M)return;
  const tapado=(x,y)=>!M.suelo[y]||!M.suelo[y][x]||[...(M.puertas||[]),...(M.npcs||[])].some(p=>p.x===x&&p.y===y)||M.objs.some(o=>!o.cambio&&solidosDe(o).some(([a,b])=>a===x&&b===y)); // en un mapa editado puede no haber sitio
  const puesto=s=>s.pone&&s.mapa===id&&S&&(S.flags["suc_"+s.id]?sucesoAjeno(s,S)||s.queda&&(s.queda===1||S.flags[s.queda]):sucesoToca(s,S));
- const son=[...CAMBIOS.filter(c=>c.mapa===id&&E.hist&&E.hist.mundo&&E.hist.mundo[c.mundo]),...SUCESOS.filter(puesto)].filter(c=>!tapado(c.x,c.y)&&(!cabe||M.objs.some(o=>o.cambio===c)||cabe(c.x,c.y))),hay=M.objs.filter(o=>o.cambio);
+ const son=[...CAMBIOS.filter(c=>c.mapa===id&&E.hist&&E.hist.mundo&&E.hist.mundo[c.mundo]),...SUCESOS.filter(puesto)].filter(c=>(!c.conArte||ARTE["obj_"+c.mundo])&&!tapado(c.x,c.y)&&(!cabe||M.objs.some(o=>o.cambio===c)||cabe(c.x,c.y))),hay=M.objs.filter(o=>o.cambio);
  if(son.length===hay.length&&hay.every(o=>son.includes(o.cambio)))return;
  M.objs=M.objs.filter(o=>!o.cambio);son.forEach(c=>obj(M,c.tipo,c.x,c.y,c.cuenta?{texto:c.tema,usar:"suc_"+c.id,cambio:c}:{texto:c.texto,cambio:c}));M.listo=0}
+// Dibujo propio de un suceso o de un cambio del pueblo: obj_<id del suceso> u obj_<clave de MUNDO>. Sin él se ve el objeto de su «tipo»; un cambio con «conArte» solo aparece cuando su dibujo existe.
+{const ta=window.tipoArte;window.tipoArte=o=>{const c=o.cambio,id=c&&(c.id||c.mundo),k="suc_"+id;if(!id||!ARTE["obj_"+id]||!PROP[o.tipo])return ta?ta(o):o.tipo;if(!PROP[k]){const im=ARTE["obj_"+id];PROP[k]=UTIL_MAPA.pngProp(id,PROP[o.tipo],{luz:PROP[o.tipo]().luz&&[im.width/4,im.height/4]})}return k}}
 {const ponerHallazgos=()=>[...HALLAZGOS.map(h=>[h,"hallo_"]),...SUCESOS.filter(s=>!s.pone).map(s=>[s,"suc_"])].forEach(([h,pre])=>{const M=MAPAS[h.mapa],u=pre+h.id;if(!M||M.objs.some(o=>o.usar===u))return;const lejos=o=>Math.abs(o.x-h.x)+Math.abs(o.y-h.y);
   const o=M.objs.filter(o=>o.tipo===h.tipo&&!o.usar).sort((a,b)=>lejos(a)-lejos(b))[0];if(o){o.usar=u;o.texto=pre==="suc_"?h.antes||o.texto||"Nada fuera de lo normal.":h.ya}else console.warn("explorar: no hay sitio para "+u)});
  ponerHallazgos();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerHallazgos()}} // también sobre los mapas del editor
