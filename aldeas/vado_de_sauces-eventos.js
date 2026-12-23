@@ -7,6 +7,11 @@ Object.assign(MUNDO,{
  ev_ilse:"En el gremio, junto al tablón, hay una marioneta con un pañuelo rojo. Nadie la ha colgado. Nadie la quita.",
  ev_puesto_quemado:"En la plaza hay una mancha negra donde estuvo el puesto de la fruta."});
 
+// Lo que deja un evento y se ve en el mapa: solo cuando exista su dibujo (obj_<mundo>.png).
+A.cambios=(A.cambios||[]).concat([{mundo:"ev_puesto_quemado",mapa:"pueblo",tipo:"cajas",x:14,y:18,conArte:1,texto:MUNDO.ev_puesto_quemado},
+ {mundo:"ev_zanja",mapa:"llanos_1",tipo:"cajas",x:33,y:20,conArte:1,texto:MUNDO.ev_zanja},
+ {mundo:"ev_trigo_pisado",mapa:"llanos_1",tipo:"heno",x:33,y:20,conArte:1,texto:MUNDO.ev_trigo_pisado},
+ {mundo:"ev_ilse",mapa:"gremio",tipo:"cajas",x:7,y:2,conArte:1,texto:MUNDO.ev_ilse}]);
 A.sucesos=(A.sucesos||[]).concat([
  {id:"ev_jabalies",mapa:"llanos_1",tipo:"espantapajaros",x:33,y:20,pone:1,nivel:3,tema:"Los jabalíes sin lobos",cita:"los jabalíes del trigo",pregunta:"Los jabalíes están entrando en el trigo. ¿Qué ha pasado?",
   cuando:{si:S=>S.mat("lobo")>=8,prob:75,dura:2},
