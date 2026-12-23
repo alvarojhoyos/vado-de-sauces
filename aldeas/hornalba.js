@@ -13,7 +13,8 @@
   edificios:["ho_gremio","ho_posada","ho_herreria","ho_templo","ho_tienda"],
   alrededores:["laderas_1","laderas_2","banos_1","banos_2","vidrio_1","vidrio_2","tubos_1","tubos_2"]},
 
- sauce:{mapa:"ho_plaza",edad:"unos 300 años en 412 ER"},
+ sauce:{mapa:"ho_plaza",edad:"unos 300 años en 412 ER",
+  talento:{nombre:"Calor de Dentro",desc:"Con menos de la mitad de la Vida haces un 15 % más de daño. La Quemadura no te afecta.",frase:"La corteza del sauce siempre está tibia. Tú también.",brasa:.15}},
  rito:{oficia:"tizon",
   intro:"En Hornalba el rito empieza en el agua: un baño caliente al amanecer, y luego la corteza negra del sauce, que siempre está tibia.",
   mano:"El Hermano Tizón, con la capucha muy calada, guía la mano de <b>{nombre}</b> hasta el tronco.<br>\"Que Aurel te dé calor. Y si no llega, que te dé a alguien al lado.\"",

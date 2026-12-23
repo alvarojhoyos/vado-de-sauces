@@ -13,7 +13,8 @@
   edificios:["os_gremio","os_posada","os_herreria","os_templo","os_tienda"],
   alrededores:["salinas_1","salinas_2","palmeral_1","palmeral_2","dunas_1","dunas_2","cisternas_1","cisternas_2"]},
 
- sauce:{mapa:"os_plaza",edad:"unos 300 años en 412 ER"},
+ sauce:{mapa:"os_plaza",edad:"unos 300 años en 412 ER",
+  talento:{nombre:"Cuenco Compartido",desc:"Las pociones y comidas que curan Vida curan un 40 % más cuando las usas tú, también si se las das a un aliado.",frase:"En el oasis no se desperdicia ni una gota.",cuenco:.4}},
  rito:{oficia:"simun",
   intro:"En Oasis Salobre, cada joven bebe un sorbo de mar y después uno del manantial del sauce. El primero enseña a agradecer el segundo.",
   mano:"El padre Simún sostiene el cuenco para <b>{nombre}</b> y no lo suelta hasta la última gota.<br>\"Que Aurel no te quite la sed. Que te enseñe a compartirla.\"",
