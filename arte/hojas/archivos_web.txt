@@ -1,3 +1,4 @@
+admin.js
 apariencia.js
 arbol.js
 arreglos-combate.js
