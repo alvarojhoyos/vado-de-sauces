@@ -20,10 +20,21 @@ grep -nE '^// -{5,}' index.html | cut -c1-140            # índice de secciones
 grep -nE 'function guardar\b' index.html | cut -c1-200   # una función
 ```
 
+- Para saber dónde está una función o quién la usa, pregunta al grafo antes de abrir archivos. Ya tiene en cuenta el código incrustado. No cubre `aldeas/`, `mapas/` ni `arte/`: ahí usa `grep`.
+
+```bash
+python3 herramientas/grafo.py "guardar partida"
+python3 herramientas/grafo.py explica "guardar()"
+```
+
 - No abras `arte/hojas/atlas.js` (generado), `escritorio/src-tauri/Cargo.lock` ni `escritorio/package-lock.json`.
 - Para añadir contenido a una aldea, mira una sola entrada parecida como modelo, no el archivo entero ni las otras aldeas.
 - No vuelvas a leer un archivo que ya está en el contexto y no ha cambiado.
 - En pruebas y simulaciones, muestra solo los fallos y el resumen final.
+
+## Respuestas cortas
+
+Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo para tus mensajes en el chat: los textos del juego, los documentos, los commits y los PR se escriben con normalidad.
 
 ## Dónde está cada cosa
 
