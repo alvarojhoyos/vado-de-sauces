@@ -76,10 +76,10 @@ class Recorte {
             if (x > 0) q.Enqueue(i - 1); if (x < o.W - 1) q.Enqueue(i + 1); if (y > 0) q.Enqueue(i - o.W); if (y < o.H - 1) q.Enqueue(i + o.W);
         }
     }
-    bool FondoBien() {
+    bool FondoBien(bool soloArriba) { // un busto llega a los lados y abajo: solo se mira arriba
         int m = 0, t = 0;
-        for (int x = 0; x < o.W; x += 4) { t += 2; if (fondo[x]) m++; if (fondo[(o.H - 1) * o.W + x]) m++; }
-        for (int y = 0; y < o.H; y += 4) { t += 2; if (fondo[y * o.W]) m++; if (fondo[y * o.W + o.W - 1]) m++; }
+        for (int x = 0; x < o.W; x += 4) { t++; if (fondo[x]) m++; if (soloArriba) continue; t++; if (fondo[(o.H - 1) * o.W + x]) m++; }
+        if (!soloArriba) for (int y = 0; y < o.H; y += 4) { t += 2; if (fondo[y * o.W]) m++; if (fondo[y * o.W + o.W - 1]) m++; }
         return m > t * 0.7;
     }
 
@@ -191,7 +191,7 @@ class Recorte {
     List<Img> Todo() {
         string m = (string)r["m"]; var s = new List<Img>();
         Mascara(m == "celdas" ? 90 : 60);
-        if (m != "fondo" && !FondoBien()) Avisos.Add("el fondo no salió magenta");
+        if (m != "fondo" && !FondoBien(m == "retrato")) Avisos.Add("el fondo no salió magenta");
         if (m == "fondo") {
             int[] e; var g = Manchas(fondo, o.W, o.H, out e).OrderByDescending(p => p.Area).FirstOrDefault(); if (g == null) throw new Exception("la imagen está vacía");
             var c = (RectangleF)g.C; float a = (float)N("w") / N("h");
