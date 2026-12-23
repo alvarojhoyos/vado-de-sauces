@@ -10,10 +10,12 @@ function crearProbador(J,aspecto){
   ...Object.entries(HAB).map(([id,h])=>({k:id,g:CLASES[h.c]?CLASES[h.c].nombre:GRUPOS_EXTRA[h.c]||"Otras",n:h.nombre,sub:h.sub||"",h,acc:{tipo:"hab",id},fx:id})),
   ...Object.keys(FICHA).flatMap(esp=>{const F=FICHA[esp],m=(n,h)=>({k:esp+"_"+n,g:"Monstruos",n,sub:ESPECIES[esp].nombre,esp,mh:h,fx:h.nombre==="Furia"?"com_animo":h.info?"":fxMon(h,esp)});
    return[m("Ataque",{nombre:"Ataque",t:F.base,basico:1}),...F.habs.filter(h=>h.nombre!=="Petrificada").map(h=>m(h.nombre,h)),...(F.grito?[m("Grito de banda",{nombre:"Grito de banda",info:1})]:[])]})];
- const GR=[...new Set(L.map(a=>a.g))],est={a:L.find(a=>a.k==="tajo")||L[0],esp:"jabali",n:1,res:"acierta",ocupado:0};
+ // Cuerpos con gestos ya dibujados (gestos.js): se prueban con el maniquí calvo, aunque falten sus peinados.
+ const CUERPOS=Object.keys(typeof GESTOS==="undefined"?{}:GESTOS),RAZA_C={mediano:"humano",halfling:"mediano"},deCuerpo=k=>{const[g,c]=k.split("_");return{...aspecto,genero:g==="f"?"femenino":"masculino",raza:RAZA_C[c]||c,pelo:"rapado",barba:"no",rostro:"ovalado"}};
+ const GR=[...new Set(L.map(a=>a.g))],est={a:L.find(a=>a.k==="tajo")||L[0],esp:"jabali",n:1,res:"acierta",ocupado:0,cuerpo:CUERPOS[0]||""};
  const hay=id=>!!id&&[0,1,2,3,4,5].every(i=>ARTE[`fx_${id}_${i}`]),conDibujo=a=>hay(a.fx);
  // ---- quién pelea: personaje de la clase de la habilidad, con el arma que exige ----
- function personaje(){const a=est.a,h=a.h||{},clase=CLASES[h.c]?h.c:h.g==="mana"?"mago":"guerrero",pj=migrarPJ(crearPersonaje({nombre:"Prueba",raza:"humano",clase,talento:"",aspecto,personalidad:"",rasgos:[],azar:["vit","vit","vit"]}));
+ function personaje(){const a=est.a,h=a.h||{},clase=CLASES[h.c]?h.c:h.g==="mana"?"mago":"guerrero",pj=migrarPJ(crearPersonaje({nombre:"Prueba",raza:"humano",clase,talento:"",aspecto:est.cuerpo?deCuerpo(est.cuerpo):aspecto,personalidad:"",rasgos:[],azar:["vit","vit","vit"]}));
   const r=a.arma||(REQ_ARMA[a.k]||h.req||[])[0],arma={"@filo":"espada","@punos":"no","@dosmanos":"lanza"}[r]||r,at=CLASES[clase].ataca;
   if(r==="@escudo"){pj.equipo.arma=pieza("espada",1,"Común",at);pj.equipo.secundaria=pieza("redondo",1,"Común",at)}
   else if(arma){delete pj.equipo.arma;if(arma!=="no")pj.equipo.arma=pieza(arma,1,"Común",at);if(arma==="no"||DOS_MANOS.includes(arma))delete pj.equipo.secundaria}
@@ -39,7 +41,8 @@ function crearProbador(J,aspecto){
  function mostrar(){const C=reponer();C.ocupado=0;J.pintarYo();J.pintarCartas();pintarBoton()}
  // ---- pantalla ----
  function descripcion(){const a=est.a,h=a.h,d=conDibujo(a);let t=a.g==="Monstruos"?a.mh.d||(a.mh.basico?"Su ataque normal.":a.mh.p?`Golpe de Poder ${a.mh.p}${a.mh.est?", puede causar "+a.mh.est[0]:""}.`:a.mh.est?`Causa ${a.mh.est[0]}.`:""):h?habDesc(h,baseDe(J.E.pj))+".":"";
-  return`<h4>${esc(a.n)}${a.sub?` · ${esc(a.sub)}`:""}</h4><p>${esc(t)}</p><p class="nota">${!a.fx?"No lleva dibujo propio: solo llegan refuerzos.":d?`Dibujo: fx_${a.fx}_0 a _5.`:`Falta el dibujo (fx_${a.fx}_0 a _5): se ve ${hay(FX_PARECIDO[a.fx])?`el más parecido (fx_${FX_PARECIDO[a.fx]})`:"el efecto provisional"}.`}</p>`}
+  return`<h4>${esc(a.n)}${a.sub?` · ${esc(a.sub)}`:""}</h4><p>${esc(t)}</p><p class="nota">${!a.fx?"No lleva dibujo propio: solo llegan refuerzos.":d?`Dibujo: fx_${a.fx}_0 a _5.`:`Falta el dibujo (fx_${a.fx}_0 a _5): se ve ${hay(FX_PARECIDO[a.fx])?`el más parecido (fx_${FX_PARECIDO[a.fx]})`:"el efecto provisional"}.`}${gesto(a)}</p>`}
+ function gesto(a){if(a.esp)return"";const o=aspectoPJ(J.E.pj),g=gestoDe(a.fx,o.arma);return g?` Gesto del cuerpo: ${g}${gestoPJ(o,g)?"":" (este cuerpo aún no lo tiene)"}.`:""}
  function pintarBoton(){const m=$("cbMenu");if(!m)return;m.innerHTML=`<button id="prUsar"${est.ocupado?" disabled":""}>▶ Usar</button>`;$("prUsar").onclick=usar;J.info(descripcion())}
  const visibles=()=>{const g=$("prGrupo").value,q=$("prBusca").value.trim().toLowerCase();return L.filter(a=>(!g||a.g===g)&&(!q||(a.n+" "+a.sub+" "+a.g).toLowerCase().includes(q)))};
  function lista(){const l=visibles();$("prCuenta").textContent=`${l.length} de ${L.length} · ${l.filter(conDibujo).length} con dibujo`;
@@ -48,19 +51,20 @@ function crearProbador(J,aspecto){
 #probador .pr-izq{display:flex;flex-direction:column;gap:8px;min-height:0}#probador h2{margin:0;font:700 24px "Pixelify Sans",sans-serif;color:#f6e39a}#probador .nota{margin:0;color:#b9c9b4;font-size:14px}
 #probador input,#probador select{font:inherit;min-height:44px;width:100%;box-sizing:border-box;padding:0 10px;background:#1c2620;color:#f4ecd0;border:1px solid #6a5a30;border-radius:6px}
 #prLista{flex:1;min-height:0;overflow:auto;display:grid;gap:4px;align-content:start}#prLista button{display:grid;justify-items:start;text-align:left;min-height:44px;padding:5px 10px;background:#1c2620;border:1px solid #35443a;color:#f4ecd0;border-radius:6px;box-shadow:none;transform:none}#prLista button:hover{border-color:#b9a050}#prLista button[aria-pressed=true]{background:#4a3a18;border-color:#f6d860}#prLista small{color:#b9c9b4;font:14px "Alegreya Sans",sans-serif}#prLista i{color:#8fe08a;font-style:normal}
-#probador .pr-der{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}#probador .pr-op{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end}#probador label{display:grid;gap:3px;font-size:14px;color:#b9c9b4}#probador .pr-op button{min-height:44px}
+#probador .pr-der{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}#probador .pr-op{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:8px;align-items:end}#probador label{display:grid;gap:3px;font-size:14px;color:#b9c9b4}#probador .pr-op button{min-height:44px}
 #prEscena{flex:1;min-height:0;display:grid;place-items:start center;container-type:size}#prEscena #escena{position:static;width:100%;height:100%;background:none;place-items:start center}#prEscena .esc-caja{width:min(100cqw,177.7cqh)}#prEscena .esc-titulo{display:none}#prUsar{grid-column:1/-1;font-size:clamp(18px,2vw,28px);min-height:48px}
 @media(max-width:900px){#probador{grid-template-columns:minmax(0,1fr);overflow:auto;align-content:start}#probador .pr-der{order:-1}#probador .pr-op{grid-template-columns:1fr 1fr}#prLista{max-height:50vh}#prEscena{container-type:inline-size;flex:none}#prEscena{padding-bottom:250px}#prEscena .esc-caja{width:100cqw;overflow:visible}#prEscena .esc-pie{position:absolute;top:100%;bottom:auto;height:240px;box-sizing:border-box;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:8px 0;background:none}#prEscena .esc-menu{grid-column:1/-1}#prEscena .esc-banda{display:none}#probador .pr-der{overflow-x:clip}#prEscena .esc-yo .mini{min-width:0}}`;
  document.head.append(st);
  const d=document.createElement("div");d.id="probador";const op=l=>l.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");
  const FONDOS=[["plaza","Pueblo"],["ribera","Ribera"],["bosque","Bosque"],["faldas","Faldas"],["mina","Mina"]];
  d.innerHTML=`<div class="pr-izq"><h2>Probar animaciones</h2><input id="prBusca" type="search" placeholder="Buscar ataque" aria-label="Buscar ataque"><select id="prGrupo" aria-label="Grupo">${op([["","Todos los grupos"],...GR.map(g=>[g,g])])}</select><p class="nota" id="prCuenta"></p><div id="prLista"></div></div>
-  <div class="pr-der"><div class="pr-op"><label>Enemigo<select id="prEsp">${op(Object.keys(FICHA).map(e=>[e,ESPECIES[e].nombre]).sort((a,b)=>a[1].localeCompare(b[1])))}</select></label><label>Cuántos<select id="prN">${op([[1,"1"],[2,"2"],[3,"3"]])}</select></label><label>Resultado<select id="prRes">${op([["acierta","Acierta"],["critico","Crítico"],["falla","Falla"]])}</select></label><label>Fondo<select id="prFondo">${op(FONDOS)}</select></label><button id="prSalir" class="sec">Salir</button></div><div id="prEscena"></div></div>`;
+  <div class="pr-der"><div class="pr-op"><label>Enemigo<select id="prEsp">${op(Object.keys(FICHA).map(e=>[e,ESPECIES[e].nombre]).sort((a,b)=>a[1].localeCompare(b[1])))}</select></label><label>Cuántos<select id="prN">${op([[1,"1"],[2,"2"],[3,"3"]])}</select></label><label>Resultado<select id="prRes">${op([["acierta","Acierta"],["critico","Crítico"],["falla","Falla"]])}</select></label><label>Fondo<select id="prFondo">${op(FONDOS)}</select></label><label>Cuerpo<select id="prCuerpo">${op([...CUERPOS.map(k=>[k,`Maniquí ${k.replace("_"," ")}`]),["","Tu personaje"]])}</select></label><button id="prSalir" class="sec">Salir</button></div><div id="prEscena"></div></div>`;
  document.body.append(d);
  $("prLista").onclick=e=>{const b=e.target.closest("[data-k]");if(!b||est.ocupado)return;est.a=L[+b.dataset.k];$("prLista").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));mostrar()};
  $("prBusca").oninput=$("prGrupo").onchange=lista;$("prEsp").value=est.esp;
  const cambia=f=>e=>{f(e.target.value);if(!est.ocupado&&J.CB)mostrar()};
  $("prEsp").onchange=cambia(v=>est.esp=v);$("prN").onchange=cambia(v=>est.n=+v);$("prRes").onchange=cambia(v=>est.res=v);
+ $("prCuerpo").onchange=cambia(v=>est.cuerpo=v);
  $("prFondo").onchange=e=>{const v=e.target.value;J.ponMapa({nombre:"Prueba",zona:v==="plaza"?"pueblo":v});J.CB.fondo=J.fondoEscena(false)};
  $("prSalir").onclick=()=>location.reload();
  lista();Promise.resolve(window.ARTE_TARDE).then(lista,()=>{}); // los dibujos llegan por partes
