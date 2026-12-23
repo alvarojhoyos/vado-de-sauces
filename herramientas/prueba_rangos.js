@@ -10,17 +10,17 @@ const {A,T}=await p.evaluate(()=>{const A=[],T=[],ok=(c,t)=>A.push((c?'OK    ':'
  const C0=(pj,rangos,esp="jabali")=>{const P=combatientePJ(pj);P.vida=1e5;P.vidaMax=1e6;P.mana=1e4;P.manaMax=P.eneMax=1e5;P.ene=1e4;const m=crearMonstruo(esp);m.vida=m.vidaMax=1e8;ATR.forEach(k=>{m.a[k]=10;P.a[k]=30});return{pj:P,pjBase:pj.atr,enem:[m],rangos,clase:pj.clase,inv:[],alis:[],ent:{esp},ronda:1}};
  const claseDe=h=>CLASES[h.c]?h.c:"guerrero";
  // Lo que de verdad deja una habilidad en el combate, en cifras donde más es mejor. suerte 0 = todo entra.
- const real=(id,rg)=>{const pj=nuevo(claseDe(HAB[id])),C=C0(pj,{[id]:rg}),P=C.pj,m=C.enem[0],r=HAB[id].req;P.armaEq=r?(r[0]==="@filo"?"espada":r[0]==="@punos"?"no":r[0]==="@dosmanos"?"lanza":r[0]):"no";P.escudoEq=true;
+ const real=(id,rg)=>{const pj=nuevo(claseDe(HAB[id])),C=C0(pj,{[id]:rg}),P=C.pj,m=C.enem[0],r=HAB[id].req;P.armaEq=r?(r[0]==="@filo"?"espada":r[0]==="@punos"?"no":r[0]==="@dosmanos"?"lanza":r[0]):"no";P.dosEq=!!r&&r[0]==="@dosmanos";P.escudoEq=true;
   if(HAB[id].esp==="pacto"||HAB[id].vidaCosto)P.vida=5e5;const v0=P.vida,m0=P.mana;let prob=0;const pe=probEstado;probEstado=(a,d,e,b,k)=>{prob+=b;return pe(a,d,e,b,k)};
   try{accionPJ(C,{tipo:"hab",id,obj:0},()=>{},()=>0)}finally{probEstado=pe}
   const o={dano:1e8-m.vida,vida:P.vida-v0,mana:P.mana-m0,escudo:P.escudo?P.escudo.v:0,prob,dif:(C.diferido||[]).reduce((s,d)=>s+d.p,0),fuera:m.fuera?1:0};
   for(const e in m.estados)o["est "+e]=m.estados[e].t;for(const x of P.mods)for(const k in x)if(typeof x[k]==="number")o[x.id+" "+k]=k==="recibe"?-x[k]:x[k];return o};
  const malas=[],textos=[],viejos=[];let n=0;
  for(const id in HAB){n++;const h=HAB[id];if(h.esp==="calmar"){const f=rg=>{let s=0;for(let i=0;i<4e3;i++){const C=C0(nuevo("bardo"),{[id]:rg});C.enem[0].a.vol=30;accionPJ(C,{tipo:"hab",id,obj:0},()=>{},()=>i/4e3);s+=C.enem[0].fuera?1:0}return s/40};const v=[1,2,3].map(f);if(!(v[0]===60&&v[1]===70&&v[2]===80))malas.push(h.nombre+" "+v)}
-  else for(const rg of[1,2]){const a=real(id,rg),b=real(id,rg+1),k=[...new Set([...Object.keys(a),...Object.keys(b)])];if(k.some(x=>(b[x]||0)<(a[x]||0)-1e-9)||!k.some(x=>(b[x]||0)>(a[x]||0)+1e-9))malas.push(`${h.nombre} ${rg}→${rg+1} ${JSON.stringify([a,b])}`)}
-  const pj=nuevo(claseDe(h)),pt=[1,2,3].map(r=>habPartes(habRango(h,r),"Cortante",pj)),g=[0,1].map(i=>cambiosRango(pt[i],pt[i+1]));
+  else for(const rg of EVO[id]?[1,2,3]:[1,2]){const a=real(id,rg),b=real(id,rg+1),k=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(x=>rg<3||x!=="mana"||a.mana>0); /* al evolucionar sube la rareza, y con ella el coste */if(k.some(x=>(b[x]||0)<(a[x]||0)-1e-9)||!k.some(x=>(b[x]||0)>(a[x]||0)+1e-9))malas.push(`${h.nombre} ${rg}→${rg+1} ${JSON.stringify([a,b])}`)}
+  const pj=nuevo(claseDe(h)),rs=EVO[id]?[1,2,3,4]:[1,2,3],pt=rs.map(r=>habPartes(habRango(h,r),"Cortante",pj)),g=rs.slice(1).map((_,i)=>i).map(i=>cambiosRango(pt[i],pt[i+1]));
   if(g.some(x=>!x.length)||/undefined|NaN|null/.test(pt+g))textos.push(h.nombre+": "+g);if(h.d)viejos.push(h.nombre);
-  T.push(`${h.nombre} (${h.sub||h.cod||h.c})\n   I: ${pt[0].join("; ")}\n   II: ${g[0].join("; ")}\n   III: ${g[1].join("; ")}`)}
+  T.push(`${h.nombre} (${h.sub||h.cod||h.c})\n   I: ${pt[0].join("; ")}\n   II: ${g[0].join("; ")}\n   III: ${g[1].join("; ")}${g[2]?`\n   ${EVO[id][0]} (nivel 25): ${g[2].join("; ")}`:""}`)}
  ok(!malas.length,`${n} habilidades: ninguna cifra empeora y alguna sube en cada rango ${malas.join("\n   ")}`);
  ok(!textos.length,`${n} habilidades: la ficha dice qué gana en cada rango ${textos.join("\n   ")}`);
  ok(!viejos.length,`ninguna lleva cifras escritas a mano ${viejos.join()}`);
@@ -40,7 +40,7 @@ const {A,T}=await p.evaluate(()=>{const A=[],T=[],ok=(c,t)=>A.push((c?'OK    ':'
  // defensa acumulada: nunca llega a curar ni a anular el daño
  {let peor=0;for(const c in CLASES)for(const s of[...(SUBCLASES[c]||[])])for(const cid in CODICES){const pj=nuevo(c,s[0]);pj.pas={afianzado:3};PASIVAS[c].forEach(x=>pj.pas[x[0]]=3);CODICES[cid].hojas.forEach(id=>{if(CPAS[id])pj.pas[id]=3});const z=rzPJ(pj);peor=Math.min(peor,(z.recibe||0)+(z.recibeMag||0))}ok(peor>-80,`con todo al máximo, lo más que se reduce el daño mágico es ${peor} %`)}
  // puntos y partidas viejas
- {const pj=nuevo("brujo");pj.nivel=5;pj.puntosHab=20;ok(gastarHab(pj,"pacto_de_sangre")===null&&/nivel 6/.test(gastarHab(pj,"pacto_de_sangre")),"subir a rango II pide un nivel más");pj.nivel=8;gastarHab(pj,"pacto_de_sangre");gastarHab(pj,"pacto_de_sangre");ok(pj.hab.pacto_de_sangre===3&&pj.puntosHab===13&&gastarHab(pj,"pacto_de_sangre")==="No disponible.","rangos I, II y III cuestan 1, 2 y 4 puntos y no hay más");
+ {const pj=nuevo("brujo");pj.nivel=5;pj.puntosHab=20;ok(gastarHab(pj,"pacto_de_sangre")===null&&/nivel 6/.test(gastarHab(pj,"pacto_de_sangre")),"subir a rango II pide un nivel más");pj.nivel=8;gastarHab(pj,"pacto_de_sangre");gastarHab(pj,"pacto_de_sangre");ok(pj.hab.pacto_de_sangre===3&&pj.puntosHab===13&&gastarHab(pj,"pacto_de_sangre")==="Necesitas nivel 25.","rangos I, II y III cuestan 1, 2 y 4 puntos y la evolución espera al nivel 25");
   pj.pas={marca_del_trato:1};ok(rzPJ(pj).dmg===.05,"una pasiva de una partida anterior vale lo mismo que antes");ok(gastarPasiva(pj,"marca_del_trato")===null&&pj.pas.marca_del_trato===2&&rzPJ(pj).dmg===.07,"y ahora se puede subir");
   aBolsa(pj,consumible("codice_juncia"));vincularCodice(pj,"juncia",1);pj.puntosHab=99;gastarCodice(pj,"cod_juncia_11");ok(gastarHab(pj,"cod_juncia_11")===null&&pj.hab.cod_juncia_11===2,"las hojas de códice también suben");
   aBolsa(pj,consumible("codice_forja"));const f=nuevo("guerrero");f.pas={cod_forja_11:3};ok(forjaCodice(f,"forja")===8&&precioPasiva(nuevo("mago"),"cod_forja_11")===null,"Ojo de fragua III: +8, y sin aprenderla no se puede subir")}
@@ -56,7 +56,7 @@ ok(vista.n>=20&&!vista.mal.length,`${vista.n} hojas en pantalla (clase, subclase
 await p.click('[data-k="h:pacto_de_sangre"]');await p.waitForTimeout(200);ok(/30 → 40 %/.test(await p.textContent('.hoja-detalle')),"Trato de sangre: "+(await p.textContent('.hoja-detalle')).replace(/\s+/g," "));await foto("trato");
 for(const k of["h:pacto_de_sangre","p:afianzado","c:cod_piedra_11","c:cod_piedra_33","h:punetazo"]){await p.click(`[data-k="${k}"]`);await p.click(`[data-arb="${k}"]`);await p.waitForTimeout(80);await p.click(`[data-arb="${k}"]`);await p.waitForTimeout(80)}
 ok(await p.evaluate(()=>{const x=_dbg.E.pj;return x.hab.pacto_de_sangre===3&&x.pas.afianzado===3&&x.hab.cod_piedra_11===3&&x.hab.cod_piedra_33===3&&x.hab.punetazo===3}),"el botón sube a rango III en clase, pasiva, códice y aprendidas");
-await p.click('[data-k="h:pacto_de_sangre"]');ok(/Rango máximo/.test(await p.textContent('.hoja-detalle'))&&/50 % de tu Maná/.test(await p.textContent('.hoja-detalle')),"en el rango III enseña su cifra final");await foto("trato3");
+await p.click('[data-k="h:pacto_de_sangre"]');ok(/Al evolucionar a «Trato cerrado»/.test(await p.textContent('.hoja-detalle'))&&/50 % de tu Maná/.test(await p.textContent('.hoja-detalle')),"en el rango III enseña su cifra final y en qué evoluciona");await foto("trato3");
 await p.evaluate(()=>{const D=_dbg;D.cerrarModal();D.E.pj.mana=20;D.E.pj.energia=500;D.E.pj.vida=80;D.iniciarCombate({tipo:"mon",esp:"rata",id:"x",x:0,y:0,n:1})});await p.waitForFunction(()=>_dbg.CB&&!_dbg.CB.ocupado&&document.querySelector('[data-a="hech"]'),null,{timeout:15000});await p.click('[data-a="hech"]');await p.hover('[data-h="pacto_de_sangre"]');
 ok(/Trato de sangre III/.test(await p.textContent('#cbInfo'))&&/50 % de tu Maná/.test(await p.textContent('#cbInfo')),"en combate, el texto es el de su rango: "+(await p.textContent('#cbInfo')).replace(/\s+/g," "));await foto("combate");
 console.log(A.join('\n'));errs.forEach(e=>console.log('FALLA error de página: '+e));
