@@ -74,3 +74,14 @@ Escribe `arte/personajes/capa_pelo_largo_m_mediano_<frente|lado|espalda>.png` (y
 - Capas: `capa_<pelo|rostro|barba>_<id>_<m|f>_<cuerpo>_<dir>.png` (+ `capa_pelo_<id>_…_frente_detras.png`). El `id` es el valor del creador (`largo`, `coleta`, `ovalado`, `corta`…).
 - Orden: pelo de detrás, maniquí, rostro, pelo, barba. Todo se tiñe con `tenirVarios` (piel, túnica, pantalón y pelo por matiz).
 - Si hay maniquí pero falta la capa del peinado o la barba elegidos, el juego usa lo de siempre (figura entera o dibujo por código). Sin capa de rostro se ve la cara del maniquí. Las partidas guardadas no cambian.
+
+## Otras razas y gestos con GPT (23-12-2026)
+
+GPT no anima bien solo (repite las mismas piernas en los dos pasos), pero copia las posturas si dibuja encima de una animación de PixelLab. Pasos, con `herramientas/animacion_gpt.py`:
+
+1. `ficha` del humano → GPT dibuja encima a la raza nueva: es su ficha fija en tres vistas.
+2. `guia` de caminar y correr en cada vista → GPT dibuja encima, con la ficha como segunda imagen adjunta. Sin la ficha cambia la ropa entre hojas.
+3. `quieto` → un gesto de combate por imagen, con una postura escrita por cuadro.
+4. `maniqui` y `gestos` los reducen; luego `gestos.py` (revisar a ojo la mano del arma), `lista.js` y `hacer_atlas.py`.
+
+Fondo amarillo, porque el magenta choca con el pantalón. Textos usados: `Archivos del proyecto/taller-sprites/prueba-personajes`.
