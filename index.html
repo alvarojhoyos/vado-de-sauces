@@ -543,6 +543,8 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="forja.js"></script>
 <script src="arbol.js"></script>
 <script src="codice.js"></script>
+<script src="evoluciones.js"></script>
+<script src="equipo-altos.js"></script>
 <script src="glosario.js"></script>
 
 <script src="arreglos-combate.js"></script>
@@ -1914,7 +1916,7 @@ function pintarMenu(){if(PROBADOR)return PROBADOR.menu();const C=CB,P=C.pj,el=$(
   filas=l.map(i=>`<button class="fila-h" data-o="${i.id}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia=tope?`Ya has usado ${DUELO.objs} objetos, el máximo en un duelo.`:"No llevas objetos que se puedan usar."}
  else{const g=C.menu==="tec"?"ene":"mana",ids=habilidadesDe(E.pj).filter(id=>HAB[id].g===g);
   filas=ids.map(id=>{const rg=C.rangos[id],h=habRango(HAB[id],rg),c=costoHab(h,P.N),pw=h.p,falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
-   datos[id]=`<h4>${esc(h.nombre)}${rg>1?" "+["","I","II","III"][rg]:""}</h4><p>${esc(habDesc(h,P.base,E.pj))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
+   datos[id]=`<h4>${esc(nomRango(HAB[id],rg))}</h4><p>${esc(habDesc(h,P.base,E.pj))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
    return`<button class="fila-h" data-h="${id}"${falta||sinArma?' aria-disabled="true"':""}><canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><b>${esc(h.nombre)}</b><small>${c} ${g==="ene"?"En.":"Maná"}</small></button>`});vacia=`No conoces ${g==="ene"?"técnicas":"hechizos"}.`}
  C.pags=C.pags||{};const pg=paginar(filas,C.pags[C.menu]);
  el.innerHTML=`<div class="lista-h">${pg.l.join("")||`<p class="nota">${vacia}</p>`}</div>${botonesPag(pg)}<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
@@ -2734,7 +2736,7 @@ function cbAgregar(C,jid,d,inicial){if(C.alis.length>=3||!d||typeof d.pj!=="obje
  let img;try{img=spritePJ(d.ap,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}
  const i=C.actAli.length,p=POS_ALI[i]||POS_ALI[0];C.alis.push(Hm);C.enem.forEach(m=>escalarGrupo(m,C.alis));C.actAli.push({c:Hm,img,x:p[0],y:p[1],s:1.3,dx:inicial?-320:0,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C);return true}
 function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm:c.vidaMax,m:Math.round(c.mana||0),mm:c.manaMax||0,e:Math.round(c.ene||0),em:c.eneMax||0,f:c.fuera||c.vida<=0?1:0,ch:chVivo(c)});
- return{en:C.enem.map(m=>({...f(m),esp:m.esp})),al:C.alis.map(a=>({...f(a),jid:a.jid||"",npc:a.id||""})),ho:f(C.pj)}}
+ return{en:C.enem.map(m=>({...f(m),esp:m.esp,N:m.N})),al:C.alis.map(a=>({...f(a),jid:a.jid||"",npc:a.id||""})),ho:f(C.pj)}}
 // Cada ronda viaja con lo que pasó (los mismos eventos que anima la escena del anfitrión), con los combatientes por índice: "h" anfitrión, "e0" enemigo, "a0" aliado.
 function cbEventos(C,ev){const ref=c=>!c?"":c===C.pj?"h":C.enem.includes(c)?"e"+C.enem.indexOf(c):C.alis.includes(c)?"a"+C.alis.indexOf(c):"";
  return ev.slice(0,80).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),por:ref(x.por),snap:x.snap,al:x.al}})}
@@ -2801,7 +2803,7 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
   const entra=m.sig===R.sig&&Array.isArray(m.st&&m.st.al)&&m.st.al.length>(R.nAl||0); // misma ronda con alguien más: acaba de entrar otro
   if(m.sig===R.sig&&!entra||R.fin||!ESPECIES[m.esp])return;R.nAl=((m.st||{}).al||[]).length;R.t=Date.now();R.panel=1;if(!$("capa").hidden){cerrarModal()}
   const t=x=>typeof x==="string"?x.slice(0,200):"",nn=v=>mjNum(v,0,99999),ch=l=>Array.isArray(l)?l.slice(0,10).map(t):[];
-  const fc=c=>(c=c||{},{n:t(c.n),v:nn(c.v),vm:nn(c.vm)||1,m:nn(c.m),mm:nn(c.mm),e:nn(c.e),em:nn(c.em),f:c.f?1:0,ch:ch(c.ch),jid:t(c.jid),npc:NPCS[c.npc]?c.npc:"",esp:ESPECIES[c.esp]?c.esp:m.esp});
+  const fc=c=>(c=c||{},{n:t(c.n),v:nn(c.v),vm:nn(c.vm)||1,m:nn(c.m),mm:nn(c.mm),e:nn(c.e),em:nn(c.em),f:c.f?1:0,ch:ch(c.ch),jid:t(c.jid),npc:NPCS[c.npc]?c.npc:"",esp:ESPECIES[c.esp]?c.esp:m.esp,N:nn(c.N)});
   const ft=f=>(f=f||{},{v:nn(f.v),m:nn(f.m),e:nn(f.e),f:f.f?1:0,ch:ch(f.ch)}),l=(x,n)=>(Array.isArray(x)?x:[]).slice(0,n),st=m.st||{};
   const ev=l(m.ev,80).map(x=>{const o={};for(const c in x)if(["number","boolean"].includes(typeof x[c]))o[c]=x[c];else if(typeof x[c]==="string")o[c]=t(x[c]);const s=x.snap||{};return{...o,snap:{p:ft(s.p),e:l(s.e,8).map(ft)},al:l(x.al,3).map(ft)}});
   const q={esp:m.esp,ev,pide:l(m.pide,4).map(t),st:{en:l(st.en,8).map(fc),al:l(st.al,3).map(fc),ho:fc(st.ho)}};R.sig=nn(m.sig);remCola(R,()=>entra&&R.C?remEstado(R,q.st):remRonda(R,q));return}
@@ -2831,7 +2833,8 @@ function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
 function remCola(R,fn){R.cola=(R.cola||Promise.resolve()).then(()=>MJ.cbRem===R?fn():0).catch(e=>console.error(e))}
 const remAliado=(R,a)=>{const A={nombre:a.n,id:a.npc,ap:a.jid?(MJ.rem[a.jid]||{}).a:null,estados:{},mods:[]};remPoner(A,a);return A};
 const remPoner=(c,f)=>Object.assign(c,{vida:f.f?0:f.v,vidaMax:f.vm,mana:f.m,manaMax:f.mm,ene:f.e,eneMax:f.em});
-const remEnem=e=>{const m=crearMonstruo(e.esp);m.vida=e.f?0:e.v;m.vidaMax=e.vm;return m};
+const remEnem=e=>{const m=crearMonstruo(e.esp,e.N?e.N-ESPECIES[e.esp].nivel:0); // con su nivel real, para que el daño estimado sea el bueno
+ m.vida=e.f?0:e.v;m.vidaMax=e.vm;return m};
 // Pone la escena como la tiene el anfitrión y añade a quien acabe de entrar, sin tocar el turno.
 function remEstado(R,st){const C=R.C,k=st.al.findIndex(a=>a.jid===E.multi.jid);if(k<0||!C.vivo)return;const otros=st.al.filter((_,i)=>i!==k);
  for(let i=C.alis.length;i<otros.length+1;i++){const A=remAliado(R,otros[i-1]),p=POS_ALI[i]||POS_ALI[0];let img;try{img=spritePJ(A.ap||NPCS[A.id].a,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}C.alis.push(A);C.actAli.push({c:A,img,x:p[0],y:p[1],s:1.3,dx:0,dy:0,a:1,fl:0,vacio:0,ali:1})}
