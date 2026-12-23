@@ -173,7 +173,7 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
   if(r.da.pieza){ // en la ventana (fragua.js): se ensaya sobre una copia para avisar antes de empezar; lo de verdad se gasta al acabar
    if(!libre&&pj.cobre<MESA_ALQUILER)return ctx.aviso("No te alcanza para el uso de la mesa.");
    const e=hacerReceta(JSON.parse(JSON.stringify(pj)),id,op).error;if(e)return ctx.aviso(e);ctx.cerrarModal();
-   return abrirFragua({r,tipo:op.tipo,maestro:NPCS[M.npc].nombre,volver:()=>abrirMesa(mesa,ctx,"recetas"),avisar:t=>ctx.aviso(t,1),hacer:o=>{const ch=chances(pj,mesa,o.mano),R=hacerReceta(pj,id,{...op,...o});
+   return abrirFragua({r,tipo:op.tipo,estilo:op.estilo,maestro:NPCS[M.npc].nombre,volver:()=>abrirMesa(mesa,ctx,"recetas"),avisar:t=>ctx.aviso(t,1),hacer:o=>{const ch=chances(pj,mesa,o.mano),R=hacerReceta(pj,id,{...op,...o});
     if(R.error){ctx.actualizar();return{titulo:"No se pudo terminar",html:`<p>${esc(R.error)}</p>`,texto:R.error}}
     if(!libre)pj.cobre-=Math.min(pj.cobre,MESA_ALQUILER);const it=R.item,texto=frase(R,ch);ctx.registrar(texto);ctx.guardar();ctx.actualizar();
     return{item:it,calidad:R.prueba.calidad,texto,titulo:it.nombre,html:`<p>${{logrado:"¡Obra lograda!",normal:"Sale bien.",defectuoso:"Sale tosca."}[R.prueba.calidad]} ${it.rareza}, nivel ${it.nivel}. Tu trabajo: ${o.mano>0?"+":o.mano<0?"−":""}${Math.abs(o.mano)} a la prueba.</p>${it.rasgos.map(x=>`<p class="${rasgoMalo(x)?"mal":"efi"}">${esc(rasgoTxt(x))}</p>`).join("")}${R.sube?`<p class="nota">${M.oficioN} sube a ${oficioDe(pj,mesa)}.</p>`:""}`}}})}
