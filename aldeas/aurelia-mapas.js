@@ -21,7 +21,7 @@ Object.assign(FICHA,{
  garza:{altos:["des","vel"],bajos:["dff"],ataca:"des",base:"Perforante",debil:{Rayo:1.5,Cortante:1.5,Agua:.5},animal:1,
   habs:[{nombre:"Lanzazo de pico",p:16,t:"Perforante",est:["Sangrado",25]},{nombre:"Paciencia",p:10,t:"Agua",est:["Ralentizado",30]}],mat:[["pluma_garza","Pluma larga de garza","ala"],["pico_lanza","Pico de garza","lanza"],["pez_entero","Pez tragado entero","carne"]]},
  nacar:{altos:["dff","dfm","vit"],bajos:["vel","des"],ataca:"mag",base:"Agua",debil:{Contundente:1.5,Hielo:1.5,Cortante:.5,Agua:0},animal:1,
-  habs:[{nombre:"Brillo de nácar",p:10,t:"Luz",est:["Ceguera",30]},{nombre:"Encerrarse",apoyo:1,protege:1,d:"Se mete en su concha: Protección a sí mismo"}],mat:[["nacar_vivo","Nácar vivo","gema"],["babilla","Babilla plateada","pocion"],["concha_entera","Concha entera","amuleto"]]},
+  habs:[{nombre:"Brillo de nácar",p:10,t:"Luz",est:["Ceguera",30]},{nombre:"Caparazón de nácar",apoyo:1,protege:1,d:"Se mete en su concha: Protección a sí mismo"}],mat:[["nacar_vivo","Nácar vivo","gema"],["babilla","Babilla plateada","pocion"],["concha_entera","Concha entera","amuleto"]]},
  vecino_fondo:{altos:["vol","vit"],bajos:["vel"],ataca:"fue",base:"Agua",debil:{Luz:1.5,Fuego:1.5,Agua:.5,Necrótico:.5},inmuneEst:["Miedo","Sueño","Veneno"],
   habs:[{nombre:"Mano fría",p:12,t:"Agua",est:["Ralentizado",30]},{nombre:"¿Ya es de día?",est:["Confusión",35]}],mat:[["ropa_mojada","Ropa que nunca se seca","tela"],["llave_oxidada","Llave de una casa hundida","amuleto"],["vela_hundida","Vela que ardió bajo el agua","antorcha"]]},
  campanera:{altos:["vol","mag","vit"],ataca:"mag",base:"Agua",debil:{Luz:1.5,Rayo:1.5,Agua:0,Psíquico:.5},inmuneEst:["Miedo","Sueño","Veneno"],ajuste:[.55,.55],
