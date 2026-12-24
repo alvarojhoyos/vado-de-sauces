@@ -89,7 +89,8 @@ crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},a
  return m};
 // Niveles 21-100: los enemigos de las zonas altas (nivel 12 o más, sin jefes) suben con el jugador. Hasta el 20 no cambia nada.
 // La distancia que les saca el jugador se cierra poco a poco: a nivel 20 es la de siempre y del 30 en adelante van a su par, para que el equipo y las evoluciones se noten.
-function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],d=nivelPJ-20,x=d>0&&!S.jefe&&S.nivel>=12?d+Math.round((20-S.nivel)*Math.min(1,d/10)):0,m=crearMonstruo(esp,noche+x);
+// Las criaturas de los lugares especiales (mazmorras.js) pasan del 20: nunca bajan de su nivel, y suben cuando el jugador las alcanza.
+function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],d=nivelPJ-20,x=d>0&&!S.jefe&&S.nivel>=12?Math.max(0,d+Math.round((20-S.nivel)*Math.min(1,d/10))):0,m=crearMonstruo(esp,noche+x);
  if(x)m.vida=m.vidaMax=Math.round(m.vida/(1+.025*x));return m}
 // Turno de los monstruos nuevos: llamar refuerzos, furia, curarse o protegerse. Lo demás lo decide el turno de siempre.
 const _accion=accionMonstruo;

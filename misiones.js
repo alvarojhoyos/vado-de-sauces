@@ -252,7 +252,7 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
  MAPAS.cripta_1=(()=>{const m=sala("Escalera húmeda");
   rect(m,"mina",18,22,4,8);rect(m,"mina",8,10,24,13);rect(m,"mina",18,0,4,10);
   antorchas(m,[[9,11],[30,11],[18,24],[21,24],[17,1],[22,1]]);[[13,15],[26,17]].forEach(([x,y])=>obj(m,"roca",x,y));obj(m,"barril",10,21);
-  obj(m,"cartel",20,26,{texto:"Un cartel carcomido: «Bajo la Torre duerme lo que el Vigía no quiso vigilar. Niveles 6 a 10. Lleva antídotos.»"});
+  obj(m,"cartel",20,26,{texto:"Un cartel carcomido: «Bajo la Torre duerme lo que el Vigía no quiso vigilar.» Debajo, a punta de cuchillo: «Lleva antídotos. Yo llevé dos y eran pocos.»"});
   m.salidas.push(salidaC(18,29,4,1,"torre",[10,4],"arriba"),salidaC(18,0,4,1,"cripta_2",[20,28],"arriba"));
   m.spawns=[{especie:"ahogado",area:[9,11,30,21],n:3},{especie:"cieno",area:[9,11,30,21],n:2}];
   m.inicio=[20,28];return m})();

@@ -31,6 +31,7 @@ juego.js
 laud-dibujo.js
 laud.js
 mapas.js
+mazmorras.js
 misiones.js
 motor.js
 pesca.js
