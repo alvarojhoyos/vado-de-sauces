@@ -243,8 +243,9 @@ MAPAS.faldas_1=(()=>{const m=zonaN(mapaVacio(40,30,"hierba_seca"),"faldas","fald
  m.spawns=[{especie:"arpia",area:[2,2,15,12],n:2},{especie:"arpia",area:[28,14,37,27],n:1},{especie:"gnoll",area:[28,2,37,12],n:2},{especie:"gnoll",area:[2,15,14,27],n:2},{especie:"lobo",area:[2,2,37,27],n:2,noche:1}];
  m.inicio=[23,28];return m})();
 MAPAS.faldas_2=(()=>{const m=zonaN(mapaVacio(40,30,"roca"),"faldas","faldas");m.nombre="Faldas de los Dientes Grises · Pedregal de la Mina";
- salpica(m,"grava",83,.3);salpica(m,"hierba_seca",85,.15);rect(m,"pared_piedra",0,0,40,3);rect(m,"tierra",19,3,4,1);rect(m,"tierra",20,0,2,3);
+ salpica(m,"grava",83,.3);salpica(m,"hierba_seca",85,.15);rect(m,"risco",0,0,40,3);rect(m,"tierra",19,3,4,1);rect(m,"tierra",20,0,2,3);
  rect(m,"tierra",18,4,2,26);rect(m,"vias_v",20,4,1,10);
+ cortado(m,16,{cuestas:[18,3],escalones:[27]});meseta(m,27,4,11,6,{cuestas:[31]});
  cerco(m,(x,y,i)=>i%2?["roca",{}]:["pino",{}],[[18,29],[19,29]].concat(Array.from({length:40},(_,x)=>[x,0])));
  obj(m,"entrada_mina",20,2,{solido:[[19,2],[22,2]],orden:1.5});obj(m,"antorcha",19,3);obj(m,"antorcha",22,3);obj(m,"vagoneta",21,6);
  [[5,6],[11,10],[30,7],[34,15],[6,18],[28,23],[12,25],[35,25]].forEach(([x,y])=>obj(m,"roca_grande",x,y));
@@ -292,7 +293,7 @@ MAPAS.llanos_1=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  m.inicio=[23,28];return m})();
 MAPAS.llanos_2=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Estanque y Cerros";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){const r=ruido(x,y,32);if(r<.04)m.suelo[y][x]="flores";if(y<13&&x<18&&ruido(x>>2,y>>2,5)<.6)m.suelo[y][x]="colina"}
- rect(m,"tierra",23,0,2,30);rect(m,"tierra",8,22,15,1);rect(m,"arena",28,11,9,6);rect(m,"agua",29,12,7,4);
+ rect(m,"tierra",23,0,2,30);rect(m,"tierra",8,22,15,1);rect(m,"arena",28,11,9,6);rect(m,"agua",29,12,7,4);meseta(m,0,0,19,15,{cuestas:[8,14],escalones:[3]});
  [[6,5],[11,8],[15,3],[3,11],[17,10],[33,4],[36,22],[29,8],[12,24],[4,26]].forEach(([x,y])=>obj(m,"roca",x,y));
  for(let i=0;i<12;i++)obj(m,"arbusto",30+(i%4)*2-(i>>2)%2,19+(i>>2)*3+(i%2));
  [[20,15],[28,8],[6,16],[34,26],[3,22],[17,26]].forEach(([x,y],i)=>obj(m,"arbol",x,y,{v:i%3}));

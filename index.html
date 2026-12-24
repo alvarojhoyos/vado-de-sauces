@@ -1891,7 +1891,7 @@ const hayFx=id=>!!id&&[0,1,2,3,4,5].every(i=>ARTE[`fx_${id}_${i}`]);
 function ponFx(C,id,a,giro){const f={t:"hab",id,a,giro,k:0,v:1,vel:1e-9,detras:FX_DETRAS.has(id)};C.fx.push(f);return f}
 const fxCuadros=(C,f,de,a)=>anim(C,(a-de)*90,p=>f.k=Math.min(a-1,de+Math.floor(p*(a-de))));
 const fxAcaba=(C,f,de)=>fxCuadros(C,f,de,6).then(()=>f.v=0);
-function pintaFx(x,f){const im=ARTE[`fx_${f.id}_${f.k}`],a=f.a,[cx,cy]=f.x===undefined?centro(a):[f.x,f.y],l=Math.round(64*a.s*Math.max(1,a.img.height/80));
+function pintaFx(x,f){const im=ARTE[`fx_${f.id}_${Math.max(0,f.k)}`],a=f.a,[cx,cy]=f.x===undefined?centro(a):[f.x,f.y],l=Math.round(64*a.s*Math.max(1,a.img.height/80));
  x.save();x.translate(Math.round(cx),Math.round(cy));if(f.giro)x.scale(-1,1);x.drawImage(im,-l/2,-l/2,l,l);x.restore()}
 // Gestos del cuerpo (gestos.js): quien actúa mueve el cuerpo hasta el cuadro del golpe y luego vuelve a su postura. null = como siempre.
 const aspectoActor=(C,a)=>a.c===C.pj?aspectoPJ(E.pj):a.c.ap||(a.ali?(NPCS[a.c.id]||{}).a:null);
