@@ -10,8 +10,7 @@ const r=await p.evaluate(()=>{const cant=[],ids=[],cond=[],lim=[],pis=[],tabla=[
  const rep=l=>l.filter((x,i)=>l.indexOf(x)!==i);ids.push(...rep(HISTORIAS.map(h=>h.id)),...rep(MISIONES.map(m=>m.id)),...rep(SUCESOS.map(s=>s.id)));
  const nada=()=>({dia:9,h:12,nivel:20,gremio:true,oro:0,etapa:0,min:99999,grupo:20,rel:()=>0,hechas:[],mat:()=>0,combates:0,noche:0,flags:{},vencido:()=>false,tiene:()=>0,fue:()=>false,favores:0,peces:0,pez:()=>0,hecha:()=>false,eligio:()=>false,mio:()=>false,mia:()=>false,cayo:()=>false,vive:()=>false}),mats={},campo=["moras","ruda_silvestre"];
  for(const e in FICHA)[...(FICHA[e].mat||[]),FICHA[e].extra].forEach(q=>q&&(mats[q[0]]=e));
- for(const id in ALDEAS){const a=ALDEAS[id];if(!a.rito)continue; // pueblos y ciudades aún no tienen encargos ganados
-  const mios=mapasDeAldea(a),esp=new Set(mios.flatMap(m=>(MAPAS[m].spawns||[]).map(s=>s.especie))),H=HISTORIAS.filter(b=>a.npcs[b.npc]),M=MISIONES.filter(m=>a.npcs[m.pide]),S=SUCESOS.filter(s=>mios.includes(s.mapa)),G=H.filter(b=>b.gana);
+ for(const id in ALDEAS){const a=ALDEAS[id],mios=mapasDeAldea(a),esp=new Set(mios.flatMap(m=>(MAPAS[m].spawns||[]).map(s=>s.especie))),H=HISTORIAS.filter(b=>a.npcs[b.npc]),M=MISIONES.filter(m=>a.npcs[m.pide]),S=SUCESOS.filter(s=>mios.includes(s.mapa)),G=H.filter(b=>b.gana);
   tabla.push(`${id} ${H.length}/${M.length}/${S.length} (${G.length} ganados)`);if(H.length<45||M.length<45||S.length<14)cant.push(tabla[tabla.length-1]);
   usarAldea(id);
   for(const n in a.npcs)if(G.filter(b=>b.npc===n).length<2)cant.push(n+" tiene menos de 2 encargos ganados");
