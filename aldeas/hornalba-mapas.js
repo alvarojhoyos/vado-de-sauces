@@ -60,14 +60,14 @@ dentro("ho_tienda","almacen","Cenizas Elvira","madera","piedra",[["mostrador",4,
 const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
 // ---------- Laderas de Ceniza (niveles 1-4) ----------
 {const m=campo("laderas_1","Laderas de Ceniza · El Barrido","laderas","llanos_1","faldas","ceniza");
- salpica(m,"grava",433,.04);rect(m,"tierra",19,14,21,2);rect(m,"tierra",19,0,2,16);rect(m,"lava",6,0,2,12);rect(m,"lava",6,12,6,2);rect(m,"lava",10,14,2,16);rect(m,"puente",10,20,2,2);
+ salpica(m,"grava",433,.04);rect(m,"tierra",19,14,21,2);rect(m,"tierra",19,0,2,16);rect(m,"lava",6,0,2,12);rect(m,"lava",6,12,6,2);rect(m,"lava",10,14,2,16);rect(m,"puente",10,20,2,2);m.risco="ceniza";meseta(m,22,1,17,13,{cuestas:[24,34],escalones:[28]});
  pon(m,"sacos",[[25,18],[27,19]]);pon(m,"arbol_muerto",[[15,6],[30,7],[34,22]],fijo);pon(m,"roca",[[13,10],[24,5],[28,25],[16,24],[36,10]]);pon(m,"arbusto",[[23,20],[31,18],[35,26],[26,9],[33,4],[17,20]]);obj(m,"carro",31,11);
  cerco(m,borde,[[39,14],[39,15],[19,0],[20,0],[6,0],[7,0],[10,29],[11,29]]);
  obj(m,"cartel",36,17,{texto:"Este: Hornalba. Norte: más ladera. Oeste: lava. No hay nada interesante en la lava. Siempre hay alguien que pregunta."});
  m.salidas.push(salida(39,14,1,2,"ho_plaza",[1,12],"der"),salida(19,0,2,1,"laderas_2",[19,28],"arriba"));
  m.spawns=[{especie:"rata",area:[14,16,24,27],n:3},{especie:"diablillo_brasa",area:[22,2,37,12],n:2},{especie:"diablillo_brasa",area:[12,2,18,12],n:1},{especie:"rata",area:[25,18,37,27],n:2},{especie:"murcielago_ceniza",area:[22,18,37,27],n:1,noche:1}];m.inicio=[38,15]}
 {const m=campo("laderas_2","Laderas de Ceniza · La Boca Tapada","laderas","llanos_2","faldas","ceniza");
- salpica(m,"roca",435,.05);rect(m,"tierra",19,14,2,16);rect(m,"tierra",0,14,21,2);rect(m,"pared_piedra",10,0,20,4);rect(m,"lava",18,4,4,3);
+ salpica(m,"roca",435,.05);rect(m,"tierra",19,14,2,16);rect(m,"tierra",0,14,21,2);rect(m,"risco",10,0,20,4);rect(m,"lava",18,4,4,3);m.risco="ceniza";cortado(m,17,{cuestas:[19,6,32],escalones:[25]});meseta(m,28,5,11,6,{cuestas:[31]});
  obj(m,"tumba_poeta",31,20,fijo(31,20));obj(m,"huevo_piedra",26,9,{...fijo(26,9),texto:"Una piedra redonda y lisa. Está fría. A su alrededor, la ceniza forma un nido."});pon(m,"arbol_muerto",[[8,8],[34,11],[12,24]],fijo);pon(m,"roca",[[14,9],[30,6],[24,24],[6,20],[36,26]]);pon(m,"roca_grande",[[33,16],[7,26]]);pon(m,"arbusto",[[28,24],[15,20],[36,21]]);obj(m,"fogata",9,11);
  cerco(m,borde,[[0,14],[0,15],[19,29],[20,29],...Array.from({length:20},(_,i)=>[10+i,0])]);
  obj(m,"cartel",22,26,{texto:"Sur: Hornalba. Oeste: Costa de Vidrio. Arriba no hay nada. Arriba es el volcán."});
