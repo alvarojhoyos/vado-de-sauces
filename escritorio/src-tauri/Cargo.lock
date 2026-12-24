@@ -3766,7 +3766,7 @@ dependencies = [
 
 [[package]]
 name = "vado-de-sauces"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "futures-util",
  "local-ip-address",
