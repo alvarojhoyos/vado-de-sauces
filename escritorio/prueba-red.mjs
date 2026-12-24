@@ -24,7 +24,7 @@ async function abrir(exe) {
 }
 const rito = async (p, nombre) => { await p.waitForSelector("#rito", { state: "visible" }); await p.click("[data-t=quien]"); await p.fill("#nombre", nombre); await p.click("#rito"); };
 // Pasa las ventanas del rito y de Pip hasta quedar en el pueblo.
-const alPueblo = async p => { for (let i = 0; i < 60; i++) { if (await p.evaluate(() => { const c = document.querySelector(".cine-ok") || document.querySelector(".cine-saltar"); if (c) { c.click(); return false; } const b = document.querySelector("#modal button"); if (!document.querySelector("#capa").hidden && b) { b.click(); return false; } return _dbg.E?.guia === "gremio"; })) return; await espera(300); } throw new Error("no llegó al pueblo"); };
+const alPueblo = async p => { for (let i = 0; i < 60; i++) { if (await p.evaluate(() => { const c = document.querySelector(".cine-ok") || document.querySelector(".cine-saltar"); if (c) { c.click(); return false; } const b = document.querySelector("#modal button"); if (!document.querySelector("#capa").hidden && b) { b.click(); return false; } return !!_dbg.E?.guia; /* el mapa del gremio cambia con la aldea */ })) return; await espera(300); } throw new Error("no llegó al pueblo"); };
 try {
   const [exeA, exeB] = process.argv.slice(2), A = await abrir(exeA), B = await abrir(exeB);
   console.log("título:", await A.textContent("#titulo h1"), "· origen:", await A.evaluate(() => location.origin));
