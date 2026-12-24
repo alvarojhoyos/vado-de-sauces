@@ -102,6 +102,34 @@ const CODICES={
     {nombre:"Templado",mej:{id:"Templado",t:3,def:30}},
     {nombre:"Piel de acero",pas:{recibe:-8}},
     {nombre:"Temple negro",escudo:28,atr:"fue"}]]]},
+ vientos:{nombre:"Cuaderno de los Vientos",forma:"Libreta de Brisela, con un viento apretado entre las tapas",r:"R",atr:["des","mag"],icono:"libro",precio:400,
+  afin:"Explorador, pícaro, mago, hechicero, bardo",donde:"Lo guarda el viento en lo alto de una torre sin viento",
+  ramas:[["Racha",[
+    {nombre:"Racha",p:11,t:"Viento"},
+    {nombre:"Remolino",p:12,t:"Viento",todos:1},
+    {nombre:"Cuarenta años de aire",p:25,t:"Viento",est:["Aturdido",30]}]],
+   ["Calma",[
+    {nombre:"Ni una hoja",est:["Ralentizado",60]},
+    {nombre:"Ojo de la tormenta",prio:1,mej:{id:"Ojo de la tormenta",t:2,evade:40}},
+    {nombre:"Pulmones de sierra",pas:{evade:6}}]],
+   ["Parte del tiempo",[
+    {nombre:"Leer las nubes",est:["Marcado",100]},
+    {nombre:"Viento a favor",mej:{id:"Viento a favor",t:3,evade:15},grupo:1},
+    {nombre:"Frente frío",p:16,t:"Hielo",todos:1,est:["Ralentizado",30]}]]]},
+ llaves:{nombre:"Libro de las Once Llaves",forma:"Registro de cuentas con once broches",r:"E",atr:"fue",g:"ene",icono:"libro",precio:900,
+  afin:"Custodio, guerrero, paladín, bárbaro",donde:"Lo lleva el último guardián de una fortaleza cerrada por dentro",
+  ramas:[["Cerradura",[
+    {nombre:"Echar la llave",est:["Enredado",60]},
+    {nombre:"Doble vuelta",p:15,t:"Contundente",est:["Enredado",40]},
+    {nombre:"Once cerrojos",p:28,t:"Roca",todos:1}]],
+   ["Guardia",[
+    {nombre:"Turno de noche",mej:{id:"Turno de noche",t:3,def:25}},
+    {nombre:"Hombro con hombro",protege:1,grupo:1},
+    {nombre:"Puerta que no se abre",pas:{recibe:-10}}]],
+   ["Cuentas",[
+    {nombre:"Cobrar lo que se debe",p:12,roba:.25},
+    {nombre:"Interés compuesto",p:16,est:["Sangrado",50]},
+    {nombre:"Deuda saldada",pas:{matarCura:.1,dmg:.06}}]]]},
  cantar:{nombre:"Cantar del Círculo",forma:"Tatuaje élfico del linaje de Sareth",r:"E",atr:"mag",g:"mana",icono:"pergamino",precio:600,
   afin:"Druida, clérigo, bardo",donde:"En la savia del Viejo Corteza, en el Corazón del bosque",
   ramas:[["Raíz",[
@@ -187,7 +215,7 @@ const forjaCodice=(pj,mesa)=>mesa!=="forja"?0:Object.keys(pj.pas||{}).reduce((s,
 
 // ---------- dónde se consiguen ----------
 // Botín: los jefes lo sueltan seguro; los contrabandistas, a veces. No vuelve a salir si ya lo llevas o lo tienes vinculado.
-const BOTIN_CODICE={grukk:["vigia",1],juncia:["juncia",1],corteza:["cantar",1],engendro:["piedra",1],contrabandista:["contrabandista",.1]};
+const BOTIN_CODICE={grukk:["vigia",1],juncia:["juncia",1],corteza:["cantar",1],engendro:["piedra",1],cierzo:["vientos",1],llavero:["llaves",1],contrabandista:["contrabandista",.1]};
 const codiceHallado=(pj,cid)=>!!pj&&((pj.codice&&pj.codice.id===cid)||(pj.inventario||[]).some(i=>i.id==="codice_"+cid));
 {const _b=botin;botin=function(m,rnd=Math.random){const r=_b(m,rnd),x=BOTIN_CODICE[m.esp],v=window.vivo&&window.vivo();
  if(x&&!codiceHallado(v&&v.pj,x[0])&&rnd()<x[1])r.items.push(consumible("codice_"+x[0]));return r}}

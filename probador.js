@@ -3,7 +3,7 @@
 // J = lo que el bloque del juego (index.html) le presta: iniciarCombate, reproducir, fondoEscena, actorEnem, pintarYo, pintarCartas, info, ponMapa, CB, E.
 function crearProbador(J,aspecto,host){
  const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
- const GRUPOS_EXTRA={talento:"Talentos",raza:"Razas",codice:"Códices"},ARMAS=[["espada","Espada"],["hacha","Hacha"],["maza","Maza"],["lanza","Lanza"],["daga","Daga"],["arco","Arco"],["baculo","Báculo"],["laud","Laúd"],["no","Puños"]];
+ const GRUPOS_EXTRA={talento:"Talentos",raza:"Razas",codice:"Códices",saber:"Saberes"},ARMAS=[["espada","Espada"],["hacha","Hacha"],["maza","Maza"],["lanza","Lanza"],["daga","Daga"],["arco","Arco"],["baculo","Báculo"],["laud","Laúd"],["no","Puños"]];
  // ---- la lista: básicos, habilidades de clase, talentos, razas, códices y monstruos ----
  const L=[...ARMAS.map(([a,n])=>({k:"bas_"+a,g:"Ataques básicos",n:"Ataque: "+n,arma:a,acc:{tipo:"atacar"},fx:fxArma(a,TIPO_ARMA[a])})),
   {k:"bas_def",g:"Ataques básicos",n:"Defender",acc:{tipo:"defender"},fx:"com_guardia"},{k:"bas_poc",g:"Ataques básicos",n:"Beber una tisana",acc:{tipo:"objeto",id:"pocion_menor"},fx:"com_curarse"},
@@ -19,7 +19,7 @@ function crearProbador(J,aspecto,host){
   const r=a.arma||(REQ_ARMA[a.k]||h.req||[])[0],arma={"@filo":"espada","@punos":"no","@dosmanos":"lanza"}[r]||r,at=CLASES[clase].ataca;
   if(r==="@escudo"){pj.equipo.arma=pieza("espada",1,"Común",at);pj.equipo.secundaria=pieza("redondo",1,"Común",at)}
   else if(arma){delete pj.equipo.arma;if(arma!=="no")pj.equipo.arma=pieza(arma,1,"Común",at);if(arma==="no"||DOS_MANOS.includes(arma))delete pj.equipo.secundaria}
-  if(h.c==="talento"||h.c==="raza"||h.c==="codice"||h.sub||h.n)pj.hab[a.k]=1;
+  if(h.c==="talento"||h.c==="raza"||h.c==="codice"||h.c==="saber"||h.sub||h.n)pj.hab[a.k]=1;
   pj.inventario=[consumible("pocion_menor",1)];return pj}
  // Vuelve a poner la escena como al principio. tope = Vida de todos: se ve bajar la barra sin que nadie caiga.
  function reponer(tope=300){const C=J.CB,a=est.a,pj=personaje(),P=combatientePJ(pj),mon=a.esp,mh=a.mh||{};J.E.pj=pj;
