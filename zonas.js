@@ -218,10 +218,27 @@ MAPAS.bosque_3=(()=>{const m=zonaN(mapaVacio(40,30,"bosque"),"bosque","bosque");
 MAPAS.faldas_1=(()=>{const m=zonaN(mapaVacio(40,30,"hierba_seca"),"faldas","faldas");m.nombre="Faldas de los Dientes Grises · Sendero";
  salpica(m,"roca",77,.3);salpica(m,"grava",79,.08);
  rect(m,"tierra",23,22,2,8);rect(m,"tierra",17,22,8,1);rect(m,"tierra",17,13,1,10);rect(m,"tierra",17,13,10,1);rect(m,"tierra",26,6,1,8);rect(m,"tierra",18,6,9,1);rect(m,"tierra",18,0,2,7);
+ // Dos cortados cruzan la zona de lado a lado y abajo a la derecha hay una meseta con una roca que picar. Cada cortado se sube por dos cuestas y se baja también saltando un escalón (letras: relieve.js).
+ relieve(m,7,[
+  "............>#############==#####...####",
+  "............>#############==#####vvv####",
+  "............>...........................",
+  "####==#######...........................",
+  "####==#######..........................."]);
+ relieve(m,19,[
+  ".........>#######==##############...####",
+  ".........>#######==##############vvv####",
+  ".........>..............................",
+  "######==##..............................",
+  "######==##..................^^^^^^^^",
+  "............................<......>",
+  "............................<......>",
+  "............................##==####",
+  "............................##==####"]);
  cerco(m,(x,y,i)=>i%3?["roca",{}]:["pino",{}],[[23,29],[24,29],[18,0],[19,0]]);
  [[5,5],[9,12],[4,20],[12,25],[30,4],[34,12],[31,22],[36,26],[12,4],[28,17]].forEach(([x,y],i)=>obj(m,i%2?"roca_grande":"pino",x,y,{solido:i%2?[[x,y],[x+1,y]]:[[x,y]]}));
- [[21,18],[14,9],[30,9],[8,17]].forEach(([x,y])=>obj(m,"roca",x,y));
- obj(m,"cartel",25,27,{texto:"Sur: Llanos de Trigoalto. Norte: el Pedregal y la vieja Mina Honda, cerrada desde el Derrumbe."});
+ [[21,18],[14,9],[30,9],[8,17],[33,24]].forEach(([x,y])=>obj(m,"roca",x,y));
+ obj(m,"cartel",25,27,{texto:"Sur: Llanos de Trigoalto. Norte: el Pedregal y la vieja Mina Honda, cerrada desde el Derrumbe. Los cortados se suben por las cuestas; los escalones bajos solo se saltan hacia abajo."});
  m.salidas.push(salida(23,29,2,1,"llanos_3",[23,1],"abajo"),salida(18,0,2,1,"faldas_2",[18,28],"arriba"));
  m.spawns=[{especie:"arpia",area:[2,2,15,12],n:2},{especie:"arpia",area:[28,14,37,27],n:1},{especie:"gnoll",area:[28,2,37,12],n:2},{especie:"gnoll",area:[2,15,14,27],n:2},{especie:"lobo",area:[2,2,37,27],n:2,noche:1}];
  m.inicio=[23,28];return m})();
