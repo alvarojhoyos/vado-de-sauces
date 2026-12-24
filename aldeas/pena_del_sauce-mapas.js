@@ -107,7 +107,7 @@ dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4
 
 // ---------- Cantera Vieja (niveles 8-13): se llega por la acequia o por la cornisa ----------
 {const m=campo("cantera_1","Cantera Vieja · El Tajo","cantera","faldas_1","faldas","roca");
- salpica(m,"grava",233,.3);rect(m,"tierra",0,15,21,1);rect(m,"tierra",20,0,2,30);meseta(m,14,0,26,11,{cuestas:[20,33],escalones:[25]});cortado(m,21,{cuestas:[20,5,33],escalones:[11]});rect(m,"agua",28,14,7,5);
+ salpica(m,"grava",233,.3);rect(m,"tierra",0,15,21,1);rect(m,"tierra",20,0,2,30);meseta(m,14,0,26,10,{cuestas:[20,33],escalones:[25]});cortado(m,21,{cuestas:[20,5,33],escalones:[11]});rect(m,"agua",28,14,7,5);
  obj(m,"grua_rota",12,18,fijo(12,18));pon(m,"cajas",[[9,12],[24,18]]);pon(m,"vagoneta",[[16,12],[31,24]]);pon(m,"piedra_firmada",[[8,6],[25,6]],fijo);pon(m,"roca",[[5,5],[12,4],[27,4],[36,6],[6,12],[25,12],[14,25],[35,26]]);pon(m,"roca_grande",[[4,18],[36,11],[24,25]]);obj(m,"tienda_campana",7,26);
  cerco(m,()=>["roca",{}],[[0,15],[20,29],[21,29],[20,0],[21,0]]);
  obj(m,"cartel",2,14,{texto:"Oeste: la acequia y las terrazas. Sur: el pinar. Norte: las galerías. Cerrada desde el 398. Entre bajo su cuenta."});
