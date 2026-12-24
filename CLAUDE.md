@@ -50,6 +50,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Pesca | `pesca.js` |
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
 | Misiones, oficios, cripta | `misiones.js` |
+| Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
 | Diálogos | `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
@@ -60,7 +61,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 
 Cada aldea tiene su ficha en `aldeas/<id>.js`. Seis tienen además `-mapas`, `-historias` y `-eventos`; `vado_de_sauces` tiene `-mina`, `-sucesos` y `-eventos`.
 
-Lee el documento solo si la tarea lo toca: `docs/ficha-aldea.md` (aldeas), `docs/formato-partida.md` (guardar e importar), `docs/pixellab-*.md` y `docs/maniqui-capas.md` (sprites).
+Lee el documento solo si la tarea lo toca: `docs/ficha-aldea.md` (aldeas), `docs/lugares-especiales.md` (mazmorras y torres), `docs/formato-partida.md` (guardar e importar), `docs/pixellab-*.md` y `docs/maniqui-capas.md` (sprites).
 
 ## Reglas del código
 

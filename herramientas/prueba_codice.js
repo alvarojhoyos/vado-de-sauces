@@ -8,7 +8,7 @@ await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitFo
 const out=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+t);
  const nuevo=clase=>{const pj=crearPersonaje({nombre:"Prueba",raza:"humano",clase,talento:"Sueño Ligero",aspecto:{},personalidad:"",rasgos:[]});migrarPJ(pj);return pj};
  // datos
- ok(Object.keys(CODICES).length===8,"8 códices");
+ ok(Object.keys(CODICES).length===10,"10 códices");
  const pts=c=>c.hojas.reduce((s,id)=>s+RAR_PTS[(CPAS[id]||HAB[id]).r],0);
  A.push("info: puntos para completar cada árbol: "+Object.entries(CODICES).map(([k,c])=>`${k} ${pts(c)}`).join(", "));
  ok(pts(CODICES.vigia)===18,"Vigía = 18 puntos (1+2+3 por rama, como en la Parte 2b)");
