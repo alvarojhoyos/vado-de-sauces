@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 (async()=>{await new Promise(ok=>srv.listen(0,ok));const b=await chromium.launch(),p=await b.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
+await p.goto(`http://localhost:${srv.address().port}/index.html?aldea=vado_de_sauces`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
 const{A,tabla,clases}=await p.evaluate(()=>{const{rondaDuelo,dueloHumano,dueloFinal}=_dbg,A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+t),azar=l=>l[Math.random()*l.length|0];
  const nuevo=(clase,talento="")=>migrarPJ(crearPersonaje({nombre:clase,raza:"humano",clase,talento,aspecto:{},personalidad:"",rasgos:[],azar:["car","car","car"]}));
  const nivel=(pj,n)=>{while(pj.nivel<n)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);pj.atr[CLASES[pj.clase].ataca]+=2*(n-1);pj.atr.vit+=n-1;pj.libres=0;for(const id in HAB)if(HAB[id].c===pj.clase&&!HAB[id].sub&&HAB[id].n<=n)pj.hab[id]=pj.hab[id]||1;return pj};

@@ -4,7 +4,7 @@ const raiz=path.join(__dirname,'..'),capt=process.argv[2],tipos={'.html':'text/h
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 (async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720},deviceScaleFactor:2}),errs=[];p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(e.message));
 const foto=async n=>{if(capt)await p.screenshot({path:path.join(capt,n+'.png')})};
-await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);
+await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html?aldea=vado_de_sauces`);
 await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:15000});await p.evaluate(()=>Promise.all([window.ARTE_PRONTO,window.ARTE_TARDE]));
 const out=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+t),nuevo=()=>crearPersonaje({nombre:"Prueba",raza:"humano",clase:"guerrero",talento:"",aspecto:{},personalidad:"",rasgos:[]});
  const ids=[...new Set([...bibMateriales(),...Object.keys(OBJ)])],dib=new Set(Object.keys(ARTE).filter(k=>k.startsWith("icono_")).map(k=>k.slice(6))),its=ids.map(id=>itemBib(id));

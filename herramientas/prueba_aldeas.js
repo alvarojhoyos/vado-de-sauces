@@ -22,7 +22,8 @@ const abrir=async(q='',prep)=>{const x=await b.newContext(),p=await x.newPage();
 const nuevo=async p=>{await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
  for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150)};
 // 1) sin forzarla, una aldea sin terminar nunca sale en el sorteo
-let p=await abrir();let r=await p.evaluate(()=>aldeasDeInicio());ok(r.join()==="vado_de_sauces","solo se sortean las aldeas terminadas: "+r);
+let p=await abrir();let r=await p.evaluate(()=>aldeasDeInicio());ok(r.length===7&&!r.includes("prueba"),"solo se sortean las aldeas terminadas: "+r);
+await nuevo(p);ok(r.includes(await p.evaluate(()=>_dbg.E.aldea)),"sin elegir, empieza en una de las siete");p=await abrir('?aldea=vado_de_sauces');
 await nuevo(p);r=await p.evaluate(()=>[_dbg.E.aldea,_dbg.E.mapa,histProximos({hechas:{},pend:[],flags:{},ultNpc:{}},{..._dbg.histEstado(),dia:9,min:99999},0).map(h=>h.id),MESAS.forja.npc,pieza("espada",3,"Poco común").nombre]);
 ok(r[0]==="vado_de_sauces"&&r[1]==="pueblo"&&!r[2].includes("pr_h")&&r[3]==="brokk"&&/de Yunquehondo$/.test(r[4]),"en Vado todo es de Vado "+JSON.stringify(r));
 // 2) partida en la aldea de prueba
