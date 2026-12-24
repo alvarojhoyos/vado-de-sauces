@@ -21,9 +21,9 @@ const caja=e=>(/^(radio|checkbox)$/.test(e.type)&&e.closest("label")||e).getBoun
 const clave=e=>[e.id,...Object.entries(e.dataset||{}).filter(([k])=>k!=="kw").map(x=>x.join("=")),e.id||Object.keys(e.dataset).length?"":e.textContent].join("|");
 let foco=null,enCapa=null,rect=null,firma="",sobreMapa=false;
 const raicesDe=c=>c?c.id==="mandoTec"?[c]:[c,...flotantes().filter(e=>e.id==="cbBar")]:sobreMapa?flotantes():[];
-const corre=x=>x.scrollHeight>x.clientHeight+4&&/auto|scroll/.test(getComputedStyle(x).overflowY);
+const rueda=x=>x.scrollHeight>x.clientHeight+4&&/auto|scroll/.test(getComputedStyle(x).overflowY);
 // Solo mueve lo que el jugador puede desplazar: scrollIntoView movería también la escena de combate.
-function acercar(e){for(let x=e.parentElement;x;x=x.parentElement)if(corre(x)){const r=e.getBoundingClientRect(),q=x.getBoundingClientRect(),a=Math.max(0,q.top),b=Math.min(innerHeight,q.bottom);if(r.top<a+8)x.scrollTop-=a+8-r.top;else if(r.bottom>b-8)x.scrollTop+=r.bottom-b+8}}
+function acercar(e){for(let x=e.parentElement;x;x=x.parentElement)if(rueda(x)){const r=e.getBoundingClientRect(),q=x.getBoundingClientRect(),a=Math.max(0,q.top),b=Math.min(innerHeight,q.bottom);if(r.top<a+8)x.scrollTop-=a+8-r.top;else if(r.bottom>b-8)x.scrollTop+=r.bottom-b+8}}
 function enfocar(e){foco=e;if(e.tabIndex<0)e.setAttribute("tabindex","-1");e.focus({preventScroll:true});acercar(e.closest("label")||e);rect=caja(e);firma=clave(e);
  const t=e.closest("[data-tip]");if(t)ponerTip(escGlo(t.dataset.tip),t)}
 // Muchas ventanas se vuelven a pintar tras cada pulsación: se busca el mismo botón, y si ya no está, el más cercano.
@@ -41,7 +41,7 @@ function mover(d,l){if(!foco)return;const r=caja(foco),h=d==="izq"||d==="der",s=
   if((b0+b1-a0-a1)*s<=2||(s>0?b0-a1:a0-b1)<-Math.min(a1-a0,b1-b0)/2)continue; // no está de verdad a ese lado
   const lejos=Math.max(0,s>0?b0-a1:a0-b1),lado=Math.max(0,e0-c1,c0-e1),p=lejos+lado*(h?4:2)+Math.abs(e0+e1-c0-c1)*.05;if(p<m){m=p;mejor=e}}
  quitarTip();if(mejor)enfocar(mejor);else if(!h)desplazar(s*60)}
-function desplazar(n){const c=capa();if(!c)return;let e=foco&&c.contains(foco)?foco.parentElement:null;while(e&&!corre(e))e=c.contains(e.parentElement)?e.parentElement:null;e=e||[c,...c.querySelectorAll("*")].find(x=>visible(x)&&corre(x));if(e)e.scrollTop+=n}
+function desplazar(n){const c=capa();if(!c)return;let e=foco&&c.contains(foco)?foco.parentElement:null;while(e&&!rueda(e))e=c.contains(e.parentElement)?e.parentElement:null;e=e||[c,...c.querySelectorAll("*")].find(x=>visible(x)&&rueda(x));if(e)e.scrollTop+=n}
 
 // ---------- teclado en pantalla y listas ----------
 let tec=null; // {el, mayus} campo que se está escribiendo

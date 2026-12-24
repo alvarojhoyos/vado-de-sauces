@@ -11,7 +11,8 @@ const foto=async n=>{if(process.env.FOTOS)await p.screenshot({path:`${process.en
 await p.addInitScript(()=>{const g=window.PAD={index:0,id:'prueba',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[g,null,null,null]});
 const N={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VER:8,MENU:9,arriba:12,abajo:13,izq:14,der:15};
 const baja=k=>p.evaluate(i=>{PAD.buttons[i]={pressed:true,value:1}},N[k]),sube=k=>p.evaluate(i=>{PAD.buttons[i]={pressed:false,value:0}},N[k]);
-const pulsa=async(...l)=>{for(const k of l){await baja(k);await esp(60);await sube(k);await esp(60)}};
+const cuadros=()=>ev(()=>new Promise(k=>{let n=3;const f=()=>--n?requestAnimationFrame(f):k();requestAnimationFrame(f)})); // el mando se lee una vez por cuadro
+const pulsa=async(...l)=>{for(const k of l){await baja(k);await cuadros();await sube(k);await cuadros()}};
 const foco=()=>ev(()=>{const e=document.activeElement;const r=e.getBoundingClientRect();return[e.id||e.value||e.textContent.trim(),r.left|0,r.top|0].join()});
 // Lleva el foco hasta lo que pida el selector usando solo la cruceta: prueba que se puede llegar a todo.
 const ir=async s=>{const vistos=new Set();for(let i=0;i<70;i++){const d=await p.evaluate(s=>{const q=document.querySelector(s),a=document.activeElement;if(!q)return'no existe';if(a===q)return'';const c=e=>(/^(radio|checkbox)$/.test(e.type)&&e.closest('label')||e).getBoundingClientRect(),r=c(q),f=c(a);
@@ -45,9 +46,12 @@ await pulsa('Y');await foto('7-explica');await pulsa('B');ok(!await ve('#libro')
 await pulsa('VER');ok(await ve('.valle'),'Ver abre el mapa');await pulsaEn('g.zona');await esp(100);ok(await ve('.mloc'),'se abre el mapa de una zona');await pulsa('B');ok(await ve('.valle'),'B vuelve al mapa grande');await pulsa('B');
 await pulsa('X');ok(await ev(()=>libro.dataset.tema)==='inventario','X abre Inventario');await foto('8-inventario');await pulsa('X');ok(!await ve('#libro'),'X otra vez lo cierra');
 await pulsa('MENU');ok(await ve('#opcMenu'),'Menú abre el menú');await foto('9-menu');await pulsaEn('#opcAuto');ok(await p.isChecked('#opcAuto'),'se marca una casilla');await pulsa('MENU');ok(!await ve('#capa'),'Menú otra vez lo cierra');
+await pulsa('MENU');await pulsaEn('#opcVol');const vol=+await p.inputValue('#opcVol');await pulsa('izq');ok(+await p.inputValue('#opcVol')<vol,'el volumen baja con la cruceta');await pulsa('B');
+await ev(()=>{const b=document.createElement('button');b.id='pruebaSalir';b.style.cssText='position:fixed;left:50%;bottom:8px;z-index:20';b.textContent='x';b.onclick=()=>window.TOCADO=1;document.body.append(b)});await pulsa('LT','A');ok(await ev(()=>window.TOCADO===1),'LT llega a los botones que flotan sobre el mapa');await pulsa('B');await ev(()=>pruebaSalir.remove());
 // hablar y comprar
 await ev(()=>{const D=_dbg;D.E.guia=null;const m=MAPAS;const id=TIENDAS.almacen.npc,mid=Object.keys(m).find(k=>(m[k].npcs||[]).some(n=>n.id===id));D.abrirTienda('almacen')});await esp(100);
 const antesC=await ev(()=>_dbg.E.pj.cobre);await pulsaEn('[data-c="1"]');ok(await ev(()=>_dbg.E.pj.cobre)<antesC,'se compra');ok(await ev(()=>document.activeElement.dataset.c)==='1','el foco sigue en lo que compraste');await foto('10-tienda');
+if(await p.$('#modal [data-q]')){await pulsaEn('#modal [data-q]');await pulsaEn('[data-tl="2"]');await pulsa('B');ok(await p.inputValue('#modal [data-q]')==='2','una cantidad se escribe con el teclado de números')}
 const c2=await ev(()=>_dbg.E.pj.cobre);await pulsaEn('#modal [data-v]');ok(await ev(()=>_dbg.E.pj.cobre)>c2,'se vende');await pulsa('B');ok(!await ve('#capa'),'B sale de la tienda');
 const npc=await ev(()=>{const D=_dbg,g=ALDEA.gremio&&ALDEA.gremio.mapa||'gremio';D.entrarMapa(g,6,8,'arriba');const e=D.ents.find(e=>e.tipo==='npc');if(!e)return'';for(const[x,y,d]of[[e.x,e.y+1,'arriba'],[e.x-1,e.y,'der'],[e.x+1,e.y,'izq'],[e.x,e.y+2,'arriba']])if(!D.mapa.solido[y][x]){D.jugador.x=x;D.jugador.y=y;D.jugador.dir=d;D.jugador.mov=null;return e.id}return''});
 await pulsa('A');await esp(200);ok(await ve('.ch-dialogo'),'A habla con '+npc);ok(await ev(()=>!!document.activeElement.closest('#opc,#serv')),'la charla no empieza en Despedirse');await foto('11-charla');const h=await p.textContent('#hist');await pulsaEn('#opc button');await esp(300);await pulsa('B');for(let i=0;i<3&&await ve('#capa');i++)await pulsa('B');ok(!await ve('#capa'),'B se despide');
