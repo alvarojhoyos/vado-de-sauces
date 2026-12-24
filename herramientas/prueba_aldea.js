@@ -7,7 +7,8 @@ await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p
 await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
 for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
 await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click()});
-const m=await p.evaluate(ID=>{const mal=[];const A=ALDEAS[ID];for(const id of mapasDeAldea(A)){const M=MAPAS[id];_dbg.entrarMapa(id,...M.inicio,"abajo");const m=_dbg.mapa,vis=new Set([M.inicio.join()]),q=[M.inicio];const sal=[...m.salidas.flatMap(s=>Array.from({length:(s.w||1)*(s.h||1)},(_,i)=>[s.x+i%(s.w||1),s.y+(i/(s.w||1)|0)]))];
+const m=await p.evaluate(ID=>{const mal=[];const A=ALDEAS[ID],F=(_dbg.E.hist=_dbg.E.hist||{}).flags=_dbg.E.hist.flags||{};Object.values(LUGARES).forEach(L=>(L.suelos||[]).forEach(c=>F[UTIL_LUGAR.marca(L.id,c.con)]=1)); // lava y puentes, ya resueltos: cerrados los mira prueba_mazmorras.js
+ for(const id of mapasDeAldea(A)){const M=MAPAS[id];_dbg.entrarMapa(id,...M.inicio,"abajo");const m=_dbg.mapa,vis=new Set([M.inicio.join()]),q=[M.inicio];const sal=[...m.salidas.flatMap(s=>Array.from({length:(s.w||1)*(s.h||1)},(_,i)=>[s.x+i%(s.w||1),s.y+(i/(s.w||1)|0)]))];
  while(q.length){const[x,y]=q.shift();for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+c,k=X+","+Y;if(X<0||Y<0||X>=m.w||Y>=m.h||vis.has(k)||m.solido[Y][X])continue;vis.add(k);q.push([X,Y])}}
  const cerca=(x,y)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1],[0,2]].some(([a,c])=>vis.has((x+a)+","+(y+c)));
  if(m.solido[M.inicio[1]][M.inicio[0]])mal.push(id+" inicio sólido");
