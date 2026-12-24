@@ -36,6 +36,7 @@ motor.js
 pesca.js
 probador.js
 red.js
+relieve.js
 saludos.js
 sprite.js
 zonas.js
@@ -49,3 +50,5 @@ arte/hojas/pj_1.png
 arte/hojas/gestos_pj_1.png
 arte/hojas/pj_2.png
 arte/hojas/gestos_pj_2.png
+arte/hojas/pj_3.png
+arte/hojas/gestos_pj_3.png

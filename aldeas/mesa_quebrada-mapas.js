@@ -61,15 +61,15 @@ dentro("mq_tienda","almacen","Dátil y Asociados","madera","yeso",[["mostrador",
 
 // ---------- Barranco de la Sombra (niveles 1-4) ----------
 const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
-{const m=campo("barranco_1","Barranco de la Sombra · El Fresco","barranco","llanos_1","faldas","pasto");
- pared(m,0,0,6,30);pared(m,34,0,6,30);for(const[x,y,w,h]of[[6,0,4,6],[6,18,3,7],[30,9,4,7],[31,24,3,6]])pared(m,x,y,w,h);salpica(m,"grava",413,.05,"pasto");rect(m,"agua",25,0,2,30);rect(m,"puente",25,14,2,2);rect(m,"tierra",19,0,2,30);rect(m,"tierra",19,14,13,2);
+{const m=campo("barranco_1","Barranco de la Sombra · El Fresco","barranco","llanos_1","faldas","pasto");m.risco="arena";
+ rect(m,"risco",0,0,6,30);rect(m,"risco",34,0,6,30);for(const[x,y,w,h]of[[6,0,4,6],[6,18,3,7],[30,9,4,7],[31,24,3,6]])rect(m,"risco",x,y,w,h);salpica(m,"grava",413,.05,"pasto");rect(m,"agua",25,0,2,30);rect(m,"puente",25,14,2,2);rect(m,"tierra",19,0,2,30);rect(m,"tierra",19,14,13,2);meseta(m,9,19,8,6,{cuestas:[10]});
  pon(m,"arbusto",[[8,8],[12,4],[15,11],[10,14],[13,22],[28,6],[29,20],[23,26],[16,26],[11,27]]);pon(m,"roca",[[16,6],[9,16],[23,9],[28,27],[14,18]]);pon(m,"setas",[[7,12],[12,25],[32,18]]);obj(m,"puente_cortado",30,18,{solido:[[30,18],[31,18]]});pon(m,"tronco_caido",[[10,10]]);
  cerco(m,borde,[[19,29],[20,29],[19,0],[20,0],[25,0],[26,0],[25,29],[26,29],...Array.from({length:30},(_,y)=>[0,y]),...Array.from({length:30},(_,y)=>[39,y]),...[1,2,3,4,5,34,35,36,37,38].flatMap(x=>[[x,0],[x,29]])]);
  obj(m,"cartel",22,27,{texto:"Sur: Mesa Quebrada. Norte: el barranco se estrecha. Hable bajo: lo que diga volverá."});
  m.salidas.push(salida(19,29,2,1,"mq_plaza",[19,1],"abajo"),salida(19,0,2,1,"barranco_2",[19,28],"arriba"));
  m.spawns=[{especie:"rata",area:[7,8,18,16],n:3},{especie:"rata",area:[10,19,18,27],n:2},{especie:"escarabajo_cuerno",area:[10,2,18,12],n:2},{especie:"chupasangre",area:[7,8,33,27],n:2,noche:1}];m.inicio=[19,28]}
-{const m=campo("barranco_2","Barranco de la Sombra · Las Paredes Pintadas","barranco","llanos_2","faldas","grava");
- pared(m,0,0,40,4);pared(m,0,4,5,26);pared(m,33,18,7,12);for(const[x,y,w,h]of[[5,18,4,12],[26,4,6,5],[12,8,4,4]])pared(m,x,y,w,h);salpica(m,"pasto",415,.04,"grava");rect(m,"tierra",19,14,2,16);rect(m,"tierra",19,14,21,2);
+{const m=campo("barranco_2","Barranco de la Sombra · Las Paredes Pintadas","barranco","llanos_2","faldas","grava");m.risco="arena";
+ rect(m,"risco",0,0,40,4);rect(m,"risco",0,4,5,26);rect(m,"risco",33,18,7,12);for(const[x,y,w,h]of[[5,18,4,12],[26,4,6,5],[12,8,4,4]])rect(m,"risco",x,y,w,h);salpica(m,"pasto",415,.04,"grava");rect(m,"tierra",19,14,2,16);rect(m,"tierra",19,14,21,2);meseta(m,23,18,10,6,{cuestas:[28]});
  obj(m,"ruta_pintada",10,6,fijo(10,6));pon(m,"arbusto",[[7,8],[17,6],[23,11],[12,16],[30,21],[24,24]]);pon(m,"roca",[[8,14],[22,6],[34,10],[28,26],[15,22]]);pon(m,"roca_grande",[[14,26],[36,6]]);pon(m,"arbol_muerto",[[29,12]],fijo);obj(m,"fogata",11,20);
  cerco(m,borde,[[19,29],[20,29],[39,14],[39,15],...Array.from({length:40},(_,x)=>[x,0]),...Array.from({length:30},(_,y)=>[0,y]),...[1,2,3,4,5,6,7,8].map(x=>[x,29]),...Array.from({length:12},(_,y)=>[39,y+18]),...[33,34,35,36,37,38].map(x=>[x,29]),[39,1],[39,2],[39,3]]);
  obj(m,"cartel",21,27,{texto:"Sur: el barranco y el pueblo. Este: Mar de Arena. Si oye pasos detrás y son iguales a los suyos, son los suyos."});

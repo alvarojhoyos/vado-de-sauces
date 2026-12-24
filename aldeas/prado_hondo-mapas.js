@@ -87,7 +87,7 @@ const campo=(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(
  m.spawns=[{especie:"rata",area:[3,16,18,23],n:3},{especie:"rata",area:[23,2,37,12],n:2},{especie:"jabali",area:[23,13,37,27],n:2},{especie:"chupasangre",area:[3,3,37,27],n:2,noche:1}];m.inicio=[20,28]}
 {const m=campo("dehesa_2","Dehesa de las Yeguas · Encinas Solas","dehesa","llanos_2","pueblo");
  salpica(m,"flores",133,.04);for(let y=0;y<13;y++)for(let x=22;x<40;x++)if(ruido(x>>2,y>>2,135)<.6)m.suelo[y][x]="colina";
- rect(m,"tierra",20,0,2,30);rect(m,"tierra",8,9,12,1);rect(m,"tierra",22,20,8,1);
+ rect(m,"tierra",20,0,2,30);rect(m,"tierra",8,9,12,1);rect(m,"tierra",22,20,8,1);meseta(m,23,0,17,14,{cuestas:[27,35],escalones:[30]});
  pon(m,"roble",[[5,5],[8,14],[12,4],[4,20],[14,22],[27,8],[33,14],[35,24],[26,25],[31,5]],fijo);pon(m,"roca",[[16,13],[24,4],[36,9],[10,26]]);pon(m,"tocon",[[13,17],[29,16]]);
  obj(m,"yegua_blanca",6,10,{...fijo(6,10),texto:"La yegua blanca levanta la cabeza. No huye. Tampoco se acerca. Te mira como quien espera una respuesta."});obj(m,"valla_h",9,11);obj(m,"valla_h",10,11);obj(m,"valla_h",11,11);
  obj(m,"carro",30,20);
@@ -121,6 +121,7 @@ const campo=(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(
 {const m=campo("tumulos_1","Colinas de los Túmulos · Los Nombres","tumulos","faldas_1","faldas");
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(ruido(x>>2,y>>2,141)<.35)m.suelo[y][x]="colina";else if(ruido(x>>2,y>>1,143)<.4)m.suelo[y][x]="hierba_seca";
  rect(m,"tierra",20,0,2,30);rect(m,"tierra",22,22,15,1);rect(m,"tierra",36,22,2,8);rect(m,"tierra",8,12,12,1);rect(m,"tierra",22,8,9,1);
+ meseta(m,31,1,8,7,{cuestas:[33]});meseta(m,4,1,11,7,{cuestas:[8]});meseta(m,1,19,11,6,{cuestas:[5],escalones:[8]});
  pon(m,"tumulo",[[8,10],[13,9],[5,18],[12,19],[28,6],[33,10],[30,17]],fijo);pon(m,"lapida",[[9,13],[14,13],[6,21],[13,22],[29,9],[34,13],[31,20]],fijo);
  pon(m,"arbol_muerto",[[17,5],[25,14],[4,26],[27,26]],fijo);pon(m,"roca",[[16,16],[24,4],[35,4],[10,26]]);
  cerco(m,(x,y,i)=>i%3?["roca",{}]:["pino",{}],[[20,29],[21,29],[36,29],[37,29],[20,0],[21,0]]);
@@ -128,7 +129,8 @@ const campo=(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(
  m.salidas.push(salida(20,29,2,1,"dehesa_2",[20,1],"abajo"),salida(36,29,2,1,"carrizo_2",[20,1],"abajo"),salida(20,0,2,1,"tumulos_2",[20,28],"arriba"));
  m.spawns=[{especie:"buitre",area:[3,3,18,16],n:2},{especie:"buitre",area:[24,3,37,20],n:1},{especie:"espinoso",area:[3,15,18,27],n:2},{especie:"huargo",area:[23,10,37,20],n:1},{especie:"esqueleto_jinete",area:[3,3,37,20],n:2,noche:1}];m.inicio=[20,28]}
 {const m=campo("tumulos_2","Colinas de los Túmulos · Alto de los Primeros","tumulos","faldas_2","faldas","hierba_seca");
- salpica(m,"grava",145,.15);for(let y=3;y<30;y++)for(let x=0;x<40;x++)if(ruido(x>>2,y>>2,147)<.3)m.suelo[y][x]="colina";rect(m,"pared_piedra",0,0,40,3);rect(m,"tierra",20,0,2,30);rect(m,"tierra",9,14,11,1);rect(m,"tierra",22,18,9,1);
+ salpica(m,"grava",145,.15);for(let y=3;y<30;y++)for(let x=0;x<40;x++)if(ruido(x>>2,y>>2,147)<.3)m.suelo[y][x]="colina";rect(m,"risco",0,0,40,3);rect(m,"tierra",20,0,2,30);rect(m,"tierra",9,14,11,1);rect(m,"tierra",22,18,9,1);
+ cortado(m,5,{cuestas:[20,32],escalones:[10]});cortado(m,26,{cuestas:[20,8,33],escalones:[28]});
  pon(m,"tumulo",[[9,12],[6,20],[14,23],[31,16],[28,8],[34,23]],fijo);pon(m,"lapida",[[10,15],[7,23],[32,19],[29,11]],fijo);pon(m,"monolito",[[17,7],[24,7]],fijo);pon(m,"arbol_muerto",[[4,8],[36,12],[26,25]],fijo);
  cerco(m,(x,y,i)=>i%2?["roca",{}]:["arbol_muerto",fijo(x,y)],[[20,29],[21,29]].concat(Array.from({length:40},(_,x)=>[x,0])));
  obj(m,"entrada_catacumba",20,2,{solido:[[19,2],[22,2]],orden:1.5,texto:"Una boca de piedra tallada con cascos. El aire que sale huele a cuero viejo."});pon(m,"antorcha",[[19,3],[22,3]]);

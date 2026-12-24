@@ -16,10 +16,13 @@ let r=await p.evaluate(mapas=>{const mal=[],V=[[1,0],[-1,0],[0,1],[0,-1]];for(co
  for(let y=0;y<m.h;y++)for(let i=0;i<m.w;i++)if(!m.solido[y][i]&&!vis.has(i+","+y))mal.push(`${id} suelo ${i},${y}`);
  for(const s of m.salidas)if(!vis.has(s.x+","+s.y))mal.push(`${id} salida ${s.x},${s.y}`);for(const d of m.puertas)if(!llega(d.x,d.y))mal.push(`${id} puerta ${d.x},${d.y}`);
  for(const o of m.objs)if((o.usar||o.texto)&&!vis.has(o.x+","+o.y)&&!llega(o.x,o.y))mal.push(`${id} ${o.tipo} ${o.x},${o.y}`);
+ for(const o of m.objs)if(o.x>0&&o.y>0&&o.x<m.w-1&&o.y<m.h-1&&RELIEVE.has(m.suelo[o.y][o.x])&&!/^(antorcha|entrada_)/.test(o.tipo))mal.push(`${id} ${o.tipo} sobre un desnivel ${o.x},${o.y}`);
+ for(const h of [...HALLAZGOS,...SUCESOS])if(h.mapa===id&&h.pone&&(RELIEVE.has(m.suelo[h.y][h.x])||!vis.has(h.x+","+h.y)&&!llega(h.x,h.y)))mal.push(`${id} ${h.id} ${h.x},${h.y}`); // los que aparecen más tarde
+ for(const n of m.npcs)if(!llega(n.x,n.y))mal.push(`${id} vecino ${n.id}`);
  for(const s of m.spawns){let n=0;const[a,c,d,e]=s.area;for(let y=c;y<=e;y++)for(let i=a;i<=d;i++)n+=vis.has(i+","+y);if(n<s.n*6)mal.push(`${id} ${s.especie} sin sitio`)}
  // las llegadas desde otros mapas caen en suelo libre
  for(const o of Object.values(MAPAS))for(const s of o.salidas)if(s.destino===id&&!vis.has(s.llegada.join()))mal.push(`${id} llegada ${s.llegada}`)}return mal},mapas);ok(!r.length,"nada queda inalcanzable "+r.join("; "));
-r=await p.evaluate(()=>[...HALLAZGOS,...SUCESOS].filter(h=>h.mapa==="faldas_1"&&!MAPAS.faldas_1.objs.some(o=>o.x===h.x&&o.y===h.y)&&!h.pone).map(h=>h.id));ok(!r.length,"los hallazgos siguen en su sitio "+r);
+r=await p.evaluate(mapas=>[...HALLAZGOS,...SUCESOS].filter(h=>mapas.includes(h.mapa)&&!MAPAS[h.mapa].objs.some(o=>o.x===h.x&&o.y===h.y)&&!h.pone).map(h=>h.id),mapas);ok(!r.length,"los hallazgos siguen en su sitio "+r);
 // 2) con el teclado, sin nadie alrededor
 const anda=async(x0,y0,t,ms)=>{await p.evaluate(([a,c])=>{_dbg.entrarMapa("faldas_1",a,c);_dbg.mapa.spawns.length=0;_dbg.ents.length=0},[x0,y0]);await p.waitForTimeout(80);await p.keyboard.down(t);await p.waitForTimeout(ms);await p.keyboard.up(t);await p.waitForTimeout(500);return p.evaluate(()=>[_dbg.jugador.x,_dbg.jugador.y])};
 r=await anda(14,6,'s',700);ok(r.join()==="14,6","un cortado no se baja "+r);r=await anda(20,21,'w',700);ok(r.join()==="20,21","ni se sube "+r);
