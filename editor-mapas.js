@@ -51,7 +51,7 @@ function solidosDe(o){
  if(["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo))return[];
  return[[o.x,o.y]]}
 const PRIO={agua:0,arena:1,puente:5,tierra:2,adoquin:4,pasto:3,colina:3,trigo:3,arado:3,madera:1,piedra_int:1,alfombra:1};
-function celda(x,i,j){const k=m.suelo[j][i];let t;
+function celda(x,i,j){const k=m.suelo[j][i];let t=cuadroRelieve(m,i,j);if(t)return x.drawImage(lienzo(t),i*T*2,j*T*2); // desniveles (relieve.js)
  if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);
  else if(k==="felpudo"){t=SUELO[m.suelo[7][6]==="alfombra"?"madera":(m.suelo[7][6]||"madera")](i,j);t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}
  else t=(SUELO[k]||SUELO.pasto)(i,j,0);
@@ -59,7 +59,7 @@ function celda(x,i,j){const k=m.suelo[j][i];let t;
  [["n",0,-1],["s",0,1],["o",-1,0],["e",1,0]].forEach(([l,dx,dy])=>{const v=(m.suelo[j+dy]||[])[i+dx];const vb=v==="flores"?"pasto":v;
   if(vb&&vb!==base&&base!=="pared"&&vb!=="pared"&&vb!=="felpudo"&&base!=="felpudo"){
    if((PRIO[vb]??0)>(PRIO[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
- x.drawImage(lienzo(t),i*T*2,j*T*2)}
+ sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
 function hornear(){bg=document.createElement("canvas");bg.width=m.w*T*2;bg.height=m.h*T*2;const x=bg.getContext("2d");
  for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)celda(x,i,j)}
 function repintar(cs){const x=bg.getContext("2d"),vistos=new Set();
@@ -69,7 +69,7 @@ function preparar(){
  hornear();calcSolido();dirty=1}
 function calcSolido(){
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
- for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","lava","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
+ for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(SUELO_SOLIDO.has(m.suelo[y][x]))m.solido[y][x]=1;
  m.objs.forEach(o=>{let s=[];try{s=solidosDe(o)}catch(e){}s.forEach(([x,y])=>{if(m.solido[y])m.solido[y][x]=1})});
  (m.puertas||[]).forEach(p=>{if(m.solido[p.y])m.solido[p.y][p.x]=1})}
 
