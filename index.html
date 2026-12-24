@@ -540,6 +540,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="combate.js"></script>
 <script src="estilos.js"></script>
 <script src="laud.js"></script>
+<script src="relieve.js"></script>
 <script src="zonas.js"></script>
 <script src="aldeas/prado_hondo-mapas.js"></script>
 <script src="aldeas/pena_del_sauce-mapas.js"></script>
@@ -583,6 +584,8 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/mesa_quebrada-encargos.js"></script>
 <script src="aldeas/hornalba-encargos.js"></script>
 <script src="aldeas/albanieve-encargos.js"></script>
+<script src="aldeas/redeluna-encargos.js"></script>
+<script src="aldeas/aurelia-encargos.js"></script>
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
 <script src="cronica.js"></script>
@@ -643,7 +646,7 @@ function prepararMapa(id){
  const m=MAPAS[id];if(m.listo)return m;
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
- for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(["agua","lava","pared","pared_piedra","pared_mina"].includes(m.suelo[y][x]))m.solido[y][x]=1;
+ for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(SUELO_SOLIDO.has(m.suelo[y][x]))m.solido[y][x]=1;
  m.objs.forEach(o=>solidosDe(o).forEach(([x,y])=>{if(m.solido[y])m.solido[y][x]=1}));
  m.puertas.forEach(p=>m.solido[p.y][p.x]=1);
  const hayAgua=m.suelo.some(f=>f.includes("agua"));
@@ -652,12 +655,13 @@ function prepararMapa(id){
   if(fr&&!hayAgua)return m.fondos0; // sin agua los tres cuadros son iguales
   if(fr){x.drawImage(m.fondos0,0,0)}
   for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){let k=m.suelo[j][i],t;if(fr&&k!=="agua")continue;
+   if(t=cuadroRelieve(m,i,j)){x.drawImage(lienzo(t),i*T*2,j*T*2);continue} // desniveles (relieve.js)
    if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[7][6]==="alfombra"?"madera":(m.suelo[7][6]||"madera")](i,j);t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}else t=SUELO[k](i,j,k==="agua"?fr:0);
    const base=k==="flores"?"pasto":k;
    [["n",0,-1],["s",0,1],["o",-1,0],["e",1,0]].forEach(([l,dx,dy])=>{const v=(m.suelo[j+dy]||[])[i+dx];const vb=v==="flores"?"pasto":v;
     if(vb&&vb!==base&&base!=="pared"&&vb!=="pared"&&vb!=="felpudo"&&base!=="felpudo"){const prio={agua:0,arena:1,puente:5,tierra:2,adoquin:4,pasto:3,colina:3,trigo:3,arado:3,madera:1,piedra_int:1,alfombra:1};
      if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
-   x.drawImage(lienzo(t),i*T*2,j*T*2)}
+   sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
   m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
   if(!fr)m.fondos0=c;return c});
  m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:objArte(o)}));
@@ -869,13 +873,14 @@ const esNoche=()=>{const h=horaAhora();return h>=20||h<5};
 // ---------- movimiento ----------
 const DIRS={arriba:[0,-1],abajo:[0,1],izq:[-1,0],der:[1,0]};
 function intentarPaso(d){
- const[dx,dy]=DIRS[d];jugador.dir=d;const nx=jugador.x+dx,ny=jugador.y+dy;
+ const[dx,dy]=DIRS[d];jugador.dir=d;let nx=jugador.x+dx,ny=jugador.y+dy;
  const sal=mapa.salidas.find(s=>nx>=s.x&&nx<s.x+s.w&&ny>=s.y&&ny<s.y+s.h)||((nx<0||ny<0||nx>=mapa.w||ny>=mapa.h)&&mapa.salidas.find(s=>jugador.x>=s.x&&jugador.x<s.x+s.w&&jugador.y>=s.y&&jugador.y<s.y+s.h));
  if(sal&&(mapa.interior||nx<0||ny<0||nx>=mapa.w||ny>=mapa.h||mapa.interior)){usarSalida(sal);return false}
  const pu=mapa.puertas.find(p=>p.x===nx&&p.y===ny);if(pu){entrarEdificio(pu);return false}
  if(mapa.interior&&mapa.salidas[0]&&nx===6&&ny===9){usarSalida(mapa.salidas[0]);return false}
- if(!libre(nx,ny,jugador)){return false}
- jugador.mov={x0:jugador.x,y0:jugador.y,t:0};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*(teclas.correr||opc.correr?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
+ const pasa=destinoPaso(mapa,nx,ny,d,(x,y)=>libre(x,y,jugador));if(!pasa)return false;[nx,ny]=pasa; // un escalón se salta hacia abajo
+ const ritmo=ritmoPaso(mapa,jugador.x,jugador.y,nx,ny); // las cuestas se suben despacio
+ jugador.mov={x0:jugador.x,y0:jugador.y,t:0,ritmo};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*ritmo*(teclas.correr||opc.correr?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
  return true}
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
@@ -937,7 +942,7 @@ function bfs(tx,ty){if(tx<0||ty<0||tx>=mapa.w||ty>=mapa.h)return[];
  const prev=new Map(),k=(x,y)=>x+","+y,q=[[jugador.x,jugador.y]];prev.set(k(jugador.x,jugador.y),null);let fin=null;
  const cruza=(x,y)=>Object.values(DIRS).some(([dx,dy])=>x+2*dx===tx&&y+2*dy===ty&&esMostrador(x+dx,y+dy));
  while(q.length){const[x,y]=q.shift();if(objetivoSolido?(Math.abs(x-tx)+Math.abs(y-ty)===1||cruza(x,y)):(x===tx&&y===ty)){fin=[x,y];break}
-  for(const d in DIRS){const[dx,dy]=DIRS[d],nx=x+dx,ny=y+dy;if(!prev.has(k(nx,ny))&&libre(nx,ny,jugador)){prev.set(k(nx,ny),[x,y,d]);q.push([nx,ny])}}if(prev.size>4000)break}
+  for(const d in DIRS){const[dx,dy]=DIRS[d],a=destinoPaso(mapa,x+dx,y+dy,d,(p,q)=>libre(p,q,jugador));if(!a)continue;const[nx,ny]=a;if(!prev.has(k(nx,ny))){prev.set(k(nx,ny),[x,y,d]);q.push([nx,ny])}}if(prev.size>4000)break}
  if(!fin)return[];const camino=[];let c=fin;while(prev.get(k(c[0],c[1]))){const p=prev.get(k(c[0],c[1]));camino.unshift(p[2]);c=[p[0],p[1]]}
  if(objetivoSolido){const d=Object.keys(DIRS).find(d=>[1,2].some(n=>fin[0]+n*DIRS[d][0]===tx&&fin[1]+n*DIRS[d][1]===ty));camino.push("mirar:"+d)}
  return camino}
@@ -991,7 +996,7 @@ function dibujar(){
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?teclas.correr||opc.correr:e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y);if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"&&histPend(e.id))marcaHist(x-cam.x,y-cam.y)}})}});
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"&&histPend(e.id))marcaHist(x-cam.x,y-cam.y)}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
  if(E.guia&&E.mapa===ALDEA.centro){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
@@ -1022,7 +1027,7 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
  if(bloqueo||TITULO||PAUSA_RED)pausaHasta=reloj+.8;
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
-  if(jugador.mov){jugador.mov.t+=dt/(teclas.correr||opc.correr?T_PASO.correr:T_PASO.caminar);if(jugador.mov.t>=1)jugador.mov=null}
+  if(jugador.mov){jugador.mov.t+=dt/((teclas.correr||opc.correr?T_PASO.correr:T_PASO.caminar)*(jugador.mov.ritmo||1));if(jugador.mov.t>=1)jugador.mov=null}
   if(!jugador.mov){const d=teclas.arriba?"arriba":teclas.abajo?"abajo":teclas.izq?"izq":teclas.der?"der":null;
    if(d){ruta=[];intentarPaso(d)}else if(ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
   ents.forEach(e=>{if(e.tipo==="npc"&&e.mov&&!e.ajeno){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
@@ -2358,7 +2363,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
@@ -2573,7 +2578,7 @@ function mjPaso(e,x,y,dir,c){const u=e.cam[e.cam.length-1]||e;if(u.x!==x||u.y!==
 // Con un paso en espera va a ritmo normal; sin ninguno, algo más lento para no pararse entre paso y paso; si se atrasa, acelera.
 function mjAndar(e,dt){while(dt>0){
  if(!e.mov){const p=e.cam.shift();if(!p)return;const d=Math.abs(p.x-e.x)+Math.abs(p.y-e.y);e.dir=p.dir;if(d&&d<=2)e.mov={x0:e.x,y0:e.y,t:0};e.x=p.x;e.y=p.y;e.corre=p.c;if(!e.mov)continue}
- const n=e.cam.length,dur=(e.corre?T_PASO.correr:T_PASO.caminar)*(n>3?.4:n>1?.8:n?1:1.12),u=Math.min(dt,(1-e.mov.t)*dur);e.mov.t+=u/dur;dt-=u;if(e.mov.t>.9999)e.mov=null}}
+ const n=e.cam.length,dur=(e.corre?T_PASO.correr:T_PASO.caminar)*ritmoPaso(mapa,e.mov.x0,e.mov.y0,e.x,e.y)*(n>3?.4:n>1?.8:n?1:1.12),u=Math.min(dt,(1-e.mov.t)*dur);e.mov.t+=u/dur;dt-=u;if(e.mov.t>.9999)e.mov=null}}
 function mjSincEnts(){if(!mjActivo())return;const ahora=Date.now();
  for(const jid of Object.keys(MJ.rem)){const R=MJ.rem[jid];let e=ents.find(z=>z.tipo==="jugador"&&z.jid===jid);
   const ver=R.mapa===E.mapa&&ahora-R.vis<6000&&jid!==E.multi.jid;

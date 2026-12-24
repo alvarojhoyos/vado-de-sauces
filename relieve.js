@@ -1,0 +1,71 @@
+// Desniveles del mapa: acantilados, cuestas y escalones que cambian por dónde se puede pasar.
+// Son suelos como los demás, así que se guardan con el mapa y se pintan también desde el editor de mapas:
+//   risco    pared del acantilado vista de frente (lo alto queda al norte). No se pasa.
+//   risco_n, risco_o, risco_e   borde norte, oeste y este de una meseta. No se pasa.
+//   cuesta   rampa que une lo bajo (sur) con lo alto (norte). Subirla cuesta más tiempo.
+//   escalon  bancal bajo: no se sube, pero el jugador lo salta de norte a sur. Criaturas y vecinos dan la vuelta.
+// Va antes de zonas.js, que lo usa al crear los mapas, y después de arte-png.js.
+const RELIEVE=new Set(["risco","risco_n","risco_o","risco_e","cuesta","escalon"]);
+const SUELO_SOLIDO=new Set(["agua","lava","pared","pared_piedra","pared_mina","risco","risco_n","risco_o","risco_e","escalon"]);
+
+// Pone desniveles sobre un mapa a partir de un dibujo de texto. y0: fila donde empieza. Punto o espacio: se queda el suelo que hubiera.
+const RELIEVE_LETRA={"#":"risco","^":"risco_n","<":"risco_o",">":"risco_e","=":"cuesta","v":"escalon"};
+function relieve(m,y0,filas){filas.forEach((f,j)=>[...f].forEach((c,x)=>{const k=RELIEVE_LETRA[c];if(k&&m.suelo[y0+j]&&x<m.w)m.suelo[y0+j][x]=k}))}
+
+// Casilla a la que lleva un paso del jugador, o null si no se puede. (x,y) es la casilla de delante; libre(x,y) dice si está libre.
+function destinoPaso(m,x,y,dir,libre){if(libre(x,y))return[x,y];
+ return dir==="abajo"&&(m.suelo[y]||[])[x]==="escalon"&&libre(x,y+1)?[x,y+1]:null}
+const esSalto=(m,x0,y0,x,y)=>x===x0&&y-y0===2&&(m.suelo[y0+1]||[])[x]==="escalon";
+// Cuánto dura un paso respecto a uno en llano.
+const ritmoPaso=(m,x0,y0,x,y)=>esSalto(m,x0,y0,x,y)?1.5:y<y0&&(m.suelo[y]||[])[x]==="cuesta"?1.7:1;
+// Altura (en píxeles del mundo) de quien está a mitad de un salto.
+const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(Math.sin(Math.min(1,e.mov.t)*Math.PI)*12):0;
+
+// ---------- dibujo (cuadros de 64x64; usa las texturas de suelo que ya hay) ----------
+{const TONOS=new Map(),osc=(h,f)=>{const n=f*32+.5|0,k=h+n;let c=TONOS.get(k);if(!c)TONOS.set(k,c=oscurecer(h,n/32));return c}; // tonos ya calculados: el mapa se prepara antes
+ const en=(m,x,y)=>(m.suelo[y]||[])[x];
+ // Suelo normal más cercano en una dirección, para que el borde continúe el terreno de cada lado.
+ const terreno=(m,x,y,dx,dy)=>{for(let i=1;i<8;i++){const k=en(m,x+dx*i,y+dy*i);if(!k)break;if(!RELIEVE.has(k)&&!SUELO_SOLIDO.has(k))return k==="flores"?"pasto":k}return null};
+ const pinta=(k,x,y)=>SUELO[k||"hierba_seca"](x,y,0);
+ // Pared de roca viva: columnas de alto desigual con grietas entre ellas. Si algún día existe arte/suelos/suelo_risco.png (64x64), manda ese dibujo.
+ const ROCA=["#3b342e","#57493f","#75665a","#94846f","#b5a68c","#cfc2a6"];
+ const roca=(x0,y0)=>{const c=arteDe("suelo_risco");if(c&&c.width===64&&c.height===64)return pxDePNG(c);const t=P64();
+  cada(t,x0,y0,(X,Y)=>{const u=X+(suave(X,Y,9,41)-.5)*7,col=Math.floor(u/13),l=((u%13)+13)%13,v=Y+rz(col,5,42)*40,blo=Math.floor(v/27),h=((v%27)+27)%27;
+   if(l<1.4)return ROCA[0];if(h<1.5)return ROCA[1];
+   let k=l<4?4:l<9?3:2;k+=rz(col,blo,43)<.35?-.6:.2;if(h<4)k+=.8;if(h>23)k-=.7;if(suave(X,Y,3,44)>.72)k-=.8;return ROCA[Math.max(1,Math.min(5,Math.round(k)))]});return t};
+ const onda=(i,x,y,s)=>Math.round((suave(i,x*7+y*3+s,7,31)-.5)*8);
+ // El terreno de al lado queda alto si por debajo tiene su propio desnivel.
+ const baja=(m,x,y)=>{const k=en(m,x,y);return k!==undefined&&!RELIEVE.has(k)&&!["risco","escalon"].includes(en(m,x,y+1))};
+ const BORDE=26,CANTO=12; // px de terreno bajo y de canto de roca en los bordes de una meseta
+ // Recorta por los lados bajos: fuera el terreno bajo, luego el canto de piedra; dentro queda lo que ya estaba dibujado.
+ function bordes(t,m,x,y,lados){if(!lados.length)return;const R=roca(x,y),B={};
+  const D={n:[0,-1],o:[-1,0],e:[1,0]};
+  for(const l of lados){const[dx,dy]=D[l],k=en(m,x+dx,y+dy);B[l]=k==="risco"?roca(x,y):pinta(terreno(m,x,y,dx,dy),x,y)}
+  for(let j=0;j<64;j++)for(let i=0;i<64;i++){let d=99,l;
+   for(const q of lados){const v=q==="n"?j-onda(x*64+i,0,y,1):q==="o"?i-onda(y*64+j,x,0,2):63-i-onda(y*64+j,x,0,3);if(v<d){d=v;l=q}}
+   if(d<BORDE)t.p(i,j,l==="e"&&d>BORDE-12?osc(B[l].g[j][i],.62):B[l].g[j][i]);
+   else if(d<BORDE+CANTO)t.p(i,j,d<BORDE+2?"#3a352e":osc(R.g[j][i],l==="e"?.72:1.12));
+   else if(d<BORDE+CANTO+2)t.p(i,j,osc(t.g[j][i],l==="e"?.8:1.2))}}
+ const DIB={
+  risco(m,x,y){const t=roca(x,y),alto=en(m,x,y-1)!=="risco",pie=en(m,x,y+1)!=="risco";
+   for(let j=0;j<64;j++)for(let i=0;i<64;i++)t.p(i,j,osc(t.g[j][i],pie?.9-.4*j/63:1));
+   if(alto){const H=pinta(terreno(m,x,y,0,-1),x,y);for(let i=0;i<64;i++){const b=16+onda(x*64+i,0,y,5);for(let j=0;j<b;j++)t.p(i,j,j>b-3?osc(H.g[j][i],1.22):H.g[j][i]);for(let j=b;j<b+6;j++)t.p(i,j,osc(t.g[j][i],.5+.07*(j-b)))}}
+   bordes(t,m,x,y,[...(baja(m,x-1,y)?["o"]:[]),...(baja(m,x+1,y)?["e"]:[])]);return t},
+  risco_n(m,x,y){const t=pinta(terreno(m,x,y,0,1),x,y);bordes(t,m,x,y,["n",...(baja(m,x-1,y)?["o"]:[]),...(baja(m,x+1,y)?["e"]:[])]);return t},
+  risco_o(m,x,y){const t=pinta(terreno(m,x,y,1,0),x,y);bordes(t,m,x,y,["o"]);return t},
+  risco_e(m,x,y){const t=pinta(terreno(m,x,y,-1,0),x,y);bordes(t,m,x,y,["e"]);return t},
+  cuesta(m,x,y){let q=x;while(en(m,q-1,y)==="cuesta")q--; // toda la cuesta lleva el suelo de su primera columna
+   const t=pinta(terreno(m,q,y,0,-1)||terreno(m,q,y,0,1),x,y),W=en(m,x-1,y)!=="cuesta",E=en(m,x+1,y)!=="cuesta";
+   for(let j=0;j<64;j++)for(let i=0;i<64;i++){const s=(j+onda(x*64+i,0,y,6)/4+64)%16;let f=s<2?1.25:s>=13?.55:.98-.012*s;if(W&&i<8)f*=.6;if(E&&i>57)f*=.75;t.p(i,j,osc(t.g[j][i],f))}
+   return t},
+  escalon(m,x,y){const t=pinta(terreno(m,x,y,0,-1),x,y),L=pinta(terreno(m,x,y,0,1),x,y),R=roca(x,y);
+   for(let i=0;i<64;i++){const b=20+onda(x*64+i,0,y,7);for(let j=b-3;j<64;j++)t.p(i,j,j<b?osc(t.g[j][i],1.22):j<b+26?osc(R.g[j][i],j<b+3?.55:.95-.02*(j-b)):osc(L.g[j][i],Math.min(1,.5+.04*(j-b-26))))}
+   return t}};
+ // Cuadro de un desnivel; null si ese suelo no lo es.
+ window.cuadroRelieve=(m,x,y)=>{const k=en(m,x,y);return RELIEVE.has(k)?DIB[k](m,x,y):null};
+ // Sombra que deja la pared del acantilado en el suelo que tiene justo debajo.
+ window.sombraRelieve=(t,m,x,y)=>{if(en(m,x,y-1)!=="risco")return;for(let j=0;j<14;j++)for(let i=0;i<64;i++)t.p(i,j,osc(t.g[j][i],.6+.028*j))};
+ // Muestra suelta para la paleta del editor.
+ const L={risco:[1,0],risco_n:[0,1],risco_o:[0,1],risco_e:[0,1],cuesta:[0,1],escalon:[0,1]};
+ for(const k in L)SUELO[k]=(x,y)=>{const m={suelo:Array.from({length:3},()=>Array(3).fill("hierba_seca"))};m.suelo[1][1]=k;if(k==="risco")m.suelo[1]=[k,k,k];return DIB[k](m,1,1)};
+}
