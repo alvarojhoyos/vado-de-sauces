@@ -37,7 +37,7 @@ await pulsaEn('#nombre');ok(await ve('#mandoTec'),'sale el teclado en pantalla')
 await pulsaEn('#rasgos button:nth-child(3)');ok(await ev(()=>document.querySelector('#rasgos button:nth-child(3)').getAttribute('aria-pressed')==='true'),'se marca un rasgo');
 await pulsaEn('#rito');await p.waitForSelector('.cine');await foto('5-rito');await pulsa('B');for(let i=0;i<60&&await p.$('.cine:not(.fuera)');i++){await pulsa('A');await esp(80)}ok(!await p.$('.cine:not(.fuera)'),'el rito se pasa con el mando');
 for(let i=0;i<20&&!await ve('#vamos');i++)await esp(100);await pulsaEn('#vamos');await esp(900);ok(!await ve('#capa'),'empieza la partida');
-}),parte('mapa y paneles',async({p,foto,ve,ev,esp,baja,sube,pulsa,pulsaEn,pos,partida,sitio})=>{await partida();
+}),parte('mapa y paneles',async({p,ir,foto,ve,ev,esp,baja,sube,pulsa,pulsaEn,pos,partida,sitio})=>{await partida();
 await sitio();let a=await pos();await ev(()=>{PAD.axes[0]=.9});await esp(1000);await ev(()=>{PAD.axes[0]=0});await esp(400);let z=await pos();const lento=Math.abs(z[0]-a[0]);ok(lento>1,'la palanca camina ('+lento+' casillas en 1 s)');await esp(300);ok((await pos()).join()===z.join(),'al soltar se para');
 await sitio();a=await pos();await baja('B');await ev(()=>{PAD.axes[0]=.9});await esp(1000);await ev(()=>{PAD.axes[0]=0});await sube('B');await esp(400);z=await pos();ok(Math.abs(z[0]-a[0])>lento,'con B se corre ('+Math.abs(z[0]-a[0])+' casillas)');
 // paneles
@@ -51,7 +51,7 @@ await ev(()=>{const b=document.createElement('button');b.id='pruebaSalir';b.styl
 // hablar y comprar
 await ev(()=>{const D=_dbg;D.E.guia=null;const m=MAPAS;const id=TIENDAS.almacen.npc,mid=Object.keys(m).find(k=>(m[k].npcs||[]).some(n=>n.id===id));D.abrirTienda('almacen')});await esp(100);
 const antesC=await ev(()=>_dbg.E.pj.cobre);await pulsaEn('[data-c="1"]');ok(await ev(()=>_dbg.E.pj.cobre)<antesC,'se compra');ok(await ev(()=>document.activeElement.dataset.c)==='1','el foco sigue en lo que compraste');await foto('10-tienda');
-if(await p.$('#modal [data-q]')){await pulsaEn('#modal [data-q]');await pulsaEn('[data-tl="2"]');await pulsa('B');ok(await p.inputValue('#modal [data-q]')==='2','una cantidad se escribe con el teclado de números')}
+if(await p.$('#modal [data-q]')){await ir('#modal [data-v]');await ir('#modal [data-vt]');await pulsaEn('#modal [data-q]');await pulsaEn('[data-tl="2"]');await pulsa('B');ok(await p.inputValue('#modal [data-q]')==='2','una cantidad se escribe con el teclado de números')}
 const c2=await ev(()=>_dbg.E.pj.cobre);await pulsaEn('#modal [data-v]');ok(await ev(()=>_dbg.E.pj.cobre)>c2,'se vende');await pulsa('B');ok(!await ve('#capa'),'B sale de la tienda');
 const npc=await ev(()=>{const D=_dbg,g=ALDEA.gremio&&ALDEA.gremio.mapa||'gremio';D.entrarMapa(g,6,8,'arriba');const e=D.ents.find(e=>e.tipo==='npc');if(!e)return'';for(const[x,y,d]of[[e.x,e.y+1,'arriba'],[e.x-1,e.y,'der'],[e.x+1,e.y,'izq'],[e.x,e.y+2,'arriba']])if(!D.mapa.solido[y][x]){D.jugador.x=x;D.jugador.y=y;D.jugador.dir=d;D.jugador.mov=null;return e.id}return''});
 await pulsa('A');await esp(200);ok(await ve('.ch-dialogo'),'A habla con '+npc);ok(await ev(()=>!!document.activeElement.closest('#opc,#serv')),'la charla no empieza en Despedirse');await foto('11-charla');const h=await p.textContent('#hist');await pulsaEn('#opc button');await esp(300);await pulsa('B');for(let i=0;i<3&&await ve('#capa');i++)await pulsa('B');ok(!await ve('#capa'),'B se despide');
