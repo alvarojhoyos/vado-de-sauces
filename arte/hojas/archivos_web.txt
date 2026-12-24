@@ -31,6 +31,7 @@ juego.js
 laud-dibujo.js
 laud.js
 mapas.js
+mazmorras.js
 misiones.js
 motor.js
 pesca.js
@@ -45,7 +46,13 @@ arte/gestos.js
 arte/hojas/atlas.js
 arte/hojas/base_0.png
 arte/hojas/base_1.png
+arte/hojas/base_2.png
+arte/hojas/base_3.png
 arte/hojas/tarde_0.png
+arte/hojas/tarde_1.png
+arte/hojas/tarde_2.png
+arte/hojas/tarde_3.png
+arte/hojas/tarde_4.png
 arte/hojas/pj_1.png
 arte/hojas/gestos_pj_1.png
 arte/hojas/pj_2.png

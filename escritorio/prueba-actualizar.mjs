@@ -40,7 +40,7 @@ try {
     // Un personaje de verdad, creado en la versión vieja, y otro guardado aparte.
     const nombre = "Ana" + juegos.indexOf(juego);
     if (await p.evaluate(() => !_dbg.E)) {
-      await p.click("#ttNueva"); await p.waitForSelector("#rito", { state: "visible" }); await p.fill("#nombre", nombre); await p.click("#rito");
+      await p.click("#ttNueva"); await p.waitForSelector("#rito", { state: "visible" }); await p.click("[data-t=quien]"); await p.fill("#nombre", nombre); await p.click("#rito");
       await p.waitForFunction(() => _dbg.E?.pj?.nombre, null, { timeout: 30000 });
       await p.evaluate(() => { localStorage.setItem("vado_p_prueba", JSON.stringify({ id: "prueba", ...JSON.parse(JSON.stringify(_dbg.E)) })); });
       await espera(1000); await p.reload(); await p.waitForSelector("#ttAct");

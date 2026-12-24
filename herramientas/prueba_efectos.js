@@ -28,6 +28,8 @@ await p.evaluate(()=>{document.querySelectorAll('.cine').forEach(c=>c.remove());
 await p.waitForFunction(()=>_dbg.CB&&!_dbg.CB.ocupado,null,{timeout:15000});
 const ver=o=>p.evaluate(o=>ver(o),o),seis=(r,id,g="")=>[0,1,2,3,4,5].every(k=>r.v.includes(id+k+g));
 const golpe={golpe:1,dano:5,tipo:"Fuego",rel:1};
+// los dibujos de verdad ya están: se quitan aquí para probar también qué se ve cuando falta uno
+await p.evaluate(async()=>{await Promise.all([window.ARTE_PRONTO,window.ARTE_TARDE]);for(const k in ARTE)if(/^fx_.+_[0-5]$/.test(k))delete ARTE[k]});
 {const r=await ver({...golpe,a:"yo",obj:0,magico:1,fx:"rayo_de_fuego"}),t=await ver({...golpe,a:"yo",obj:0,fx:"tajo"});ok(r.v.includes("orbe")&&r.v.includes("chispas")&&t.v.includes("corte")&&!r.v.concat(t.v).some(x=>/\d$/.test(x)),"sin dibujo se ve como hasta ahora: "+[r.v,t.v].join(" / "))}
 await p.evaluate(()=>{falso("rayo_de_fuego","#ff7a30");falso("tajo","#e8eef6");falso("com_mordisco","#fff");falso("curar_heridas","#ffc95e");falso("maleficio","#9a5ae0");falso("himno_heroico","#f2c84a")});
 {const r=await ver({...golpe,a:"yo",obj:0,magico:1,fx:"rayo_de_fuego"});ok(seis(r,"rayo_de_fuego")&&!r.v.includes("orbe")&&!r.v.includes("chispas"),"hechizo que vuela: 6 cuadros, sin el orbe de antes, "+r.ms+" ms")}

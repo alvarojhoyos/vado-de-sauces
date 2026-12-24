@@ -13,6 +13,7 @@ Object.assign(ESPECIES,{
  mastin:{nombre:"Mastín sin dueño",nivel:15,rango:"esbirro",vista:5,como:"lobo"},
  espantajo:{nombre:"Espantajo andante",nivel:16,rango:"normal",vista:2,lenta:1,como:"espinoso"},
  desertor:{nombre:"Desertor de la Vega",nivel:18,rango:"normal",vista:4,como:"contrabandista"}});
+Object.assign(FX_CRIATURA,{grajo:"com_picotazo",salteador_real:"com_corte",garza:"com_picotazo",nacar:"com_agua",vecino_fondo:"com_garras",campanera:"com_golpe",mastin:"com_mordisco_fiero",espantajo:"com_garras",desertor:"com_corte"});
 Object.assign(FICHA,{
  grajo:{altos:["vel","sue"],bajos:["vit"],ataca:"des",base:"Perforante",debil:{Perforante:1.5,Rayo:1.5,Viento:.5},animal:1,
   habs:[{nombre:"Picotazo a los ojos",p:9,t:"Perforante",est:["Ceguera",30]}],mat:[["pluma_grajo","Pluma de grajo","ala"],["boton_brillante","Botón brillante","amuleto"],["pico_grajo","Pico de grajo","colmillo"]]},
