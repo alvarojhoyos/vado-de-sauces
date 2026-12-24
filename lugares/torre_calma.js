@@ -1,4 +1,4 @@
-// Torre de la Calma: la torre de la sierra central (W2 del mapa total). PROPUESTO: nombre, criaturas, textos y valores, hasta que Alvaro los apruebe.
+// Torre de la Calma: la torre de la sierra central (W2 del mapa total). Textos APROBADOS por Alvaro (24-12-2026); los valores de combate y botín, PROPUESTOS.
 // Una maga guardó en frascos todos los vientos de la sierra. Cada piso tiene su propio tiempo. No toca la historia principal.
 // Dibujos que faltan: cada especie usa mientras tanto el de otra («como»); objetos nuevos: veleta, frasco_viento, cama_nieve. Fondo de combate: arte/fondos/fondo_torre_calma.png.
 {const{salida,salpica,pngProp,pon,fijo,campo,pescar}=UTIL_MAPA;

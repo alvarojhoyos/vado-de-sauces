@@ -1,4 +1,4 @@
-# Lugares especiales: mazmorras y torres (24-12-2026, PROPUESTO)
+# Lugares especiales: mazmorras y torres (24-12-2026, textos APROBADOS)
 
 Son zonas aparte del sitio donde están, con interior, criaturas, tesoros, peces, saberes y códice propios. La base es `mazmorras.js`; cada lugar es un archivo `lugares/<id>.js` con una sola llamada a `lugar({...})`. Los campos están explicados en la cabecera de `mazmorras.js`. Modelos: `lugares/torre_calma.js` (torre, W2) y `lugares/oncellaves.js` (mazmorra, M10).
 

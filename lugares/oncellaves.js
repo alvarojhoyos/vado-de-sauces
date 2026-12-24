@@ -1,4 +1,4 @@
-// Oncellaves: la fortaleza enana caída (M10 del mapa total). PROPUESTO: nombre, criaturas, textos y valores, hasta que Alvaro los apruebe.
+// Oncellaves: la fortaleza enana caída (M10 del mapa total). Textos APROBADOS por Alvaro (24-12-2026); los valores de combate y botín, PROPUESTOS.
 // Once familias, una puerta y once llaves. Un día faltó una y nadie quiso decir cuál. No toca la historia principal.
 // Dibujos que faltan: cada especie usa mientras tanto el de otra («como»); objetos nuevos: cerradura_once, palanca_fuelle. Fondo de combate: arte/fondos/fondo_oncellaves.png.
 {const{cerco,salida,salpica,pngProp,pon,fijo,campo,pescar,picar}=UTIL_MAPA;
