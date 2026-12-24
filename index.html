@@ -668,7 +668,11 @@ function prepararMapa(id){
  m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:objArte(o)}));
  m.luces=[];m.objs.filter(o=>o.tipo!=="alfombra").forEach(o=>{const a=objArte(o);if(a.luz)m.luces.push([o.x*T+a.ox+a.luz[0],o.y*T+a.oy+a.luz[1],a.fuego?90:o.tipo==="ventana_int"?50:70])});
  if(!m.interior)m.objs.filter(o=>o.tipo==="casa").forEach(o=>{for(let vx=T/2;vx<o.w*T-T/2;vx+=T*2)m.luces.push([o.x*T+vx+12,o.y*T+29,34])});
- m.listo=1;return m}
+ m.listo=1;
+ // cada mapa pintado ocupa de 20 a 70 MB: solo se guardan los ocho últimos; los demás se pintan otra vez al volver
+ const u=prepararMapa.ultimos=[...(prepararMapa.ultimos||[]).filter(q=>q!==m&&q.fondos),m];
+ for(const q of u.slice(0,-8))if(q!==mapa){new Set(q.fondos).forEach(c=>c.width=0);q.fondos=q.fondos0=null;q.listo=0}
+ return m}
 
 // ---------- entidades ----------
 let mapa,cam={x:0,y:0},ents=[],jugador,ruta=[],teclas={},bloqueo=null,ultimoT=0,reloj=0,frAgua=0;
