@@ -4,7 +4,7 @@
  id:"oasis_salobre",
  nombre:"Oasis Salobre",
  tipo:"aldea_inicial",
- // aprobada por Alvaro (22-12-2026). Sin «lista» hasta tener sus dibujos: de momento se elige en la pantalla de título, no sale al azar
+ lista:1, // aprobada por Alvaro (22-12-2026): entra en el sorteo de la aldea donde empieza una partida
  region:"Costa del desierto",
  habitantes:280,
  centro:"os_plaza",
