@@ -53,6 +53,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Montañas redondas, agujeros, escaleras y vacío; miradores | `formas.js`; `miradores.js` |
 | Lagos, ríos y bordes sin esquinas (lista `CONTORNO`) | `formas-mapas.js` |
 | Misiones, oficios, cripta | `misiones.js` |
+| Aviso de seguir camino hacia el nivel 16 y 21; criaturas 16-18 de cuatro aldeas | `rumbos.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
 | Diálogos | `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
