@@ -226,12 +226,14 @@ const sauceUna=(c,k)=>!!(c.sauceT&&c.sauceT[k]&&!c.usado.sauceT&&(c.usado.sauceT
 const mediaVida=c=>c.vida>0&&c.vida<c.vidaMax/2;
 function aliviar(c,log){if(!mediaVida(c)||!sauceUna(c,"alivio"))return;const h=Math.round(c.vidaMax*c.sauceT.alivio);c.vida+=h;log(`${c.sauceT.nombre}: ${c.nombre} recupera ${h} de Vida.`,{a:c,cura:h})}
 // Lo que el estilo y los rasgos del arma principal cambian al pegar (efectosPieza, en el motor).
-function armaEf(it){const e=efectosPieza(it);return{dan:1+e.dan/100,critA:e.crit,aci:1+e.acierto/100,perfora:clamp(e.perfora/100,-.5,.5),esquiva:e.esquiva/100,armaEst:e.est,dosEq:!!it&&esDosManos(it)}}
+function armaEf(it){const e=efectosPieza(it);return{dan:1+e.dan/100,critA:e.crit,aci:1+e.acierto/100,perfora:clamp(e.perfora/100,-.5,.5),esquiva:e.esquiva/100,armaEst:e.est,elem:e.elem,vamp:e.vamp/100,dosEq:!!it&&esDosManos(it)}}
+// Lo que te cuesta acertarle: suma lo de todas las piezas, salvo una segunda arma en la otra mano.
+const esquivaDe=pj=>Object.entries(pj.equipo).reduce((s,[r,it])=>s+(r==="secundaria"&&it.ranura==="arma"?0:efectosPieza(it).esquiva),0)/100;
 // Daño que recibes según su tipo: el de la raza por lo que protege cada pieza.
 function resisteDe(pj){const d=pj.raza==="tiflin"?{Fuego:.5}:{};Object.values(pj.equipo).forEach(it=>{const r=efectosPieza(it).res;for(const k in r)d[k]=(d[k]??1)*clamp(1+r[k],.5,1.5)});return d}
 function combatientePJ(pj,flojera){const a={},ts=talentoSauce(pj);ATR.forEach(k=>a[k]=atrFinal(pj,k));if(flojera)["des","dff","dfm"].forEach(k=>a[k]*=.8);ATAQUES.forEach(k=>a[k]=ataquePJ(pj,k,undefined,flojera));const escala=escalaDe(pj),r=recursos(pj);
  return{pj:1,...(ts&&ts.nevada?{escudo:{v:Math.round(r.vida*ts.nevada),t:3}}:{}),nombre:pj.nombre,N:pj.nivel,a,vida:pj.vida,vidaMax:r.vida,mana:pj.mana,manaMax:r.mana,ene:pj.energia,eneMax:r.energia,ataca:escala==="mag"?"armaM":"arma",escala,
-  base:(estiloDe(pj.equipo.arma)||{}).base||baseDe(pj),debil:resisteDe(pj),...armaEf(pj.equipo.arma),estados:{},mods:[],dm:1,maes:maestriaDe(pj,pj.equipo.arma?pj.equipo.arma.tipo:"no",pj.equipo.arma)/100,manos:pj.clase==="monje",raza:pj.raza,talento:pj.talento,sauceT:ts,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
+  base:(estiloDe(pj.equipo.arma)||{}).base||baseDe(pj),debil:resisteDe(pj),...armaEf(pj.equipo.arma),esquiva:esquivaDe(pj),estados:{},mods:[],dm:1,maes:maestriaDe(pj,pj.equipo.arma?pj.equipo.arma.tipo:"no",pj.equipo.arma)/100,manos:pj.clase==="monje",raza:pj.raza,talento:pj.talento,sauceT:ts,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
 
 // ---------- reglas de combate (Doc Parte 1 y 2a) ----------
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -316,6 +318,8 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  const rel=relacion(def,tipo);
  if(rel<0){const c=Math.round(-d);def.vida=Math.min(def.vidaMax,def.vida+c);log(`${h.nombre}: ¡${def.nombre} absorbe el golpe y recupera ${c}!`,{a:def,cura:c});return 0}
  d=rel===0?0:Math.max(1,Math.round(d));
+ const conArma=at!==def&&(atr==="arma"||atr==="armaM"); // lo que añade el arma: daño de otro tipo y robo de vida
+ if(conArma)for(const t in at.elem||{})d+=Math.round(at.elem[t]*Math.max(0,relacion(def,t)));
  if(d>0&&at!==def&&sauceUna(def,"muro")){d=Math.max(1,Math.round(d*def.sauceT.muro));log(`${def.sauceT.nombre}: ${def.nombre} aguanta el primer golpe.`,{a:def,mejora:1})}
  if(def.escudo&&d>0){const ab=Math.min(def.escudo.v,d);def.escudo.v-=ab;d-=ab;if(def.escudo.v<=0)def.escudo=null;if(ab)log(`El escudo absorbe ${ab}.`)}
  def.vida-=d;if(def.estados.Sueño&&d>0)delete def.estados.Sueño;
@@ -323,6 +327,7 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  log(`${at.nombre} usa ${h.nombre}${crit?" ¡crítico!":""}: ${d} de daño${rel!==1?` (${ETIQ(rel).toLowerCase()})`:""}.`,{a:at,obj:def,hab:h.nombre,dano:d,crit,golpe:1,tipo,magico:MAGICOS.has(atr),rel});
  aliviar(def,log);
  if(def.sauceT&&def.sauceT.vidrio&&d>0&&at!==def&&at.vida>1){const q=Math.min(at.vida-1,Math.max(1,Math.round(d*def.sauceT.vidrio)));at.vida-=q;log(`${def.sauceT.nombre}: ${at.nombre} recibe ${q} de daño.`,{a:at,dano:q})}
+ if(at.vamp&&conArma&&d>0&&at.vida<at.vidaMax){const c=Math.min(at.vidaMax-at.vida,Math.max(1,Math.round(d*at.vamp)));at.vida+=c;log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}
  if(h.roba&&d>0){const c=Math.round(d*h.roba);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}
  if(def.vida<=0){log(`${def.nombre} cae.`);if(rz.matarCura){const c=Math.round(at.vidaMax*rz.matarCura);at.vida=Math.min(at.vidaMax,at.vida+c);log(`${at.nombre} recupera ${c} de Vida.`,{a:at,cura:c})}if(rz.matarEscudo)at.escudo={v:Math.round(rz.matarEscudo*magiaDe(at)/20),t:3}}
  return d}
@@ -426,7 +431,7 @@ function usarObjeto(C,id,log,kg){const P=C.pj,inv=C.inv,it=inv.find(i=>i.id===id
  if(o.quita){o.quita.forEach(k=>delete P.estados[k]);partes.push("quita "+o.quita.join(" y "))}
  log(`Usas ${o.nombre}: ${partes.join(", ")}.`,{a:P,mejora:1})}
 const precioEquipo=(r,n)=>Math.round({"Común":3,"Poco común":6,"Raro":20,"Épico":60,"Legendario":200}[r]*V(n)*(n+19)/20);
-function valor(it){if(it.valor)return it.valor;if(it.id&&OBJ[it.id])return OBJ[it.id].precio;if(it.ranura)return Math.max(1,Math.round(precioEquipo(it.rareza,it.nivel)*(PRECIO_TIPO[it.tipo]||1)));return 1}
+function valor(it){if(it.valor)return it.valor;if(it.id&&OBJ[it.id])return OBJ[it.id].precio;if(it.ranura)return Math.max(1,Math.round(precioEquipo(it.rareza,it.nivel)*(PRECIO_TIPO[it.tipo]||1)*(it.valorF||1)));return 1}
 const PRECIO_TIPO={casco:.4,guantes:.4,botas:.4}; // las piezas pequeñas protegen menos y cuestan menos
 const precioVenta=it=>Math.max(1,Math.floor(valor(it)/2));
 const MAT_F=[.5,1.5,5];

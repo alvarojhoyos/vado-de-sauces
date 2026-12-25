@@ -102,14 +102,22 @@ const SUST={espada:["Espada","f"],hacha:["Hacha","f"],maza:["Maza","f"],lanza:["
 const ADJ={defectuoso:{m:"tosco",f:"tosca",mp:"toscos",fp:"toscas"},logrado:{m:"maestro",f:"maestra",mp:"maestros",fp:"maestras"},normal:{m:"",f:"",mp:"",fp:""}};
 // Estilos que sabe forjar (estilos.js): los que ya ha visto en una tienda o ha tenido en las manos.
 const estilosForja=(pj,tipo)=>estilosDe(tipo).filter(id=>(pj.armeria||{})[id]);
-function piezaForjada(r,tipo,calidad,pj,nombre,estilo){const d=r.da,F=FICHA[d.esp]||{},mat=itemBib(d.clave);
+function piezaForjada(r,tipo,calidad,pj,nombre,estilo){if(r.da.unica)return{...piezaNombrada(r.da.unica,calidad==="defectuoso"?"Poco común":"Raro"),forjada:1};const d=r.da,F=FICHA[d.esp]||{},mat=itemBib(d.clave);
  let ri=RAR_ORDEN.indexOf(d.rareza),nivel=d.nivel;
- if(calidad==="logrado")ri=Math.min(4,ri+1);else if(calidad==="defectuoso"){if(ri>0)ri--;else nivel=Math.max(1,nivel-1)}
- const ran=RANURA_DE(tipo==="anillo"?"amuleto":tipo),es=estilo&&ESTILOS[estilo],[s,g]=es?[es.nombre,""]:SUST[tipo],adj=ADJ[calidad][g]||""; // el estilo pone el nombre
+ if(calidad==="logrado"){if(ri<2)ri++} // de Rara para arriba no hay escalón seguro (subirRareza)
+ else if(calidad==="defectuoso"){if(ri>0)ri--;else nivel=Math.max(1,nivel-1)}
+ const ran=RANURA_DE(tipo==="anillo"?"amuleto":tipo),es=estilo&&ESTILOS[estilo],[s,g]=es?[es.nombre,""]:tipo==="casco"&&typeof CABEZAS!=="undefined"&&CABEZAS[pj.clase]||SUST[tipo],adj=ADJ[calidad][g]||""; // el estilo pone el nombre
  const atr=es&&es.atr?es.atr:d.atr?d.atr[tipo]:ran==="arma"?(ATR_ARMA[tipo]||"fue"):tipo==="anillo"||tipo==="amuleto"?((F.altos||[])[0]||"dfm"):"dff"; // joyas: el atributo fuerte del monstruo
  const limpio=String(nombre||"").replace(/[<>"'&]/g,"").trim().slice(0,28);
  return{nombre:limpio||`${s}${adj?" "+adj:""} de ${mat.nombre.toLowerCase()}`,ranura:tipo==="anillo"?"anillo":ran,tipo,rareza:RAR_ORDEN[ri],nivel,atr,
   dosManos:ran==="arma"&&esDosManos({tipo,estilo}),...(es?{estilo}:{}),forjada:1,d:`${calidad==="logrado"?"Obra lograda. ":calidad==="defectuoso"?"Le faltó oficio. ":""}Hecha por ${pj.nombre} con ${mat.nombre.toLowerCase()}`}}
+
+// Épica: nunca es segura. Solo en una obra lograda, con material de un jefe o con una receta que ya era rara, y según el oficio y la mano; la suerte suma.
+// Las recetas corrientes pueden llegar hasta Rara por el mismo camino.
+const topeRareza=r=>r.da.rareza==="Raro"||((ESPECIES[r.da.esp]||{}).rango==="jefe")?3:2;
+function probSubir(r,it,pj,calidad,mano=0){const ri=RAR_ORDEN.indexOf(it.rareza);if(calidad!=="logrado"||ri<1||ri>=topeRareza(r))return 0;
+ const merito=Math.min(50,(oficioDe(pj,r.mesa)-50)/2+Math.max(0,mano));return merito>0?merito+bonoSuerte(pj):0}
+function subirRareza(r,it,pj,calidad,mano,rnd){const p=probSubir(r,it,pj,calidad,mano);if(p&&rnd()*100<p)it.rareza=RAR_ORDEN[RAR_ORDEN.indexOf(it.rareza)+1]}
 
 // ---------- acciones (devuelven {error} o el resultado; no tocan nada si hay error) ----------
 const tieneN=(pj,id)=>pj.inventario.filter(i=>i.id===id).reduce((s,i)=>s+(i.n||1),0);
@@ -122,7 +130,8 @@ function hacerReceta(pj,id,op={},rnd=Math.random){const r=RECETAS[id];if(!r)retu
  if(r.da.pieza&&!r.da.pieza.includes(op.tipo))return{error:"Elige qué pieza quieres hacer."};
  if(op.estilo&&!estilosForja(pj,op.tipo).includes(op.estilo))return{error:"Aún no conoces ese estilo."};
  const p=prueba(pj,r.mesa,rnd,op.mano||0);let it;
- if(r.da.pieza){it=piezaForjada(r,op.tipo,p.calidad,pj,op.nombre,op.estilo);it.rasgos=rasgosForja(r,it,p.calidad,op,rnd)} // fragua.js: dos piezas de la misma receta no salen iguales
+ if(r.da.unica)it=acabarUnica(r,pj,p.calidad,op.mano||0,rnd);
+ else if(r.da.pieza){it=piezaForjada(r,op.tipo,p.calidad,pj,op.nombre,op.estilo);subirRareza(r,it,pj,p.calidad,op.mano||0,rnd);it.rasgos=rasgosForja(r,it,p.calidad,op,rnd)} // fragua.js: dos piezas de la misma receta no salen iguales
  else{const d=r.da,n=d.n||1,k=p.calidad==="defectuoso"?Math.max(1,Math.floor(n/2)):p.calidad==="logrado"?n+1:n;it=itemBib(d.objeto||d.material||d.equipo,k);if(it.id)it.n=k}
  const copia=JSON.stringify(pj.inventario);r.pide.forEach(([m,n])=>quitarMat(pj,m,n));
  if(!aBolsa(pj,it)){pj.inventario=JSON.parse(copia);return{error:"La bolsa está llena."}} // no se pierden materiales
@@ -171,7 +180,7 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
   const g={};d.pieza.forEach(t=>(g[bono(r,t)]=g[bono(r,t)]||[]).push(SUST[t][0]));return`Una pieza a elegir · ${d.rareza.toLowerCase()} de nivel ${d.nivel} · ${Object.entries(g).map(([b,l])=>`${l.join(", ")}: <b>${b}</b>`).join(" · ")} · vale ${dinero(precioEquipo(d.rareza,d.nivel))}`};
  // T81: iconos de lo que sale, y nombre sin pistas de materiales (en Aprender no se dice qué pide la receta)
  const icoR=r=>{const d=r.da;if(d.pieza)return d.pieza.map(t=>ico(t)).join("");const it=itemBib(d.objeto||d.material||d.equipo);return ico(icoK2(it))};
- const nomAprender=r=>r.da.pieza&&ESPECIES[r.da.esp]?`${r.nombre.split(" de ")[0]} del ${ESPECIES[r.da.esp].nombre.toLowerCase()}`:r.nombre;
+ const nomAprender=r=>r.da.pieza&&!r.da.unica&&ESPECIES[r.da.esp]?`${r.nombre.split(" de ")[0]} del ${ESPECIES[r.da.esp].nombre.toLowerCase()}`:r.nombre;
  const cabR=r=>`<div style="display:flex;gap:2px;flex-wrap:wrap;margin-bottom:2px">${icoR(r)}</div>`;
  const mias=Object.keys(RECETAS).filter(id=>RECETAS[id].mesa===mesa&&conoce(pj,id)).sort((a,b)=>RECETAS[a].nivel-RECETAS[b].nivel);
  const mats=pj.inventario.filter(i=>i.material);

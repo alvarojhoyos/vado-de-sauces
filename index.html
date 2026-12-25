@@ -441,6 +441,7 @@ pez_barbo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAA
 </script>
 <script src="arte/gestos.js"></script>
 <script src="gestos.js"></script>
+<script src="prendas.js"></script>
 
 <script src="sprite.js"></script>
 <script src="laud-dibujo.js"></script>
@@ -502,8 +503,8 @@ const esDosManos=it=>{const e=estiloDe(it);return e&&e.dosManos!==undefined?!!e.
 // Lo que suman el estilo de la pieza y sus rasgos (it.rasgos, los pone la forja). dan, crit, acierto y perfora en puntos de porcentaje; def multiplica la defensa de la pieza;
 // mod = atributos en fracción; res = daño de ese tipo que recibes, en fracción (−0,2 = un 20 % menos); est = {estado: % con el ataque básico}.
 const LIGERAS={daga:14,arco:10}; // cortas o de lejos: a quien las lleva le aciertan menos; la daga, además, +5 puntos de crítico (antes lo daba la Destreza que sumaba el arma)
-function efectosPieza(it){const r={esquiva:it&&LIGERAS[it.tipo]||0,dan:0,crit:it&&it.tipo==="daga"?5:0,acierto:0,perfora:0,def:1,mod:{},res:{},est:{}},n=x=>+x||0;
- for(const e of[estiloDe(it),...(it&&Array.isArray(it.rasgos)?it.rasgos:[])])if(e){for(const k of["dan","crit","acierto","perfora","def"])r[k]+=n(e[k]);for(const g of["mod","res","est"])for(const k in e[g]||{})r[g][k]=n(r[g][k])+n(e[g][k])}
+function efectosPieza(it){const r={esquiva:it&&LIGERAS[it.tipo]||0,dan:0,crit:it&&it.tipo==="daga"?5:0,acierto:0,perfora:0,def:1,vamp:0,mod:{},res:{},est:{},elem:{}},n=x=>+x||0;
+ for(const e of[estiloDe(it),...(it&&Array.isArray(it.rasgos)?it.rasgos:[])])if(e){for(const k of["dan","crit","acierto","perfora","def","vamp","esquiva"])r[k]+=n(e[k]);for(const g of["mod","res","est","elem"])for(const k in e[g]||{})r[g][k]=n(r[g][k])+n(e[g][k])}
  return r}
 const RANURAS={anillo1:"Anillo",cabeza:"Cabeza",cuello:"Collar",arma:"Arma principal",cuerpo:"Armadura",secundaria:"Mano secundaria",manos:"Guantes",pies:"Botas",anillo2:"Anillo"};
 const BOLSA_MAX=20; // espacios; los objetos iguales se apilan en uno
@@ -570,6 +571,8 @@ const EFECTO_TXT={dan:["% de daño",1],crit:["puntos de crítico",1],acierto:["%
 function efectosTxt(it,ef=efectosPieza(it)){const l=[];for(const k in EFECTO_TXT)if(ef[k])l.push([ef[k]>0?1:0,`${pctTxt(ef[k])} ${EFECTO_TXT[k][0]}`]);
  if(ef.esquiva)l.push([1,`los enemigos te aciertan un ${ef.esquiva} % menos`]);
  if(ef.perfora)l.push([ef.perfora>0?1:0,ef.perfora>0?`ignora un ${Math.round(ef.perfora)} % de la defensa`:`el enemigo defiende un ${Math.round(-ef.perfora)} % más`]);
+ for(const k in ef.elem)if(ef.elem[k]>0)l.push([1,`+${ef.elem[k]} de daño de ${k} al golpear con el arma`]);
+ if(ef.vamp>0)l.push([1,`recuperas un ${ef.vamp} % del daño que hace tu arma`]);
  for(const k in ef.est)if(ef.est[k]>0)l.push([1,`tu ataque básico puede causar ${k} (${Math.round(ef.est[k])} %)`]);
  for(const k in ef.res)if(ef.res[k])l.push([ef.res[k]<0?1:0,`recibes un ${Math.round(Math.abs(ef.res[k])*100)} % ${ef.res[k]<0?"menos":"más"} de daño de ${k}`]);
  return l}
@@ -583,7 +586,8 @@ function rasgosEquipo(pj,it){const ex=[...efectosTxt(it),...(it.ranura==="arma"|
 function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secundaria",accesorio:"cuello"};
  for(const[v,n]of Object.entries(m))if(e[v]){e[n]=e[v];delete e[v]}
  for(const[k,it]of Object.entries(e)){it.ranura=it.ranura||(k.startsWith("anillo")?"anillo":k);if(it.inicial===undefined&&it.nivel===1&&it.rareza==="Común"&&["arma","cuerpo","secundaria"].includes(k))it.inicial=1;if(k==="arma")it.dosManos=esDosManos(it);if(k==="cuello"&&!it.tipo)it.tipo="amuleto"}}
-function aBolsa(pj,it){if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1; // lo que ya has tenido en las manos: libro de armas y armaduras (estilos.js)
+function aBolsa(pj,it){if(it.unica)(pj.unicas=pj.unicas||{})[it.unica]=1; // ya la tuviste: la tienda no la vuelve a ofrecer
+ if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1; // lo que ya has tenido en las manos: libro de armas y armaduras (estilos.js)
  const ig=it.id&&it.kg===undefined&&pj.inventario.find(i=>i.id===it.id&&i.kg===undefined);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
 // Devuelve un texto de error o null si se pudo.
 function quitar(pj,r){const it=pj.equipo[r];if(!it)return null;if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];return null}
@@ -603,7 +607,7 @@ function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"E
  const ocupan=salen.filter(k=>pj.equipo[k]).length;if(pj.inventario.length-1+ocupan>BOLSA_MAX)return"No cabe lo que te quitarías.";
  pj.inventario.splice(idx,1);salen.forEach(k=>{if(pj.equipo[k]){pj.inventario.push(pj.equipo[k]);delete pj.equipo[k]}});pj.equipo[r]=it;return null}
 // Aspecto visible según lo que lleva puesto.
-function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.aspecto,armadura:e.cuerpo?e.cuerpo.tipo:"tela",arma:e.arma?e.arma.tipo:"nada",escudo:sec&&["redondo","cometa"].includes(sec.tipo)?sec.tipo:"no"})}
+function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.aspecto,armadura:e.cuerpo?e.cuerpo.tipo:"tela",arma:e.arma?e.arma.tipo:"nada",escudo:sec&&["redondo","cometa"].includes(sec.tipo)?sec.tipo:"no",...aspectoPrendas(e,pj.sinCasco)})}
 
 </script>
 <script src="mapas.js"></script>
@@ -683,6 +687,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="codice.js"></script>
 <script src="evoluciones.js"></script>
 <script src="equipo-altos.js"></script>
+<script src="equipo-lugares.js"></script>
 <script src="glosario.js"></script>
 <script src="presentacion.js"></script>
 <script src="mando.js"></script>
@@ -700,7 +705,7 @@ Promise.all([window.ARTE_PRONTO,window.MAPAS_NUBE||{}]).then(([,nube])=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Icono propio por objeto: si existe arte/iconos/icono_<id>.png se usa ese; si no, el del tipo de siempre (equipo siempre por tipo).
-const icoK=it=>it.estilo&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.estilo]?it.estilo:!it.ranura&&it.id&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.id]?it.id:(it.tipo||it.id);window.icoK=icoK;
+const icoK=it=>it.unica&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.unica]?it.unica:it.estilo&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.estilo]?it.estilo:it.familia&&typeof ARTE!=="undefined"&&ARTE["icono_fam_"+it.familia+"_"+it.tipo]?"fam_"+it.familia+"_"+it.tipo:!it.ranura&&it.id&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.id]?it.id:(it.tipo||it.id);window.icoK=icoK;
 // Dibujos de un encargo: el monstruo (el que hay que cazar o el que suelta el objeto) y el objeto que piden. Los pinta laud.js.
 const espMision=m=>ESPECIES[m.esp]?m.esp:m.entrega?FICHA_DE(m.entrega):undefined;
 const dibMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);
@@ -1893,10 +1898,11 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
  if(pestana==="inventario"){const eq=pj.equipo,pos={cabeza:"a2",cuello:"b3",arma:"b1",cuerpo:"c2",secundaria:"c3",manos:"c1",anillo1:"d1",pies:"d2",anillo2:"d3"};
   el.innerHTML=`<div class="inv3"><section class="muneco"><h3>Equipo</h3><div class="ranuras">${Object.entries(RANURAS).map(([rr,n])=>{const it=eq[rr]||(rr==="secundaria"&&eq.arma&&eq.arma.dosManos?{dos:1}:null);
     return`<button class="ranura${it&&!it.dos?" llena":""}${selInv&&selInv.r===rr?" sel":""}" data-r="${rr}" style="grid-area:${pos[rr]}">${it&&!it.dos?ico(icoK(it)):""}<small>${it&&it.dos?"Dos manos":n}</small></button>`}).join("")}<canvas id="mini" width="64" height="80" style="grid-area:b2"></canvas></div>
-    <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p></section>
+    ${eq.cabeza?`<button class="sec" id="verCasco" aria-pressed="${!pj.sinCasco}">Cabeza: ${pj.sinCasco?"oculta":"visible"}</button>`:""}<p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p></section>
    <section><h3>Bolsa <small class="nota">${pj.inventario.length}/${BOLSA_MAX}</small></h3><div class="bolsa">${Array.from({length:BOLSA_MAX},(_,i)=>{const it=pj.inventario[i];return`<button class="celda${selInv&&selInv.b===i?" sel":""}" data-b="${i}"${it?"":" disabled"}>${it?ico(icoK(it))+(it.n>1?`<i>${it.n}</i>`:""):""}</button>`}).join("")}</div><p class="peso${cargaDe(pj)>capacidad(pj)?" alerta":" nota"}" id="pesoTot">Peso: <b>${fmtPeso(cargaDe(pj))}</b> / ${fmtPeso(capacidad(pj))} kg <small>(equipo incluido)</small>${!puedeCorrer(pj)?`<br>Vas pasado de peso por ${fmtPeso(cargaDe(pj)-capacidad(pj))} kg: ${puedeCaminar(pj)?"no puedes correr.":"no puedes caminar. Tira algo."}`:""}</p></section>
    <section class="detalle" id="detalle"></section></div>`;
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
+  if($("verCasco"))$("verCasco").onclick=()=>{pj.sinCasco=!pj.sinCasco;guardar();abrirPanel("inventario")};
   const it=selInv?piezaReal(pj,selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
   if(!it)$("detalle").innerHTML=`<h3>Detalle</h3><p class="nota">Haz clic en un objeto de tu equipo o de la bolsa para ver qué hace.</p>`;
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP||it.id==="vendas"&&pj.talento==="Manos de Sanador");
@@ -2406,11 +2412,11 @@ function abrirTienda(id){const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];if(typeof ven
  const msgV=(it,k,p)=>k<0?`${it.nombre} es único: no hay quien se atreva a ponerle precio.`:k?`Vendes ${k>1?k+" × ":""}${it.nombre} por ${dinero(p)}.`:`${N.nombre} no tiene dinero en caja para pagarte eso.`;
  if(!window._ventaParar){window._ventaParar=()=>{clearTimeout(window._ventaT);window._ventaT=null};document.addEventListener("pointerup",window._ventaParar);document.addEventListener("pointercancel",window._ventaParar)}
  $("modal").querySelectorAll("[data-v]").forEach(b=>{const i=+b.dataset.v,it=pj.inventario[i];const cant=()=>{const q=$("modal").querySelector(`[data-q="${i}"]`);return q?Math.max(1,+q.value||1):1};
-  b.onpointerdown=e=>{if(e.button)return;e.preventDefault();const k=cant(),[kk,p]=vende(it,k);hecho(msgV(it,kk,p));
+  b.onpointerdown=e=>{if(e.button)return;e.preventDefault();if(frenaVenta(it))return aviso(AVISO_RARO);const k=cant(),[kk,p]=vende(it,k);hecho(msgV(it,kk,p));
    const rep=()=>{if(pj.inventario.indexOf(it)<0){window._ventaParar();return}const[k2,p2]=vende(it,k);if(!(k2>0)){window._ventaParar();return}hecho(msgV(it,k2,p2));window._ventaT=setTimeout(rep,110)};window._ventaT=setTimeout(rep,450)};
-  b.onclick=e=>{if(e.detail===0){const[k,p]=vende(it,cant());hecho(msgV(it,k,p))}}});
- $("modal").querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>{const it=pj.inventario[+b.dataset.vt],[k,p]=vende(it,it.n||1);hecho(msgV(it,k,p))});
- if($("vMat"))$("vMat").onclick=()=>{let n=0,t=0;pj.inventario.filter(x=>x.material).forEach(it=>{const[k,p]=vende(it,it.n||1);n+=k;t+=p});hecho(n?`Vendes ${n} materiales por ${dinero(t)}.${pj.inventario.some(x=>x.material)?" La caja no da para más.":""}`:`${N.nombre} no tiene dinero en caja para tus materiales.`)};
+  b.onclick=e=>{if(e.detail===0){if(frenaVenta(it))return aviso(AVISO_RARO);const[k,p]=vende(it,cant());hecho(msgV(it,k,p))}}});
+ $("modal").querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>{const it=pj.inventario[+b.dataset.vt];if(frenaVenta(it))return aviso(AVISO_RARO);const[k,p]=vende(it,it.n||1);hecho(msgV(it,k,p))});
+ if($("vMat"))$("vMat").onclick=()=>{let n=0,t=0;pj.inventario.filter(x=>x.material&&!esMaterialDeJefe(x)).forEach(it=>{const[k,p]=vende(it,it.n||1);n+=k;t+=p});hecho(n?`Vendes ${n} materiales por ${dinero(t)}.${pj.inventario.some(x=>x.material)?" La caja no da para más.":""}`:`${N.nombre} no tiene dinero en caja para tus materiales.`)};
  $("ok").onclick=cerrarModal}
 function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.min).diaAbs;
  if(!E.gremio){abrirModal(`<h2>Tablón del gremio</h2><p>Los avisos tienen el sello del gremio: solo los miembros pueden aceptarlos. Habla con ${recN()} en el mostrador para inscribirte.</p><div class="botones"><button id="ok">Entendido</button></div>`,1);$("ok").onclick=cerrarModal;return}

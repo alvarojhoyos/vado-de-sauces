@@ -25,17 +25,26 @@ function huella(r,g){const F=FICHA[r.da.esp];if(!F||!ESPECIES[r.da.esp])return n
  const k=(F.altos||[]).find(k=>HUELLA_ATR.includes(k));return k?[n,"mod."+k,.02,.05]:null}
 // t: 0 a 1, en qué punto del margen cae.
 function rasgoDe([n,clave,a,b],t){const v=a+(b-a)*t,[k,s]=clave.split("."),x=k==="mod"||k==="def"?Math.round(v*100)/100:Math.round(v);return s?{n,[k]:{[s]:x}}:{n,[k]:x}}
-// Tosca: un fallo. Normal: un rasgo bueno y 35 % de llevar además un fallo. Lograda: dos buenos distintos.
+// Cuanto más rara, más características: de Rara para arriba una es daño de otro tipo (o resistencia a él) y la Épica trae además una pasiva.
+// Las cifras crecen con el nivel de la pieza (nivel 30: +10 de daño de fuego).
+const ELEMENTOS=["Fuego","Hielo","Rayo","Luz"];
+function especiales(ri,g,nivel,rnd){const t=ELEMENTOS[Math.floor(rnd()*ELEMENTOS.length)],out=[];
+ if(ri>=2)out.push(g==="arma"?{n:"Esencia de "+t.toLowerCase(),elem:{[t]:Math.round(2+.27*nivel)}}:{n:"Guarda contra "+t.toLowerCase(),res:{[t]:-Math.min(.35,Math.round(10+nivel/5)/100)}});
+ if(ri>=3)out.push(g==="arma"?{n:"Sed de vida",vamp:Math.round(4+nivel/15)}:{n:"Paso escurridizo",esquiva:Math.round(4+nivel/15)});
+ return out}
+// Tosca: un fallo. Normal: un rasgo bueno y 35 % de llevar además un fallo. Lograda: dos buenos distintos. Una pieza más rara nunca trae menos que su rareza.
 function rasgosForja(r,it,calidad,op={},rnd=Math.random){const g=grupoPieza(it),t=TEMPLES[op.temple]||Object.values(TEMPLES)[Math.floor(rnd()*3)],h=huella(r,g),mano=op.mano||0,out=[];
  const usadas=[],saca=(l,x)=>{l=l.filter(c=>!usadas.includes(c[1]));const c=l[Math.floor(rnd()*l.length)];usadas.push(c[1]);out.push(rasgoDe(c,x()))}; // ni repetido ni bueno y malo en lo mismo
- const buenas=calidad==="defectuoso"?0:calidad==="logrado"?2:1,propios=[...t[g],...(h?[h]:[])],otros=Object.values(TEMPLES).flatMap(x=>x[g]);
+ const ri=RAR_ORDEN.indexOf(it.rareza),extra=especiales(ri,g,it.nivel,rnd),buenas=Math.max(calidad==="defectuoso"?0:calidad==="logrado"?2:1,ri)-extra.length,propios=[...t[g],...(h?[h]:[])],otros=Object.values(TEMPLES).flatMap(x=>x[g]);
  for(let i=0;i<buenas;i++)saca(propios.some(c=>!usadas.includes(c[1]))?propios:otros,()=>.7*rnd()+.3*(mano+15)/30);
- if(calidad==="defectuoso"||calidad==="normal"&&rnd()<.35)saca(FALLOS[g],rnd);
- return out}
+ if(calidad==="defectuoso"||calidad==="normal"&&ri<2&&rnd()<.35)saca(FALLOS[g],rnd);
+ return[...out,...extra]}
 // Una línea por rasgo, para la ventana y el aviso.
 function rasgoTxt(x){const pct=v=>`${v>0?"+":"−"}${Math.abs(v)} %`,p=[];
  if(x.dan)p.push(pct(x.dan)+" de daño");if(x.crit)p.push(pct(x.crit)+" de crítico");if(x.acierto)p.push(pct(x.acierto)+" de precisión");if(x.perfora)p.push(`ignora un ${x.perfora} % de la defensa`);
  if(x.def)p.push(pct(Math.round(x.def*100))+" de su defensa");for(const k in x.mod||{})p.push(pct(Math.round(x.mod[k]*100))+" de "+ATR_NOMBRE[k]);for(const k in x.est||{})p.push(`${x.est[k]} % de causar ${k} con el ataque básico`);
+ for(const k in x.elem||{})p.push(`+${x.elem[k]} de daño de ${k}`);for(const k in x.res||{})p.push(`recibes un ${Math.round(Math.abs(x.res[k])*100)} % menos de daño de ${k}`);
+ if(x.vamp)p.push(`recuperas un ${x.vamp} % del daño que haces`);if(x.esquiva)p.push(`te aciertan un ${x.esquiva} % menos`);
  return`${x.n}: ${p.join(", ")}`}
 const rasgoMalo=x=>[x.dan,x.crit,x.acierto,x.def,...Object.values(x.mod||{})].some(v=>v<0);
 

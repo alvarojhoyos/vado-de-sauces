@@ -15,7 +15,7 @@ const out=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+
  // partida vieja: todo con el nombre malo
  const pj=nuevo();pj.inventario=ids.filter(id=>!OBJ[id]).slice(0,40).map(id=>({...itemBib(id,3),nombre:"frasco"}));const n0=JSON.stringify(pj.inventario.map(i=>[i.id,i.n]));
  migrarPJ(pj);ok(pj.inventario.filter(i=>i.id).every(i=>i.nombre===itemBib(i.id).nombre),"la bolsa vieja recupera los nombres");ok(JSON.stringify(pj.inventario.filter(i=>i.id).map(i=>[i.id,i.n]))===n0,"no cambia ids ni cantidades");
- let n=0,mal=[];for(const r of Object.values(RECETAS))if(NOMBRE_MALO[r.da.clave])for(const tipo of r.da.pieza)for(const cal of["defectuoso","normal","logrado"])for(const propio of["","Mi tesoro"]){
+ let n=0,mal=[];for(const r of Object.values(RECETAS))if(!r.da.unica&&NOMBRE_MALO[r.da.clave])for(const tipo of r.da.pieza)for(const cal of["defectuoso","normal","logrado"])for(const propio of["","Mi tesoro"]){
   const bien=piezaForjada(r,tipo,cal,pj,propio),b=itemBib(r.da.clave).nombre.toLowerCase(),w=NOMBRE_MALO[r.da.clave],v={...bien,nombre:propio||bien.nombre.replace(b,w),d:bien.d.replace(b,w)},q={...nuevo(),equipo:{},inventario:[v]};
   repararNombres(q);n++;if(JSON.stringify(q.inventario[0])!==JSON.stringify(bien))mal.push(r.da.clave+tipo+cal+q.inventario[0].nombre)}
  ok(n&&!mal.length,`${n} piezas forjadas viejas quedan como nuevas ${mal.slice(0,5)}`);
