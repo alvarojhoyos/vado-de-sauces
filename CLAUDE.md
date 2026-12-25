@@ -53,6 +53,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Montañas redondas, agujeros, escaleras y vacío; miradores | `formas.js`; `miradores.js` |
 | Movimiento del mapa: humo, viento, chispas (medidas del humo de cada casa en `HUMO`) | `ambiente.js` |
+| Lagos, ríos y bordes sin esquinas (lista `CONTORNO`) | `formas-mapas.js` |
 | Misiones, oficios, cripta | `misiones.js` |
 | Comerciantes ambulantes en los caminos | `ambulantes.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |

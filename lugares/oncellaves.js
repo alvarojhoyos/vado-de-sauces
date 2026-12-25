@@ -42,7 +42,7 @@ Object.assign(PROP,{cerradura_once:pngProp("cerradura_once",cerradura),palanca_f
  pon(m,"tienda_campana",[[29,21]]);pon(m,"fogata",[[32,24]]);pon(m,"lapida",[[34,18],[36,18],[38,18]],fijo);pon(m,"cofre",[[28,24]]);pon(m,"roca_grande",[[5,7],[10,13],[33,9],[7,25]],(x,y)=>({solido:[[x,y],[x+1,y]]}));pon(m,"pino",[[4,15],[12,5],[30,5],[14,25]],fijo);
  cerco(m,(x,y,i)=>i%3?["roca",{}]:["pino",{}],[[0,20],...Array.from({length:40},(_,x)=>[x,0])]);
  obj(m,"cartel",26,22,{texto:"Un campamento con seis mantas y polvo de meses. En la olla queda un cucharón. Las tres tumbas las cavó alguien con prisa."});
- m.salidas.push(Object.assign(salida(0,20,1,1,"cantera_1",[38,12],"izq"),{min:240}),salida(20,0,2,1,"ol_1",[20,28],"arriba"));m.inicio=[1,20]}
+ m.salidas.push(Object.assign(salida(0,20,1,1,"cantera_1",[38,12],"izq"),{min:240}),{...salida(20,1,2,1,"ol_1",[20,28],"arriba"),arco:1});m.suelo[0][20]=m.suelo[0][21]="pared_piedra";m.inicio=[1,20]}
 {const m=campo("ol_1","Oncellaves · El salón de los once apellidos","oncellaves","mina_1","mina","pared_piedra");
  rect(m,"piedra_int",18,23,4,7);rect(m,"piedra_int",10,8,20,16);rect(m,"adoquin",18,8,4,22);rect(m,"piedra_int",18,0,4,8);
  rect(m,"piedra_int",2,6,6,7);rect(m,"piedra_int",8,9,2,2);rect(m,"piedra_int",2,17,6,7);rect(m,"piedra_int",8,20,2,2);rect(m,"piedra_int",32,11,6,8);rect(m,"piedra_int",30,14,2,2);

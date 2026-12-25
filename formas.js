@@ -5,7 +5,9 @@
 //   base:"ceniza"                                suelo que hay debajo de la roca
 //   capas:[{o:[[cx,cy,rx,ry],…], alto}]          de abajo arriba; cada una es la unión de sus óvalos y enseña una pared de `alto` por el sur. Fuera de la primera no hay mapa: es vacío
 //   huecos:[{o:[…], alto, fondo:"lava"}]         agujeros; se ve la pared de dentro y, debajo, el fondo (sin fondo, negro)
-//   escaleras:[{x,y,w,h,dir}]                    dir "n" sube hacia el norte; "o" sube hacia el oeste; "e", hacia el este
+//                                                con piso:1 es una hondonada: abajo se anda y se baja por una escalera
+//   saltos:[[x,ancho],…]                         columnas donde la pared es un escalón bajo que se salta hacia el sur, como en relieve.js (con más de una pared, [x,ancho,capa])
+//   escaleras:[{x,y,w,h,dir}]                    dir "n" sube hacia el norte; "o" sube hacia el oeste y "e" hacia el este: solo para desniveles sin pared a la vista, como los lados de una hondonada
 //   manchas:[{suelo, semilla, de}]              calvas de otro suelo con contorno irregular; de 0 a 1, cuanto más alto menos hay. No cambian el paso
 //   lejos:"costa"                                lo que se ve abajo, por el vacío (LEJOS)
 // Llamarla con el mapa ya pintado y antes de poner objetos; m.inicio tiene que estar puesto: lo que no se alcance andando desde ahí queda cerrado.
@@ -18,29 +20,40 @@
   if(s>28||s>-28&&s+(suave(X,Y,70,51)-.5)*44+(suave(X,Y,16,52)-.5)*12>0)return true}return false};
  // Qué hay en cada punto, mirando uno de cada p píxeles: clase, capa y distancia al borde de arriba.
  function clasifica(m,p){const F=m.formas,w=m.w*64/p,h=m.h*64/p,R={w,h,p,que:new Uint8Array(w*h),capa:new Uint8Array(w*h),d:new Uint8Array(w*h)},q=p>>1;
+  const salta=(X,k)=>F.saltos.some(([a,n,c=1])=>c===k&&X>=a*64&&X<(a+n)*64);
   const pasa=(f,hueco,k)=>{const lim=(c,r,s)=>Math.round((c+s*r)*64/p)+s*(32/p+1),x0=Math.max(0,Math.min(...f.o.map(o=>lim(o[0],o[2],-1)))),x1=Math.min(w,Math.max(...f.o.map(o=>lim(o[0],o[2],1)))),y0=Math.max(0,Math.min(...f.o.map(o=>lim(o[1],o[3],-1)))),y1=Math.min(h,Math.max(...f.o.map(o=>lim(o[1],o[3],1)))+Math.ceil(f.alto/p));
    for(let x=x0|0;x<x1;x++){let ult=-1e6;for(let y=y0|0;y<y1;y++){const i=y*w+x,si=dentro(f.o,x*p+q,y*p+q);
     if(si!==!!hueco)ult=y;const d=(y-ult)*p;
     if(hueco){if(si&&R.que[i]===PISO){R.que[i]=d<=f.alto?DENTRO:FONDO;R.capa[i]=k;R.d[i]=Math.min(255,d)}}
-    else if(si){R.que[i]=PISO;R.capa[i]=k;R.d[i]=0}else if(d<=f.alto){R.que[i]=PARED;R.capa[i]=k;R.d[i]=Math.min(255,d)}}}};
+    else if(si){R.que[i]=PISO;R.capa[i]=k;R.d[i]=0}else if(d<=(f.alto>34&&!hueco&&salta(x*p+q,k)?34:f.alto)){R.que[i]=PARED;R.capa[i]=k;R.d[i]=Math.min(255,d)}}}};
   F.capas.forEach((f,k)=>pasa(f,0,k));F.huecos.forEach((f,k)=>pasa(f,1,k));
-  F.escaleras.forEach((e,k)=>{for(let y=e.y*64/p;y<(e.y+e.h)*64/p;y++)for(let x=e.x*64/p;x<(e.x+e.w)*64/p;x++){R.que[y*w+x]=PASO;R.capa[y*w+x]=k}});
+  // Para dibujar, la escalera que sube al norte ocupa justo lo que mide la pared; para el paso, sus casillas enteras.
+  F.escaleras.forEach((e,k)=>{const x0=e.x*64/p,x1=(e.x+e.w)*64/p;let y0=e.y*64/p,y1=(e.y+e.h)*64/p;
+   if(e.dir==="n"&&p<16){let a=1e6,b=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(R.que[y*w+x]===PARED||R.que[y*w+x]===DENTRO){a=Math.min(a,y);b=Math.max(b,y+1)}if(b)y0=a,y1=b}
+   (R.tramos=R.tramos||[])[k]=[y0*p,y1*p];for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){R.que[y*w+x]=PASO;R.capa[y*w+x]=k}});
   return R}
 
- window.montana=(m,f)=>{const F=m.formas={base:"ceniza",huecos:[],manchas:[],escaleras:[],...f},R=clasifica(m,16),niv=m.suelo.map(l=>l.map(()=>-1)),V=[[1,0],[-1,0],[0,1],[0,-1]];
+ window.montana=(m,f)=>{const F=m.formas={base:"ceniza",huecos:[],manchas:[],saltos:[],escaleras:[],...f},R=clasifica(m,16),niv=m.suelo.map(l=>l.map(()=>-1)),V=[[1,0],[-1,0],[0,1],[0,-1]];
+  F.bajo={}; // suelo que había en las casillas que ahora son roca o escalera: se ve por donde la roca no tapa
+  const pon=(x,y,k)=>{if(k!=="vacio"&&!RELIEVE.has(m.suelo[y][x]))F.bajo[x+","+y]=m.suelo[y][x];m.suelo[y][x]=k};
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const n=[0,0,0,0,0,0];for(let j=0;j<4;j++)for(let i=0;i<4;i++)n[R.que[(y*4+j)*R.w+x*4+i]]++;
-   const c=R.que[(y*4+2)*R.w+x*4+2],hu=F.huecos[R.capa[(y*4+2)*R.w+x*4+2]];
-   if(n[PASO])m.suelo[y][x]="escalera";else if(n[NADA]===16)m.suelo[y][x]="vacio";else if(n[FONDO]===16&&hu.fondo)m.suelo[y][x]=hu.fondo;
-   else if(c!==PISO||n[PISO]<11)m.suelo[y][x]="risco_c";else niv[y][x]=R.capa[(y*4+2)*R.w+x*4+2]}
-  const cierra=(x,y)=>{if((niv[y]||[])[x]>=0){m.suelo[y][x]="risco_c";niv[y][x]=-1}};
+   const o=(y*4+2)*R.w+x*4+2,c=R.que[o],hu=F.huecos[R.capa[o]];
+   if(n[PASO])pon(x,y,"escalera");else if(n[NADA]===16)pon(x,y,"vacio");else if(c===FONDO&&hu.piso&&n[FONDO]>10)niv[y][x]=9;else if(n[FONDO]===16&&hu.fondo)pon(x,y,hu.fondo);
+   else if(c!==PISO||n[PISO]<11)pon(x,y,"risco_c");else niv[y][x]=10+R.capa[o]}
+  const cierra=(x,y)=>{if((niv[y]||[])[x]>=0){pon(x,y,"risco_c");niv[y][x]=-1}};
   // entre dos alturas distintas siempre queda una casilla de roca; y a la escalera se entra por sus extremos
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(V.some(([a,b])=>{const v=(niv[y+b]||[])[x+a];return v>=0&&v<niv[y][x]}))cierra(x,y);
+  // escalón: la casilla de pared de esa columna, si es una sola y tiene suelo a los dos lados
+  for(const[a,n,k=1]of F.saltos)for(let x=a;x<a+n;x++)for(let y=1;y<m.h-1;y++)if(m.suelo[y][x]==="risco_c"&&niv[y-1][x]===10+k&&niv[y+1][x]>=0&&niv[y+1][x]<10+k){m.suelo[y][x]="escalon";break}
   for(const e of F.escaleras){if(e.dir==="n")for(let y=e.y;y<e.y+e.h;y++){cierra(e.x-1,y);cierra(e.x+e.w,y)}else for(let x=e.x;x<e.x+e.w;x++){cierra(x,e.y-1);cierra(x,e.y+e.h)}}
   const vis=new Set([m.inicio.join()]),c=[m.inicio];while(c.length){const[x,y]=c.pop();for(const[a,b]of V){const X=x+a,Y=y+b,k=X+","+Y,s=(m.suelo[Y]||[])[X];if(!s||vis.has(k)||SUELO_SOLIDO.has(s))continue;vis.add(k);c.push([X,Y])}}
-  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(!vis.has(x+","+y))cierra(x,y)};
+  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(!vis.has(x+","+y)&&!SUELO_SOLIDO.has(m.suelo[y][x]))cierra(x,y)};
 
  // El suelo de debajo se pinta como siempre; la roca, las sombras y el vacío van encima, en pintaFormas.
- const cr=window.cuadroRelieve;const hueca=P64();hueca.r(0,0,64,64,"#1b1c28");window.cuadroRelieve=(m,x,y)=>{const k=(m.suelo[y]||[])[x];return k==="vacio"?hueca:k==="escalera"&&!m.formas?SUELO.escalera():k==="risco_c"||k==="escalera"?SUELO[(m.formas||{}).base||"ceniza"](x,y,0):cr(m,x,y)};
+ const cr=window.cuadroRelieve;// Qué suelo se ve en una casilla, aunque encima lleve roca o escalera.
+ window.sueloVisto=(m,x,y)=>{const k=(m.suelo[y]||[])[x],F=m.formas;return F&&(k==="risco_c"||k==="escalera"||k==="escalon")?(F.bajo||{})[x+","+y]||F.base:k};
+ const hueca=P64();hueca.r(0,0,64,64,"#1b1c28");window.cuadroRelieve=(m,x,y)=>{const k=(m.suelo[y]||[])[x];if(k==="vacio")return hueca;if(k==="escalera"&&!m.formas)return SUELO.escalera(x,y,m);
+  if(m.formas&&(k==="risco_c"||k==="escalera"||k==="escalon")){const s=cuadroSuave(m,x,y,0);if(s)return s;const v=sueloVisto(m,x,y);return v==="flores"?SUELO.pasto(x,y,1):SUELO[v](x,y,0)}return cr(m,x,y)};
 
  const RGB={},rgb=h=>{const n=parseInt(h.slice(1),16);return RGB[h]=[n>>16,n>>8&255,n&255]};
  const plano=t=>{const a=new Uint8Array(64*64*3);t.g.forEach((f,j)=>f.forEach((c,i)=>a.set(RGB[c]||rgb(c),(j*64+i)*3)));return a};
@@ -66,27 +79,44 @@
      if(l===1)continue;D[o]=D[o+1]=D[o+2]=l>1?255:12;D[o+3]=Math.round(255*(l>1?(l-1)*.6:1-l));continue}
     if(q===NADA){borra.push(o,255);continue}
     if(q===PASO)continue;
+    if(q===FONDO&&F.huecos[capa[i]].piso){D[o+3]=Math.round(255*(d[i]<F.huecos[capa[i]].alto+22?.34:.12));continue}
     if(q===FONDO){const k=F.huecos[capa[i]].fondo;if(k){const t=tF[k]=tF[k]||fondo(k,u,y),n=(j*64+(X&63))*3;D[o]=t[n];D[o+1]=t[n+1];D[o+2]=t[n+2]}D[o+3]=255;continue}
     const f=(q===PARED?F.capas:F.huecos)[capa[i]],z=d[i],t=tR=tR||roca(u,y),n=(j*64+(X&63))*3,v=z/f.alto,nx=centro(f,X);
     // pared: canto claro, sombra bajo el canto, vetas que siguen la curva y un lado más oscuro que el otro, que es lo que la hace parecer redonda
     l=z<5?1.35:z<12?.62:1-.38*v;l*=1-(q===PARED?.34:-.3)*nx;if((z+Math.round(suave(X,Y,22,61)*10))%34<4)l*=.74;
     let r=t[n]*l,g=t[n+1]*l,b=t[n+2]*l;
-    if(q===DENTRO&&f.fondo==="lava"){r+=150*v*v;g+=52*v*v}else if(q===DENTRO)r*=1-.6*v,g*=1-.6*v,b*=1-.6*v;
+    if(q===DENTRO&&f.fondo==="lava"){r+=150*v*v;g+=52*v*v}else if(q===DENTRO&&!f.piso)r*=1-.6*v,g*=1-.6*v,b*=1-.6*v;
     if(q===PARED&&!capa[i]&&F.lejos&&v>.35)borra.push(o,Math.round(255*(v-.35)/.65)); // la pared que da al vacío se pierde en la bruma
     D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=a}}
    for(let k=0;k<borra.length;k+=2)if(D[borra[k]+3])D[borra[k]+3]=255-borra[k+1];
    // primero se quita el suelo de donde manda la roca o el vacío, y luego se pinta
    const ag=tx.createImageData(w*2,64);for(let k=0;k<borra.length;k+=2)ag.data[borra[k]+3]=255;tx.putImageData(ag,0,0);ctx.globalCompositeOperation="destination-out";ctx.drawImage(tira,0,y*64);ctx.globalCompositeOperation="source-over";
    tx.clearRect(0,0,w*2,64);tx.putImageData(im,0,0);ctx.drawImage(tira,0,y*64)}
-  F.escaleras.forEach(e=>escalera(ctx,m,e))};
+  F.escaleras.forEach((e,k)=>escalera(ctx,m,e,R.tramos[k],roca))};
 
- // Escalera de piedra. Las de lado enseñan por el sur el muro que las sostiene, más alto cuanto más se sube.
- function escalera(ctx,m,e){const X=e.x*64,Y=e.y*64,W=e.w*64,H=e.h*64,P={ceniza:[186,170,168],arena:[226,184,132]}[m.risco]||[210,196,180],G=k=>`rgb(${P.map(v=>Math.round(v*k*.72)).join()})`,px=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
-  if(e.dir==="n"){for(let j=0;j<H;j+=16){const k=1.05-.3*j/H;px(G(k),X,Y+j,W,16);px(G(k*1.28),X,Y+j,W,3);px(G(k*.5),X,Y+j+12,W,4);for(let i=0;i<W;i+=2)if(rz(X+i,Y+j,71)<.12)px(G(k*.82),X+i,Y+j+4+(rz(i,j,72)*7|0),4,2)}
-   for(const x of[X-6,X+W-8])for(let j=-4;j<H;j+=20){px(G(.35),x,Y+j,14,22);px(G(x<X?1.15:.85),x+2,Y+j+2,10,14);px(G(.62),x+2,Y+j+14,10,5)}return}
-  const n=W/16,sube=e.dir==="e";for(let i=0;i<n;i++){const v=(sube?i+1:n-i)/n,k=.8+.3*v,x=X+i*16,muro=Math.round((e.alto||60)*v);
-   px(G(k),x,Y,16,H);px(G(k*(sube?.6:1.25)),x,Y,3,H);px(G(k*(sube?1.2:.5)),x+13,Y,3,H);px(G(k*1.3),x,Y+H-3,16,3);
-   px(G(.5),x,Y+H,16,muro);for(let j=0;j<muro;j+=12){px(G(.62),x+(j/12&1?0:2),Y+H+j,14,9)}px("rgba(8,5,8,.45)",x,Y+H+muro,16,7);px(G(.4),x,Y-4,16,4)}}
+ // Escalera tallada en la misma roca que la pared: sus colores, sus juntas y su luz, con peldaños gastados y sin barandillas.
+ const PAL={},palRoca=m=>{const k=TINTES_ROCA[m&&m.risco]?m.risco:"gris";return PAL[k]=PAL[k]||TINTES_ROCA[k].map(rgb)};
+ // Color de un punto de peldaño. t: píxeles desde el fondo del peldaño; n: lo que mide, con su contrahuella; a: a lo ancho.
+ const peldano=(P,a,s,t,n)=>{const largo=26+(rz(s,3,74)*14|0),u=a+(rz(s,1,73)*30|0),pie=t>=n-5,junta=u%largo<1&&!pie,b=rz(u/largo|0,s,75);
+  let k=pie?1.3:t<2?2.2:t>=n-7?4.5:3.1+b*.7;if(junta)k=1.6;if(!pie&&t<n-7)k+=(suave(a,s*40+t,5,76)-.5)*1.6;if(pie)k+=(rz(a>>2,s,77)-.5)*.8;
+  k=Math.max(0,Math.min(5,k));const i=Math.min(4,k|0),v=k-i;return P[i].map((c,j)=>c+(P[i+1][j]-c)*v)};
+ function escalera(ctx,m,e,[y0,y1],roca){const P=palRoca(m),X0=e.x*64,W=e.w*64,G=12,norte=e.dir==="n",Y0=norte?y0:e.y*64,H=norte?y1-y0:e.h*64;
+  const c=document.createElement("canvas"),w=c.width=W+G*2,h=c.height=H+G*2,x=c.getContext("2d"),im=x.createImageData(w,h),D=im.data;
+  const tex=(X,Y)=>{const u=Math.max(0,Math.min(m.w-1,X>>6)),t=roca(u,Math.max(0,Y>>6)),n=((Y&63)*64+(X&63))*3;return[t[n],t[n+1],t[n+2]]},p=(i,j,q,l=1,a=255)=>{const o=((j+G)*w+i+G)*4;if(o<0||i<-G||i>=W+G)return;D[o]=q[0]*l;D[o+1]=q[1]*l;D[o+2]=q[2]*l;D[o+3]=a};
+  if(norte){const n=Math.max(3,Math.round(H/15)),ph=H/n;
+   // lo tallado deja a cada lado un reborde de piedras de ancho desigual
+   const lado=(j,q)=>{const b=(j+q*9)/19|0;return 9+rz(b,q,78)*7+(suave(j,q*50,6,79)-.5)*4};
+   for(let j=-1;j<H+5;j++){const li=lado(j+4,1),ld=lado(j+4,2),v=Math.max(0,j/H);
+    for(let i=-6;i<W+6;i++){const di=i-li,dd=W-1-i-ld;
+     if(di<0||dd<0){const iz=di<0,d=iz?-di:-dd,f=iz?i:W-1-i,b=((j+4+(iz?9:18))%19);if(f<(suave(j,iz?5:90,5,80)-.35)*8||j>H&&f<4+(j-H)*2)continue;
+      let l=(iz?1.04:.84)*(1.1-.36*v);if(d<2)l*=iz?.6:1.1;else if(b<2)l*=1.15;else if(b>17)l*=.62;p(i,j,tex(X0+i,Y0+j),l);continue}
+     if(j<0||j>=H)continue;const s=Math.min(n-1,j/ph|0),t=j-Math.round(s*ph),nn=Math.round((s+1)*ph)-Math.round(s*ph);
+     p(i,j,peldano(P,i,s,t,nn),(1.04-.26*v)*(di<9?.66+.035*di:dd<3?.85:1))}}
+   for(let j=0;j<8;j++)for(let i=2;i<W-2;i++)p(i,H+j+(j<4&&(i<16||i>W-17)?4:0),[8,5,8],1,Math.round(120*(1-j/8)))}
+  // de lado: peldaños de tierra, hechos con el mismo suelo que pisan
+  else{const sube=e.dir==="e";for(let i=0;i<W;i++)for(let j=2;j<H-2;j++){const a=i+Math.round((suave(X0+i,j,9,83)-.5)*9),q=sube?15-(a&15):a&15,b=Math.min(1,Math.min(j-1,H-2-j)/9)*(suave(a>>4,j,6,84)<.25?.35:1);
+    if(q>=12)p(i,j,[14,9,8],1,b*(q>13?150:95));else if(q>=10)p(i,j,[255,240,205],1,b*70);else if(q<3)p(i,j,[14,9,8],1,b*34)}}
+  x.putImageData(im,0,0);ctx.drawImage(c,X0-G,Y0-G)}
 
  window.lucesFormas=m=>m.formas.huecos.filter(f=>f.fondo==="lava").flatMap(f=>f.o.map(([x,y,rx])=>[x*32,y*32,rx*48]));
 
@@ -102,8 +132,8 @@
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)t=0;const mod=(a,b)=>(a%b+b)%b;
   for(let i=0;i<16;i++){const a=mod(ruido(i,1,91)*(W+400)-cam.x*.6+t*(5+i%4*3),W+400)-200,b=mod(ruido(i,2,91)*(H+160)-cam.y*.6,H+160)-80,g=70+ruido(i,3,91)*80;x.fillStyle="rgba(226,226,236,.13)";for(let q=0;q<4;q++)x.fillRect(Math.round(a-g+q*g*.22),Math.round(b-14+q*9),Math.round(g*(2-Math.abs(q-1.5)*.5)),12)}};
 
- SUELO.risco_c=(x,y)=>SUELO.risco(x,y);SUELO.vacio=()=>{const t=P64();t.r(0,0,64,64,"#1b1c28");return t};
- SUELO.escalera=()=>{const t=P64();for(let j=0;j<64;j+=16){t.r(0,j,64,16,"#867a78");t.r(0,j,64,3,"#b0a29e");t.r(0,j+12,64,4,"#4a4346")}return t};
+ SUELO.risco_c=SUELO.boca=(x,y)=>SUELO.risco(x,y);SUELO.vacio=()=>{const t=P64();t.r(0,0,64,64,"#1b1c28");return t};
+ SUELO.escalera=(x,y,m)=>{const t=P64(),P=palRoca(m),es=a=>!m||(m.suelo[y]||[])[x+a]==="escalera",W=!es(-1),E=!es(1);for(let j=0;j<64;j++)for(let i=0;i<64;i++){const o=(suave(j+(y||0)*64,i<32?5:90,6,85)-.5)*8,l=W&&i<7+o||E&&i>56+o?.42:W&&i<18+o?.75:1;t.p(i,j,"#"+peldano(P,i+(x||0)*64,(y||0)*4+(j>>4),j&15,16).map(v=>(v*l|0).toString(16).padStart(2,"0")).join(""))}return t};
 }
 
 // ---------- bordes naturales: el suelo no cambia en línea recta ni en esquina, sino con un contorno redondeado e irregular ----------
@@ -118,9 +148,9 @@ const SUAVE=new Set(["pasto","flores","colina","tierra","arena","agua","lava","h
   for(let r=0;r<9;r++)for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const v=(d[y+b]||[])[x+a];if(v===r&&d[y][x]>r+1)d[y][x]=r+1}
   MARGEN.set(m,d.map(f=>f.map(v=>Math.max(0,Math.min(1.5,(v-1)*.5)))))};
  // Cuadro de una casilla que toca otro suelo suave, o null si a su alrededor es todo igual. fr: cuadro del agua.
- window.cuadroSuave=(m,x,y,fr)=>{if(m.interior)return null;const mio=base(m.suelo[y][x]);if(!SUAVE.has(mio))return null;
+ window.cuadroSuave=(m,x,y,fr)=>{if(m.interior)return null;const mio=base(sueloVisto(m,x,y));if(!SUAVE.has(mio))return null;
   const A=MARGEN.get(m)||[],am=(a,b)=>(A[Math.max(0,Math.min(m.h-1,y+b))]||[])[Math.max(0,Math.min(m.w-1,x+a))]||0,L=am(0,0)||am(1,0)||am(-1,0)||am(0,1)||am(0,-1)?3:1,Q=2*L+1;
-  const G=[],ks=[mio];for(let b=-L;b<=L;b++)for(let a=-L;a<=L;a++){let k=(m.suelo[y+b]||[])[x+a];k=k&&SUAVE.has(k)?base(k):mio;if(!ks.includes(k))ks.push(k);G.push(ks.indexOf(k))}
+  const G=[],ks=[mio];for(let b=-L;b<=L;b++)for(let a=-L;a<=L;a++){let k=sueloVisto(m,x+a,y+b);k=k&&SUAVE.has(k)?base(k):mio;if(!ks.includes(k))ks.push(k);G.push(ks.indexOf(k))}
   if(ks.length<2||fr&&!ks.includes("agua"))return null;
   const T=ks.map((k,q)=>SUELO[k](x,y,k==="agua"?fr:k==="pasto"&&m.suelo[y][x]==="flores"?1:0)),t=P64(),N=ks.length,W=new Float32Array(N),K=new Uint8Array(32*37),M=new Float32Array(32*37);
   // de media en media casilla: manda el suelo que más pesa entre las cuatro casillas más cercanas, con la posición movida por un ruido

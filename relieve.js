@@ -5,7 +5,7 @@
 //   cuesta   rampa que une lo bajo (sur) con lo alto (norte). Subirla cuesta más tiempo.
 //   escalon  bancal bajo: no se sube, pero el jugador lo salta de norte a sur. Criaturas y vecinos dan la vuelta.
 // Va antes de zonas.js, que lo usa al crear los mapas, y después de arte-png.js.
-const RELIEVE=new Set(["risco","risco_n","risco_o","risco_e","cuesta","escalon"]);
+const RELIEVE=new Set(["risco","risco_n","risco_o","risco_e","cuesta","escalon","boca"]); // boca: se ve como risco pero se pasa; es el hueco detrás del arco de una mina o una cripta
 const SUELO_SOLIDO=new Set(["agua","lava","pared","pared_piedra","pared_mina","risco","risco_n","risco_o","risco_e","escalon"]);
 
 // Pone desniveles sobre un mapa a partir de un dibujo de texto. y0: fila donde empieza. Punto o espacio: se queda el suelo que hubiera.
@@ -31,7 +31,7 @@ const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(
 
 // ---------- dibujo (cuadros de 64x64; usa las texturas de suelo que ya hay) ----------
 {const TONOS=new Map(),osc=(h,f)=>{const n=f*32+.5|0,k=h+n;let c=TONOS.get(k);if(!c)TONOS.set(k,c=oscurecer(h,n/32));return c}; // tonos ya calculados: el mapa se prepara antes
- const en=(m,x,y)=>(m.suelo[y]||[])[x];
+ const en=(m,x,y)=>{const k=(m.suelo[y]||[])[x];return k==="boca"?"risco":k};
  const cerca=(m,x,y)=>{for(let r=1;r<4;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const k=en(m,x+i,y+j);if(k&&!SUELO_SOLIDO.has(k)&&!RELIEVE.has(k))return k==="flores"?"pasto":k}return null};
  // Suelo normal más cercano en una dirección (o, si no hay, el de alrededor), para que el borde continúe el terreno de cada lado.
  const terreno=(m,x,y,dx,dy)=>{for(let i=1;i<8;i++){const k=en(m,x+dx*i,y+dy*i);if(!k)break;if(!RELIEVE.has(k)&&!SUELO_SOLIDO.has(k))return k==="flores"?"pasto":k}return cerca(m,x,y)};
@@ -46,7 +46,7 @@ const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(
   cada(t,x0,y0,(X,Y)=>{const u=X+(suave(X,Y,9,41)-.5)*7,col=Math.floor(u/13),l=((u%13)+13)%13,v=Y+rz(col,5,42)*40,blo=Math.floor(v/27),h=((v%27)+27)%27;
    if(l<1.4)return ROCA[0];if(h<1.5)return ROCA[1];
    let k=l<4?4:l<9?3:2;k+=rz(col,blo,43)<.35?-.6:.2;if(h<4)k+=.8;if(h>23)k-=.7;if(suave(X,Y,3,44)>.72)k-=.8;return ROCA[Math.max(1,Math.min(5,Math.round(k)))]});HECHAS[k]=t.g.map(f=>f.slice());return t};
- window.rocaRelieve=roca; // la usa formas.js
+ window.rocaRelieve=roca;window.TINTES_ROCA=TINTES; // los usa formas.js
  const onda=(i,x,y,s)=>Math.round((suave(i,x*7+y*3+s,7,31)-.5)*8);
  // El terreno de al lado queda alto si por debajo tiene su propio desnivel.
  const baja=(m,x,y)=>{const k=en(m,x,y);return k!==undefined&&!RELIEVE.has(k)&&!["risco","escalon"].includes(en(m,x,y+1))};
