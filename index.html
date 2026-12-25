@@ -98,6 +98,7 @@ svg.valle .cerrada circle{fill:#55605a}svg.valle .cerrada text{fill:#8d968f}svg.
 svg.valle g.zona{cursor:pointer}svg.valle g.zona:hover circle{stroke:#f6e39a;stroke-width:1}
 canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixelated;border-radius:6px;display:block}
 .pie{padding:10px 16px;border-top:2px solid var(--line);display:flex;gap:8px}.pie button{flex:1}
+.valle .indicio{fill:none!important;stroke:#b3200f!important;stroke-width:.8;r:4.6!important;animation:indicio 1.6s ease-in-out infinite}@keyframes indicio{50%{opacity:.25}}.valle .al-norte path,.valle .al-norte text{fill:#8c1f12}
 #capa{position:fixed;inset:0;background:rgba(5,8,6,.6);display:grid;place-items:center;z-index:5}
 #modal{background:var(--pan);border:2px solid var(--line);border-radius:12px;padding:22px;width:min(560px,92vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #modal.ancho{width:min(1000px,94vw)}
@@ -589,6 +590,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/albanieve-encargos.js"></script>
 <script src="aldeas/redeluna-encargos.js"></script>
 <script src="aldeas/aurelia-encargos.js"></script>
+<script src="senales.js"></script>
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
 <script src="cronica.js"></script>
@@ -1699,7 +1701,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.innerHTML=`<div class="pergamino"><h2>${esc(ALDEA.region)}</h2><svg viewBox="0 0 100 80" class="valle">${ALDEA.caminos.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const A=ALDEA.zonas.find(z=>z.id===a),B=ALDEA.zonas.find(z=>z.id===b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>${h?`<text x="${(A.x+B.x)/2+1}" y="${(A.y+B.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
    ${ALDEA.zonas.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
    <text x="92" y="10" class="rosa">N</text><path d="M92 12 L90 18 L92 16.5 L94 18 Z" class="rosa"/></svg>
-   <p>Solo aparecen los lugares donde ya estuviste. Haz clic en uno para desplegar su mapa.</p>${continenteHTML(zs,ALDEA.id)}${mazmorraHTML(E)}</div>`;
+   <p>Solo aparecen los lugares donde ya estuviste. Haz clic en uno para desplegar su mapa.</p>${continenteHTML(zs,ALDEA.id,E)}${mazmorraHTML(E)}</div>`;
   el.querySelectorAll("g[data-z]").forEach(g=>g.onclick=()=>{mapaAbierto=mapaDeZona(g.dataset.z,E.mapa,E.visto);actualizarPanel()})}}
 
 // ---------- guardar ----------
@@ -2195,7 +2197,7 @@ const usarMesa=m=>()=>abrirMesa(m,{E,abrirModal,cerrarModal,aviso,guardar,pasar:
 window.pjTablon=()=>E&&E.pj?{nivel:E.pj.nivel,vencidos:E.vencidos||[]}:null;
 window.vivo=()=>E&&E.pj?{pj:E.pj,f:fecha(E.min),alteradas:alteradasYa()}:null; // T39: los códices miran tu personaje y la hora (botín, Faro en la noche)
 const cuantos=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n;
-{const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp)&&(!E.multi||S.mat(esp)>0);S.tiene=cuantos;S.min=E.min;S.favores=(E.encargos||[]).filter(x=>x.hecho==="cumplido").length;S.pez=id=>((E.peces||{})[id]||{n:0}).n;S.peces=Object.values(E.peces||{}).reduce((a,x)=>a+x.n,0);S.grupo=nivelGrupo();
+{const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp)&&(!E.multi||S.mat(esp)>0);S.tiene=cuantos;S.min=E.min;S.plazo=criaturaVencida(E)?0:E.plazo||0;S.saludado=id=>{const R=E.relaciones[id]||{};return!!R.saludado||(R.recuerdos||[]).length>0};S.favores=(E.encargos||[]).filter(x=>x.hecho==="cumplido").length;S.pez=id=>((E.peces||{})[id]||{n:0}).n;S.peces=Object.values(E.peces||{}).reduce((a,x)=>a+x.n,0);S.grupo=nivelGrupo();
  S.fue=id=>!!(E.visto||{})[id];S.hecha=id=>!!E.hist.hechas[id];S.eligio=(id,t)=>((E.hist.hechas[id]||{}).eleccion||"").startsWith(t);S.mia=id=>{const h=E.hist.hechas[id];return!!h&&(!E.multi||!h.por||h.por===E.multi.jid)};S.mio=f=>!!E.hist.flags[f]&&mjMio("f:"+f);S.vive=k=>vivido(E,k);S.cayo=esp=>(E.vencidos||[]).includes(esp);return S}}
 // Nivel medio de los jugadores conectados: marca el ritmo de las historias.
 function nivelGrupo(){const l=[E.pj.nivel];if(mjActivo())E.multi.miembros.forEach(m=>{const n=m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].nv;if(n)l.push(n)});return Math.round(l.reduce((a,b)=>a+b,0)/l.length)}

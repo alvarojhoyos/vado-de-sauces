@@ -6,7 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 (async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),errs=[],url=`http://localhost:${srv.address().port}/index.html`;
 const abrir=async x=>{const p=await x.newPage();p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(url);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:60000});return p};
 const probar=async(nombre,nube)=>{const x=await b.newContext({viewport:{width:1280,height:900}});if(nube)await x.addInitScript(nube);let p=await abrir(x);
- const hall=await p.evaluate(()=>HALLAZGOS.filter(h=>!MAPAS[h.mapa].objs.some(o=>o.x===h.x&&o.y===h.y)).map(h=>h.id));
+ const hall=await p.evaluate(()=>HALLAZGOS.filter(h=>!h.pone&&!MAPAS[h.mapa].objs.some(o=>o.x===h.x&&o.y===h.y)).map(h=>h.id));
  await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
  for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
  await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click()});

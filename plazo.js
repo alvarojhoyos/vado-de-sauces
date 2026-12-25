@@ -3,7 +3,7 @@
 // Si el plazo se agota, final malo definitivo: esa partida se cierra para siempre.
 // Todo sale de la fecha, así que en red es igual para todos y no hay que mandarlo. En la partida solo se guardan E.plazo (última señal contada) y E.final (día en que se cerró).
 // Vencer a la criatura será poner la marca PLAZO.vencida en E.hist.flags: el plazo se para y el Tirón vuelve a lo de siempre.
-// Textos PROPUESTOS hasta que Alvaro los apruebe.
+// Textos APROBADOS por Alvaro el 25-12-2026.
 // cierra: false mientras no se pueda llegar al norte (no hay islas ni criatura): hay señales, pero ninguna partida se cierra sin haber podido ganar.
 // Al ponerlo en true, dar margen a las partidas que ya pasen del día 361.
 const PLAZO={signos:361,fin:540,cierra:false,vencida:"criatura_vencida"};
