@@ -82,7 +82,11 @@ let v=0;while(await ev(()=>PESCA&&PESCA.fase==='duelo')&&v++<40){const k=await e
 ok(await ev(()=>PESCA&&PESCA.fase)==='fin','el lance se juega entero');await pulsa('B');await esp(500);ok(await ev(()=>!PESCA)&&!await ve('#capa'),'B deja la pesca');
 // forja
 await ev(()=>abrirFragua({tipo:'espada',hacer:()=>({titulo:'Lista',html:'',texto:'Hecha',item:{tipo:'espada',nombre:'Espada'}}),avisar(){},volver(){}}));await esp(200);let n=0;
-while(await ev(()=>FRAGUA&&FRAGUA.fase!=='fin')&&n++<150){const q=await ev(()=>{const V=FRAGUA,b=document.querySelector('#pzMenu [data-k]');return!b||V.fase==="trabajo"&&V.ocupado?'':`#pzMenu [data-k=${b.dataset.k}]`});if(q)await pulsaEn(q);await esp(120)}
+await p.waitForFunction(()=>FRAGUA&&FRAGUA.fase==='tuto');for(const k of['A','X','Y','B','A']){await pulsa(k);await esp(1100)}ok(await ev(()=>FRAGUA.fase==='trabajo'),'el tutorial de la forja se pasa con el mando');
+// en vivo: A, X e Y golpean según lo que pida la pieza y B la devuelve al fuego, sin mover el foco
+const boton={fuerte:'A',fino:'X',girar:'Y',fuego:'B'},usados=new Set();
+while(await ev(()=>FRAGUA&&FRAGUA.fase!=='fin')&&n++<300){const q=await ev(()=>{const V=FRAGUA,C=V.C;if(V.fase==='trabajo')return C.ocio>0||C.fin?'':C.calor<56?'fuego':C.senal&&C.senal.t>.5?FraguaMotor.BUENA[C.senal.tipo]:'';const b=document.querySelector('#pzMenu [data-k]:not(:disabled)');return b?`#pzMenu [data-k=${b.dataset.k}]`:''});if(q[0]==='#')await pulsaEn(q);else if(q){usados.add(q);await pulsa(boton[q])}await esp(100)}
+ok(usados.size>=3&&await ev(()=>!FRAGUA||FRAGUA.C.golpes>=8),'cada botón del mando hace su acción: '+[...usados].join(', '));
 await foto('16-forja');ok(await ev(()=>!FRAGUA||FRAGUA.fase==='fin'),'la forja a mano se juega entera: '+await ev(()=>FRAGUA&&FRAGUA.fase));
 })]);
 console.log(process.env.TODO?A.join('\n'):A.filter(x=>!x.startsWith('OK')).join('\n'));const f=A.filter(x=>x.startsWith('FALLA')).length;console.log(`${A.filter(x=>x.startsWith('OK')).length} bien, ${f} fallos`);await b.close();srv.close();if(f)process.exitCode=1})().catch(e=>{console.error(e);process.exit(1)});
