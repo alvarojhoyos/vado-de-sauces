@@ -36,7 +36,8 @@ ok(r.aldea==="prueba"&&r.mapa==="pr_plaza"&&r.guia==="pr_gremio","empieza en su 
 ok(r.tab==="pr_m"&&r.tab2==="pr_m","su tablón solo tiene encargos suyos: "+r.tab2);ok(r.hist==="pr_h","solo se abren sus historias: "+r.hist);ok(r.tienda.includes("Frasco de vidrio"),"su almacén recibe el surtido común");
 ok(r.region==="Tierra de Prueba"&&r.vecinas==="pr_plaza","mapa de su comarca: "+r.region+" "+r.vecinas);
 r=await p.evaluate(async()=>{const D=_dbg,E=D.E,bot=()=>[...document.querySelectorAll('#modal button')].map(b=>b.textContent);D.hablarCon("pr_ana");await new Promise(k=>setTimeout(k,300));const o={bot:bot()};
- const i=[...document.querySelectorAll('#modal button')].find(b=>/Inscribirme/.test(b.textContent));i.click();o.alta=document.getElementById('modal').innerText;o.gremio=E.gremio;D.abrirMisiones();o.tablon=document.getElementById('modal').innerText;D.cerrarModal();
+ const i=[...document.querySelectorAll('#modal button')].find(b=>/Inscribirme/.test(b.textContent));i.click();o.alta=document.getElementById('modal').innerText;o.gremio=E.gremio;D.abrirMisiones();o.tablon=document.getElementById('modal').textContent; // los carteles salen plegados
+ D.cerrarModal();
  D.entrarMapa("pr_campo",10,10,"abajo");D.iniciarCombate({tipo:"monstruo",esp:"rata",spawn:{},x:9,y:10,px:0,py:0});await new Promise(k=>setTimeout(k,300));return o});
 ok(["Comerciar","Comer un guiso (3 c)","Inscribirme en el gremio"].every(t=>r.bot.some(b=>b.includes(t))),"servicios según su ficha: "+r.bot.join(" | "));ok(/Ana: —Alta/.test(r.alta)&&r.gremio&&/Pedírselo a Ana/.test(r.tablon),"inscripción y tablón con su recepcionista");
 r=await p.evaluate(async()=>{const D=_dbg,C=D.CB;C.pj.vida=0;C.fin="derrota";D.terminarCombate(C);await new Promise(k=>setTimeout(k,300));const t=document.getElementById('modal').innerText;document.getElementById('ok').click();return[t,D.E.mapa,D.E.x,D.E.y]});
