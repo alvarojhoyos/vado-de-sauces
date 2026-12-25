@@ -14,6 +14,8 @@
 //   En red decide quien lo abre primero y vale para todos; el dinero, los objetos y el aprecio son de quien decidió. Los demás se enteran al pasar por el sitio, y desde entonces siguen la subtrama.
 // eventos: un suceso con el campo «cuando» no está ahí esperando: lo desata lo que hace el jugador, una hora o un día fijo, puede no ocurrir en una partida, y si nadie va a tiempo termina solo.
 //   cuando:{si:S=>… lo que lo desata, prob:de cada 100 partidas, en cuántas ocurre (100), dias:[días del mes en que puede empezar], horas:[desde, hasta] en que se ve (puede cruzar la medianoche), dura:días de juego que espera}
+//     llegar:1 = empieza cuando un jugador llega a la región desde otra (o vuelve tras un día fuera), sin mirar la fecha ni la pausa entre eventos: uno por llegada, antes que los demás. Admite también si, prob y horas. En aldeas/llegadas.js.
+//   Al empezar se llama a window.alEmpezarEvento(suceso) en cada jugador conectado, si alguien la define: ahí se engancha quien quiera mover vecinos (el primero de «dicen» es el protagonista). No se repite al cargar la partida.
 //   anuncia:"texto al empezar", pasa:["qué ocurre si nadie va", efecto con rel y mundo],
 //   criaturas:[{mapa, especie, n, area, con:marca | nada = mientras dura, dias:cuántos días desde que se decidió o se pasó}]: criaturas de más en una zona. Van siempre al final de la lista del mapa.
 //   Marcas: ev_<id> al empezar y suc_<id>_pasa si se acaba el plazo. En «dicen», la última frase es la de mientras dura. Hay uno a la vez por aldea, desde el segundo día y con el gremio ya visto.
@@ -44,9 +46,13 @@ const eventoHora=(s,h)=>{const q=s.cuando.horas;return!q||(q[0]<q[1]?h>=q[0]&&h<
 const azarDe=t=>{let n=2166136261;for(const c of t)n=Math.imul(n^c.charCodeAt(0),16777619);n^=n>>>13;n=Math.imul(n,1540483477);return((n^n>>>15)>>>0)%100}; // 0-99, siempre igual para el mismo texto
 // El evento que empieza ahora en esta aldea, si alguno: S = estado, semilla = la de la partida, dm = día del mes, ult = minuto en que acabó el último.
 const eventoNuevo=(S,semilla,dm,ult,aldea)=>{const f=S.flags,de=EVENTOS.filter(s=>aldeaDeMapa(s.mapa)===aldea);
- if(!S.gremio||S.dia<2||de.some(s=>eventoVivo(s,f))||S.min-ult<EV_PAUSA)return;
- return de.filter(s=>{const c=s.cuando;return!f["ev_"+s.id]&&s.nivel<=S.grupo+1&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,S)&&(!c.dias||c.dias.includes(dm))&&(!c.si||!!c.si(S))&&azarDe(semilla+s.id)<(c.prob||100)})
-  .sort((a,b)=>azarDe(semilla+a.id+"o")-azarDe(semilla+b.id+"o"))[0]};
+ if(!S.gremio||S.dia<2||de.some(s=>eventoVivo(s,f)))return;const pausa=S.min-ult<EV_PAUSA;
+ return de.filter(s=>{const c=s.cuando;return(c.llegar?S.llegada===aldea:!pausa)&&!f["ev_"+s.id]&&s.nivel<=S.grupo+1&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,S)&&(!c.dias||c.dias.includes(dm))&&(!c.si||!!c.si(S))&&azarDe(semilla+s.id)<(c.prob||100)})
+  .sort((a,b)=>(b.cuando.llegar||0)-(a.cuando.llegar||0)||azarDe(semilla+a.id+"o")-azarDe(semilla+b.id+"o"))[0]};
+// H.llegada = {aqui: región, toca: región a la que se acaba de llegar y que aún debe su evento, de:{región: minuto en que se salió}}. Es de cada jugador. La primera región de la partida no cuenta como llegada.
+const llegadaAnota=(H,aldea,min)=>{if(!aldea)return;const L=H.llegada=H.llegada||{aqui:aldea,toca:"",de:{}};if(L.aqui===aldea)return;L.de[L.aqui]=min;L.aqui=aldea;L.toca=min-(L.de[aldea]??-1e9)>=1440?aldea:""};
+// Si ya hay aquí un evento de llegada en marcha (el mío o el que abrió un compañero), mi llegada está servida.
+const llegadaCubierta=H=>{const L=H.llegada;if(L&&L.toca&&EVENTOS.some(s=>s.cuando.llegar&&eventoVivo(s,H.flags)&&aldeaDeMapa(s.mapa)===L.toca))L.toca=""};
 // Las criaturas de más: van con su condición, que mira la partida abierta (window.eventoCriatura, en index.html).
 const ponerCriaturas=()=>EVENTOS.forEach(s=>(s.criaturas||[]).forEach((c,i)=>{const l=MAPAS[c.mapa].spawns,ev=s.id+":"+i;if(!l.some(q=>q.ev===ev))l.push({especie:c.especie,area:c.area,n:c.n||1,ev,cuando:()=>window.eventoCriatura(s,c)})}));
 ponerCriaturas();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerCriaturas()}} // también sobre los mapas del editor

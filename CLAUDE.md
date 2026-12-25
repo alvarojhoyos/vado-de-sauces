@@ -61,7 +61,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Red (sin DOM) | `red.js` |
 | Herramientas solo web | `admin.js`, `probador.js`, `editor-mapas.html`, `editor-mapas.js` |
 
-Cada aldea tiene su ficha en `aldeas/<id>.js`. Seis tienen además `-mapas`, `-historias` y `-eventos`; `vado_de_sauces` tiene `-mina`, `-sucesos` y `-eventos`.
+Cada aldea tiene su ficha en `aldeas/<id>.js`. Seis tienen además `-mapas`, `-historias` y `-eventos`; `vado_de_sauces` tiene `-mina`, `-sucesos` y `-eventos`. Los eventos de llegada de todos los lugares están en `aldeas/llegadas.js`.
 
 Lee el documento solo si la tarea lo toca: `docs/ficha-aldea.md` (aldeas), `docs/lugares-especiales.md` (mazmorras y torres), `docs/formato-partida.md` (guardar e importar), `docs/pixellab-*.md` y `docs/maniqui-capas.md` (sprites).
 
