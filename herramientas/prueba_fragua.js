@@ -16,7 +16,7 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
 const R=await p.evaluate(()=>{const o=[],di=(c,t)=>o.push([!!c,t]),pj=JSON.parse(JSON.stringify(_dbg.E.pj)),piezas=Object.values(RECETAS).filter(r=>r.da.pieza&&r.gen);let mal=0,choca=0;
  const clave=x=>Object.keys(x).filter(k=>k!=="n").map(k=>k+(typeof x[k]==="object"?Object.keys(x[k])[0]:""))[0];
  for(const r of piezas)for(const t of r.da.pieza)for(const c of["defectuoso","normal","logrado"])for(let i=0;i<60;i++){const it=piezaForjada(r,t,c,pj),l=rasgosForja(r,it,c,{temple:["agua","aceite","aire"][i%3],mano:i%31-15});
-  const bu=l.filter(x=>!rasgoMalo(x)).length,ma=l.length-bu;if(bu!==(c==="defectuoso"?0:c==="logrado"?2:1)||ma>1||(c==="logrado"&&ma)||(c==="defectuoso"&&ma!==1)||/undefined|NaN/.test(l.map(rasgoTxt).join()))mal++;if(new Set(l.map(clave)).size!==l.length)choca++}
+  const bu=l.filter(x=>!rasgoMalo(x)).length,ma=l.length-bu;if(bu!==Math.max(c==="defectuoso"?0:c==="logrado"?2:1,RAR_ORDEN.indexOf(it.rareza))||ma>1||(c==="logrado"&&ma)||(c==="defectuoso"&&ma!==1)||/undefined|NaN/.test(l.map(rasgoTxt).join()))mal++;if(new Set(l.map(clave)).size!==l.length)choca++}
  di(!mal,`número y texto de los rasgos correctos en ${piezas.length} recetas`);di(!choca,"ningún rasgo se repite ni se contradice en una pieza");
  const r=RECETAS.f_arma_rata,it=piezaForjada(r,"daga","normal",pj),v=new Set();for(let i=0;i<300;i++)v.add(JSON.stringify(rasgosForja(r,it,"normal",{})));di(v.size>60,`${v.size} dagas de rata distintas en 300`);
  const ev=mano=>{const q={...pj,oficios:{herreria:100}},c=chances(q,"forja",mano),P=n=>Math.max(1,Math.floor(precioEquipo(n,10)/2));return(c.log*P("Raro")+c.def*P("Común")+(100-c.log-c.def)*P("Poco común"))/100/P("Poco común")};
