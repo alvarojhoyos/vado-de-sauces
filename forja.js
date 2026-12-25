@@ -136,8 +136,20 @@ function aprenderReceta(pj,id){const r=RECETAS[id];if(!r||conoce(pj,id))return{e
 const RECETAS_INICIO=["a_tisana","c_caldo","f_arm_lobo"];
 function prepararOficios(pj){pj.recetas=pj.recetas||RECETAS_INICIO.filter(id=>RECETAS[id]);pj.oficios=pj.oficios||{}}
 
+// ---------- categorías de tiendas y recetas ----------
+const ORDEN_CAT=["Armas","Armaduras y escudos","Accesorios","Vida","Maná","Energía","Remedios","Comida","Pesca y utensilios","Consumibles","Materiales","Otros"];
+const catRanura=r=>r==="arma"?"Armas":r==="anillo"||r==="cuello"?"Accesorios":"Armaduras y escudos";
+// Qué restaura o hace un consumible (para las recetas de alquimia y cocina).
+const catEfecto=o=>o.util||o.cebo?"Pesca y utensilios":o.icono==="racion"||o.eneP?"Comida":o.vida?"Vida":o.mana?"Maná":o.ene?"Energía":o.quita?"Remedios":"Otros";
+// En las tiendas los consumibles van juntos; la caña y los cebos, aparte.
+function catObjeto(it){if(it.ranura)return catRanura(it.ranura);const o=it.id&&OBJ[it.id];if(o){const c=catEfecto(o);return c==="Pesca y utensilios"?c:"Consumibles"}return it.material?"Materiales":"Otros"}
+function catReceta(r){const d=r.da;if(d.pieza)return catRanura(RANURA_DE(d.pieza[0]));const it=itemBib(d.objeto||d.material||d.equipo);return it.id&&OBJ[it.id]?catEfecto(OBJ[it.id]):catObjeto(it)}
+// Lista con un título por categoría. fila(x, i) recibe la posición original de x en la lista.
+function porCategorias(lista,cat,fila){const g={};lista.forEach((x,i)=>{const c=cat(x);(g[c]=g[c]||[]).push(fila(x,i))});
+ return ORDEN_CAT.filter(c=>g[c]).map(c=>`<h4 class="cat">${c}</h4>${g[c].join("")}`).join("")}
+
 // ---------- ventana (la abre juego.js con sus utilidades en ctx) ----------
-// ctx: {E, abrirModal, cerrarModal, aviso, guardar, pasar, registrar, actualizar, esc, conf(npc)}
+// ctx: {E, abrirModal, cerrarModal, aviso, guardar, pasar, registrar, actualizar, esc, conf(npc), resumen(pj,it), comparar(pj,it)}
 function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E.pj;prepararOficios(pj);
  const libre=(M.talento&&pj.talento===M.talento)||ctx.conf(M.npc)>=3,ch=chances(pj,mesa);
  const nom=id=>(itemBib(id)||{nombre:id}).nombre,ico=k=>`<canvas class="ico" width="32" height="32" data-i="${esc(k)}"></canvas>`;
@@ -155,15 +167,20 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
  const derrot=esp=>E.bestiario&&E.bestiario[esp]&&E.bestiario[esp].derrotados>0,ens=ensenables(pj,mesa,derrot);
  const tab=(k,t)=>`<button class="${pest===k?"":"sec"}" data-p="${k}">${t}</button>`;
  let cuerpo="";
- if(pest==="recetas")cuerpo=mesa==="forja"&&mias.length?`<p class="nota">Aquí trabajas la pieza tú: tardas lo que tardes en hacerla. Si lo haces bien, es más fácil que salga lograda. Cada pieza sale con sus propios rasgos, y puedes forjar los estilos que hayas visto en las tiendas o tenido en las manos.</p>`:"",cuerpo+=mias.length?mias.map(id=>{const r=RECETAS[id],ok=!faltan(pj,r).length;return`<div class="mision">${cabR(r)}<b>${esc(r.nombre)}</b> <small>nivel ${r.nivel}</small><p class="nota">${ings(r)}</p><p class="nota">Sale: ${sale(r)}</p>
+ if(pest==="recetas")cuerpo=mesa==="forja"&&mias.length?`<p class="nota">Aquí trabajas la pieza tú: tardas lo que tardes en hacerla. Si lo haces bien, es más fácil que salga lograda. Cada pieza sale con sus propios rasgos, y puedes forjar los estilos que hayas visto en las tiendas o tenido en las manos.</p>`:"",cuerpo+=mias.length?porCategorias(mias,id=>catReceta(RECETAS[id]),id=>{const r=RECETAS[id],ok=!faltan(pj,r).length;return`<div class="mision">${cabR(r)}<b>${esc(r.nombre)}</b> <small>nivel ${r.nivel}</small><p class="nota">${ings(r)}</p><p class="nota">Sale: ${sale(r)}</p>
   ${r.da.pieza?`<select data-t="${id}">${r.da.pieza.map(t=>["",...estilosForja(pj,t)].map(e=>`<option value="${t}|${e}">${e?esc(ESTILOS[e].nombre):SUST[t][0]} · ${bono(r,t,e)}</option>`).join("")).join("")}</select> <input data-n="${id}" maxlength="28" placeholder="Nombre propio (opcional)" style="width:180px">`:""}
-  <button data-h="${id}"${ok?"":' disabled style="opacity:.45"'}>${M.verbo}${r.da.pieza?"":` (${r.minutos||M.min} min)`}</button></div>`}).join(""):`<p class="nota">No conoces recetas de esta mesa.</p>`;
+  <button data-h="${id}"${ok?"":' disabled style="opacity:.45"'}>${M.verbo}${r.da.pieza?"":` (${r.minutos||M.min} min)`}</button>${r.da.pieza?`<div class="vista" data-pv="${id}"></div>`:""}</div>`}):`<p class="nota">No conoces recetas de esta mesa.</p>`;
  if(pest==="experimentar")cuerpo=`<p class="nota">Elige de 1 a 3 materiales. Si forman una receta que no conoces, la descubres sin gastarlos. Si no, pierdes 1 de cada uno. Tarda 30 minutos.</p>`+
   (mats.length?mats.map((it,i)=>`<label class="art" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-x="${esc(it.id)}">${ico(icoK2(it))} ${esc(it.nombre)} ×${it.n||1}</label>`).join("")+`<div class="botones"><button id="exp">Probar la mezcla</button></div>`:`<p class="nota">No llevas materiales.</p>`);
- if(pest==="aprender")cuerpo=`<p class="nota">${esc(NPCS[M.npc].nombre)} te enseña recetas con materiales de monstruos que ya has vencido. Aquí ves qué sale de cada una; lo que pide solo lo sabrás al aprenderla.</p>`+(ens.length?ens.map(id=>{const r=RECETAS[id];return`<div class="mision">${cabR(r)}<b>${esc(nomAprender(r))}</b> <small>nivel ${r.nivel}</small><p class="nota">Sale: ${sale(r)}</p><button data-a="${id}"${pj.cobre<precioEnsenar(r)?' disabled style="opacity:.45"':""}>Aprender (${dinero(precioEnsenar(r))})</button></div>`}).join(""):`<p class="nota">Ahora no tiene nada nuevo que enseñarte. Vence a otros monstruos y vuelve.</p>`);
+ if(pest==="aprender")cuerpo=`<p class="nota">${esc(NPCS[M.npc].nombre)} te enseña recetas con materiales de monstruos que ya has vencido. Aquí ves qué sale de cada una; lo que pide solo lo sabrás al aprenderla.</p>`+(ens.length?porCategorias(ens,id=>catReceta(RECETAS[id]),id=>{const r=RECETAS[id];return`<div class="mision">${cabR(r)}<b>${esc(nomAprender(r))}</b> <small>nivel ${r.nivel}</small><p class="nota">Sale: ${sale(r)}</p><button data-a="${id}"${pj.cobre<precioEnsenar(r)?' disabled style="opacity:.45"':""}>Aprender (${dinero(precioEnsenar(r))})</button></div>`}):`<p class="nota">Ahora no tiene nada nuevo que enseñarte. Vence a otros monstruos y vuelve.</p>`);
  ctx.abrirModal(`<h2>${esc(M.nombre)}</h2><p class="papel">${M.oficioN} ${oficioDe(pj,mesa)}/100 · Sale mal ${ch.def} % · Sale lograda ${ch.log} % · ${libre?"Uso libre":`Uso: ${dinero(MESA_ALQUILER)}`} · Llevas ${dinero(pj.cobre)}</p>
   <div class="botones">${tab("recetas","Recetas")}${tab("experimentar","Experimentar")}${tab("aprender","Aprender")}</div>${cuerpo}<div class="botones"><button id="ok" class="sec">Salir</button></div>`,1);
  const Q=s=>document.querySelectorAll("#modal "+s);Q("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
+ // Vista previa de la pieza elegida tal como sale en una forja normal (sin rasgos: esos se ven al acabarla).
+ const vista=v=>{const id=v.dataset.pv,[tipo,estilo]=Q(`[data-t="${id}"]`)[0].value.split("|"),m=piezaForjada(RECETAS[id],tipo,"normal",pj,Q(`[data-n="${id}"]`)[0].value,estilo),abierta=(v.querySelector("details")||{}).open;
+  v.innerHTML=`<div class="art">${ico(icoK2(m))}<div><b>${esc(m.nombre)}</b><small>${esc(ctx.resumen(pj,m))}</small><small>Así queda si sale normal, sin contar sus rasgos.</small></div></div><details${abierta?" open":""}><summary>Comparar con lo que llevas</summary>${ctx.comparar(pj,m)}</details>`;
+  const c=v.querySelector("canvas");c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0)};
+ Q(".vista").forEach(v=>{const id=v.dataset.pv;vista(v);[Q(`[data-t="${id}"]`)[0],Q(`[data-n="${id}"]`)[0]].forEach(e=>e.oninput=e.onchange=()=>vista(v))});
  const otra=p=>abrirMesa(mesa,ctx,p),hecho=t=>{ctx.registrar(t);ctx.guardar();ctx.actualizar();otra(pest);ctx.aviso(t,t.length>100)};
  const pagar=()=>{if(libre)return true;if(pj.cobre<MESA_ALQUILER){ctx.aviso("No te alcanza para el uso de la mesa.");return false}pj.cobre-=MESA_ALQUILER;return true};
  Q("[data-p]").forEach(b=>b.onclick=()=>otra(b.dataset.p));
