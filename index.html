@@ -273,24 +273,20 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .hab p{margin:4px 0 0!important;font-size:15px;color:#e8d8b0}.hab small{color:#b8a47c}.hab button{display:grid;font-size:14px;padding:6px 10px}.hab button small{font-size:12px;color:inherit;font-weight:400}.hab .max{color:#7de07a;font-size:13px}
 /* Árbol de habilidades en forma de sauce (T34) */
 .arbol-zona{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:16px;align-items:start}.arbol-zona .hoja-detalle{position:sticky;top:0}@media (max-width:760px){.arbol-zona{grid-template-columns:1fr}}
-.sauce-arbol{position:relative;width:100%;margin:0 auto 12px;max-width:640px;padding:96px 0 62px;box-sizing:border-box}.sauce-madera{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
-.ramas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:relative}
-.rama{display:grid;justify-items:center;align-content:start}
-.rama header{display:grid;align-content:center;text-align:center;background:#3a2614;border:2px solid #8a6a3a;border-radius:8px;box-shadow:inset 0 0 0 2px #1e140a,0 3px 6px #0006;padding:5px 7px;margin-bottom:18px;min-width:0;max-width:100%;line-height:1.3}
-.rama header b{font:700 16px "Cinzel",sans-serif;color:#f6d860}.rama header small{font-size:12px;color:#d8c49a;overflow-wrap:anywhere}.rama header .cuenta{color:#a8d878}
-.rama ol{list-style:none;margin:0;padding:0;display:grid;gap:18px;justify-items:center}
-.rama li{position:relative}.rama li:nth-child(odd){left:-27px}.rama li:nth-child(even){left:27px}
-.hoja-h{position:relative;width:48px;height:48px;min-height:0;padding:0;display:grid;place-items:center;border-radius:70% 8% 70% 8%;border:3px solid #3e5a2a;background:#20301a;color:#a8b890;font:700 18px "Cinzel",sans-serif;cursor:pointer}
-.hoja-h canvas{width:32px;height:32px;image-rendering:pixelated}.hoja-h i{position:absolute;right:-6px;bottom:-6px;font:700 11px "Cinzel",sans-serif;font-style:normal;background:#120c06;color:#f6d860;border:1px solid #d8b45a;border-radius:6px;padding:0 3px}
-.rama li:nth-child(even) .hoja-h{border-radius:8% 70% 8% 70%}
-.hoja-h em{position:absolute;left:50%;top:100%;transform:translateX(-50%);font:400 10px system-ui,sans-serif;font-style:normal;color:#c8d4b0;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
-.hoja-h.tiene{background:#3c6a2a;border-color:#a8d878}.hoja-h.puede{background:#2e4a22;border-color:#f6d860;animation:brota 1.6s ease-in-out infinite}.hoja-h.abierta{border-color:#b8a47c}
-.hoja-h.sellada{border-style:dashed;color:#8a9a78}.hoja-h.dormida{background:#2a2118;border-color:#6a5640}.hoja-h.pasiva{border-style:dotted}
-.hoja-h.sel{outline:3px solid #f3e2b8;outline-offset:3px}.hoja-h:focus-visible{outline:3px solid #f6d860;outline-offset:3px}
-@keyframes brota{50%{box-shadow:0 0 0 4px rgba(246,216,96,.35)}}@media (prefers-reduced-motion:reduce){.hoja-h.puede{animation:none;box-shadow:0 0 0 3px rgba(246,216,96,.35)}}
-.hoja-detalle{background:rgba(0,0,0,.25);border:2px solid #5a4028;border-radius:10px;padding:10px 12px;margin:8px 0}.hoja-detalle h4{margin:0 0 4px;font:700 17px "Cinzel",sans-serif;color:#f6d860}
-.hoja-detalle p{margin:4px 0;color:#e8d8b0}.hoja-detalle button{display:grid;font-size:14px;padding:6px 12px;margin-top:6px}.hoja-detalle button small{font-size:12px;font-weight:400}.hoja-detalle .max{color:#7de07a}
-@media (max-width:480px){.rama header b{font-size:13px}.rama header{padding:4px 2px}.hoja-h{width:40px;height:40px}.hoja-h canvas{width:24px;height:24px}.rama li:nth-child(odd){left:-15px}.rama li:nth-child(even){left:15px}}
+.sauce-arbol{margin:0 auto 12px;width:100%;max-width:640px;container-type:inline-size}.sauce-lienzo{position:relative;margin-top:3cqw;aspect-ratio:1}
+.sauce-dib{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}.rama{display:contents}
+.rama header{position:absolute;transform:translate(-50%,0);width:19%;height:auto;min-height:0;margin:0;gap:0;align-content:start;display:grid;text-align:center;background:#1e140a;border:2px solid #5a4028;border-radius:8px;padding:.6cqw;line-height:1.25;z-index:1}
+.rama header b{font:700 clamp(10px,2.5cqw,16px) "Pixelify Sans",sans-serif;color:#f6d860;overflow-wrap:anywhere}.rama header small{font-size:clamp(9px,1.9cqw,12px);color:#b8a47c;overflow-wrap:anywhere}.rama header .cuenta{color:#a8d878}
+.hoja-h{--hoja:url(arte/arbol/hoja_viva.png);position:absolute;transform:translate(-50%,-50%);width:10%;aspect-ratio:1;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#d8e0c8;font:700 clamp(11px,3cqw,18px) "Pixelify Sans",sans-serif;cursor:pointer;z-index:2}
+.hoja-h::before{content:"";position:absolute;inset:0;background:var(--hoja) center/contain no-repeat;image-rendering:pixelated;z-index:-1}.hoja-h.volteada::before{transform:scaleX(-1)}
+.hoja-h canvas{width:50%;height:50%;image-rendering:pixelated}.hoja-h i{position:absolute;right:6%;bottom:6%;font:700 clamp(9px,1.7cqw,11px) "Pixelify Sans",sans-serif;font-style:normal;background:#120c06;color:#f6d860;border:1px solid #d8b45a;border-radius:6px;padding:0 3px}
+.hoja-h em{position:absolute;left:50%;top:82%;transform:translateX(-50%);font:400 clamp(9px,1.6cqw,10px) system-ui,sans-serif;font-style:normal;color:#e8dcc0;background:#120c06;border-radius:5px;padding:0 3px;white-space:nowrap}
+.hoja-h.puede{--hoja:url(arte/arbol/hoja_dorada.png);animation:brota 1.6s ease-in-out infinite}.hoja-h.abierta,.hoja-h.sellada,.hoja-h.dormida{--hoja:url(arte/arbol/hoja_dormida.png)}
+.hoja-h.abierta::before{filter:brightness(1.35)}.hoja-h.sellada::before{opacity:.85}.hoja-h.dormida::before{opacity:.5}
+.hoja-h.pasiva canvas{outline:2px dotted #f3e2b8;outline-offset:2px;border-radius:50%}
+.hoja-h.sel{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #f3e2b8);z-index:3}.hoja-h:focus-visible{outline:3px solid #f6d860}
+.sauce-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}.sauce-mas .hoja-h{position:relative;transform:none;width:10%}
+@keyframes brota{50%{filter:drop-shadow(0 0 6px #f6d860)}}@media (prefers-reduced-motion:reduce){.hoja-h.puede{animation:none;filter:drop-shadow(0 0 4px #f6d860)}}
 canvas.ico.grande{width:48px;height:48px}
 .inv3 .ranuras{display:grid;grid-template-areas:". a2 ." "b1 b2 b3" "c1 c2 c3" "d1 d2 d3";grid-template-columns:repeat(3,1fr);gap:8px}
 .inv3 #mini{width:100%;height:auto;max-height:130px;object-fit:contain;image-rendering:pixelated}
