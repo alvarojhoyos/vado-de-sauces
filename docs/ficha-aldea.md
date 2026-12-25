@@ -77,6 +77,8 @@ Historias pequeñas de los alrededores con una elección que no se deshace y con
 
 Un evento es un suceso con el campo `cuando`: lo desata lo que hace el grupo (`si`), una hora (`horas`) o unos días del mes (`dias`). Van en `aldeas/<id>-eventos.js`; la forma exacta está al principio de `explorar.js`.
 
+- `llegar:1`: en vez de fecha, empieza cuando un jugador llega a la región desde otra, o vuelve tras un día fuera. Uno por visita y cada uno, una vez por partida. Van en `aldeas/llegadas.js`, dos por lugar; un pueblo o ciudad nuevo añade los suyos (lo exige `prueba_eventos.js`). No deben depender de la trama: tienen que valer el día 2 y el 400.
+- `window.alEmpezarEvento(suceso)`, si existe, se llama en cada jugador cuando empieza cualquier evento: es el enganche para mover vecinos.
 - `prob`: de cada 100 partidas, en cuántas puede ocurrir. Sale de la semilla de la partida (en red, del código de la sala), así que no cambia al recargar.
 - `dura`: días de juego que espera. Si nadie va, ocurre `pasa` (texto y, si hace falta, `rel` y `mundo`; nunca una `flag`). Todo evento lleva `anuncia` y `pasa`.
 - `criaturas`: las que aparecen en una zona mientras dura, o después con `con` y `dias`.

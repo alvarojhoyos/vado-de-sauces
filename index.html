@@ -589,6 +589,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/albanieve-encargos.js"></script>
 <script src="aldeas/redeluna-encargos.js"></script>
 <script src="aldeas/aurelia-encargos.js"></script>
+<script src="aldeas/llegadas.js"></script>
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
 <script src="cronica.js"></script>
@@ -778,7 +779,7 @@ function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.so
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
- suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);mapa=prepararMapa(id);E.mapa=id;
+ suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);llegadaAnota(histH(),aldeaDeMapa(id),E.min);mapa=prepararMapa(id);E.mapa=id;
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
@@ -2185,7 +2186,7 @@ const usarMesa=m=>()=>abrirMesa(m,{E,abrirModal,cerrarModal,aviso,guardar,pasar:
 window.pjTablon=()=>E&&E.pj?{nivel:E.pj.nivel,vencidos:E.vencidos||[]}:null;
 window.vivo=()=>E&&E.pj?{pj:E.pj,f:fecha(E.min)}:null; // T39: los códices miran tu personaje y la hora (botín, Faro en la noche)
 const cuantos=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n;
-{const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp)&&(!E.multi||S.mat(esp)>0);S.tiene=cuantos;S.min=E.min;S.favores=(E.encargos||[]).filter(x=>x.hecho==="cumplido").length;S.pez=id=>((E.peces||{})[id]||{n:0}).n;S.peces=Object.values(E.peces||{}).reduce((a,x)=>a+x.n,0);S.grupo=nivelGrupo();
+{const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp)&&(!E.multi||S.mat(esp)>0);S.tiene=cuantos;S.min=E.min;S.llegada=(histH().llegada||{}).toca||"";S.favores=(E.encargos||[]).filter(x=>x.hecho==="cumplido").length;S.pez=id=>((E.peces||{})[id]||{n:0}).n;S.peces=Object.values(E.peces||{}).reduce((a,x)=>a+x.n,0);S.grupo=nivelGrupo();
  S.fue=id=>!!(E.visto||{})[id];S.hecha=id=>!!E.hist.hechas[id];S.eligio=(id,t)=>((E.hist.hechas[id]||{}).eleccion||"").startsWith(t);S.mia=id=>{const h=E.hist.hechas[id];return!!h&&(!E.multi||!h.por||h.por===E.multi.jid)};S.mio=f=>!!E.hist.flags[f]&&mjMio("f:"+f);S.vive=k=>vivido(E,k);S.cayo=esp=>(E.vencidos||[]).includes(esp);return S}}
 // Nivel medio de los jugadores conectados: marca el ritmo de las historias.
 function nivelGrupo(){const l=[E.pj.nivel];if(mjActivo())E.multi.miembros.forEach(m=>{const n=m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].nv;if(n)l.push(n)});return Math.round(l.reduce((a,b)=>a+b,0)/l.length)}
@@ -2241,8 +2242,9 @@ function revisarSucesos(){revisarEventos();const H=histH(),V=H.sucVistas=H.sucVi
 const eventoSemilla=()=>E.multi?String(E.multi.codigo):E.semilla=E.semilla||Math.random().toString(36).slice(2,10);
 function revisarEventos(){let fin=0;const H=histH(),R=H.eventos=H.eventos||{},f=H.flags;
  const nuevo=eventoNuevo(histEstado(),eventoSemilla(),fecha(E.min).dia,H.evFin??-EV_PAUSA,ALDEA.id);if(nuevo)f["ev_"+nuevo.id]=1;
+ llegadaCubierta(H);
  for(const s of EVENTOS){const id="suc_"+s.id,pasa=id+"_pasa";if(!f["ev_"+s.id])continue;
-  if(!R[s.id]){R[s.id]={fin:E.min+s.cuando.dura*1440};if(eventoVivo(s,f)){R[s.id].dicho=1;evento(s.anuncia)}}
+  if(!R[s.id]){R[s.id]={fin:E.min+s.cuando.dura*1440};if(eventoVivo(s,f)){R[s.id].dicho=1;evento(s.anuncia);if(window.alEmpezarEvento)window.alEmpezarEvento(s)}}
   const r=R[s.id];if(r.cerrado)continue;
   if(eventoVivo(s,f)){if(E.min<r.fin||sucesoAbierto===id&&bloqueo)continue;f[pasa]=1}
   r.cerrado=E.min;H.evFin=E.min;
