@@ -596,6 +596,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="evoluciones.js"></script>
 <script src="equipo-altos.js"></script>
 <script src="glosario.js"></script>
+<script src="presentacion.js"></script>
 <script src="mando.js"></script>
 
 <script src="arreglos-combate.js"></script>
@@ -2372,7 +2373,7 @@ window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undef
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
- rito(pj,invitarGremio)};
+ bloqueo={};presentacion(objArte({tipo:"sauce"}).img,()=>rito(pj,invitarGremio))}; // presentación del mundo (presentacion.js) y después el rito
 // Tras el rito, un compañero del rito (bienvenida en la ficha; Pip, en Vado) se acerca y te lleva al gremio (objetivo marcado con una flecha).
 function invitarGremio(){const B=ALDEA.bienvenida,pip=ents.find(e=>e.id===B.npc);if(pip){pip.x=jugador.x-1;pip.y=jugador.y;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir="der"}jugador.dir="izq";
  const N=NPCS[B.npc],v={nombre:esc(E.pj.nombre),clase:esc(CLASES[E.pj.clase].nombre)};
