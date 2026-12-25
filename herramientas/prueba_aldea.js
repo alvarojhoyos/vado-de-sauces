@@ -26,6 +26,7 @@ const h=await p.evaluate(ID=>{const mal=[],D=_dbg,E=D.E,gente=ALDEAS[ID].npcs;
  E.gremio=1;for(const b of HISTORIAS.filter(b=>gente[b.npc]))for(const[nid,n]of Object.entries(b.esc))for(const o of n.op||[]){if(nid!=="inicio")continue; // cada opción de la primera escena, hasta el final
   E.min=1440*2+240;E.encargos=[];E.pj.nivel=18;E.pj.cobre=500;E.pj.inventario=[];E.vencidos=Object.keys(ESPECIES).filter(e=>ESPECIES[e].jefe);const H=D.H;H.flags={};H.hechas={};H.pend=[{id:b.id,dia:1}];
   HALLAZGOS.forEach(h=>H.flags["hallo_"+h.id]=1);if(o[3])for(const m of (o[3]+"").matchAll(/flags\.(\w+)/g))H.flags[m[1]]=1;
+  if(o[3])for(const m of (o[3]+"").matchAll(/(?<!!)tiene\(S,"(\w+)"/g))E.pj.inventario.push({id:m[1],nombre:m[1],n:1,material:true}); // lo que la opción exige llevar encima
   ir(b.npc);if(!D.abrirHist(b.id)){mal.push("no abre "+b.id);break}const x=bot().find(q=>q.textContent.includes(o[0]));if(!x){mal.push(`${b.id}: no sale «${o[0]}»`);continue}x.click();
   for(let g=0;g<6&&!bot().some(q=>/Despedirse/.test(q.textContent));g++){const y=bot().find(q=>Object.values(b.esc).some(n=>(n.op||[]).some(o=>q.textContent.includes(o[0]))));if(!y)break;y.click()}
   if(!H.hechas[b.id])mal.push(b.id+": no queda hecha");if(!bot().some(q=>/Despedirse/.test(q.textContent)))mal.push(b.id+": sin final desde «"+o[0]+"»");if(o[1].enc&&!(E.encargos||[]).some(e=>e.beat===b.id))mal.push(b.id+": no da su encargo");

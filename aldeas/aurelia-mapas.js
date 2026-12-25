@@ -158,7 +158,7 @@ const muralla=(m,huecos)=>{const h=new Set(huecos.map(String)),n=(x,y)=>{if(!h.h
  edificio(m,"au_tienda",28,20,6,4,{techo:"azul",pared:"madera",letrero:"saco",puerta:2},"Bazar de Simón");
  for(const[x,y,t]of[[2,6,"rojo"],[8,6,"rojo"],[2,15,"rojo"],[11,20,"rojo"]])edificio(m,null,x,y,5,4,{techo:t,pared:x%4?"yeso":"madera",puerta:2});edificio(m,null,34,20,5,4,{techo:"rojo",puerta:2});
  obj(m,"fuente",14,13,{texto:"La fuente de la Puerta. Tres caños. De uno no sale agua desde hace un mes, y del otro sale demasiada."});
- pon(m,"puesto_mercado",[[8,15],[14,17],[24,17]]);pon(m,"farol",[[17,3],[22,3],[17,10],[22,10],[17,22],[22,22]]);pon(m,"banco",[[11,14],[16,8]]);pon(m,"cajas",[[25,21],[9,9]]);pon(m,"barril",[[26,20],[12,8],[33,5]]);obj(m,"carro",24,27);obj(m,"heno",28,27);
+ pon(m,"puesto_mercado",[[8,18],[14,17],[24,17]]);pon(m,"farol",[[17,3],[22,3],[17,10],[22,10],[17,22],[22,22]]);pon(m,"banco",[[11,14],[16,8]]);pon(m,"cajas",[[25,21],[9,9]]);pon(m,"barril",[[26,20],[12,8],[33,5]]);obj(m,"carro",24,27);obj(m,"heno",28,27);
  obj(m,"cartel",23,28,{texto:"AURELIA. Declare armas, mercancías y opiniones."});obj(m,"cartel",16,2,{texto:"Norte: Plaza del Sauce Grande. Se ruega no correr, no gritar y no ser de los Muelles."});obj(m,"cartel",36,11,{texto:"Este: Barrio de los Muelles. Aquí se trabaja."});
  m.salidas.push(etapa(60,salida(18,29,4,1,"vega_1",[29,1],"abajo")),salida(18,0,4,1,"au_plaza",[19,28],"arriba"),salida(39,12,1,2,"au_muelles",[1,12],"der"));
  m.npcs.push({id:"gil",x:17,y:27,dir:"der"});m.inicio=[19,28]}

@@ -109,7 +109,7 @@ const duna=(x,y,i)=>i%5?["roca",{}]:["roca_grande",{}];
  salpica(m,"hierba_seca",319,.02);for(const[x,y,w]of[[5,7,9],[25,9,10],[6,21,8],[26,22,9]])rect(m,"tierra",x,y,w,2);rect(m,"grava",13,14,14,3);
  m.inicio=[1,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[10,4,5,2.6],[27,3,6,2.8],[8,23.5,5,2.4],[40,0,5,3.5],[40,30,6,3.5]],alto:56}],escaleras:[{x:11,y:5,w:3,h:3,dir:"ne"},{x:27,y:4,w:2,h:3,dir:"n"},{x:7,y:24,w:2,h:3,dir:"n"}],saltos:[[7,3],[23,3],[5,3]],huecos:[{o:[[35,24,2,1.2]],alto:90}]});
  pon(m,"arbol_muerto",[[8,4],[33,6],[10,23],[36,19]],fijo);pon(m,"roca",[[4,12],[17,6],[23,24],[30,13],[14,19]]);pon(m,"roca_grande",[[35,12],[4,26]]);pon(m,"lapida",[[23,13]],(x,y)=>({...fijo(x,y),texto:"Una piedra sin nombre. Encima hay un vaso boca abajo: aquí se deja así cuando alguien ya no va a tener sed."}));obj(m,"bote",31,25,fijo(31,25));
- cerco(m,duna,[[0,15],[20,0],[39,15]]);
+ cerco(m,duna,[[0,7],[0,15],[20,0],[39,15]]);
  obj(m,"cartel",2,14,{texto:"Oeste: las salinas. Norte: el palmeral. Este: más arena. Si el horizonte brilla, no corra hacia él."});
  m.salidas.push(salida(0,15,1,1,"salinas_2",[38,15],"izq"),salida(0,7,1,1,"palmeral_1",[38,15],"izq"),salida(39,15,1,1,"dunas_2",[1,15],"der"));
  m.spawns=[{especie:"buitre",area:[3,2,16,12],n:2},{especie:"serpiente",area:[3,17,16,27],n:2},{especie:"escorpion_blanco",area:[22,17,37,27],n:2},{especie:"gusano_sal",area:[23,3,37,12],n:1},{especie:"buitre",area:[24,17,37,27],n:1}];m.inicio=[1,15]}
