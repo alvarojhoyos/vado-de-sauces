@@ -30,7 +30,9 @@
   // Para dibujar, la escalera que sube al norte ocupa justo lo que mide la pared; para el paso, sus casillas enteras.
   F.escaleras.forEach((e,k)=>{const x0=e.x*64/p,x1=(e.x+e.w)*64/p;let y0=e.y*64/p,y1=(e.y+e.h)*64/p;
    if(e.dir==="n"&&p<16){let a=1e6,b=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(R.que[y*w+x]===PARED||R.que[y*w+x]===DENTRO){a=Math.min(a,y);b=Math.max(b,y+1)}if(b)y0=a,y1=b}
-   (R.tramos=R.tramos||[])[k]=[y0*p,y1*p];for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){R.que[y*w+x]=PASO;R.capa[y*w+x]=k}});
+   (R.tramos=R.tramos||[])[k]=[y0*p,y1*p];
+   if(e.dir==="n"&&p<16)return; // al dibujar, la pared sigue entera por detrás: los peldaños se tallan encima, siguiendo su curva
+   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){R.que[y*w+x]=PASO;R.capa[y*w+x]=k}});
   return R}
 
  window.montana=(m,f)=>{const F=m.formas={base:"ceniza",huecos:[],manchas:[],saltos:[],escaleras:[],...f},R=clasifica(m,16),niv=m.suelo.map(l=>l.map(()=>-1)),V=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -92,7 +94,7 @@
    // primero se quita el suelo de donde manda la roca o el vacío, y luego se pinta
    const ag=tx.createImageData(w*2,64);for(let k=0;k<borra.length;k+=2)ag.data[borra[k]+3]=255;tx.putImageData(ag,0,0);ctx.globalCompositeOperation="destination-out";ctx.drawImage(tira,0,y*64);ctx.globalCompositeOperation="source-over";
    tx.clearRect(0,0,w*2,64);tx.putImageData(im,0,0);ctx.drawImage(tira,0,y*64)}
-  F.escaleras.forEach((e,k)=>escalera(ctx,m,e,R.tramos[k],roca))};
+  F.escaleras.forEach((e,k)=>(e.dir==="n"?subida:escalera)(ctx,m,e,R.tramos[k],roca,R,fondo))};
 
  // Escalera tallada en la misma roca que la pared: sus colores, sus juntas y su luz, con peldaños gastados y sin barandillas.
  const PAL={},palRoca=m=>{const k=TINTES_ROCA[m&&m.risco]?m.risco:"gris";return PAL[k]=PAL[k]||TINTES_ROCA[k].map(rgb)};
@@ -100,22 +102,47 @@
  const peldano=(P,a,s,t,n)=>{const largo=26+(rz(s,3,74)*14|0),u=a+(rz(s,1,73)*30|0),pie=t>=n-5,junta=u%largo<1&&!pie,b=rz(u/largo|0,s,75);
   let k=pie?1.3:t<2?2.2:t>=n-7?4.5:3.1+b*.7;if(junta)k=1.6;if(!pie&&t<n-7)k+=(suave(a,s*40+t,5,76)-.5)*1.6;if(pie)k+=(rz(a>>2,s,77)-.5)*.8;
   k=Math.max(0,Math.min(5,k));const i=Math.min(4,k|0),v=k-i;return P[i].map((c,j)=>c+(P[i+1][j]-c)*v)};
- function escalera(ctx,m,e,[y0,y1],roca){const P=palRoca(m),X0=e.x*64,W=e.w*64,G=12,norte=e.dir==="n",Y0=norte?y0:e.y*64,H=norte?y1-y0:e.h*64;
+ // Escalera tallada en el propio acantilado: entra un poco en el borde de arriba, los peldaños siguen la curva de la pared
+ // y están hechos con la misma roca que ella y la misma tierra que pisan. Sin bordes rectos ni contorno propio.
+ function subida(ctx,m,e,tramo,roca,R,fondo){const{w:rw,que,p}=R,X0=e.x*64,W=e.w*64,arriba=[],abajo=[];
+  // por columna: dónde empieza y acaba la pared
+  for(let i=0;i<W;i+=2){let a=null,b=null;for(let Y=Math.max(0,e.y*64-64);Y<Math.min(m.h*64,(e.y+e.h)*64+32);Y+=p){const q=que[(Y/p|0)*rw+((X0+i)/p|0)];if(q===PARED||q===DENTRO){if(a===null)a=Y;b=Y+p}else if(a!==null)break}arriba.push(a);abajo.push(b)}
+  const llena=l=>{let v=l.find(q=>q!==null);return v===undefined?null:l.map(q=>q===null?v:(v=q))},T=llena(arriba),B=llena(abajo);if(!T)return;
+  const media=T.reduce((s,v)=>s+v,0)/T.length,pie=B.reduce((s,v)=>s+v,0)/B.length,CORTE=22,CAE=12;
+  const Y0=Math.floor(Math.min(...T))-CORTE-8,H=Math.ceil(Math.max(...B))+CAE+10-Y0;
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),im=x.createImageData(W,H),D=im.data;
+  const suelo=fila=>{let k=sueloVisto(m,e.x,Math.max(0,Math.min(m.h-1,fila)));if(k==="flores")k="pasto";return SUELO[k]&&!RELIEVE.has(k)&&!SUELO_SOLIDO.has(k)?k:m.formas.base};
+  const alto=suelo(e.y-1),bajo=suelo(e.y+e.h),de=(f,X,Y)=>{const t=f(Math.max(0,Math.min(m.w-1,X>>6)),Math.max(0,Y>>6)),n=((Y&63)*64+(X&63))*3;return[t[n],t[n+1],t[n+2]]};
+  const piedra=(X,Y)=>de(roca,X,Y),tierra=(k,X,Y)=>de((u,v)=>fondo(k,u,v),X,Y),mezcla=(a,b,v)=>[a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v];
+  const alta=media-CORTE,n=Math.max(4,Math.round((pie+4-alta)/20)),ph=(pie+4-alta)/n,cx=W/2;
+  for(let i=0;i<W;i++){const X=X0+i,t=T[i>>1],b=B[i>>1],curva=(t-media)*.7;
+   for(let j=0;j<H;j++){const Y=Y0+j,hondo=(Y-alta)/(pie-alta),v=Math.max(0,Math.min(1,hondo));
+    // el hueco se abre hacia abajo y sus lados son de piedra rota
+    const eje=cx+(suave(Y,e.x*91,34,71)-.5)*14,medio=W*(.27+.13*v)+(suave(Y,i<cx?7:301,13,72)-.5)*17+(suave(Y,i<cx?19:333,5,73)-.5)*7,dl=i-(eje-medio),dr=eje+medio-i,dentro=Math.min(dl,dr);
+    const cima=t-CORTE+(suave(X,e.y*57,11,74)-.5)*13,suela=b+(suave(X,e.y*33,9,75)-.5)*11;
+    let col=null,a=255,l=1;
+    if(dentro>=0&&Y>=cima&&Y<suela){
+     const u=Y-alta-curva+(suave(X,Y,19,76)-.5)*5,s=Math.floor(u/ph),f=(u-s*ph)/ph,piedraS=piedra(X+s*29,Y),polvo=suave(X,Y,13,77);
+     const orilla=Math.max(0,1-v*3.2,(v-.62)*2.4); // arriba y abajo la tierra tapa la piedra
+     if(f<.62){col=mezcla(piedraS,tierra(v<.5?alto:bajo,X,Y),Math.max(.25,Math.min(1,.55+orilla+(polvo-.5)*1.5)));l=f<.16?.72:1.1;if(f>.48)l=1.34}
+     else{col=piedraS;l=f<.72?1:f>.88?.42:.66;if(suave(X*3,s*40,6,78)>.7)l*=.8}
+     l*=1.05-.2*v;
+     if(dl<12)l*=.5+.042*dl;if(dr<5)l*=1.18; // la pared izquierda da sombra dentro; la derecha recibe luz
+     // los primeros y últimos píxeles se deshacen en el suelo
+     const funde=Math.min((Y-cima)/10,(suela-Y)/5);if(funde<1&&rz(X>>2,Y>>2,79)>funde)a=0}
+    else if(dentro<0&&dentro>-6&&Y>=t+3&&Y<b-2){col=piedra(X,Y);l=(dl<dr?1.25:.55)*(1-.25*v)} // canto del corte
+    else if(Y>=b-3&&Y<b+CAE){ // cascotes al pie, de la misma roca
+     const g=suave(X,Y,6,80)-(Y-b)/CAE*.22-(dentro>10?.14:0);if(g>.6){col=piedra(X,Y);l=suave(X,Y-3,6,80)-(Y-3-b)/CAE*.22<.6?1.3:g<.66?.6:.95}}
+    if(!col||!a)continue;const o=(j*W+i)*4;D[o]=col[0]*l;D[o+1]=col[1]*l;D[o+2]=col[2]*l;D[o+3]=a}}
+  x.putImageData(im,0,0);ctx.drawImage(c,X0,Y0)}
+
+ // De lado (lados de una hondonada): peldaños de tierra, hechos con el mismo suelo que pisan.
+ function escalera(ctx,m,e){const X0=e.x*64,Y0=e.y*64,W=e.w*64,H=e.h*64,G=12;
   const c=document.createElement("canvas"),w=c.width=W+G*2,h=c.height=H+G*2,x=c.getContext("2d"),im=x.createImageData(w,h),D=im.data;
-  const tex=(X,Y)=>{const u=Math.max(0,Math.min(m.w-1,X>>6)),t=roca(u,Math.max(0,Y>>6)),n=((Y&63)*64+(X&63))*3;return[t[n],t[n+1],t[n+2]]},p=(i,j,q,l=1,a=255)=>{const o=((j+G)*w+i+G)*4;if(o<0||i<-G||i>=W+G)return;D[o]=q[0]*l;D[o+1]=q[1]*l;D[o+2]=q[2]*l;D[o+3]=a};
-  if(norte){const n=Math.max(3,Math.round(H/15)),ph=H/n;
-   // lo tallado deja a cada lado un reborde de piedras de ancho desigual
-   const lado=(j,q)=>{const b=(j+q*9)/19|0;return 9+rz(b,q,78)*7+(suave(j,q*50,6,79)-.5)*4};
-   for(let j=-1;j<H+5;j++){const li=lado(j+4,1),ld=lado(j+4,2),v=Math.max(0,j/H);
-    for(let i=-6;i<W+6;i++){const di=i-li,dd=W-1-i-ld;
-     if(di<0||dd<0){const iz=di<0,d=iz?-di:-dd,f=iz?i:W-1-i,b=((j+4+(iz?9:18))%19);if(f<(suave(j,iz?5:90,5,80)-.35)*8||j>H&&f<4+(j-H)*2)continue;
-      let l=(iz?1.04:.84)*(1.1-.36*v);if(d<2)l*=iz?.6:1.1;else if(b<2)l*=1.15;else if(b>17)l*=.62;p(i,j,tex(X0+i,Y0+j),l);continue}
-     if(j<0||j>=H)continue;const s=Math.min(n-1,j/ph|0),t=j-Math.round(s*ph),nn=Math.round((s+1)*ph)-Math.round(s*ph);
-     p(i,j,peldano(P,i,s,t,nn),(1.04-.26*v)*(di<9?.66+.035*di:dd<3?.85:1))}}
-   for(let j=0;j<8;j++)for(let i=2;i<W-2;i++)p(i,H+j+(j<4&&(i<16||i>W-17)?4:0),[8,5,8],1,Math.round(120*(1-j/8)))}
+  const p=(i,j,q,l=1,a=255)=>{const o=((j+G)*w+i+G)*4;if(o<0||i<-G||i>=W+G)return;D[o]=q[0]*l;D[o+1]=q[1]*l;D[o+2]=q[2]*l;D[o+3]=a};
   // de lado: peldaños de tierra, hechos con el mismo suelo que pisan
-  else{const sube=e.dir==="e";for(let i=0;i<W;i++)for(let j=2;j<H-2;j++){const a=i+Math.round((suave(X0+i,j,9,83)-.5)*9),q=sube?15-(a&15):a&15,b=Math.min(1,Math.min(j-1,H-2-j)/9)*(suave(a>>4,j,6,84)<.25?.35:1);
-    if(q>=12)p(i,j,[14,9,8],1,b*(q>13?150:95));else if(q>=10)p(i,j,[255,240,205],1,b*70);else if(q<3)p(i,j,[14,9,8],1,b*34)}}
+  const sube=e.dir==="e";for(let i=0;i<W;i++)for(let j=2;j<H-2;j++){const a=i+Math.round((suave(X0+i,j,9,83)-.5)*9),q=sube?15-(a&15):a&15,b=Math.min(1,Math.min(j-1,H-2-j)/9)*(suave(a>>4,j,6,84)<.25?.35:1);
+    if(q>=12)p(i,j,[14,9,8],1,b*(q>13?150:95));else if(q>=10)p(i,j,[255,240,205],1,b*70);else if(q<3)p(i,j,[14,9,8],1,b*34)}
   x.putImageData(im,0,0);ctx.drawImage(c,X0-G,Y0-G)}
 
  window.lucesFormas=m=>m.formas.huecos.filter(f=>f.fondo==="lava").flatMap(f=>f.o.map(([x,y,rx])=>[x*32,y*32,rx*48]));
