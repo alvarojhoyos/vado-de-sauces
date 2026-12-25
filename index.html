@@ -243,7 +243,15 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 #libro[data-tema=personaje] .nota,#libro[data-tema=habilidades] .nota,#libro[data-tema=inventario] .nota{color:#b8a47c}
 .pj3,.inv3{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
 .pj3 section,.inv3 section{background:rgba(0,0,0,.22);border:2px solid #5a4028;border-radius:10px;padding:16px}
-.pj-retrato{text-align:center;display:grid;justify-items:center;gap:4px}.pj-retrato #mini{width:160px;height:200px;background:radial-gradient(#4a3828,#1e140a);border-radius:10px;border:2px solid #6a4a2c}
+@media(min-width:901px){.pj3{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:18px}}
+.pj-retrato{text-align:center;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px}
+.pj-figura{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:4px 0}.pj-figura>div{display:flex;flex-direction:column;gap:5px;flex:none}
+.pj-cuerpo{flex:1 1 0;min-width:0;max-width:224px;aspect-ratio:4/5;object-fit:contain;image-rendering:pixelated;background:radial-gradient(ellipse 45% 7% at 50% 93%,#0009 60%,transparent 62%),radial-gradient(circle at 50% 45%,#5a4632,#1e140a 75%);border:3px double #d8b45a;border-radius:50% 50% 8px 8px/28% 28% 8px 8px}
+.pj-slot{width:58px;min-height:54px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#120c06;border:1px dashed #5a4028;border-radius:6px;color:#8d7c5c;font-weight:400;line-height:1.1}
+.pj-slot.llena{border:1px solid #a8844a;color:#f3e2b8}.pj-slot small{font-size:11px}.pj-slot canvas.ico{border:0;background:none;padding:0}button.pj-slot:hover{border-color:#f6d860}
+.pj-slot[data-tip]:hover::after,.pj-slot[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:100%;left:0;right:auto;width:170px;z-index:5;background:#120c06;color:#f3e2b8;border:2px solid #d8b45a;border-radius:6px;padding:6px 10px;font-size:14px;text-align:left}
+.pj-figura>div:last-child .pj-slot::after{left:auto!important;right:0!important}
+#modal .pf-nom{text-align:center}#modal .pj-figura .pj-cuerpo{max-width:192px}
 .pj-retrato .nivel{font:700 26px "Pixelify Sans";color:#f6d860;margin:4px 0}
 .xp{width:100%;height:16px;background:#120c06;border-radius:4px;position:relative;overflow:hidden}.xp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#b0e060,#6aa030)}.xp span{position:absolute;inset:0;font-size:11px;line-height:16px;font-weight:700;text-shadow:0 1px 0 #000}
 #contenido table.atr td{border-color:#5a4028}#contenido table.atr tr{cursor:help}#contenido table.atr tr:hover td{background:rgba(246,216,96,.08)}#contenido table.atr td small{color:#b8a47c;font-weight:400}
@@ -1178,9 +1186,17 @@ function darEquipo(id,it){const R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),
  aviso(`${primerNombre(id)} equipa ${it.nombre}.`);guardar();actualizarPanel();opciones(opcionesBase(id))}
 function pedirEquipo(id){const n=devolverEquipo(id);if(n)linea(id,"—Hecho: yo te devuelvo lo tuyo, tú me das lo mío.");else if(!equipoDe(id).length)linea(id,"—No llevo nada tuyo.");guardar();actualizarPanel();opciones(opcionesBase(id))}
 // Perfil de un compañero: solo clase, subclase, nivel y objetos.
-function perfilCompanero(id){const N=E.pj.nivel,q=COMP_CLASE[id]||{},it=itemsDe(id);
- abrirModal(`<h2>${esc(NPCS[id].nombre)}</h2><canvas id="pfCv" width="64" height="80" style="float:right"></canvas><p>${CLASES[claseDe(id)].nombre}${N>=10&&q.sub?` (${esc(q.sub)})`:""}</p><p>Nivel ${N}</p><h3>Objetos</h3><ul>${it.map(i=>`<li>${esc(i.nombre)} <small>${esc(i.rareza)} · nivel ${i.nivel||1}</small></li>`).join("")||"<li>Nada</li>"}</ul><div class="botones"><button id="pfOk">Cerrar</button></div>`,1);
- try{const im=spritePJ(NPCS[id].a,"der",0),cv=$("pfCv");cv.width=im.width;cv.height=im.height;cv.getContext("2d").drawImage(im,0,0)}catch(e){}
+// Figura de cuerpo entero con el equipo a los lados (perfil propio y de los compañeros). eq: piezas por ranura.
+// La armadura y las defensas van a la izquierda; armas y joyas, a la derecha. Con ir=true cada pieza puesta abre su detalle.
+function figuraEquipoHTML(eq,cv,ir){const hueco=r=>{const dos=r==="secundaria"&&eq.arma&&esDosManos(eq.arma),it=eq[r],n=RANURAS[r],t=it?`${n}: ${it.nombre} (${String(it.rareza).toLowerCase()}, nivel ${it.nivel||1})`:dos?`${n}: ocupada por el arma a dos manos`:`${n}: nada puesto`,
+  tag=ir&&it?"button":"div";
+  return`<${tag} class="pj-slot${it?" llena":""}"${it&&ir?` data-eq="${r}"`:""}${tip(t)} aria-label="${esc(t)}">${it?`<canvas class="ico" width="32" height="32" data-i="${icoK(it)}"></canvas>`:""}<small>${dos&&!it?"Dos manos":r==="arma"?"Arma":r==="secundaria"?"Otra mano":n}</small></${tag}>`};
+ return`<div class="pj-figura"><div>${["cabeza","cuerpo","manos","pies"].map(hueco).join("")}</div><canvas id="${cv}" class="pj-cuerpo" width="64" height="80"></canvas><div>${["cuello","arma","secundaria","anillo1","anillo2"].map(hueco).join("")}</div></div>`}
+function pintarFigura(el,cv,aspecto){const c=$(cv);try{const im=spritePJ(aspecto,"abajo",0);c.width=im.width;c.height=im.height;c.getContext("2d").drawImage(im,0,0)}catch(e){}
+ el.querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0))}
+function perfilCompanero(id){const N=E.pj.nivel,q=COMP_CLASE[id]||{},it=itemsDe(id),eq={};it.forEach(i=>eq[i.ranura==="anillo"?(eq.anillo1?"anillo2":"anillo1"):i.ranura]=i);
+ abrirModal(`<h2 class="pf-nom">${esc(NPCS[id].nombre)}</h2><p class="pf-nom">${CLASES[claseDe(id)].nombre}${N>=10&&q.sub?` (${esc(q.sub)})`:""}</p><p class="pf-nom">Nivel ${N}</p>${figuraEquipoHTML(eq,"pfCv")}<h3>Objetos</h3><ul>${it.map(i=>`<li>${esc(i.nombre)} <small>${esc(i.rareza)} · nivel ${i.nivel||1}</small></li>`).join("")||"<li>Nada</li>"}</ul><div class="botones"><button id="pfOk">Cerrar</button></div>`,1);
+ pintarFigura($("modal"),"pfCv",NPCS[id].a);
  $("pfOk").onclick=()=>cerrarModal()}
 const opcionesCompania=id=>{if(!COMPANEROS[id]||(E.escolta&&E.escolta.id===id))return[];
  if(enGrupo(id))return[["Ver su perfil",()=>perfilCompanero(id)],["Ofrecerle equipo",()=>ofrecerEquipo(id)],...(equipoDe(id).length?[["Pedirle que devuelva el equipo",()=>pedirEquipo(id)]]:[]),["Aquí nos separamos",()=>despedirCompania(id)]];
@@ -1619,7 +1635,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.innerHTML=`<div class="reg-p"><h2>Registro</h2><p class="nota">Lo último que te ha pasado, lo más reciente arriba.</p><h3>Historia reciente</h3>${l.length?`<ul>${l.map(x=>`<li><small>${esc(x.f)}</small> ${esc(x.t)}</li>`).join("")}</ul>`:`<p class="nota">Aún no ha pasado nada que contar.</p>`}
    ${u&&u.lineas.length?`<h3>Último turno de combate · ${esc(u.f)}</h3><ul>${u.lineas.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}</div>`;return}
  if(pestana==="personaje"){const P=combatientePJ(pj);
-  el.innerHTML=`<div class="pj3"><section class="pj-retrato"><canvas id="mini" width="64" height="80"></canvas><h2>${esc(pj.nombre)}</h2><p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<20?`<p class="nota">Tu camino (subclase) puede revelarse desde el nivel 10 y seguro en el 20, según cómo juegues.</p>`:""}
+  el.innerHTML=`<div class="pj3"><section class="pj-retrato"><h2>${esc(pj.nombre)}</h2>${figuraEquipoHTML(pj.equipo,"mini",true)}<p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<20?`<p class="nota">Tu camino (subclase) puede revelarse desde el nivel 10 y seguro en el 20, según cómo juegues.</p>`:""}
    <p class="nivel">Nivel ${pj.nivel}</p><div class="xp"${tip(`Te faltan ${xpSubir(pj.nivel)-pj.xp} XP para el nivel ${pj.nivel+1}.`)}><i style="width:${100*pj.xp/xpSubir(pj.nivel)}%"></i><span>XP ${pj.xp}/${xpSubir(pj.nivel)}</span></div>
    <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p><button id="borrar" class="sec">Borrar personaje</button></section>
   <section><h3>Atributos</h3>${pj.libres?`<p class="alerta">Tienes ${pj.libres} punto${pj.libres>1?"s":""} para repartir. Pasa el ratón por un atributo para ver para qué sirve.</p>`:`<p class="nota">Pasa el ratón por un atributo para ver para qué sirve. Al subir de nivel ganas 2 puntos para repartir.</p>`}
@@ -1638,7 +1654,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p>${(s=>s?`<p class="nota">Exclusivo del sauce de ${esc(ALDEAS[s.aldea].nombre)}.</p>`:"")(talentoSauce(pj))}${pj.talento==="Lomo Duro"?pj.lomo?`<p>Elegiste ${ATR_NOMBRE[pj.lomo]}: +3.</p>`:`<p class="alerta">Elige el atributo que sube 3 puntos. No se puede cambiar después.</p><p><select id="lomoA" aria-label="Atributo">${ATR.map(k=>`<option value="${k}">${ATR_NOMBRE[k]}</option>`).join("")}</select> <button id="lomoB">Subir 3</button></p>`:""}</div>
    <div class="talento"><b>Tu clase (${C.nombre})</b><p>${esc(descClase(pj.clase))}</p></div>
    <div class="talento"><b>Rasgo de raza (${RAZAS[pj.raza].nombre})</b><p>${esc(RAZAS[pj.raza].rasgo)}</p></div></section></div>`;
-  $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
+  pintarFigura(el,"mini",aspectoPJ(pj));el.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{selInv={r:b.dataset.eq};abrirPanel("inventario")});
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ponerLibre(pj,b.dataset.l);hecho()});
   if($("lomoB"))$("lomoB").onclick=()=>{const k=$("lomoA").value;if(pj.lomo||!ATR.includes(k))return;pj.lomo=k;pj.atr[k]+=3;hecho(`${ATR_NOMBRE[k]} sube 3 puntos.`)};
   $("borrar").onclick=borrarPersonaje}
