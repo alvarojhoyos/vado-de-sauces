@@ -1205,17 +1205,22 @@ const ESCOLTAS={
  ...juntarAldeas("escoltas")};
 const escoltaDe=()=>E.escolta&&encargosVivos().find(y=>y.id===E.escolta.enc);
 function escoltaFin(x,ok,motivo){const id=x.npc,R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),N=NPCS[id];E.escolta=null;
- if(ok){const out={lineas:[]};accionMision({accion:"completar",id:x.id},id,out);notas(out);cambiarRel(id,2,`La acompañaste hasta ${ESCOLTAS[id].destino.lugar}`);
+ if(ok){x.llego=1;const out={lineas:[]};accionMision({accion:"completar",id:x.id},id,out);notas(out);cambiarRel(id,2,`Llegasteis juntos hasta ${ESCOLTAS[id].destino.lugar}`);
   aviso(`${N.nombre}: ${ESCOLTAS[id].gracias.replace(/^—/,"")}`,1)}
- else{x.hecho="fallado";histEncargo(x,false);cambiarRel(id,-1,"No pudiste acompañarla hasta su destino");registrar(motivo);aviso(motivo,1)}
+ else{x.hecho="fallado";histEncargo(x,false);cambiarRel(id,-1,"No llegasteis juntos a su destino");registrar(motivo);aviso(motivo,1)}
  guardar();actualizarHUD()}
 function escoltaTick(){if(!E.escolta)return;const x=escoltaDe();if(!x){E.escolta=null;return}
- if(E.min>x.limite)return escoltaFin(x,false,`Se hizo tarde y ${primerNombre(x.npc)} siguió sola.`);
+ if(E.min>x.limite)return escoltaFin(x,false,`Se hizo tarde y ${primerNombre(x.npc)} siguió por su cuenta.`);
  const D=x.destino,e=ents.find(z=>z.tipo==="npc"&&z.id===x.npc);
  if(E.mapa===D.mapa&&e&&Math.max(Math.abs(jugador.x-D.x),Math.abs(jugador.y-D.y))<=D.r&&Math.max(Math.abs(e.x-D.x),Math.abs(e.y-D.y))<=D.r+2)escoltaFin(x,true)}
+// Solo se sale de día: tiene que dar tiempo a llegar antes de que la gente se recoja (RUT_DORMIR).
+function escoltaAHora(C0){const f=fecha(E.min),t=f.h*60+f.m;return t>=RUT_LEVANTAR*60&&t<=(RUT_DORMIR-C0.horas)*60}
+function tardeEscolta(id){const h=RUT_DORMIR-ESCOLTAS[id].horas;linea(id,fecha(E.min).h<RUT_LEVANTAR?`—Todavía es de noche. Búscame cuando amanezca, de ${RUT_LEVANTAR}:00 a ${h}:00.`:`—Hoy ya es tarde para salir. Vamos mañana: búscame de ${RUT_LEVANTAR}:00 a ${h}:00.`);opciones(opcionesBase(id))}
 function ofrecerEscolta(id){const C0=ESCOLTAS[id];linea("yo","¿Necesitas que te acompañe a algún sitio?");linea(id,C0.pide);
+ if(!escoltaAHora(C0))return tardeEscolta(id);
  opciones([["Te acompaño",()=>aceptarEscolta(id)],["Ahora no puedo",()=>{linea("yo","Ahora no puedo, lo siento.");linea(id,"—Otro día, entonces.");opciones(opcionesBase(id))}]])}
 function aceptarEscolta(id){const C0=ESCOLTAS[id],D=C0.destino,f=fecha(E.min+C0.horas*60);
+ if(!escoltaAHora(C0))return tardeEscolta(id);
  const x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:C0.titulo,objetivo:`Lleva a ${primerNombre(id)} hasta ${D.lugar}. Tiene que ir contigo todo el camino y llegar antes de las ${f.hora}.`,K:C0.K,nivel:E.pj.nivel,tipo:"escolta",prog:0,dia:fecha(E.min).diaAbs,destino:D,limite:E.min+C0.horas*60};
  (E.encargos=E.encargos||[]).push(x);E.escolta={id,enc:x.id};
  linea("yo","Te acompaño. Vamos.");linea(id,"—Gracias. Te sigo, ve tú delante.");
@@ -1224,7 +1229,7 @@ function aceptarEscolta(id){const C0=ESCOLTAS[id],D=C0.destino,f=fecha(E.min+C0.
 function dejarEscolta(id){const x=escoltaDe();linea("yo","Lo siento, aquí te dejo.");linea(id,"—Vaya… Me las apañaré.");if(x)escoltaFin(x,false,`Dejaste a ${primerNombre(id)} por el camino.`);
  const e=ents.find(z=>z.tipo==="npc"&&z.id===id);if(e){e.sol=1;e.ruta=[]}pasar(TIEMPO.charla);opciones(opcionesBase(id))}
 const opcionesEscolta=id=>E.escolta&&E.escolta.id===id?[["Aquí te dejo",()=>dejarEscolta(id)]]:(ESCOLTAS[id]&&!E.escolta&&!enGrupo(id)&&E.pj.nivel>=ESCOLTAS[id].nivelMin&&encargosVivos().length<HIST.maxEnc&&!encargosVivos().some(x=>x.npc===id)?[["¿Necesitas que te acompañe a algún sitio?",()=>ofrecerEscolta(id)]]:[]);
-{const morir0=morir;morir=function(pj){const x=E&&escoltaDe();if(x)escoltaFin(x,false,`Caíste en el camino y ${primerNombre(x.npc)} se volvió sola.`);return morir0(pj)}}
+{const morir0=morir;morir=function(pj){const x=E&&escoltaDe();if(x)escoltaFin(x,false,`Caíste en el camino y ${primerNombre(x.npc)} se volvió por su cuenta.`);return morir0(pj)}}
 //<<COMBATE-GRUPO
 // Combate en grupo: los aliados son una lista aparte (C.alis); C.act sigue siendo [jugador, ...enemigos].
 const fotoC=c=>({v:c.vida,m:c.mana,e:c.ene,f:c.fuera||(c.vida<=0?1:0),ch:Object.keys(c.estados).concat(c.mods.map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[])});
@@ -1445,7 +1450,7 @@ function completarMision(mid,out){const M=E.misiones||{activas:{},hechas:[]},m=M
 const ESP_MISION=()=>Object.keys(ESPECIES).filter(k=>!ESPECIES[k].jefe);
 function matsMision(){const r={};Object.values(FICHA).forEach(F=>{(F.mat||[]).forEach(m=>{if(m)r[m[0]]=m[1]});if(F.extra)r[F.extra[0]]=F.extra[1]});r.moras="Moras";r.ruda_silvestre="Ruda silvestre";return r} // también lo que se recoge en el mapa
 const encargosVivos=()=>(E.encargos||[]).filter(x=>!x.hecho);
-function encListo(x){return x.tipo==="cazar"?x.prog>=x.n:x.tipo==="entregar"?(E.pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n>=x.n:true}
+function encListo(x){return x.tipo==="cazar"?x.prog>=x.n:x.tipo==="entregar"?(E.pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n>=x.n:x.tipo==="escolta"?!!x.llego:true} // la escolta solo cuenta al llegar (escoltaFin)
 function accionMision(a,id,out){const h=String(a.id||"").startsWith("h");
  if(a.accion==="crear")return crearEncargo(a,id,out);
  if(!h)return a.accion==="aceptar"?aceptarMision(a.id,out):a.accion==="completar"?completarMision(a.id,out):a.accion==="fallar"?(misionActiva()&&misionActiva().id===a.id?(abandonarMision(a.id),null):"no lleva ese encargo"):"acción de misión no válida";
@@ -2367,7 +2372,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
