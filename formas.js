@@ -41,7 +41,10 @@
  const casillas=c=>{const l=[c[0]];for(let i=1;i<c.length;i++){let[x,y]=c[i-1];const[X,Y]=c[i];while(x!==X||y!==Y){x+=Math.sign(X-x);y+=Math.sign(Y-y);l.push([x,y])}}return l};
  // Relieve de un mapa pintado: por dónde se anda se calca de la pintura, columna a columna desde x=0.
  // cols[x]=[última fila de arriba, primera fila de abajo]: entre las dos está la pared. paso: casillas de rampas y escaleras que la cruzan.
- window.calcaPintura=(m,cols,paso)=>{const F=m.formas,si=new Set(paso.map(String));
+ // linea (opcional): el centro pintado de una rampa, en casillas; en las de paso cercanas se dibuja a quien anda corrido hasta ella (m.desvio, en píxeles).
+ window.calcaPintura=(m,cols,paso,linea)=>{const F=m.formas,si=new Set(paso.map(String));m.desvio={};
+  if(linea)for(const[x,y]of paso){const px=x+.5,py=y+.94;let d=1.3,q;linea.slice(1).forEach(([bx,by],i)=>{const[ax,ay]=linea[i],vx=bx-ax,vy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/(vx*vx+vy*vy))),h=Math.hypot(ax+vx*t-px,ay+vy*t-py);if(h<d){d=h;q=[ax+vx*t,ay+vy*t]}});
+   if(q)m.desvio[x+","+y]=[Math.round((q[0]-px)*32),Math.round((q[1]-py)*32)]}
   cols.forEach(([a,b],x)=>{for(let y=0;y<=b;y++){const k=m.suelo[y][x],bajo=RELIEVE.has(k)?(F.bajo||{})[x+","+y]||F.base:k;
     if(y<=a||y>=b)m.suelo[y][x]=bajo;else{F.bajo[x+","+y]=bajo;m.suelo[y][x]=si.has(x+","+y)?"escalera":"risco_c"}}})};
  window.montana=(m,f)=>{const F=m.formas={base:"ceniza",huecos:[],manchas:[],saltos:[],escaleras:[],caminos:[],...f},R=clasifica(m,16),niv=m.suelo.map(l=>l.map(()=>-1)),V=[[1,0],[-1,0],[0,1],[0,-1]];
