@@ -78,7 +78,7 @@ const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
  montana(m,{lejos:"costa",manchas:[{suelo:"grava",semilla:437,de:.7},{suelo:"roca",semilla:443,de:.71}],
   capas:[{o:[[22,21,19.5,16.5],[21.5,40,4.2,6],[6,30,5,4]],alto:190},{o:[[22,18.5,14.5,12]],alto:84},{o:[[22,15.5,9.8,7.8]],alto:84}],
   huecos:[{o:[[22,14,5.6,3.6]],alto:92,fondo:"lava"},{o:[[33,31,1.7,1.1]],alto:46,fondo:"lava"}],
-  escaleras:[{x:14,y:28,w:2,h:3,dir:"n"},{x:31,y:15,w:3,h:2,dir:"o",alto:84}]});
+  escaleras:[{x:14,y:28,w:2,h:3,dir:"n"},{x:20,y:22,w:2,h:3,dir:"n"}]});
  obj(m,"banco",22,20,{...fijo(22,20),usar:"mirador:corona",texto:"Un banco de piedra, mirando hacia fuera. Alguien lo subió hasta aquí."});
  obj(m,"cartel",18,37,{texto:"La Corona. Se ruega no tirar nada dentro. Debajo, con otra letra: «Ya lo hemos tirado»."});
  pon(m,"roca",[[5,24],[28,33],[36,27],[12,33],[17,28],[15,13]]);pon(m,"roca_grande",[[37,20],[14,23]]);pon(m,"arbol_muerto",[[7,29],[27,27]],fijo);

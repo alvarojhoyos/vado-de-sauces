@@ -31,7 +31,7 @@ const yegua=v=>{const c=["#8a5230","#7c7d84","#e9e4d8"][v]||"#8a5230",P=rampa(c)
  for(const[x,z]of[[22,1],[50,1],[28,2],[56,2]])t.forma(ca(x,44,x,66,3.4,2.4),z===1?K:P,z);
  t.forma(ca(12,34,8,54,3,1.6),K,1);t.forma(elip(38*e,36*e,24*e,12*e),P,3);t.forma(ca(56,32,65,16,8,5),P,4);t.forma(ca(65,14,75,22,5,3.4),P,5);
  t.forma(ca(54,26,62,9,3,2.4),K,6);t.forma(ca(63,9,64,5,2,1),P,6);for(const[x,y]of[[90,19],[91,19],[90,20],[91,20]])t.pon(x,y,K,0,9);return{px:t.contorno(),ox:-11,oy:-18}};
-Object.assign(PROP,{yegua:()=>yegua(0),yegua_torda:()=>yegua(1),yegua_blanca:()=>yegua(2),tumulo:pngProp("tumulo",PROP.monolito),muro_nichos:pngProp("muro_nichos",PROP.lapida),entrada_catacumba:pngProp("entrada_catacumba",PROP.entrada_mina,{dy:2})});
+Object.assign(PROP,{yegua:()=>yegua(0),yegua_torda:()=>yegua(1),yegua_blanca:()=>yegua(2),tumulo:pngProp("tumulo",PROP.monolito),muro_nichos:pngProp("muro_nichos",PROP.lapida),entrada_catacumba:pngProp("entrada_catacumba",PROP.entrada_mina,{dx:16,dy:2})});
 for(const k of["yegua","yegua_torda","yegua_blanca"])PROP[k]=pngProp(k,PROP[k]);
 const pon=(m,tipo,l,f)=>l.forEach(([x,y],i)=>obj(m,tipo,x,y,f?f(x,y,i):{})),fijo=(x,y)=>({solido:[[x,y]]});
 
@@ -136,7 +136,7 @@ const campo=(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(
  obj(m,"entrada_catacumba",20,2,{solido:[[19,2],[22,2]],orden:1.5,texto:"Una boca de piedra tallada con cascos. El aire que sale huele a cuero viejo."});pon(m,"antorcha",[[19,3],[22,3]]);
  obj(m,"farol",12,16);
  obj(m,"cartel",23,4,{texto:"Catacumbas de la llanura. Aquí descansan los que enseñaron a montar a tus abuelos. Entra a pie."});
- m.salidas.push(salida(20,29,2,1,"tumulos_1",[20,1],"abajo"),salida(20,0,2,1,"catacumba_1",[20,28],"arriba"));
+ m.salidas.push(salida(20,29,2,1,"tumulos_1",[20,1],"abajo"),{...salida(20,1,2,1,"catacumba_1",[20,28],"arriba"),arco:1});m.suelo[0][20]=m.suelo[0][21]="risco";rect(m,"boca",20,1,2,2);
  m.spawns=[{especie:"esqueleto_jinete",area:[3,5,18,16],n:2},{especie:"esqueleto_jinete",area:[24,5,37,16],n:1},{especie:"buitre",area:[3,17,18,27],n:1},{especie:"huargo",area:[23,18,37,27],n:1},{especie:"espinoso",area:[3,17,18,27],n:1}];m.inicio=[20,28]}
 
 // ---------- Catacumbas de la llanura (niveles 12-18) ----------

@@ -591,6 +591,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/aurelia-encargos.js"></script>
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
+<script src="formas-mapas.js"></script>
 <script src="cronica.js"></script>
 <script src="forja.js"></script>
 <script src="fragua.js"></script>
@@ -886,7 +887,7 @@ const DIRS={arriba:[0,-1],abajo:[0,1],izq:[-1,0],der:[1,0]};
 function intentarPaso(d){
  const[dx,dy]=DIRS[d];jugador.dir=d;let nx=jugador.x+dx,ny=jugador.y+dy;
  const sal=mapa.salidas.find(s=>nx>=s.x&&nx<s.x+s.w&&ny>=s.y&&ny<s.y+s.h)||((nx<0||ny<0||nx>=mapa.w||ny>=mapa.h)&&mapa.salidas.find(s=>jugador.x>=s.x&&jugador.x<s.x+s.w&&jugador.y>=s.y&&jugador.y<s.y+s.h));
- if(sal&&(mapa.interior||nx<0||ny<0||nx>=mapa.w||ny>=mapa.h||mapa.interior)){usarSalida(sal);return false}
+ if(sal&&(mapa.interior||sal.arco||nx<0||ny<0||nx>=mapa.w||ny>=mapa.h)){usarSalida(sal);return false}
  const pu=mapa.puertas.find(p=>p.x===nx&&p.y===ny);if(pu){entrarEdificio(pu);return false}
  if(mapa.interior&&mapa.salidas[0]&&nx===6&&ny===9){usarSalida(mapa.salidas[0]);return false}
  const pasa=destinoPaso(mapa,nx,ny,d,(x,y)=>libre(x,y,jugador));if(!pasa)return false;[nx,ny]=pasa; // un escalón se salta hacia abajo
@@ -1080,7 +1081,7 @@ function volverAlMenu(){if(PRUEBA)return location.reload();if(MULTI||E&&E.multi)
 $("crMenu").onclick=volverAlMenu;
 cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
  const sal=mapa.salidas.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h);
- ruta=bfs(tx,ty);if(sal&&!mapa.interior){const d=sal.y===0?"arriba":sal.y>=mapa.h-1?"abajo":sal.x===0?"izq":"der";ruta.push(d)}
+ ruta=bfs(tx,ty);if(sal&&!mapa.interior&&!sal.arco){const d=sal.y===0?"arriba":sal.y>=mapa.h-1?"abajo":sal.x===0?"izq":"der";ruta.push(d)}
  if(mapa.interior&&sal)ruta.push("abajo");
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu){ruta=bfs(tx,ty);}});
 
