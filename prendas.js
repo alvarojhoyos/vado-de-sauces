@@ -5,10 +5,32 @@
 //   arte/equipo/eq_<id>_<dir>.png     casco, o armadura de cuerpo (solo la prenda, sin brazos ni piernas): frente, lado (a la derecha) y espalda
 // Nunca cambiar ni borrar un id ya publicado: rompería partidas guardadas.
 const UNICAS={
- u_espada_alba:{tipo:"espada",nombre:"Filo del Alba"},
- u_escudo_sauce:{tipo:"redondo",nombre:"Muro del Sauce"},
- u_casco_vigia:{tipo:"casco",nombre:"Yelmo del Vigía"},
- u_malla_siete:{tipo:"malla",nombre:"Cota de las Siete Aldeas"}};
+ // Las 20 candidatas del sorteo de tiendas (nivel 50). Cuatro características; la última es la pasiva que solo tiene esa pieza.
+ // Valores propuestos, sin aprobar.
+ u_espada_alba:{tipo:"espada",nombre:"Filo del Alba",venta:"arma",r:[{dan:8},{crit:5},{elem:{Luz:16}},{n:"Primer rayo",vamp:8}]},
+ u_hacha_invierno:{tipo:"hacha",nombre:"Invierno de Yrsa",venta:"arma",r:[{dan:8},{perfora:10},{elem:{Hielo:16}},{n:"Escarcha que no suelta",est:{Ralentizado:30}}]},
+ u_maza_campana:{tipo:"maza",nombre:"Badajo Mayor",venta:"arma",r:[{dan:10},{mod:{dff:.06}},{elem:{Rayo:16}},{n:"Toque de difuntos",est:{Aturdido:15}}]},
+ u_lanza_caravana:{tipo:"lanza",nombre:"Aguja de las Caravanas",venta:"arma",r:[{acierto:8},{perfora:15},{elem:{Fuego:16}},{n:"Sol en la punta",est:{Quemadura:25}}]},
+ u_daga_susurro:{tipo:"daga",nombre:"Susurro",venta:"arma",r:[{crit:10},{mod:{vel:.08}},{est:{Sangrado:25}},{n:"Sin ruido",esquiva:8}]},
+ u_arco_cierzo:{tipo:"arco",nombre:"Cuerda del Cierzo",venta:"arma",r:[{acierto:8},{crit:8},{elem:{Hielo:16}},{n:"Viento a favor",mod:{vel:.12}}]},
+ u_baculo_fuelle:{tipo:"baculo",nombre:"Brasa del Fuelle",venta:"arma",r:[{dan:8},{mod:{mag:.1}},{elem:{Fuego:16}},{n:"Calor devuelto",vamp:10}]},
+ u_laud_romance:{tipo:"laud",nombre:"El Último Romance",venta:"arma",r:[{dan:6},{mod:{car:.12}},{elem:{Luz:16}},{n:"Nana de taberna",est:{Sueño:15}}]},
+ u_tela_estrellas:{tipo:"tela",nombre:"Manto de Vigilia",venta:"cuerpo",r:[{mod:{mag:.1}},{mod:{dfm:.12}},{res:{Rayo:-.2}},{n:"Noche en vela",res:{Luz:-.25}}]},
+ u_cuero_furtivo:{tipo:"cuero",nombre:"Piel del Cazador",venta:"cuerpo",r:[{mod:{des:.1}},{mod:{vel:.08}},{res:{Hielo:-.2}},{n:"Entre la maleza",esquiva:8}]},
+ u_malla_siete:{tipo:"malla",nombre:"Cota de las Siete Aldeas",venta:"cuerpo",r:[{def:.12},{mod:{fue:.08}},{res:{Fuego:-.2}},{n:"Siete sauces",mod:{dfm:.12}}]},
+ u_casco_vigia:{tipo:"casco",nombre:"Yelmo del Vigía",venta:"cabeza",r:[{def:.15},{mod:{per:.12}},{res:{Rayo:-.15}},{n:"Ojo abierto",esquiva:5}]},
+ u_casco_astas:{tipo:"casco",nombre:"Corona de Astas",venta:"cabeza",r:[{def:.12},{mod:{fue:.08}},{res:{Hielo:-.2}},{n:"Señor de la manada",mod:{car:.12}}]},
+ u_casco_farol:{tipo:"casco",nombre:"Capucha del Farol",venta:"cabeza",r:[{mod:{mag:.08}},{mod:{sue:.1}},{res:{Luz:-.15}},{n:"Luz propia",mod:{dfm:.12}}]},
+ u_escudo_sauce:{tipo:"redondo",nombre:"Muro del Sauce",venta:"secundaria",r:[{def:.15},{mod:{dfm:.08}},{res:{Fuego:-.2}},{n:"Corteza viva",mod:{vit:.1}}]},
+ u_escudo_porton:{tipo:"cometa",nombre:"Portón de Aurelia",venta:"secundaria",r:[{def:.2},{mod:{fue:.06}},{res:{Perforante:-.15}},{n:"Nadie pasa",res:{Contundente:-.15}}]},
+ u_escudo_espejo:{tipo:"redondo",nombre:"Espejo del Oasis",venta:"secundaria",r:[{def:.1},{mod:{vel:.06}},{res:{Luz:-.25}},{n:"Destello",esquiva:7}]},
+ u_botas_guia:{tipo:"botas",nombre:"Pasos del Guía",venta:"pies",r:[{def:.1},{mod:{vel:.1}},{mod:{des:.06}},{n:"Camino sabido",esquiva:6}]},
+ u_botas_duna:{tipo:"botas",nombre:"Botas de Duna",venta:"pies",r:[{mod:{vel:.08}},{res:{Fuego:-.2}},{mod:{agu:.1}},{n:"Arena firme",res:{Rayo:-.2}}]},
+ u_botas_hierro:{tipo:"botas",nombre:"Herradas del Capataz",venta:"pies",r:[{def:.2},{mod:{fue:.08}},{mod:{vit:.08}},{n:"No me muevo",res:{Contundente:-.15}}]}};
+// En cada partida salen a la venta cinco: una por grupo, sorteadas con la semilla de la partida (en red, la del grupo).
+const GRUPOS_VENTA=["arma","cuerpo","cabeza","secundaria","pies"],NIVEL_VENTA=50;
+function sorteoLegendarias(semilla){return GRUPOS_VENTA.map(g=>{const l=Object.keys(UNICAS).filter(k=>UNICAS[k].venta===g);let h=2166136261;
+  for(const c of String(semilla)+g)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822507);return l[((h^h>>>13)>>>0)%l.length]})}
 const arteDePieza=it=>it&&it.unica&&Object.hasOwn(UNICAS,it.unica)?it.unica:undefined;
 // Lo que se añade al aspecto de un personaje para que se vean sus piezas con nombre.
 function aspectoPrendas(e){const r={},p=(k,it)=>{const a=arteDePieza(it);if(a)r[k]=a};

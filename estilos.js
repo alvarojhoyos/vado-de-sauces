@@ -98,6 +98,10 @@ function estilosTienda(id,aldea,tipo,dia){const l=Object.keys(ESTILOS).filter(k=
 for(const[aid,A]of Object.entries(ALDEAS))for(const id in A.tiendas||{}){const T=TIENDAS[id];if(!TIENDA_ESTILO[T.tipo])continue;const v=T.vende;
  T.vende=pj=>{const n=nivelTienda(pj.nivel),r=n>=5?"Poco común":"Común",a=CLASES[pj.clase].ataca,mio=t=>t!=="laud"||pj.clase==="bardo";
   return[...v(pj),...TIENDA_ESTILO[T.tipo].filter(t=>["casco","guantes","botas","anillo"].includes(t)).map(t=>pieza(t,n,r,a)),...estilosTienda(id,aid,T.tipo,diaTienda()).filter(k=>mio(ESTILOS[k].tipo)).map(k=>pieza(ESTILOS[k].tipo,n,r,a,k))]}}
+// Legendarias a la venta en Aurelia (prendas.js): las cinco del sorteo de esta partida, una compra de cada una.
+function piezaUnica(id){const u=UNICAS[id];return{...pieza(u.tipo,NIVEL_VENTA,"Legendario","mag"),nombre:u.nombre,unica:id,rasgos:u.r.map(x=>({...x}))}}
+if(typeof TIENDAS!=="undefined"&&TIENDAS.au_herreria){const v=TIENDAS.au_herreria.vende;
+ TIENDAS.au_herreria.vende=pj=>{const s=pj.sorteo||(pj.sorteo=eventoSemilla());return[...v(pj),...sorteoLegendarias(s).filter(id=>!(pj.unicas||{})[id]).map(piezaUnica)]}}
 // Lo que a veces deja un enemigo normal (antes, siempre una espada común): cualquier pieza de su nivel, la mitad de las veces con estilo.
 function piezaSuelta(n,rnd=Math.random){const al=l=>l[Math.floor(rnd()*l.length)],t=al(["espada","hacha","maza","lanza","daga","arco","baculo","tela","cuero","malla","redondo","casco","guantes","botas"]);return pieza(t,n,"Común","fue",rnd()<.5?al(estilosDe(t)):undefined)}
 
