@@ -51,34 +51,42 @@ const rasgoMalo=x=>[x.dan,x.crit,x.acierto,x.def,...Object.values(x.mod||{})].so
 // ---------- motor (sin pantalla) ----------
 // En vivo (Alvaro, 25-12-2026): en la pieza va saliendo una señal (bulto, borde basto o se tuerce) y hay un momento para responder. El material se enfría solo.
 const FRAGUA_GOLPES=14,FRIO=45; // pasos antes de que el material ya no dé más de sí · por debajo de este calor, golpear agrieta
-const ENFRIA=1.5,TARDE=7; // calor que se pierde por segundo · daño por dejar pasar una señal
+// Nada espera al jugador (Alvaro, 25-12): el material se enfría y, si una señal se queda sin respuesta, la pieza se va dañando.
+const ENFRIA=3,HELADA=25,GRIETA_FRIO=2; // calor que se pierde por segundo · por debajo de HELADA la pieza se agrieta sola
+const GRIETA_ESPERA=5,PIERDE_ESPERA=3,AGUANTA=3; // por segundo de retraso: grietas y forma perdida · segundos de retraso hasta que el daño queda hecho
 const FraguaMotor=(()=>{
  const PIDE=["bulto","basta","torcida"],BUENA={bulto:"fuerte",basta:"fino",torcida:"girar"},tope=(v,a,b)=>Math.max(a,Math.min(b,v));
  // j: {oficio 0-100, fue, des, per}. Con más Percepción y oficio la señal se ve antes y dura más.
  const dura=j=>tope(2.1+j.per*.015+j.oficio*.01,2,4),sube=j=>tope(1.1-j.per*.012-j.oficio*.005,.2,1);
  function senal(C,rnd){const h=PIDE.filter(x=>x!==C.antes||rnd()<.4),tipo=h[Math.floor(rnd()*h.length)];C.antes=tipo;C.senal={tipo,t:0,dur:dura(C.j)}}
- // golpes: acciones del jugador. Hasta la primera no corre nada: la primera señal espera.
- function crear(j,rnd=Math.random){const C={j,calor:90,forma:0,grietas:0,turno:0,golpes:0,ocio:0,espera:0,antes:null,senal:null,fin:null};senal(C,rnd);return C}
+ // golpes: acciones del jugador (sirve para no cobrar nada si sale sin haber tocado la pieza).
+ function crear(j,rnd=Math.random){const C={j,calor:90,forma:0,grietas:0,turno:0,golpes:0,ocio:0,espera:.8,antes:null,senal:null,fin:null};return C}
  const acaba=C=>C.fin=C.grietas>=100?"rajada":C.forma>=100?"lista":C.turno>=FRAGUA_GOLPES?"fria":null;
- // Deja pasar dt segundos. Devuelve {tarde:true} si se ha ido una señal sin respuesta.
- function tic(C,dt,rnd=Math.random){if(C.fin)return null;if(!C.golpes){C.senal.t=Math.min(C.senal.t+dt,C.senal.dur*.6);return null}
-  C.calor=Math.max(0,C.calor-ENFRIA*dt);if(C.ocio>0){C.ocio-=dt;return null} // mientras se hace algo, la señal no avanza
+ // Lo que se tarda en responder cuenta: enseguida cunde más; pasado el plazo, la pieza ya se está estropeando.
+ const prisa=(C)=>{const s=C.senal;return!s?1:s.t<=sube(C.j)+.9?1.2:s.t<=s.dur?1:.6};
+ // Deja pasar dt segundos. Devuelve {tarde:true} cuando el daño de una señal sin respuesta ya queda hecho.
+ function tic(C,dt,rnd=Math.random){if(C.fin)return null;C.calor=Math.max(0,C.calor-ENFRIA*dt);
+  if(C.calor<HELADA)C.grietas=Math.min(100,C.grietas+GRIETA_FRIO*dt);
+  if(acaba(C))return{fin:C.fin};
+  if(C.ocio>0){C.ocio-=dt;return null} // mientras se hace algo, la señal no avanza
   if(!C.senal){C.espera-=dt;if(C.espera<=0)senal(C,rnd);return null}
-  C.senal.t+=dt;if(C.senal.t<C.senal.dur)return null;
-  const pide=C.senal.tipo;C.senal=null;C.espera=.4+rnd()*.6;C.grietas=Math.min(100,C.grietas+TARDE);C.turno++;return{tarde:true,pide,fin:acaba(C)}}
- function pulsa(C,acc,rnd=Math.random){if(C.fin||C.ocio>0)return null;const pide=C.senal&&C.senal.tipo,r={acc,pide,bien:!!pide&&BUENA[pide]===acc,frio:false,quema:false};let f=0,g=0;C.golpes++;
+  const S=C.senal;S.t+=dt;if(S.t<=S.dur)return null;
+  C.grietas=Math.min(100,C.grietas+GRIETA_ESPERA*dt);C.forma=Math.max(0,C.forma-PIERDE_ESPERA*dt);
+  if(S.t<S.dur+AGUANTA)return acaba(C)?{fin:C.fin}:null;
+  C.senal=null;C.espera=.4+rnd()*.6;C.turno++;return{tarde:true,pide:S.tipo,fin:acaba(C)}}
+ function pulsa(C,acc,rnd=Math.random){if(C.fin||C.ocio>0)return null;const pide=C.senal&&C.senal.tipo,r={acc,pide,bien:!!pide&&BUENA[pide]===acc,frio:false,quema:false,prisa:prisa(C)};let f=0,g=0;C.golpes++;
   if(acc==="fuego"){const c=C.calor+45;r.bien=c<=105;r.quema=c>105;C.calor=Math.min(100,c);if(r.quema)g=10;C.ocio=1}
   else{r.frio=acc!=="girar"&&C.calor<FRIO;
-   if(r.bien)f=(acc==="girar"?10:12)+C.j.fue*.04;else{f=acc==="girar"||!pide?0:4;g=acc==="girar"?5:10}
+   if(r.bien)f=((acc==="girar"?10:12)+C.j.fue*.04)*r.prisa;else{f=acc==="girar"||!pide?0:4;g=acc==="girar"?5:10}
    if(r.frio){f*=.4;g+=12}else if(acc!=="girar")f*=.8+C.calor*.004; // cuanto más caliente, más cunde
-   C.calor=Math.max(0,C.calor-(acc==="fuerte"?14:acc==="fino"?11:8));C.ocio=.5;C.senal=null;C.espera=.3+rnd()*.5}
-  C.forma=Math.min(100,C.forma+f);C.grietas=Math.min(100,C.grietas+g);C.turno++;r.fin=acaba(C);return r}
+   C.calor=Math.max(0,C.calor-(acc==="fuerte"?10:acc==="fino"?8:6));C.ocio=.5;C.senal=null;C.espera=.3+rnd()*.5;C.turno++}
+  C.forma=Math.min(100,C.forma+f);C.grietas=Math.min(100,C.grietas+g);r.fin=acaba(C);return r}
  // Franja del temple, de 0 a 1: más ancha con Destreza y oficio.
  const franja=j=>tope(.06+j.des*.001+j.oficio*.0006,.07,.16);
  const punto=(j,x)=>{const d=Math.abs(x-.5),w=franja(j);return d<=w?1:Math.max(0,1-(d-w)/.25)};
  // De −15 a +15. temple: 0 a 1.
  const mano=(C,temple)=>Math.round(tope(C.forma*.2-C.grietas*.25+temple*10-15,-15,15));
- return{PIDE,BUENA,crear,tic,pulsa,dura,sube,franja,punto,mano}})();
+ return{PIDE,BUENA,crear,tic,pulsa,prisa,dura,sube,franja,punto,mano}})();
 
 // ---------- un oficio por material ----------
 // Alvaro, 23-12-2026: el proceso y lo que se ve deben ser los de lo que se fabrica. Mismas reglas en todos; cambian el puesto, las herramientas, los pasos, los remates y las chispas.
@@ -212,6 +220,28 @@ function herramienta(x,h){const I=ARTE["fragua_"+(h==="manos"?"mano":h)];
  else if(h==="manos"){r(-34,-8,14,12,"#e0ac7a");r(22,-8,14,12,"#e0ac7a")}
  else{const az=h==="azuela";r(4,-4,62,6,"#8a5a32");if(az){r(-10,-6,16,8,"#7d8592");r(-14,-4,6,20,"#c9ced6")}else{r(-10,-14,18,28,"#8b93a0");x.fillStyle="#c9ced6";x.fillRect(-10,-14,18,4)}}}
 
+// ---------- la forja de cerca (metal) ----------
+// Se ve la pieza en grande sobre el yunque, con los brazos trabajando: uno la sujeta con tenazas y el otro golpea.
+const YUNQUE_Y=212;
+function fondoCerca(){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d"),r=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ r(0,0,W_ESC,H_ESC,"#2a221e");for(let y=0;y<10;y++)for(let i=-1;i<10;i++){const v=ruido(i,y,8),a=i*76+(y%2)*38;r(a+3,y*30+3,70,24,v<.33?"#3a302a":v<.66?"#352b26":"#3f342d");r(a+3,y*30+3,70,3,"#4a3e34")}
+ // hogar a la izquierda
+ r(0,96,120,200,"#1a1410");r(0,100,116,196,"#5a4e46");for(let y=0;y<7;y++)for(let i=0;i<3;i++)r(i*40+(y%2)*16-12,104+y*28,36,24,ruido(i,y,2)<.5?"#6a5c52":"#645650");r(0,150,96,84,"#140c08");r(0,218,96,16,"#3a1a0c");
+ // yunque y tocón
+ const N="#14100e",b=(a,y,w,h,col,l)=>{r(a-3,y-3,w+6,h+6,N);r(a,y,w,h,col);r(a,y,w,4,l)};
+ b(236,268,170,80,"#6a4326","#8a5a32");b(268,240,108,30,"#4a4e58","#6a707c");b(196,YUNQUE_Y,256,30,"#6c7380","#aab2c0");x.fillStyle=N;x.beginPath();x.moveTo(196,YUNQUE_Y-3);x.lineTo(146,YUNQUE_Y+6);x.lineTo(196,YUNQUE_Y+30);x.fill();x.fillStyle="#7d8592";x.beginPath();x.moveTo(196,YUNQUE_Y+2);x.lineTo(156,YUNQUE_Y+7);x.lineTo(196,YUNQUE_Y+24);x.fill();
+ return c}
+function llamas(x,t,fuerte){for(let i=0;i<11;i++){const a=8+i*8,h=(16+22*ruido(i,1,7)+Math.sin(t*9+i*1.7)*7)*(fuerte?1.8:1);for(const[col,k]of[["#c8381c",1],["#f08428",.68],["#ffe08a",.36]]){x.fillStyle=col;x.beginPath();x.moveTo(a-7,230);x.quadraticCurveTo(a-6*k,230-h*k*.5,a+Math.sin(t*7+i)*4,230-h*k);x.quadraticCurveTo(a+7*k,230-h*k*.4,a+7,230);x.fill()}}}
+// Un brazo de herrero: manga y guante desde un punto fuera de la pantalla hasta la mano.
+function brazo(x,cx,cy,mx,my){const tramo=(a,b,c,d,w,col)=>{x.lineCap="round";x.strokeStyle="#14100e";x.lineWidth=w+6;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.strokeStyle=col;x.lineWidth=w;x.stroke()},ex=cx+(mx-cx)*.45,ey=cy+(my-cy)*.45+14;
+ tramo(cx,cy,ex,ey,38,"#b9ab8e");tramo(ex,ey,mx,my,28,"#7a4e2a");x.fillStyle="#14100e";x.beginPath();x.arc(mx,my,21,0,7);x.fill();x.fillStyle="#8a5a32";x.beginPath();x.arc(mx,my,18,0,7);x.fill();x.fillStyle="#a8743c";x.beginPath();x.arc(mx-4,my-5,8,0,7);x.fill();x.lineCap="butt"}
+// hx, hy: dónde está la cara del martillo; giro: inclinación del mango.
+function martillo(x,hx,hy,giro){const mx=hx+Math.cos(giro)*104,my=hy-20+Math.sin(giro)*104;brazo(x,690,my-70,mx,my);
+ x.save();x.translate(hx,hy-20);x.rotate(giro);const r=(a,b,w,h,col)=>{x.fillStyle="#14100e";x.fillRect(a-3,b-3,w+6,h+6);x.fillStyle=col;x.fillRect(a,b,w,h)};r(14,-6,108,12,"#8a5a32");r(-20,-24,38,44,"#7d8592");x.fillStyle="#c9ced6";x.fillRect(-20,-24,38,8);x.fillStyle="#5a606c";x.fillRect(-20,12,38,8);x.restore();
+ x.fillStyle="#8a5a32";x.beginPath();x.arc(mx,my,12,0,7);x.fill()}
+function tenazas(x,px,py,abre,vuelta){const mx=px-96,my=py+26;brazo(x,-50,my+66,mx,my);const h=8*Math.cos(vuelta)+abre;
+ for(const s of[-1,1]){x.lineCap="round";for(const[w,col]of[[13,"#14100e"],[7,"#8b93a0"]]){x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(mx-6,my-s*h);x.lineTo(mx+46,my+(py-my)*.5+s*3);x.lineTo(px+6,py+s*h*.7);x.stroke()}x.lineCap="butt"}}
+
 // ---------- la ventana ----------
 const FIN_FRAGUA={lista:"La pieza ya tiene su forma.",fria:"El material no da más de sí: hay que terminarla como está.",rajada:"La pieza se raja. Habrá que salvar lo que se pueda."};
 let FRAGUA=null; // la ventana abierta, o null
@@ -240,7 +270,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  document.body.append(d);
  const j={oficio:oficioDe(pj,"forja"),fue:atrFinal(pj,"fue"),des:atrFinal(pj,"des"),per:atrFinal(pj,"per")};
  const V=FRAGUA={fase:"trabajo",vivo:true,C:FraguaMotor.crear(j),t:0,fx:[],golpe:9,temple:null,bien:0,mal:0},C=V.C,cv2=d.querySelector("canvas"),x=cv2.getContext("2d"),q=id=>d.querySelector("#"+id);x.imageSmoothingEnabled=false;
- const img=spritePJ(aspectoPJ(pj),"izq",0),fondo=fondoFragua(O);let antes=performance.now();
+ const img=spritePJ(aspectoPJ(pj),"izq",0),cerca=MATERIAL_DE[o.tipo]==="metal"||!MATERIAL_DE[o.tipo],fondo=cerca?fondoCerca():fondoFragua(O);let antes=performance.now();
  const di=h=>{q("pzInfo").innerHTML=h;q("pzInfo").scrollTop=0};
  // data-mando: el botón del mando que lo pulsa directamente (0 A, 1 B, 2 X, 3 Y), sin mover el foco.
  const menu=(l,fn)=>{q("pzMenu").innerHTML=l.map(([k,t,ic,cls,sub,m],i)=>`<button data-k="${k}" class="${cls||""}"${m!=null?` data-mando="${m}"`:""}><i>${ic}</i><span>${esc(t)}${sub?`<small>${esc(sub)}</small>`:""}</span><kbd>${i+1}</kbd></button>`).join("");q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{if(V.vivo&&!JP.pausa())fn(b.dataset.k)})};
@@ -249,19 +279,18 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  const barra=(t,c)=>`<label>${t}</label><div class="mini ${c}" data-b="${t}"><i></i><span></span></div>`;
  q("pzYo").innerHTML=barra(O.calor,"ten")+barra("Forma","e")+barra(O.dano,"alta")+`<p class="nota" id="pzPasos"></p>`;
  const barras=()=>{[[O.calor,C.calor],["Forma",C.forma],[O.dano,C.grietas]].forEach(([t,v],i)=>{const b=q("pzYo").querySelector(`[data-b="${t}"]`),n=Math.round(v);b.firstChild.style.width=n+"%";b.lastChild.textContent=n+"/100";if(!i)b.className="mini "+(v<FRIO?"floja pz-fria":v>60?"alta":"ten")});q("pzPasos").textContent=`Pasos que quedan: ${FRAGUA_GOLPES-C.turno}`};
- // Lo que ha pasado se ve en la pieza; el texto de al lado es de una línea.
- const resultado=r=>{const bien=r.bien&&!r.frio;V[bien?"bien":"mal"]=1;barras();
-  di(`<h4 class="${bien?"":"mal"}">${r.tarde?"Se te ha pasado.":r.quema?O.quema:r.acc==="fuego"?O.sube:r.frio?O.malFrio:r.bien?"¡Bien!":r.pide?"No era eso.":"No hacía falta."}</h4>`);
+ // Lo que pasa se ve en la pieza: aquí no se escribe nada hasta que se acaba el trabajo.
+ const resultado=r=>{if(r.acc||r.tarde){V[r.bien&&!r.frio?"bien":"mal"]=1;V.prisa=r.prisa>1}barras();
   if(r.fin){V.fase="fin-trabajo";q("pzMenu").querySelectorAll("button").forEach(b=>b.disabled=true);setTimeout(()=>{if(V.vivo&&V.fase==="fin-trabajo")elegirTemple(FIN_FRAGUA[r.fin])},900)}};
  const jugar=k=>{if(V.fase!=="trabajo")return;const antes=C.senal&&C.senal.tipo,r=FraguaMotor.pulsa(C,k);if(!r)return;V.hizo=k;V.pide=antes;V.golpe=0;V.bien_=r.bien&&!r.frio;V.saltan=0;resultado(r)};
- const botones=()=>Object.entries(O.acc).map(([k,[t,,ic]],i)=>[k,t,ic,"pz-acc",O.sena[i],[0,2,3,1][i]]);
- const trabajo=()=>{barras();di(`<p>${esc(O.guia)}</p>`);menu(botones(),jugar)};
+ const botones=()=>Object.entries(O.acc).map(([k,[t,,ic]],i)=>[k,t,ic,"pz-acc",null,[0,2,3,1][i]]);
+ const trabajo=()=>{barras();di("");menu(botones(),jugar)};
  const elegirTemple=t=>{V.fase="elige";di(`<p>${esc(t)}</p><h4>${O.fin}</h4><p class="nota" id="pzAyuda">Cada forma da rasgos distintos a la pieza.</p>`);
   menu(Object.entries(TEMPLES).map(([k],i)=>[k,O.remate[i],k==="agua"?"≈":k==="aceite"?"●":"≋"]),k=>{V.temple=k;V.fase="temple";V.t=0;di("<h4>Pulsa cuando el aro entre en el dorado</h4>");menu([["ya","¡Ahora!","↓","pz-tirar",null,0]],templar)});ayuda(k=>TEMPLES[k].dice[gi])};
  // La primera vez (pj.tutos.forja) se enseña con la propia pieza: una señal cada vez y solo su botón. Nada corre ni se gasta hasta terminar.
  const tutorial=n=>{const k=["fuerte","fino","girar","fuego"][n],listo=()=>{(pj.tutos=pj.tutos||{}).forja=1;V.aro=0;Object.assign(C,FraguaMotor.crear(j));V.fase="trabajo";V.golpe=9;V.hizo=null;trabajo();JP.guardar()},saltar=()=>{q("pzSaltar").onclick=()=>{if(!JP.pausa())listo()}},pie=`<p class="nota">Paso ${n+1} de 5 · <button class="sec pz-saltar" id="pzSaltar" data-mando="9">Saltar tutorial</button></p>`;
   V.fase="tuto";barras();
-  if(!k){C.senal=null;C.calor=90;V.aro=1;V.temple="agua";V.t=0;di(`<p>Si tardas, la pieza se daña. Al final eliges el remate y pulsas cuando el aro entre en el dorado.</p>${pie}`);menu([["ya","¡A forjar!","⚒","pz-tirar",null,0]],listo);return saltar()}
+  if(!k){C.senal=null;C.calor=90;V.aro=1;V.temple="agua";V.t=0;di(`<p>La pieza no espera: cuanto antes respondas, mejor queda; si tardas, se daña. Al final eliges el remate y pulsas cuando el aro entre en el dorado.</p>${pie}`);menu([["ya","¡A forjar!","⚒","pz-tirar",null,0]],listo);return saltar()}
   C.calor=n===3?25:90;C.senal=n===3?null:{tipo:FraguaMotor.PIDE[n],t:0,dur:1e9};
   di(`<h4>Mira la pieza: ${O.sena[n]}</h4><p>Pulsa <b>${O.acc[k][0]}</b>.</p>${pie}`);saltar();
   menu(botones(),x=>{if(x!==k||V.fase!=="tuto")return;V.hizo=k;V.pide=null;V.golpe=0;V.bien_=true;V.bien=1;V.saltan=0;if(k==="fuego")C.calor=90;C.senal=null;V.fase="tuto-hace";setTimeout(()=>{if(V.vivo&&V.fase==="tuto-hace")tutorial(n+1)},900)});
@@ -292,39 +321,47 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
    if(V.fase==="trabajo"){const r=FraguaMotor.tic(C,dt);if(r)resultado(r);else barras()}if(V.fase==="temple"&&V.t>9)templar()}pinta(now/1000,dt)};
  const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const T=V.golpe,fuego=V.hizo==="fuego"&&T<1&&(V.fase.includes("trabajo")||V.fase==="tuto-hace"),px=506,pie=262,s=1.5;
   // brasas y resplandor, solo donde hay fuego
-  if(O.fuente==="fragua"){const luz=.24+Math.sin(t*7)*.03+Math.sin(t*13)*.02+(fuego?.2:0),G=x.createRadialGradient(116,162,8,116,162,230);G.addColorStop(0,`rgba(255,150,50,${luz})`);G.addColorStop(1,"rgba(255,120,30,0)");x.fillStyle=G;x.fillRect(0,0,W_ESC,H_ESC)}
-  if(!quieto)for(let i=0;i<9;i++){const k=(t*.5+ruido(i,2,6))%1;if(O.fuente==="cubo")break;if(O.fuente==="caldero"){x.globalAlpha=(1-k)*.35;x.fillStyle="#fff";x.beginPath();x.arc(116+ruido(i,4,6)*30-15+Math.sin(t*2+i)*6,140-k*80,5+k*9,0,7);x.fill();continue}
+  if(cerca){llamas(x,quieto?0:t,fuego);const luz=.2+Math.sin(t*7)*.03+(fuego?.22:0),G=x.createRadialGradient(50,200,8,50,200,300);G.addColorStop(0,`rgba(255,150,50,${luz})`);G.addColorStop(1,"rgba(255,120,30,0)");x.fillStyle=G;x.fillRect(0,0,W_ESC,H_ESC)}
+  else if(O.fuente==="fragua"){const luz=.24+Math.sin(t*7)*.03+Math.sin(t*13)*.02+(fuego?.2:0),G=x.createRadialGradient(116,162,8,116,162,230);G.addColorStop(0,`rgba(255,150,50,${luz})`);G.addColorStop(1,"rgba(255,120,30,0)");x.fillStyle=G;x.fillRect(0,0,W_ESC,H_ESC)}
+  if(!quieto&&!cerca)for(let i=0;i<9;i++){const k=(t*.5+ruido(i,2,6))%1;if(O.fuente==="cubo")break;if(O.fuente==="caldero"){x.globalAlpha=(1-k)*.35;x.fillStyle="#fff";x.beginPath();x.arc(116+ruido(i,4,6)*30-15+Math.sin(t*2+i)*6,140-k*80,5+k*9,0,7);x.fill();continue}
    x.globalAlpha=1-k;x.fillStyle=i%2?"#ffb040":"#ffe08a";x.fillRect(Math.round(92+ruido(i,4,6)*50+Math.sin(t*3+i)*5),Math.round(160-k*70),2,2)}x.globalAlpha=1;
   // personaje y herramienta: dos pasadas por paso. Martillo y azuela golpean; lo demás se desliza por la pieza
   const usa=(V.fase.includes("trabajo")||V.fase==="tuto-hace")&&T<.6&&V.hizo!=="fuego"&&V.hizo?ACC[V.hizo][3]:null,pega=!!usa,her=usa||ACC.fuerte[3],pesa=["martillo","azuela"].includes(her),fz=V.hizo==="fuerte",c=pega?(T%.3)/.3:1,yp=EN.y+(EN.tumba?0:14),
    alza=pega?(fz?1.3:.75)*(c<.55?Math.sin(c/.55*Math.PI/2):1-(c-.55)/.45):.4+Math.sin(t*2)*.03;
-  if(pega&&V.saltan<=Math.floor(T/.3)&&c>.85){V.saltan=Math.floor(T/.3)+1;V.fx.push({v:1,x:pesa?414+(V.saltan-1)*16-8:376+(V.saltan-1)*30,y:pesa?154:yp,bien:V.bien_})}
-  const paso=pega&&!pesa?30:0;x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(px-paso,pie-3,26,6,0,0,7);x.fill();x.drawImage(img,px-paso-img.width*s/2,pie-img.height*s+(pega&&c>.85?2:0),img.width*s,img.height*s);
+  if(pega&&V.saltan<=Math.floor(T/.3)&&c>.85){V.saltan=Math.floor(T/.3)+1;V.fx.push({v:1,x:cerca?V.hx||320:pesa?414+(V.saltan-1)*16-8:376+(V.saltan-1)*30,y:cerca?188:pesa?154:yp,bien:V.bien_})}
+  const paso=pega&&!pesa?30:0;if(!cerca){x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(px-paso,pie-3,26,6,0,0,7);x.fill();x.drawImage(img,px-paso-img.width*s/2,pie-img.height*s+(pega&&c>.85?2:0),img.width*s,img.height*s)}
   // la pieza: en su puesto, en el fuego, el agua o el vapor, o en el remate
-  if(V.fase!=="fin"){let a=376,b=EN.y,k=1,w,osc=0;if(fuego){const m=Math.sin(Math.min(1,T)*Math.PI);a=376-260*m;b=EN.y+(O.fuente==="cubo"?26:4)*m;osc=m}
+  if(V.fase!=="fin"){const a0=cerca?320:376;let a=a0,b=cerca?188:EN.y,k=1,w,osc=0;if(fuego){const m=Math.sin(Math.min(1,T)*Math.PI);a=a0-(cerca?230:260)*m;b+=(O.fuente==="cubo"?26:cerca?12:4)*m;osc=m}
    if((V.fase.includes("trabajo")||V.fase==="tuto-hace")&&V.hizo==="girar"&&T<.5)k=O===OFICIO_MAT.metal?Math.cos(T/.5*Math.PI*2):1+Math.sin(T/.5*Math.PI)*.12;
    if(V.fase==="sale"){b=EN.y+Math.min(1,(1-V.humo)*3)*(EN.tumba?26:8);C.calor=Math.max(0,C.calor-dt*90)}
-   const sn=(V.fase==="trabajo"||V.fase==="tuto")&&!fuego?C.senal:null;if(sn&&V.fase==="tuto")sn.t+=dt;
-   const fuerza=sn?Math.min(1,sn.t/FraguaMotor.sube(j)):0,ve=sn&&fuerza>.35?sn.tipo:V.golpe<.2&&!V.bien_?V.pide:null,mat=MATERIAL_DE[o.tipo]||"metal",apura=sn&&C.golpes?Math.max(0,sn.t/sn.dur-.65)/.35:0;
+   const sn=(V.fase==="trabajo"||V.fase==="tuto")&&!fuego?C.senal:null,sev=sn&&sn.t>sn.dur?Math.min(1,(sn.t-sn.dur)/AGUANTA):0;if(sn&&V.fase==="tuto")sn.t+=dt;
+   const fuerza=sn?Math.min(1,sn.t/FraguaMotor.sube(j)):0,ve=sn&&fuerza>.35?sn.tipo:V.golpe<.2&&!V.bien_?V.pide:null,mat=MATERIAL_DE[o.tipo]||"metal",apura=sn&&V.fase==="trabajo"?Math.max(0,Math.min(1,(sn.t/sn.dur-.6)/.4)):0;
    if(O.caliente&&C.calor>40){const h=x.createRadialGradient(a,b,4,a,b,120);h.addColorStop(0,`rgba(255,140,50,${(C.calor-40)/170})`);h.addColorStop(1,"rgba(255,140,50,0)");x.fillStyle=h;x.fillRect(a-120,b-120,240,240)}
-   const D=pintaEtapa(it,C,ve),I=D||pintaPieza(it,C,ve),cel=D?2:EN.cel;w=I.width*cel*(fuego?1-.35*osc:1);
-   if(!fuego&&(D?V.fase!=="sale":!EN.tumba))b+=(O.sitio==="yunque"?172:182)-EN.y-(I.bajo-I.height/2)*cel; // apoyada en el puesto, sea cual sea su alto
+   const D=pintaEtapa(it,C,ve),I=D||pintaPieza(it,C,ve),cel=cerca?(D?(LARGAS.includes(o.tipo)?5:4):LARGAS.includes(o.tipo)?7:4.5):D?2:EN.cel;w=I.width*cel*(fuego?1-.35*osc:1);
+   if(cerca){if(!fuego&&V.fase!=="sale")b=YUNQUE_Y-(I.bajo-I.height/2)*cel}else if(!fuego&&(D?V.fase!=="sale":!EN.tumba))b+=(O.sitio==="yunque"?172:182)-EN.y-(I.bajo-I.height/2)*cel; // apoyada en el puesto, sea cual sea su alto
    const kw=O===OFICIO_MAT.metal?1:k,kh=O===OFICIO_MAT.metal?Math.max(.15,Math.abs(k)):1,torc=ve==="torcida",giro=torc&&!quieto?Math.sin(t*5)*(mat==="joya"?.3:.07)*fuerza:0,encoge=torc&&mat==="cuero"?1-.18*fuerza*(1+Math.sin(t*5))/2:1;
-   x.save();x.translate(Math.round(a+(quieto?0:Math.sin(t*55)*(V.mal*7+apura*3))),Math.round(b));x.rotate(giro);x.scale(encoge,encoge);x.drawImage(I,-w*kw/2,-w*kh/2,w*kw,w*kh);
-   if(sn&&fuerza>0){if(!sn.cols)sn.cols=contorno(I,sn.tipo).cols;pintaSenal(x,mat,sn.tipo,fuerza,sn.cols,cel,quieto?0:t)}
+   x.save();x.translate(Math.round(a+(quieto?0:Math.sin(t*55)*(V.mal*7+apura*3))),Math.round(b));x.rotate(giro);x.scale(encoge*(1+sev*(ve==="bulto"?.04:0)),encoge*(1+sev*(ve==="bulto"?.18:ve==="torcida"?-.12:0)));x.drawImage(I,-w*kw/2,-w*kh/2,w*kw,w*kh);
+   if(sn&&fuerza>0){if(!sn.cols)sn.cols=contorno(I,sn.tipo).cols;pintaSenal(x,mat,sn.tipo,fuerza,sn.cols,cel*(1+sev*.45),quieto?0:t)}
+   V.pinza=[a-w/2+18,b];V.hx=cerca?a+(sn&&sn.tipo==="bulto"?-w*.18:0):0;
    x.restore();
+   if(sev>0&&!quieto)for(let i=0;i<8;i++){const m=(t*.7+i/8)%1;x.globalAlpha=(1-m)*.45*sev;x.fillStyle="#191410";x.beginPath();x.arc(a-w*.3+ruido(i,2,2)*w*.6,b-m*70,5+m*9,0,7);x.fill()}x.globalAlpha=1;
    // acierto: un aro dorado que se abre; fallo: una marca roja; a punto de perderse la señal: parpadea
-   const marco=(c,al,r)=>{x.globalAlpha=al;x.strokeStyle=c;x.lineWidth=5;x.beginPath();x.ellipse(a,b,r*1.5,r,0,0,7);x.stroke();x.globalAlpha=1};
-   if(V.bien)marco("#ffe08a",V.bien,30+(1-V.bien)*55);if(V.mal){marco("#e0463a",V.mal,52);x.globalAlpha=V.mal;x.strokeStyle="#e0463a";x.lineWidth=9;x.beginPath();x.moveTo(a-18,b-70);x.lineTo(a+18,b-40);x.moveTo(a+18,b-70);x.lineTo(a-18,b-40);x.stroke();x.globalAlpha=1}
-   if(apura&&Math.sin(t*22)>0)marco("#fff",.55,56);
+   const marco=(c,al,r)=>{x.globalAlpha=al;x.strokeStyle=c;x.lineWidth=5;x.beginPath();x.ellipse(a,b,r*(cerca?2.6:1.5),r,0,0,7);x.stroke();x.globalAlpha=1};
+   if(V.bien){marco("#ffe08a",V.bien,30+(1-V.bien)*55);if(V.prisa)marco("#fff",V.bien,16+(1-V.bien)*90)}if(V.mal){marco("#e0463a",V.mal,52);x.globalAlpha=V.mal;x.strokeStyle="#e0463a";x.lineWidth=9;x.beginPath();x.moveTo(a-18,b-70);x.lineTo(a+18,b-40);x.moveTo(a+18,b-70);x.lineTo(a-18,b-40);x.stroke();x.globalAlpha=1}
+   if(apura&&Math.sin(t*(14+14*apura))>0)marco(sev?"#e0463a":"#fff",.5*apura,56);
    if((V.fase==="trabajo"||V.fase==="tuto")&&C.calor<FRIO)for(let i=0;i<10;i++){const m=(t*.35+ruido(i,3,3))%1;x.globalAlpha=Math.sin(m*Math.PI)*.9;x.fillStyle="#bfe4ff";const sx=a-90+ruido(i,8,1)*180,sy=b-45+m*60;x.fillRect(sx-4,sy,9,3);x.fillRect(sx-1,sy-3,3,9)}x.globalAlpha=1;
    if(O.fuente==="cubo"&&osc>.3){x.fillStyle="#5fa2d8";for(let i=0;i<10;i++)x.fillRect(Math.round(a-50+i*11),Math.round(b+30-Math.abs(Math.sin(t*9+i))*26),3,5)}
    if(O.calor==="Vapor"&&C.calor>FRIO&&!quieto)for(let i=0;i<5;i++){const m=(t*.6+i/5)%1;x.globalAlpha=(1-m)*.22;x.fillStyle="#fff";x.beginPath();x.arc(a-50+i*24+Math.sin(t*2+i)*6,b-12-m*50,5+m*7,0,7);x.fill()}
    if(O.calor==="Humedad"&&C.calor>FRIO&&!quieto){x.fillStyle="#8ac4ea";for(let i=0;i<4;i++){const m=(t*.8+i/4)%1;x.globalAlpha=(1-m)*.8;x.fillRect(Math.round(a-36+i*24),Math.round(b+30+m*26),2,4)}}x.globalAlpha=1}
-  if(V.fase!=="fin"&&V.fase!=="sale"&&!fuego){x.save();if(pesa){x.translate(px-22,pie-52);x.rotate(.62+alza);x.translate(-66,0)}
+  if(cerca&&V.fase!=="fin"){const m=Math.sin(Math.min(1,T)*Math.PI),mt=quieto?0:t,giro=V.hizo==="girar"&&T<.5?Math.sin(T/.5*Math.PI):0,[px0,py0]=V.pinza||[180,190];
+   tenazas(x,px0,py0+Math.sin(mt*2.3)*1.5,0,giro*Math.PI);
+   const golpea=usa&&V.hizo!=="girar",veces=V.hizo==="fino"?.2:.3,fase=golpea?(T%veces)/veces:0,sube=golpea?(fase<.55?1-Math.pow(fase/.55,2):(fase-.55)/.45*.5):0,alto=V.hizo==="fino"?52:105;
+   const hx=golpea?V.hx||320:470,hy=golpea?182-sube*alto:120+Math.sin(mt*3.1)*14;
+   martillo(x,hx,hy,golpea?-.1-sube*.7:-.55+Math.sin(mt*3.1)*.1)}
+  else if(!cerca&&V.fase!=="fin"&&V.fase!=="sale"&&!fuego){x.save();if(pesa){x.translate(px-22,pie-52);x.rotate(.62+alza);x.translate(-66,0)}
     else if(pega)x.translate(her==="manos"?376+Math.sin(T*10)*0:350+c*70,yp+Math.sin(c*Math.PI*4)*(her==="aguja"?9:3));else x.translate(px-78,pie-54+Math.sin(t*2)*1.5);
     if(her==="manos"&&pega)x.scale(1+Math.sin(T/.6*Math.PI)*.7,1);if(her!=="manos"||pega)herramienta(x,her);x.restore()}
-  if(V.fase==="temple"||V.fase==="sale"||V.aro){const T2=TEMPLES[V.temple],w=FraguaMotor.franja(j),m=V.fase==="sale"?V.quieta:marca(),cx=376,cy=EN.tumba?EN.y:150,R=n=>64*(.3+1.4*n),aro=(r,g,c)=>{x.strokeStyle=c;x.lineWidth=g;x.beginPath();x.ellipse(cx,cy,r*1.5,r,0,0,7);x.stroke()},dentro=Math.abs(m-.5)<=w;
+  if(V.fase==="temple"||V.fase==="sale"||V.aro){const T2=TEMPLES[V.temple],w=FraguaMotor.franja(j),m=V.fase==="sale"?V.quieta:marca(),cx=cerca?320:376,cy=cerca?190:EN.tumba?EN.y:150,R=n=>(cerca?80:64)*(.3+1.4*n),aro=(r,g,c)=>{x.strokeStyle=c;x.lineWidth=g;x.beginPath();x.ellipse(cx,cy,r*1.5,r,0,0,7);x.stroke()},dentro=Math.abs(m-.5)<=w;
    x.globalAlpha=dentro?.85:.5;aro(R(.5),R(.5+w)-R(.5-w),"#f6d860");x.globalAlpha=1;aro(R(m),10,"#1a1410");aro(R(m),5,dentro?"#fff6c0":T2.tono);
    if(V.fase==="sale"){V.humo=Math.max(0,V.humo-dt*1.2);x.fillStyle=T2.tono;for(let i=0;i<16;i++){const k=1-V.humo;x.globalAlpha=V.humo*.7;x.beginPath();x.arc(280+i*13+Math.sin(i*5)*10,EN.y+10-k*(60+i*11%50),8+k*14,0,7);x.fill()}x.globalAlpha=1}}
   V.fx=V.fx.filter(f=>(f.v-=dt*2.2)>0);V.fx.forEach(f=>{const k=1-f.v,n=f.bien?18:8;for(let i=0;i<n;i++){const a=Math.PI*(.05+.9*i/(n-1)),R=k*(50+i*17%40);x.globalAlpha=Math.min(1,f.v*1.6);x.fillStyle=O.resto[i%3?0:1];x.fillRect(Math.round(f.x+Math.cos(a)*R),Math.round(f.y-Math.sin(a)*R*.8+k*k*40),3,3)}x.globalAlpha=1});
