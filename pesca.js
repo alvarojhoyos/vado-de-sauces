@@ -225,11 +225,11 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
     x.save();x.globalAlpha=al;x.translate(ax,ay);x.rotate(rot);if(h!=="descansa")x.scale(-1,1);x.drawImage(I,-48,-24,96,48);x.restore();
     if(h==="fondo"){x.fillStyle="#e8f8ff";for(let i=0;i<5;i++)x.fillRect(ax-14+i*7,ay-14-((t*30+i*9)%30),3,3)}
     if(h==="tira"){x.fillStyle="#e8f8ff";x.globalAlpha=.7;for(let i=0;i<4;i++)x.fillRect(ax-60-i*12*v,ay-26+i*3,12,2);x.globalAlpha=1}
-    if(h==="duda"){x.fillStyle="#fff";x.font="700 22px 'Pixelify Sans',monospace";x.fillText("?",ax-5,ay-26)}
+    if(h==="duda"){x.fillStyle="#fff";x.font="700 22px 'Cinzel',monospace";x.fillText("?",ax-5,ay-26)}
     fx=ax-(h==="descansa"?40:-40)*(h==="salta"&&V.hace?.6:1);fy=ay-2}
    const fl=C?(1-ten)*34:26;L([pu,[(pu[0]+fx)/2,(pu[1]+fy)/2+fl],[fx,fy]],ten>.7?"#ff9a7a":"#f0f4f8",1);
    if(!C){x.fillStyle="#1a1410";x.fillRect(fx-5,fy-9,10,14);x.fillStyle="#e04a3a";x.fillRect(fx-4,fy-8,8,6);x.fillStyle="#f4f0e4";x.fillRect(fx-4,fy-2,8,6);if(V.fase!=="lanza"){x.fillStyle="#3f82bc";x.fillRect(fx-7,V.fase==="pica"?208:fy+3,14,V.fase==="pica"?14:4);x.fillStyle="#d8f0ff";x.fillRect(fx-9,212,18,1)}
-    if(V.fase==="pica"){x.font="700 34px 'Pixelify Sans',monospace";x.textAlign="center";x.fillStyle="#1a1410";x.fillText("!",fx+2,184);x.fillStyle="#ffd060";x.fillText("!",fx,182);x.textAlign="start"}}}
+    if(V.fase==="pica"){x.font="700 34px 'Cinzel',monospace";x.textAlign="center";x.fillStyle="#1a1410";x.fillText("!",fx+2,184);x.fillStyle="#ffd060";x.fillText("!",fx,182);x.textAlign="start"}}}
   V.fx=V.fx.filter(f=>(f.v-=dt*1.3)>0);V.fx.forEach(f=>{x.fillStyle="#e8f8ff";x.globalAlpha=Math.min(1,f.v);const k=1-f.v;for(let i=0;i<12;i++){const a=i/11*Math.PI;x.fillRect(f.x+Math.cos(a)*k*46,212-Math.sin(a)*(k*50-k*k*34),3,3)}x.globalAlpha=1});
   if(V.muestra){const I=dibujoPez(V.muestra);x.fillStyle="rgba(20,14,6,.55)";x.beginPath();x.ellipse(370,130,130,72,0,0,7);x.fill();x.drawImage(I,274,82+Math.sin(t*3)*3,192,96)}};
  faseCebo();requestAnimationFrame(cuadro)}

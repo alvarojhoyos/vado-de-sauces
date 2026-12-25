@@ -247,7 +247,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
    if(O.fuente==="cubo"&&osc>.3){x.fillStyle="#5fa2d8";for(let i=0;i<10;i++)x.fillRect(Math.round(a-50+i*11),Math.round(b+30-Math.abs(Math.sin(t*9+i))*26),3,5)}
    if(O.calor==="Vapor"&&C.calor>FRIO&&!quieto)for(let i=0;i<5;i++){const m=(t*.6+i/5)%1;x.globalAlpha=(1-m)*.22;x.fillStyle="#fff";x.beginPath();x.arc(a-50+i*24+Math.sin(t*2+i)*6,b-12-m*50,5+m*7,0,7);x.fill()}
    if(O.calor==="Humedad"&&C.calor>FRIO&&!quieto){x.fillStyle="#8ac4ea";for(let i=0;i<4;i++){const m=(t*.8+i/4)%1;x.globalAlpha=(1-m)*.8;x.fillRect(Math.round(a-36+i*24),Math.round(b+30+m*26),2,4)}}x.globalAlpha=1;
-   if(V.fase==="trabajo"&&!V.ocupado&&C.ve.length>1){const y=EN.tumba?b-38:b-62;x.font="700 34px 'Pixelify Sans',monospace";x.textAlign="center";x.fillStyle="#1a1410";x.fillText("?",a+2,y);x.fillStyle="#ffd060";x.fillText("?",a,y-2);x.textAlign="start"}}
+   if(V.fase==="trabajo"&&!V.ocupado&&C.ve.length>1){const y=EN.tumba?b-38:b-62;x.font="700 34px 'Cinzel',monospace";x.textAlign="center";x.fillStyle="#1a1410";x.fillText("?",a+2,y);x.fillStyle="#ffd060";x.fillText("?",a,y-2);x.textAlign="start"}}
   if(V.fase!=="fin"&&V.fase!=="sale"&&!fuego){x.save();if(pesa){x.translate(px-22,pie-52);x.rotate(.62+alza);x.translate(-66,0)}
     else if(pega)x.translate(her==="manos"?376+Math.sin(T*10)*0:350+c*70,yp+Math.sin(c*Math.PI*4)*(her==="aguja"?9:3));else x.translate(px-78,pie-54+Math.sin(t*2)*1.5);
     if(her==="manos"&&pega)x.scale(1+Math.sin(T/.6*Math.PI)*.7,1);if(her!=="manos"||pega)herramienta(x,her);x.restore()}
