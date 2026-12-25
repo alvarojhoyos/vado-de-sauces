@@ -150,8 +150,8 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
  const pintarBarras=()=>{const C=V.C;q("pzYo").innerHTML=C&&V.fase!=="cebo"?
    `<label>Tensión</label>${barraMini(Math.round(C.tension),100,C.tension>=70?"alta":C.tension<=10?"floja":"ten")}<label>Pez</label>${barraMini(Math.round(C.fuerza),100,"e")}<label>Sedal</label>${barraMini(Math.round(C.dist*10)/10,Math.round(Math.max(C.dist0,C.dist)*10)/10,"m")}<p class="nota">Turnos antes de que ceda el anzuelo: ${PESCA_TURNOS-C.turno}</p>`
    :`<b>Oficio</b><span>Pescador</span><label>Nivel</label><span>${U.estado(E,"pesca")}</span><label>Lances</label><span>${quedan()} hoy en este sitio</span>`};
- // Reloj: cada lance son 30 min de juego repartidos mientras pescas. En grupo solo corre lo que dura de verdad y se sigue al reloj común; a solas, el resto pasa al acabar.
- const correReloj=dt=>{if((V.presup||0)>0){const a=Math.min(dt*.75,V.presup);V.presup-=a;reloj2+=a}tSinc+=dt;if(tSinc<.4)return;tSinc=0;
+ // Reloj: cada lance son 30 min de juego repartidos mientras pescas. A solas, el resto pasa al acabar. En grupo no hay minutos fijos: corre lo que tardas, también al elegir cebo, y se sigue al reloj común.
+ const correReloj=dt=>{if(mjActivo())reloj2+=dt*JP.ritmo;else if((V.presup||0)>0){const a=Math.min(dt*.75,V.presup);V.presup-=a;reloj2+=a}tSinc+=dt;if(tSinc<.4)return;tSinc=0;
   let m=E.min+reloj2;if(mjActivo())for(const z of E.multi.miembros)if(z.jid!==E.multi.jid&&mjViva(z.jid))m=Math.max(m,MJ.rem[z.jid].min);
   const g=m-E.min;if(g>=2){reloj2=0;pasar(Math.min(g,Math.max(15,g/4)));if(esNoche()!==noche){noche=!noche;fondo=fondoPesca(noche)}}};
  const cierraLance=()=>{const r=reloj2+(mjActivo()?0:V.presup||0);reloj2=0;V.presup=0;if(r>0)pasar(r)};
