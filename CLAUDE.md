@@ -53,7 +53,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Misiones, oficios, cripta | `misiones.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
-| Diálogos | `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
+| Diálogos | `hilo.js` (qué se puede decir), `pedidos.js` (favores), `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
 | Dibujo por código; personajes; PNG externos | `arte.js`; `sprite.js`; `externos.js`, `arte-png.js`, `arte/lista.js` |
 | Gestos de combate | `gestos.js`, `arte/gestos.js` |

@@ -38,6 +38,7 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 3. Añadir `<script src="aldeas/<id>.js"></script>` en `index.html` y en `editor-mapas.html`, antes de `datos.js`.
 
 4. El contenido que no es ficha (mapas, misiones, historias, charlas) va en `aldeas/<id>-*.js`, cargado después de `conversaciones.js`.
+   Los favores de cada vecino (`pide` en su `DIALOGO`) salen al hablar, nunca porque se los pidas: cómo lo cuenta va en `pedidos.js`, por vecino y título del favor. Qué se puede decir en cada momento lo decide `hilo.js`; su prueba es `node herramientas/prueba_hilo.js`. El campo `ayuda` de `OPCIONES_NPC` ya no se muestra.
 5. Probarla abriendo el juego con `?aldea=<id>` y pasar `node herramientas/prueba_aldeas.js` y `node herramientas/prueba_aldea.js <id>` (mapas e historias de esa aldea). Prado Hondo es el modelo: `aldeas/prado_hondo.js` (ficha), `-mapas.js` (criaturas, objetos y mapas, cargado tras `zonas.js` con las piezas de `UTIL_MAPA`) y `-historias.js` (encargos, hallazgos, historias y charlas, cargado antes de `explorar.js`). Una criatura sin dibujo propio usa el de otra con `como`.
 6. Cuando esté terminada, poner `lista:1`: desde entonces entra en el sorteo de las partidas nuevas.
 
