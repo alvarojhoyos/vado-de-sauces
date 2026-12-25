@@ -175,6 +175,11 @@ hielo:[
 // Rareza de cada especie: la que diga su ficha (r) o la que sale de su nivel.
 const RAREZAS_PEZ=["Común","Poco común","Raro","Épico","Legendario"],MULT_RAREZA=[2,2.8,4,6,10];
 for(const p of Object.values(PECES))p.r=p.r??(p.nivel<=2?0:p.nivel<=5?1:p.nivel<=7?2:p.nivel<=9?3:4);
+// Con qué tiempo pican (clima.js). Solo raros, épicos y legendarios; los comunes pican con cualquiera.
+const CLIMA_PEZ_TXT={despejado:"cielo despejado",niebla:"niebla",lluvia:"lluvia",tormenta:"tormenta",nieve:"nieve",ventisca:"ventisca",ceniza:"ceniza"};
+Object.entries({"lluvia tormenta":"anguila siluro esturion salmon_serena lucioperca locha_vieja","niebla lluvia":"lamprea reo_plata","niebla lluvia tormenta":"abuelo_rio","niebla":"peje_ancla rey_vapor","niebla tormenta":"marrajo_viejo",
+ "nieve ventisca":"lota abuela_hielo salmon_blanco","despejado":"trucha_luna pez_espejismo pez_espada trucha_glaciar","ceniza":"manta_humo"})
+ .forEach(([c,l])=>l.split(" ").forEach(id=>PECES[id].clima=c.split(" ")));
 // Cómo pelea. Sin entrada, «tranquilo».
 const MANAS={tranquilo:["Tranquilo","Pelea sin sorpresas."],saltarin:["Saltarín","Cuando salta, salta dos veces."],fondeador:["Fondeador","Se atranca: busca el fondo dos veces."],
  corredor:["Corredor","Carreras largas: si no le das sedal, se aleja mucho."],tramposo:["Tramposo","A veces finge descansar y tira."],calambre:["Calambre","Recoger dos veces seguidas tensa muchísimo el sedal."],
@@ -251,15 +256,16 @@ const PESCA_LANCES=3,PESCA_MIN=30,PESCA_TURNOS=16; // lances por sitio y día ·
 const PescaMotor=(()=>{
  const INT=["descansa","tira","salta","fondo"],BUENA={descansa:"recoger",tira:"ceder",salta:"bajar",fondo:"ladear"},tope=(v,a,b)=>Math.max(a,Math.min(b,v));
  // Qué pica: nivel de oficio, sitio, hora y cebo. o:{nivel,mapa,fase,cebo}
- // o:{nivel,mapa,fase,cebo, cana (mejorCana), suerte (puntos de bonoSuerte), tiene (libro de peces)}
+ // o:{nivel,mapa,fase,cebo, clima (clima.js), cana (mejorCana), suerte (puntos de bonoSuerte), tiene (libro de peces)}
  const sitio=(p,o)=>p.nivel<=o.nivel&&pescaAqui(p,o.mapa),aDeshora=(p,o)=>p.horas&&!p.horas.includes(o.fase);
- const pesoPez=(p,o)=>!sitio(p,o)?0:p.peso*(!p.zonas||p.zonas.includes(o.mapa)?1:.2)*(aDeshora(p,o)?.15:1)*gustaCebo(p,o.cebo)*(p.nivel===1?Math.max(.15,1-.09*(o.nivel-1)):1+.1*(o.nivel-p.nivel))*(p.r===2?1+(o.suerte||0)/10:1);
+ const malTiempo=(p,o)=>p.clima&&o.clima&&!p.clima.includes(o.clima); // bajo tierra no hay clima: no estorba
+ const pesoPez=(p,o)=>!sitio(p,o)?0:p.peso*(!p.zonas||p.zonas.includes(o.mapa)?1:.2)*(aDeshora(p,o)?.15:1)*(malTiempo(p,o)?.35:1)*gustaCebo(p,o.cebo)*(p.nivel===1?Math.max(.15,1-.09*(o.nivel-1)):1+.1*(o.nivel-p.nivel))*(p.r===2?1+(o.suerte||0)/10:1);
  const suCebo=(p,o)=>p.cebo===o.cebo||!!(CEBO_AGUAS[o.cebo]&&CEBO_AGUAS[o.cebo].includes(p.aguas||"serena")),cana=o=>(o.cana&&o.cana.merito)||0;
  // Probabilidad (en %) de que pique ese legendario o ese épico en este lance. Sin las condiciones, 0: la suerte no las sustituye.
  function probRaro(id,o){const p=PECES[id];if(!sitio(p,o))return 0;
-  if(p.r===4){if(o.tiene&&o.tiene[id]||p.cebo!==o.cebo||aDeshora(p,o)||p.zonas&&!p.zonas.includes(o.mapa))return 0;
+  if(p.r===4){if(o.tiene&&o.tiene[id]||p.cebo!==o.cebo||aDeshora(p,o)||malTiempo(p,o)||p.zonas&&!p.zonas.includes(o.mapa))return 0;
    return Math.min(20,3+.6*(o.nivel-p.nivel)+cana(o)+4)+(o.suerte||0)}
-  const m=(4+(o.nivel-p.nivel)+cana(o)+(suCebo(p,o)?6:0)+(o.cebo==="larvas"?4:0))*(aDeshora(p,o)?.25:1)*(p.zonas&&!p.zonas.includes(o.mapa)?.3:1);
+  const m=(4+(o.nivel-p.nivel)+cana(o)+(suCebo(p,o)?6:0)+(o.cebo==="larvas"?4:0))*(aDeshora(p,o)?.25:1)*(malTiempo(p,o)?.4:1)*(p.zonas&&!p.zonas.includes(o.mapa)?.3:1);
   return Math.min(40,m)+(o.suerte||0)*(m>0)}
  function elegirPez(o,rnd=Math.random){const ids=Object.keys(PECES);
   for(const id of ids)if(PECES[id].r===4&&rnd()*100<probRaro(id,o))return id;
@@ -379,7 +385,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onmouseenter=b.onfocus=()=>di(`<h4>${esc(CEBOS[b.dataset.k][0])}</h4><p>${esc(CEBOS[b.dataset.k][1])}</p>`))};
  const lanzar=()=>{const u=U.usos(E,c,PESCA_LANCES);if(!u)return cerrar();
   if(V.cebo!=="migas"){const it=E.pj.inventario.find(i=>i.id===V.cebo);if(!it)return faseCebo();if(--it.n<=0)E.pj.inventario.splice(E.pj.inventario.indexOf(it),1)}
-  u.n++;V.presup=PESCA_MIN;guardar();V.fase_dia=fase(fecha(E.min).h);V.cana=laCana()||CANAS.cana_pescar;V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:E.mapa,fase:V.fase_dia,cebo:V.cebo,cana:V.cana,suerte:typeof bonoSuerte==="function"?bonoSuerte(E.pj):0,tiene:E.peces||{}});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
+  u.n++;V.presup=PESCA_MIN;guardar();V.fase_dia=fase(fecha(E.min).h);V.cana=laCana()||CANAS.cana_pescar;V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:E.mapa,fase:V.fase_dia,cebo:V.cebo,clima:typeof climaAqui==="function"?climaAqui(E):null,cana:V.cana,suerte:typeof bonoSuerte==="function"?bonoSuerte(E.pj):0,tiene:E.peces||{}});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
   pintarBarras();di("<h4>Esperas…</h4><p>Mira el corcho. No tires hasta que se hunda del todo: a veces solo tiembla.</p>");
   menu(`<button data-k="tirar" class="pz-tirar"><i>↑</i>¡Tirar!<kbd>Espacio</kbd></button>`,tirar)};
  const tirar=()=>{if(V.fase==="pica"){V.C=PescaMotor.crear(V.pez,{nivel:nivel(),fue:atrFinal(E.pj,"fue"),des:atrFinal(E.pj,"des"),per:atrFinal(E.pj,"per"),noche:V.fase_dia==="noche",cana:V.cana,masa:V.cebo==="masa"},V.t<.8);V.C.fuerza*=1-((talentoSauce(E.pj)||{}).pesca||0);V.fase="duelo";V.fx.push({t:"agua",x:xPez(),v:1});faseDuelo(V.t<.8?"¡Bien clavado!":"Clavado por poco: el sedal empieza tenso.")}
@@ -450,7 +456,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
 if(typeof window!=="undefined"&&typeof OBJ!=="undefined"){const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="pescar"?abrirPesca(o,c):ue?ue(o,c):undefined}
 
 // ---------- libro de peces: segunda parte del Bestiario ----------
-const pezDonde=p=>p.aguas?AGUA_NOMBRE[p.aguas]:p.zonas?p.zonas.map(z=>MAPAS[z].nombre.split(" · ")[1]).join(" y "):"toda la Ribera",pezCuando=p=>p.horas?p.horas.join(", "):"a cualquier hora";
+const pezDonde=p=>p.aguas?AGUA_NOMBRE[p.aguas]:p.zonas?p.zonas.map(z=>MAPAS[z].nombre.split(" · ")[1]).join(" y "):"toda la Ribera",pezCuando=p=>(p.horas?p.horas.join(", "):"a cualquier hora")+(p.clima?`, con ${p.clima.map(c=>CLIMA_PEZ_TXT[c]).join(" o ")}`:"");
 // Al completar un agua, una sola vez: el gremio paga la suma de lo que valen sus especies.
 function premioAgua(E,w){const l=Object.keys(PECES).filter(k=>(PECES[k].aguas||"serena")===w),ya=E.pesPremio||(E.pesPremio={});
  if(ya[w]||!l.every(k=>(E.peces||{})[k]))return"";const c=l.reduce((s,k)=>s+PECES[k].precio,0);ya[w]=1;E.pj.cobre+=c;return`¡Libro completo de ${AGUA_NOMBRE[w]}! Premio: ${dinero(c)}.`}
