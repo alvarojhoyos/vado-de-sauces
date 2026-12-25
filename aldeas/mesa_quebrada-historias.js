@@ -107,7 +107,7 @@ HISTORIAS.push(
     op:[["Te falto yo. Pero cuando seamos más fuertes",{rel:[["zarina",3,"Prometió ir con ella a buscar a Irsa"]],flag:"mq_zarina_promesa"},"promesa"],["Te falta decírselo a Kaldrax",{rel:[["zarina",0,"Le mandó hablar con su tío"],["kaldrax",1,"Frenó a su sobrina a tiempo"]],flag:"mq_zarina_tio"},"tio"],
      ["Nada. Ve",{rel:[["zarina",1,"Le dijo que fuera sola"],["kaldrax",-2,"Animó a Zarina a irse sola"]],flag:"mq_zarina_sola"},"sola"]]},
    promesa:{dice:"Trato. No lo digas por decir, ¿eh? Lo he escrito en el mapa. Con tinta.",gesto:"asiente",fin:1},tio:{dice:"Me dirá que no. Y luego se quedará mirando el mapa toda la noche. Ya lo ha hecho dos veces. Cree que no lo veo.",gesto:"triste",fin:1},
-   sola:{dice:"Voy.",accion:"Vuelve al anochecer, llena de arena y furiosa. Ha llegado al segundo poste. «Me falta gente», reconoce.",gesto:"enfadado",fin:1}}},
+   sola:{dice:"Voy. Pregúntame mañana hasta dónde he llegado.",accion:"Se echa la cuerda al hombro y enrolla el mapa sin mirarte.",gesto:"serio",fin:1}}},
 
  {id:"mq_bruna_silla",npc:"bruna",arco:"mq_gente",busca:1,tema:"La silla vacía de Bruna",aviso:"Bruna ha puesto dos platos de más. Uno es la costumbre. El otro, no.",c:S=>S.rel("bruna")>=3,
   esc:{inicio:{dice:"Este plato es para quien llegue. Este otro es para alguien que no va a llegar. Lo pongo cada año, tal día como hoy. Se enfría, lo tiro y friego el cuenco. Lucio cree que me equivoco al contar.",accion:"Pasa el trapo por una mesa que ya está limpia.",gesto:"triste",
