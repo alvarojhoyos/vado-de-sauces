@@ -513,7 +513,7 @@ function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secunda
  for(const[v,n]of Object.entries(m))if(e[v]){e[n]=e[v];delete e[v]}
  for(const[k,it]of Object.entries(e)){it.ranura=it.ranura||(k.startsWith("anillo")?"anillo":k);if(it.inicial===undefined&&it.nivel===1&&it.rareza==="Común"&&["arma","cuerpo","secundaria"].includes(k))it.inicial=1;if(k==="arma")it.dosManos=esDosManos(it);if(k==="cuello"&&!it.tipo)it.tipo="amuleto"}}
 function aBolsa(pj,it){if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1; // lo que ya has tenido en las manos: libro de armas y armaduras (estilos.js)
- const ig=it.id&&pj.inventario.find(i=>i.id===it.id);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
+ const ig=it.id&&it.kg===undefined&&pj.inventario.find(i=>i.id===it.id&&i.kg===undefined);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
 // Devuelve un texto de error o null si se pudo.
 function quitar(pj,r){const it=pj.equipo[r];if(!it)return null;if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];return null}
 // Talento «Mano Zurda»: una segunda arma de una mano en la mano secundaria (pieza de ranura "arma" guardada en equipo.secundaria).
@@ -1262,13 +1262,13 @@ const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&accApoyo(acc));
 function conCtx(C,H,fn){const s=[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best];C.pj=H;C.pjBase=H.pjBase;C.rangos=H.rangos;C.clase=H.clase;C.inv=H.inv;C.sauce=()=>H.talento==="Suerte del Sauce"&&H.sauceQ>0&&!!H.sauceQ--;C.best=()=>{}; // sus descubrimientos los apunta reproducir() en su propio juego
  try{return fn()}finally{[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best]=s}}
 function crearHumano(pj,jid,lobunas){const H=combatientePJ(pj,!!lobunas);H.hum=1;H.jid=jid;H.sauceQ=clamp(pj.sauceQ|0,0,3);H.rangos=pj.hab||{};H.clase=pj.clase;H.pjBase=pj.atr;H.habs=habilidadesDe(pj);
- H.inv=(pj.inventario||[]).filter(i=>i&&i.id).map(i=>({id:i.id,nombre:i.nombre,n:i.n||1}));H.inv0=H.inv.map(i=>({id:i.id,n:i.n}));return H}
+ H.inv=(pj.inventario||[]).filter(i=>i&&i.id).map(i=>({id:i.id,nombre:i.nombre,n:i.n||1,...(i.kg!==undefined?{kg:+i.kg}:{})}));H.inv0=H.inv.map(i=>({...i}));return H}
 const finMulti=C=>{const hv=[C.pj,...C.alis.filter(a=>a.hum)];if(hv.every(x=>x.vida<=0))C.fin="derrota";else if(!vivos(C.enem).length)C.fin="victoria"};
 // acción recibida de la red -> acción válida para ese jugador
 function accHumano(C,H,a){const ok={tipo:"defender"};if(!a||typeof a!=="object")return ok;const r={tipo:a.tipo,obj:Number.isInteger(a.obj)?a.obj:0};
  if(a.tipo==="atacar"||a.tipo==="defender")return r;
  if(a.tipo==="hab"){if(typeof a.id!=="string"||!H.habs.includes(a.id))return ok;r.id=a.id}
- else if(a.tipo==="objeto"){if(typeof a.id!=="string"||!OBJ[a.id]||OBJ[a.id].util||!H.inv.some(i=>i.id===a.id))return ok;r.id=a.id}else return ok;
+ else if(a.tipo==="objeto"){if(typeof a.id!=="string"||!OBJ[a.id]||OBJ[a.id].util||!H.inv.some(i=>i.id===a.id&&i.kg===a.kg))return ok;r.id=a.id;if(a.kg!==undefined)r.kg=a.kg}else return ok;
  if(a.dest&&typeof a.dest==="object"){if(a.dest.k==="h")r.dest="h";else if(a.dest.k==="a"&&Number.isInteger(a.dest.i)&&C.alis[a.dest.i])r.dest=a.dest.i}
  return r}
 function ataqueAliadoNPC(C,A,log,rnd){const vv=vivos(C.enem);if(!vv.length)return;const o=vv[rnd()*vv.length|0];
@@ -1568,7 +1568,8 @@ function llegar(){const v=E.viaje;if(!v)return;E.viaje=null;cerrarModal();E.bajo
 
 // ---------- HUD y panel ----------
 function barra(id,v,max){$(id).style.width=Math.max(0,100*v/max)+"%";$(id+"t").textContent=`${Math.round(v)}/${max}`}
-function actualizarHUD(){if(!E)return;const f=fecha(E.min),r=recursos(E.pj);
+function actualizarHUD(){if(!E)return;if(E.pj.guiso&&E.min>=E.pj.guiso.hasta)delete E.pj.guiso; // se pasa el efecto de la comida
+ const f=fecha(E.min),r=recursos(E.pj);
  $("fecha").textContent=`${f.dia} de ${f.mes} de ${f.anio} ER`;$("hora").textContent=`${f.hora} · ${fase(f.h)}${f.h<4&&f.h>=0?" · Criaturas alteradas":""}`;
  barra("bv",E.pj.vida,r.vida);barra("bm",E.pj.mana,r.mana);barra("be",E.pj.energia,r.energia);}
 // ---------- paneles a pantalla completa (se abren con teclas o con la barra de abajo) ----------
@@ -1616,7 +1617,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p><button id="borrar" class="sec">Borrar personaje</button></section>
   <section><h3>Atributos</h3>${pj.libres?`<p class="alerta">Tienes ${pj.libres} punto${pj.libres>1?"s":""} para repartir. Pasa el ratón por un atributo para ver para qué sirve.</p>`:`<p class="nota">Pasa el ratón por un atributo para ver para qué sirve. Al subir de nivel ganas 2 puntos para repartir.</p>`}
    <table class="atr">${ATR.map(k=>{const f=atrFinal(pj,k),dif=f-pj.atr[k];return`<tr${C.clave.includes(k)?' class="clave"':""}${tip(ATR_DESC[k])}><td>${ATR_NOMBRE[k]}</td><td>${pj.atr[k]}${dif>.05?` <small>(${f.toFixed(1)} con equipo)</small>`:""}</td><td>${pj.libres?`<button class="mas" data-l="${k}" aria-label="Subir ${ATR_NOMBRE[k]}">+</button>`:""}</td></tr>`}).join("")}</table>
-   <p class="nota">En dorado, los atributos clave de tu clase: suben 2 por nivel en vez de 1.</p></section>
+   <p class="nota">En dorado, los atributos clave de tu clase: suben 2 por nivel en vez de 1.</p>${pj.guiso?`<p class="nota">Por lo que comiste: +${+pj.guiso.k} de ${ATR_NOMBRE[pj.guiso.atr]} durante ${Math.max(1,Math.ceil((pj.guiso.hasta-E.min)/60))} h más.</p>`:""}</section>
   <section><h3>Recursos</h3><table class="atr">
    <tr${tip("10 + 3 × Vitalidad + 3 × Nivel. Fuera de combate vuelve sola, poco a poco.")}><td>Vida</td><td>${Math.round(pj.vida)}/${r.vida}</td></tr>
    <tr${tip("Cuánta Vida recuperas por cada hora de juego, sin dormir ni curarte: 1 + Vitalidad ÷ 5, más el 5 % de tu Vida máxima. El Maná y la Energía igual, con Voluntad y Aguante.")}><td>Regeneración de Vida</td><td>${regenVida(pj)} por hora</td></tr>
@@ -1646,7 +1647,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP||it.id==="vendas"&&pj.talento==="Manos de Sanador");
    const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=zur?`<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella. No suma a tus atributos.</p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
    $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:OBJ[it.id]&&OBJ[it.id].util?"Para pescar":"Consumible"}</p></div></div>
-    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${armaVetada(pj,it)?"":rasgosHTML(pj,it)}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
+    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${armaVetada(pj,it)?"":rasgosHTML(pj,it)}${OBJ[it.id]?`<p>${esc(objDe(it).d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
     ${armaVetada(pj,it)?`<p class="alerta">Los monjes pelean con las manos desnudas: no puedes usar armas ni escudos.</p>`:it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
     ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`${armaVetada(pj,it)?"":`<button id="accion">Equipar</button>`}${puedeZurda(pj,it)?`<button id="zurda">En la otra mano</button>`:""}`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
    if($("zurda"))$("zurda").onclick=()=>{const e=equiparZurda(pj,selInv.b);selInv=null;hecho(e)};
@@ -1982,8 +1983,8 @@ function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();co
   info("<h4>¿A quién?</h4><p>Elige quién recibe la acción.</p>");$("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const acc={...C.pend};if(b.dataset.t!=="yo")acc.aliado=+b.dataset.t;C.pend=null;turno(acc)});return}
  let filas=[],datos={},vacia="";
- if(C.menu==="obj"){const tope=C.duelo&&C.duelo.objs>=DUELO.objs,l=tope?[]:(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]&&!OBJ[i.id].util);l.forEach(i=>datos[i.id]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(OBJ[i.id].d)}. Gasta tu turno.${C.duelo?" Al acabar el duelo lo recuperas.":""}</p>`);
-  filas=l.map(i=>`<button class="fila-h" data-o="${i.id}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia=tope?`Ya has usado ${DUELO.objs} objetos, el máximo en un duelo.`:"No llevas objetos que se puedan usar."}
+ if(C.menu==="obj"){const tope=C.duelo&&C.duelo.objs>=DUELO.objs,l=tope?[]:(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]&&!OBJ[i.id].util&&!(typeof pezReservado==="function"&&pezReservado(E.pj,i.id)));l.forEach(i=>datos[claveObj(i)]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(objDe(i).d)}. Gasta tu turno.${C.duelo?" Al acabar el duelo lo recuperas.":""}</p>`);
+  filas=l.map(i=>`<button class="fila-h" data-o="${claveObj(i)}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia=tope?`Ya has usado ${DUELO.objs} objetos, el máximo en un duelo.`:"No llevas objetos que se puedan usar."}
  else{const g=C.menu==="tec"?"ene":"mana",ids=habilidadesDe(E.pj).filter(id=>HAB[id].g===g);
   filas=ids.map(id=>{const rg=C.rangos[id],h=habRango(HAB[id],rg),c=costoHab(h,P.N),pw=h.p,falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
    datos[id]=`<h4>${esc(nomRango(HAB[id],rg))}</h4><p>${esc(habDesc(h,P.base,E.pj))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
@@ -1994,7 +1995,7 @@ function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();co
  info("");
  $("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
  el.querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{C.pags[C.menu]=+b.dataset.pag;C.armado=null;pintarMenu()});
- el.querySelectorAll("[data-h],[data-o]").forEach(b=>{const k=b.dataset.h||b.dataset.o;if(!TACTIL){b.onmouseenter=b.onfocus=()=>verAccion(datos[k]);b.onmouseleave=b.onblur=dejarAccion}b.onclick=()=>b.getAttribute("aria-disabled")?verAccion(datos[k]):confirmar(C,b,datos[k],()=>{const acc=b.dataset.h?{tipo:"hab",id:k,obj:C.sel}:{tipo:"objeto",id:k};if(apoyoAli(C,acc)){C.pend=acc;C.menu="objetivo";pintarMenu()}else turno(acc)})})}
+ el.querySelectorAll("[data-h],[data-o]").forEach(b=>{const k=b.dataset.h||b.dataset.o;if(!TACTIL){b.onmouseenter=b.onfocus=()=>verAccion(datos[k]);b.onmouseleave=b.onblur=dejarAccion}b.onclick=()=>b.getAttribute("aria-disabled")?verAccion(datos[k]):confirmar(C,b,datos[k],()=>{const acc=b.dataset.h?{tipo:"hab",id:k,obj:C.sel}:{tipo:"objeto",id:k.split("@")[0],...(k.includes("@")?{kg:+k.split("@")[1]}:{})};if(apoyoAli(C,acc)){C.pend=acc;C.menu="objetivo";pintarMenu()}else turno(acc)})})}
 // En pantallas táctiles no hay "pasar el ratón": el primer toque muestra qué hace la acción y el segundo la usa.
 const TACTIL=matchMedia("(pointer:coarse)").matches;
 function confirmar(C,b,texto,fn){if(!TACTIL||C.armado===b.dataset.a+"|"+(b.dataset.h||b.dataset.o||"")){C.armado=null;return fn()}
@@ -2082,7 +2083,7 @@ function usarCasa(o){const mia=E.mapa===miCasa(),n=nombreCasa(E.mapa).replace("C
  abrirModal(`<h2>Tu cama</h2><p>Aquí duermes sin pagar${grupoIds().length?", y tu grupo se acomoda junto al fuego":""}.</p><div class="botones"><button id="caSi">Dormir 8 horas</button><button id="caNo" class="sec">Ahora no</button></div>`,1);
  $("caNo").onclick=cerrarModal;$("caSi").onclick=()=>{cerrarModal();dormirYa(480,mjActivo()?1:0)}}
 const BAUL_MAX=40;
-const meter=(l,max,it,n)=>{const ig=it.id&&l.find(i=>i.id===it.id);if(ig)ig.n=(ig.n||1)+n;else if(l.length<max)l.push(it.n?{...it,n}:it);else return false;return true};
+const meter=(l,max,it,n)=>{const ig=it.id&&it.kg===undefined&&l.find(i=>i.id===it.id&&i.kg===undefined);if(ig)ig.n=(ig.n||1)+n;else if(l.length<max)l.push(it.n?{...it,n}:it);else return false;return true};
 function abrirBaul(){const pj=E.pj,B=E.baul=E.baul||[],fila=(it,i,k,t)=>`<div class="art"><canvas class="ico" width="32" height="32" data-i="${icoK(it)}"></canvas><div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div><span style="display:flex;gap:4px">${it.n>1?`<button class="sec" data-${k}="${i}" data-n="1">${t} 1</button>`:""}<button data-${k}="${i}">${it.n>1?"Todo":t}</button></span></div>`;
  abrirModal(`<h2>Tu baúl</h2><p class="papel">Bolsa ${pj.inventario.length}/${BOLSA_MAX} · Baúl ${B.length}/${BAUL_MAX}</p><div class="tienda"><div><h3>En la bolsa</h3><div class="lista-t">${pj.inventario.map((it,i)=>fila(it,i,"g","Guardar")).join("")||'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="bMat" class="sec">Guardar todos los materiales</button></div>':""}</div><div><h3>En el baúl</h3><div class="lista-t">${B.map((it,i)=>fila(it,i,"s","Sacar")).join("")||'<p class="nota">El baúl está vacío.</p>'}</div></div></div><p class="nota">Lo que llevas puesto no se guarda: quítatelo primero. Para forjar, cocinar o entregar algo tienes que llevarlo en la bolsa.</p><div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
  const M=$("modal");M.classList.add("ancho");M.querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
@@ -2107,9 +2108,9 @@ function vendar(it,i,pj,r){if(pj.vida>=r.vida)return aviso("No tienes heridas qu
  if(ents.some(e=>e.tipo==="monstruo"&&!e.oculto&&Math.max(Math.abs(e.x-jugador.x),Math.abs(e.y-jugador.y))<DESCANSO_DIST))return aviso("Hay monstruos demasiado cerca para vendarte.",1);
  const q=Math.min(r.vida-pj.vida,Math.round(r.vida*.3));pj.vida+=q;if(--it.n<=0)pj.inventario.splice(i,1);if(!mjActivo())pasar(60);
  const t=`Te vendas las heridas: recuperas ${Math.round(q)} de Vida.`;aviso(t);registrar(t);guardar();actualizarHUD();actualizarPanel()}
-function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;const pj=E.pj,r=recursos(pj);if(it.id==="vendas")return pj.talento==="Manos de Sanador"?vendar(it,i,pj,r):undefined;
+function usarFuera(i){const it=E.pj.inventario[i];if(!OBJ[it.id])return;const o=objDe(it),pj=E.pj,r=recursos(pj);if(it.id==="vendas")return pj.talento==="Manos de Sanador"?vendar(it,i,pj,r):undefined;
  const cu=talentoSauce(pj);if(o.vida)pj.vida=Math.min(r.vida,pj.vida+Math.round(o.vida*(1+(cu&&cu.cuenco||0))));if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP*comeDoble(pj))));
- if(--it.n<=0)pj.inventario.splice(i,1);aviso(`Usas ${o.nombre}.`);registrar(`Usas ${o.nombre}.`);guardar();actualizarHUD();actualizarPanel()}
+ const mas=typeof comerPez==="function"?comerPez(pj,it.id,E.min):"";if(--it.n<=0)pj.inventario.splice(i,1);aviso(`Usas ${it.nombre}.${mas}`);registrar(`Usas ${it.nombre}.${mas}`);guardar();actualizarHUD();actualizarPanel()}
 // Ventaja o coste de la pieza, con la explicación de por qué a esta clase le va mejor o peor.
 function rasgosHTML(pj,it){const t=rasgosEquipo(pj,it);if(!t)return"";const b=it.ranura==="arma"&&maestriaBase(pj.clase,it.tipo)+(favorito(pj,it)?FAVORITO:0),b0=b&&maestriaBase(pj.clase,it.tipo),am=TIPOS_ARMADURA.includes(it.tipo)&&modTxt(modEquipo(pj,it)).some(x=>!x[0]),es=estiloDe(it),raro=(EQUIPO_TIPO[it.tipo]||{}).raro&&!HECHAS_A_ESCUDO_Y_MALLA.includes(pj.clase),cl=CLASES[pj.clase].nombre.toLowerCase();
  return`<p><b>${esc(t)}.</b></p>${es?`<p class="nota">${esc(es.d)}</p>`:""}<p class="nota">${b?`${favorito(pj,it)?"Es un estilo favorito de tu clase":b0===100?"Es un arma de tu clase":b0===90?"Tu clase la conoce, pero no es la suya":"Tu clase no está hecha a esta arma"} (${cl}). Cada combate ganado con ella suma 1 %, hasta el ${b+MAESTRIA_SUBE} %.`:raro?`Tu clase (${cl}) no está hecha a esta pieza: por eso pierdes también Fuerza, Destreza y Magia.`:it.k?"Un monje con túnica se defiende incluso mejor que otros con malla, porque no lleva escudo.":it.tipo==="tela"?"Buena para quien vive de la magia.":""}${am?` Cada combate ganado con ella te acostumbra: sus costes bajan poco a poco hasta la mitad (maestría ${(pj.maestria||{})[it.tipo]||0} de ${MAESTRIA_SUBE}).`:""}</p>`}
@@ -2119,7 +2120,7 @@ function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anil
  const arma=it.ranura==="arma"&&e.arma&&(TIPO_ARMA[e.arma.tipo]||"Contundente")!==(TIPO_ARMA[it.tipo]||"Contundente")?`<p class="nota">Daño: ${esc(TIPO_ARMA[e.arma.tipo]||"Contundente")} → ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:"";
  return`<div class="cmp"><h4>Frente a lo que llevas</h4><p class="nota">${quita.length?"Te quitarías: "+quita.map(x=>`${esc(x.nombre)} (${x.rareza}, nivel ${x.nivel})`).join(", "):"Esa ranura está libre."}</p>`+
   (filas.length?`<table>${filas.map(([k,a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const d=b-a;return`<tr><td>${ATR_NOMBRE[k]}</td><td>${a.toFixed(1)} → ${b.toFixed(1)}</td><td style="color:${d>0?"#7de07a":"#ff7a6a"};font-weight:700">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</td></tr>`}).join("")}</table>`:`<p class="nota">No cambia ninguna estadística.</p>`)+arma+`</div>`}
-const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}${armaVetada(pj,it)?" · un monje no puede usarlo":(r=>r?" · "+r:"")(rasgosEquipo(pj,it))}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
+const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}${armaVetada(pj,it)?" · un monje no puede usarlo":(r=>r?" · "+r:"")(rasgosEquipo(pj,it))}`:it.id&&OBJ[it.id]?objDe(it).d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
 const fmtPeso=p=>(Math.round(p*10)/10).toString().replace(".",",");
 // La caja es una sola para todo el grupo: cada compra o venta se avisa a los demás (n = movimientos ya contados).
 function moverCaja(id,d,ajeno){const c=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);c.c=Math.max(0,c.c+d);c.n=(c.n||0)+1;if(ajeno)verCaja(id);else mjEnviar("ca",{id,d})}
@@ -2367,7 +2368,7 @@ function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPC
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={usarFuera,actualizarHUD,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
@@ -2758,8 +2759,8 @@ function trValidaMio(){const T=MJ.trato,pj=E.pj;if(T.mio.cobre>pj.cobre)return"N
  for(const s of T.mio.sel){if(!pj.inventario.includes(s.ref)||s.n<1||s.n>(s.ref.n||1))return"Uno de los objetos ya no está en tu bolsa."}return null}
 function trCabe(){const T=MJ.trato,inv=E.pj.inventario.map(i=>({id:i.id,n:i.n||1,ref:i}));
  T.mio.sel.forEach(s=>{const x=inv.find(z=>z.ref===s.ref);if(x)x.n-=s.n});
- const vivos=inv.filter(x=>x.n>0),pilas={};vivos.forEach(x=>{if(x.id)pilas[x.id]=1});let slots=vivos.length;
- for(const it of T.suyo.items){if(it.id&&pilas[it.id])continue;slots++;if(it.id)pilas[it.id]=1}return slots<=BOLSA_MAX}
+ const vivos=inv.filter(x=>x.n>0),pilas={};vivos.forEach(x=>{if(x.id&&x.ref.kg===undefined)pilas[x.id]=1});let slots=vivos.length;
+ for(const it of T.suyo.items){const id=it.kg===undefined&&it.id;if(id&&pilas[id])continue;slots++;if(id)pilas[id]=1}return slots<=BOLSA_MAX}
 function trEjecutar(){const T=MJ.trato;if(!T||!(T.conf.yo&&T.conf.el&&T.mio.bloq&&T.suyo.bloq))return;const pj=E.pj;
  const e=trValidaMio()||(trCabe()?null:"No te cabe todo en la bolsa.");if(e){tratoCancelar(e,1);return}
  T.mio.sel.forEach(s=>{const n0=s.ref.n||1;if(s.n>=n0)pj.inventario.splice(pj.inventario.indexOf(s.ref),1);else s.ref.n=n0-s.n});
@@ -2829,7 +2830,7 @@ function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.som
    return{...b,items:mine}};
   if(P.vida<=0)P.vida=Math.max(1,Math.ceil(P.vidaMax*.1))}
  try{tc0(C)}finally{botin=b0}
- hum.forEach(h=>{const usados={};h.inv0.forEach(i=>{const x=h.inv.find(z=>z.id===i.id),k=i.n-(x?x.n:0);if(k>0)usados[i.id]=k});
+ hum.forEach(h=>{const usados={};const q=[...h.inv];h.inv0.forEach(i=>{const x=q.findIndex(z=>claveObj(z)===claveObj(i)),k=i.n-(x<0?0:q.splice(x,1)[0].n);if(k>0)usados[claveObj(i)]=(usados[claveObj(i)]||0)+k});
   const fin={a:h.jid,todos:n===E.multi.miembros.length,id:C.multi.id,res:C.fin,vida:h.vida>0?Math.round(h.vida):C.fin==="victoria"?Math.max(1,Math.ceil(h.vidaMax*.1)):0,mana:Math.round(h.mana),ene:Math.round(h.ene),sauce:h.sauceQ,usados,xp,cobre:rep[h.jid].cobre,items:rep[h.jid].items,caidos:caidos.map(m=>m.esp),lobunas:!!C.lobunas};MJ.fines[h.jid]=fin;mjEnviar("cb_fin",fin)});
  if(caidos.length)mjEnviar("mk",{esp:caidos.map(m=>m.esp),en:[E.multi.jid,...hum.map(h=>h.jid)]});
  mjEnviar("cb_x",{id:C.multi.id,motivo:"Ese combate ya ha terminado."});MJ.cbHost=null}}
@@ -2888,7 +2889,7 @@ function cbRemCerrar(msg){const R=MJ.cbRem;if(R)MJ.noAuto=R.id; // de ese combat
  if(R&&R.C){if(CB===R.C)CB=null;cerrarEscena(R.C)}else if(R&&!$("capa").hidden)cerrarModal();MJ.cbRem=null;bloqueo=null;teclas={};if(msg)aviso(msg,1)}
 function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
  pj.vida=num(m.vida,0,r.vida);pj.mana=num(m.mana,0,r.mana);pj.energia=num(m.ene,0,r.energia);if(m.sauce!==undefined)sauceHoy(num(m.sauce,0,3));
- const us=m.usados&&typeof m.usados==="object"?m.usados:{};for(const id in us){const it=pj.inventario.find(i=>i.id===id);if(it){it.n=(it.n||1)-num(us[id],0,99);if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}}
+ const us=m.usados&&typeof m.usados==="object"?m.usados:{};for(const c in us){let k=num(us[c],0,99);for(const it of pj.inventario.filter(i=>i.id&&claveObj(i)===c)){const q=Math.min(k,it.n||1);k-=q;it.n=(it.n||1)-q;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}}
  cbRemCerrar("");const res=m.res;
  if(res==="derrota"){try{evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`)}catch(e){}const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);E.bajoTecho=true;(m.todos?pasar:recuperar)(8*60);
   abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en ${ALDEA.posada.nombre}.</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:""}. Te queda un cuarto de tu Vida.</p><div class="botones"><button id="ok">Levantarse</button></div>`);
@@ -2932,7 +2933,7 @@ async function remRonda(R,m){const yo=E.multi.jid,k=m.st.al.findIndex(a=>a.jid==
 function remElegir(C,acc){const R=MJ.cbRem;if(!R||R.C!==C||C.ocupado)return;const a={tipo:acc.tipo,id:acc.id,obj:C.sel};
  if(acc.aliado!==undefined)a.dest=acc.aliado===0?{k:"h"}:{k:"a",i:acc.aliado-1+(acc.aliado-1>=R.k?1:0)};
  if(acc.tipo==="hab")contar("hab",acc.id);contar("acc",acc.tipo);
- if(acc.tipo==="objeto"){const it=C.invR.find(i=>i.id===acc.id);if(it&&--it.n<=0)C.invR.splice(C.invR.indexOf(it),1)}
+ if(acc.tipo==="objeto"){const it=C.invR.find(i=>i.id===acc.id&&i.kg===acc.kg);if(it&&--it.n<=0)C.invR.splice(C.invR.indexOf(it),1)}
  mjEnviar("cb_acc",{a:R.host,id:R.id,sig:R.sig,acc:a});C.menu="principal";C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>")}
 async function remFinal(R,m){const C=R.C;if(C&&C.vivo){C.fin=["victoria","derrota"].includes(m.res)?m.res:"huida";pintarMenu();const b=document.createElement("div");b.className="esc-fin "+C.fin;b.textContent={victoria:"¡Victoria!",derrota:"Caes…",huida:"Escapáis"}[C.fin];C.dom.querySelector(".esc-caja").append(b);await espera(1200)}
  if(MJ.cbRem===R)remFin(m)}
@@ -3011,7 +3012,7 @@ function dueloResolver(D,forzar){const A=D.accs,C=D.C;if(D.fin||!forzar&&!(A.h&&
  dueloManda(D,rondaDuelo(C,A.h,A.r),dueloFinal(C))}
 function dueloElegir(C,acc){const D=C.duelo;if(C.ocupado||D.fin||MJ.duelo!==D)return;const a={tipo:acc.tipo==="huir"?"rendirse":acc.tipo,id:acc.id};
  if(D.host&&a.tipo==="rendirse")return dueloManda(D,[],{g:"r",mot:"rinde"});
- if(a.tipo==="objeto"){D.objs++;const it=C.invR.find(i=>i.id===a.id);if(it&&--it.n<=0)C.invR.splice(C.invR.indexOf(it),1)}
+ if(a.tipo==="objeto"){D.objs++;const it=C.invR.find(i=>i.id===a.id&&i.kg===a.kg);if(it&&--it.n<=0)C.invR.splice(C.invR.indexOf(it),1)}
  C.menu="principal";C.ocupado=1;pintarMenu();info(`<p>Esperando a ${esc(mjNombre(D.con))}…</p>`);
  if(D.host){D.accs.h=a;return dueloResolver(D)}
  D.acc={a:D.con,id:D.id,sig:D.sig,acc:a};D.tAcc=Date.now();mjEnviar("du_acc",D.acc)}

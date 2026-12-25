@@ -201,7 +201,7 @@ function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nive
 // Los puños del monje son su arma: valen como un arma de su propio nivel (Común hasta el 4, Poco común desde el 5, como las de tienda). Se calcula al vuelo: la pieza guardada no cambia.
 const PUNOS_POCO=5;
 function piezaReal(pj,it){return it&&it.tipo==="no"&&pj.clase==="monje"?{...it,nivel:pj.nivel,rareza:pj.nivel>=PUNOS_POCO?"Poco común":"Común",atr:CLASES.monje.ataca,valor:valor(it),d:"Arma del monje: sube de nivel contigo"}:it&&it.tipo==="tela"&&pj.clase==="monje"?{...it,k:TUNICA_MONJE}:it}
-function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.entries(eq).forEach(([r,x])=>{const it=piezaReal(pj,x);if(it.atr===k&&!(r==="secundaria"&&it.ranura==="arma"))v=conEquipo(v,it)});Object.values(e).forEach(it=>v*=1+(modEquipo(pj,it)[k]||0));return v}
+function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.entries(eq).forEach(([r,x])=>{const it=piezaReal(pj,x);if(it.atr===k&&!(r==="secundaria"&&it.ranura==="arma"))v=conEquipo(v,it)});Object.values(e).forEach(it=>v*=1+(modEquipo(pj,it)[k]||0));return v+(pj.guiso&&pj.guiso.atr===k?pj.guiso.k:0)}
 // Mano Zurda: tipo de daño y ataque del segundo golpe, como si llevaras esa arma en la principal. El monje sin armas usa el otro puño. null = no hay segundo golpe.
 function zurdaDe(pj,flojera){if(pj.talento!=="Mano Zurda")return null;const{arma,secundaria:s,...resto}=pj.equipo,k=CLASES[pj.clase].ataca,f=flojera&&k==="des"?.8:1;
  if(!s&&pj.clase==="monje"&&(!arma||arma.tipo==="no"))return{arma:"no",base:TIPO_ARMA.no,atk:atrFinal(pj,k)*f};
@@ -343,7 +343,7 @@ function conFx(log,id,yo,obj){const h=HAB[id]||{},propio=fxPropio(id),ya=new Set
 function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=en[0];
  if(P.estados.Confusión&&rnd()<.3){log("Confundido, te golpeas a ti mismo.");golpe(C,P,P,{p:10,nombre:"Golpe torpe",nofalla:1,basico:1},P.ataca,P.base,log,rnd);return}
  if(acc.tipo==="defender"){P.defiende=1;P.ene=Math.min(P.eneMax,P.ene+Math.floor(C.pjBase.agu/5));log("Te pones en guardia.",{a:P,mejora:1,fx:"com_guardia"});if(P.sauceT&&P.sauceT.abrigo&&P.vida<P.vidaMax){const h=Math.min(P.vidaMax-P.vida,Math.round(P.vidaMax*P.sauceT.abrigo));P.vida+=h;log(`${P.sauceT.nombre}: ${P.nombre} recupera ${h} de Vida.`,{a:P,cura:h})}return}
- if(acc.tipo==="objeto")return usarObjeto(C,acc.id,OBJ[acc.id].vida?conFx(log,"com_curarse",P):log);
+ if(acc.tipo==="objeto")return usarObjeto(C,acc.id,OBJ[acc.id].vida?conFx(log,"com_curarse",P):log,acc.kg);
  if(acc.tipo==="atacar"){const f=P.mods.find(m=>m.basico),log0=log;log=conFx(log,f?"com_garras":fxArma(P.armaEq,P.base));const da=golpe(C,P,obj,{p:f?f.basico:10,nombre:"Ataque",basico:1},f?"mag":P.ataca,P.base,log,rnd);
   if(da>0&&!f&&obj.vida>0)for(const e in P.armaEst||{})if(DUR[e]&&!obj.estados[e]&&rnd()*100<probEstado(P,obj,e,P.armaEst[e],P.ataca))ponerEstado(C,P,obj,e,100,P.ataca,log,rnd);
   if(P.zurda&&!f&&obj.vida>0&&P.vida>0){const a0=P.a[P.ataca];P.a[P.ataca]=P.zurda.atk;try{golpe(C,P,obj,{p:5,nombre:"Mano Zurda",basico:1},P.ataca,P.zurda.base,conFx(log0,fxArma(P.zurda.arma,P.zurda.base)),rnd)}finally{P.a[P.ataca]=a0}}return}
@@ -401,8 +401,11 @@ const OBJ={
  agua_bendita:{nombre:"Agua de la Llama",icono:"tonico_mana",precio:30,quita:["Miedo","Confusión"],d:"Quita Miedo y Confusión"},
  racion:{nombre:"Hogaza de camino",icono:"racion",precio:4,eneP:.2,d:"+20 % de Energía"},
  empanada:{nombre:"Empanada de jabalí",icono:"racion",precio:12,vida:30,eneP:.25,d:"Cura 30 de Vida y +25 % de Energía"}};
+// Los peces llevan su peso (kg): cada uno es un objeto aparte, no se apila, y da según lo que pese (pesca.js).
+const claveObj=i=>i.kg!==undefined?i.id+"@"+i.kg:i.id;
+const objDe=it=>it.kg!==undefined&&typeof pezObj==="function"?pezObj(it):OBJ[it.id];
 const consumible=(id,n=1)=>({id,nombre:OBJ[id].nombre,tipo:OBJ[id].icono,n});
-function usarObjeto(C,id,log){const P=C.pj,o=OBJ[id],inv=C.inv,it=inv.find(i=>i.id===id);if(!it)return;
+function usarObjeto(C,id,log,kg){const P=C.pj,inv=C.inv,it=inv.find(i=>i.id===id&&i.kg===kg);if(!it)return;const o=objDe(it);
  if(--it.n<=0)inv.splice(inv.indexOf(it),1);
  const partes=[];if(o.vida){let h=Math.round(o.vida*(1+(P.sauceT&&P.sauceT.cuenco||0)));if(P.estados.Veneno)h=Math.round(h/2);delete P.estados.Sangrado;h=Math.min(h,P.vidaMax-P.vida);P.vida+=h;partes.push(`+${h} Vida`);log(`Bebes ${o.nombre}: +${h} de Vida.`,{a:P,cura:h});return}
  if(o.mana){const h=Math.min(o.mana,P.manaMax-P.mana);P.mana+=h;partes.push(`+${h} Maná`)}
