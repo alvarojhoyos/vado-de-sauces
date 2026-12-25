@@ -50,6 +50,127 @@ const PECES={
  ciego_temple:{nombre:"Ciego de temple",aguas:"temple",nivel:1,peso:.5,xp:4,precio:4,vida:14,F:1,dist:8,ast:30,pauta:[3,3,1,3],kg:[.2,1.2],cebo:"lombrices",col:["#d8c0b0","#fff0e6","#a88a7a"],t:[.6,.3],d:"Pálido y sin ojos. Le gusta el agua tibia y el ruido de martillo, que ya no hay."},
  barbo_hierro:{nombre:"Barbo de hierro",aguas:"temple",nivel:7,peso:.18,xp:26,precio:34,vida:70,eneP:.2,F:1.65,dist:11,ast:60,pauta:[2,5,1,3],kg:[3,15],cebo:"carne_cangrejo",col:["#5a5e68","#a8b0bc","#33363e"],placas:"#7c828e",bigotes:1,t:[.86,.4],d:"Siglo y medio bebiendo limaduras. Hay que quitarle el óxido antes que las espinas."},
  anguila_brasa:{nombre:"Anguila de brasa",aguas:"temple",nivel:10,peso:.05,xp:55,precio:80,vida:120,eneP:.3,F:1.9,dist:13,ast:90,pauta:[1,4,3,4],kg:[1,6],cebo:"carne_cangrejo",col:["#c84a1c","#ffd070","#6a200c"],largo:1,t:[1,.18],d:"Se templa sola: entra al rojo y sale enfadada. Se cocina de camino a casa."}};
+// ---------- los 100 peces de la tanda 1 (25-12-2026): más especies en las aguas de hoy ----------
+// Ficha corta: [id, nombre, nivel, cebo (m migas · l lombrices · c carne), maña, kg mín, kg máx, "color claro oscuro", largo y alto del dibujo, texto, extras].
+// Lo demás (fuerza, sedal, precio, lo que cura) sale del nivel. a = atributo que sube al comerlo (desde nivel 4).
+const ATR_TANDA={};
+const TANDA1={
+serena:[
+ ["gobio_vado","Gobio del Vado",1,"l","tranquilo",.03,.15,"#8c8660 #e2dcb4 #5c5638",.5,.28,"Pequeño y pecoso. Es el primer pez de casi todos los niños del Vado.",{pintas:"#4a4628"}],
+ ["bermejuela","Bermejuela",1,"m","cardumen",.02,.09,"#a8906a #f0d8c0 #745e40",.48,.3,"Aletas rojizas y muy curiosa. Nunca viene sola."],
+ ["cacho","Cacho del puente",1,"m","tranquilo",.1,.9,"#7c8a78 #dce4d0 #50604e",.68,.38,"Cabezón y tragón. Espera bajo el puente a que caiga pan."],
+ ["foxino","Foxino",1,"m","cardumen",.01,.04,"#8a9a5a #f0e0a0 #5a6834",.42,.24,"Diminuto, con una raya dorada. Indica que el agua está limpia.",{rayas:"#4a5428"}],
+ ["locha","Locha de piedra",1,"l","tranquilo",.02,.1,"#a08860 #e8d4ac #6c583a",.6,.22,"Vive entre los cantos y mira con bigotes.",{bigotes:1,pintas:"#5a4830"}],
+ ["escallo","Escallo",2,"l","tranquilo",.1,.7,"#8ea0a8 #eaf2f2 #5c6e76",.64,.34,"Plateado y nervioso, amigo de los remolinos."],
+ ["boga","Boga del Serena",2,"m","cardumen",.2,1.2,"#748898 #e4eef4 #4a5c6a",.74,.34,"Sube en bandos río arriba cuando huele pan."],
+ ["gardi","Gardí de cola roja",2,"m","tranquilo",.1,.8,"#9aa46a #f2e8b8 #b4503a",.6,.42,"La cola roja se ve antes que el pez."],
+ ["bordallo","Bordallo",3,"m","ladron",.2,1.1,"#8c9468 #e0dca8 #5a6040",.66,.4,"Chupa el pan del anzuelo con una educación insultante.",{zonas:["ribera_1","ribera_2"]}],
+ ["brema","Brema ancha",4,"l","fondeador",.5,3.5,"#a89a6c #ecdfb0 #736642",.72,.62,"Plana como una tabla de pan. Cuando se tumba, pesa el doble.",{a:"dff",zonas:["ribera_2","ribera_3"]}],
+ ["rutilo","Rutilo de ojo rojo",4,"m","saltarin",.2,1.5,"#8898a0 #f0f4f4 #a84838",.66,.4,"Dicen que no duerme. El ojo ayuda al rumor.",{a:"per"}],
+ ["timalo","Tímalo de estandarte",4,"l","saltarin",.3,2,"#6a7c90 #d4dce8 #444e6a",.78,.36,"Lleva la aleta alta como un pendón en día de feria.",{a:"des",zonas:["ribera_1"],pintas:"#2a3450"}],
+ ["lisa_rio","Lisa remontada",5,"m","corredor",.5,3,"#8c9ca8 #eef2f4 #586874",.84,.32,"Vino del mar y no piensa volver.",{a:"vol",rayas:"#70828e"}],
+ ["salvelino","Salvelino del molino",5,"l","tramposo",.3,2.5,"#4c6050 #e8884a #2e3c32",.78,.36,"Vientre de brasa y malas intenciones junto a la rueda.",{a:"fue",pintas:"#f0c080",zonas:["ribera_1"]}],
+ ["carpa_espejo","Carpa espejo",6,"m","ladron",2,12,"#8a7040 #f0dca0 #5c4826",.8,.56,"Pocas escamas, grandes como monedas.",{a:"vit",placas:"#e8d490",zonas:["ribera_2","ribera_3"]}],
+ ["salmon_serena","Salmón del Serena",6,"c","saltarin",2,14,"#7a8c9c #f0c0b0 #4c5c6c",.92,.36,"Remonta saltando las presas. No le gusta que lo interrumpan.",{a:"vol",pintas:"#38424c",zonas:["ribera_1"]}],
+ ["lucioperca","Lucioperca turbia",7,"c","tramposo",1.5,9,"#687048 #d8d8b0 #424830",.92,.34,"Mitad lucio, mitad perca, entera desconfiada.",{a:"per",rayas:"#38402a",horas:["atardecer","noche"],zonas:["ribera_2","ribera_3"]}],
+ ["reo_plata","Reo de plata",8,"l","corredor",1,7,"#90a4b8 #fafcff #5a6c80",.9,.34,"Una trucha que se fue al mar y volvió con ínfulas.",{a:"des",pintas:"#404c60",horas:["amanecer","noche"]}]],
+carrizal:[
+ ["pardilla","Pardilla",1,"m","cardumen",.01,.08,"#9a8c64 #e8dcb0 #6a5c3c",.48,.3,"Parda por fuera y por dentro. Abunda donde bebe el ganado."],
+ ["colmilleja","Colmilleja",1,"l","tranquilo",.01,.05,"#b09c68 #f0e4bc #74603a",.56,.18,"Se entierra en el fango y deja fuera los ojos.",{largo:1}],
+ ["carpin","Carpín de abrevadero",1,"m","tranquilo",.05,.6,"#a87c38 #ecc878 #70501e",.56,.48,"Aguanta barro, sequía y pisotones de vaca."],
+ ["jarabugo","Jarabugo",2,"l","ladron",.01,.06,"#7c8c6c #e0e8c8 #525e42",.46,.24,"Tan pequeño que se come el cebo por partes."],
+ ["espinoso","Espinoso",2,"l","tranquilo",.01,.03,"#5c7060 #e07858 #3a483e",.48,.26,"Construye nido y lo defiende con tres agujas.",{placas:"#304038"}],
+ ["tenca_dorada","Tenca de cañada",3,"l","fondeador",.3,2,"#8c8030 #e8d868 #5c541c",.7,.46,"La pastora dice que trae suerte si la devuelves mirando al este."],
+ ["perca_sol","Pez sol",4,"m","ladron",.05,.4,"#4c8c88 #f0b040 #2c5c5a",.52,.52,"Redondo, colorido y con muy mal carácter.",{a:"mag",pintas:"#e87830"}],
+ ["black_bass","Bocagrande de charco",5,"c","saltarin",.5,3.5,"#5c7440 #dce0a8 #3a4c28",.78,.46,"Se traga cualquier cosa que quepa. Y alguna que no.",{a:"fue",rayas:"#32401e"}],
+ ["locha_vieja","Locha barbuda",6,"l","fondeador",.3,1.8,"#80684c #d8c4a0 #54422e",.76,.22,"Anuncia tormenta revolviéndose en el lodo.",{a:"dff",bigotes:1,largo:1,horas:["atardecer","noche"]}],
+ ["carpa_cornuda","Carpa de los carneros",7,"m","acorazado",2,11,"#74603c #d8bc80 #4a3c24",.84,.54,"Tiene dos bultos en la frente y embiste los anzuelos.",{a:"vit",placas:"#c0a468"}]],
+acequia:[
+ ["bagrejo","Bagrejo",1,"m","cardumen",.03,.2,"#8098a0 #e8f0f0 #52686e",.54,.28,"Baja en fila india por la acequia."],
+ ["lamprehuela","Lamprehuela",1,"l","tranquilo",.01,.04,"#a8986c #ecdcb0 #70643e",.54,.16,"Un hilo con ojos. Le gusta la piedra mojada.",{largo:1}],
+ ["cavilat","Cavilat",1,"l","tranquilo",.01,.07,"#6c6458 #c8bca8 #443e36",.48,.34,"Mucha cabeza para tan poco pez.",{pintas:"#2e2a24"}],
+ ["barbito","Barbo culirrojo",1,"l","tranquilo",.1,.7,"#a88858 #ecd8ac #b4523a",.66,.32,"Barbo de montaña que nunca creció del todo.",{bigotes:1}],
+ ["fraile","Frailecillo de acequia",2,"m","ladron",.02,.1,"#6a7a5c #d8dcb8 #44503a",.5,.3,"Asoma la capucha entre las piedras y roba pan.",{rayas:"#38442e"}],
+ ["trucha_arroyo","Trucha de arroyo",3,"l","saltarin",.1,.8,"#8c7c44 #f0dc94 #5c5028",.68,.34,"Pequeña y rabiosa. Salta más de lo que mide.",{pintas:"#b4402c"}],
+ ["anguilino","Anguila de piedra",4,"l","calambre",.2,1.2,"#585c54 #b8bcac #383c34",.9,.18,"Se mete entre las losas y hay que convencerla.",{a:"des",largo:1}],
+ ["carpa_terraza","Carpa de terraza",4,"m","tranquilo",.5,3,"#b47c3c #f0c884 #7c5024",.74,.52,"Engorda con lo que cae de los huertos.",{a:"vit"}],
+ ["salto_pena","Saltarrocas",5,"l","saltarin",.2,1.4,"#5c6c80 #d0d8e4 #3a4658",.7,.3,"Sube la acequia a brincos, contra toda lógica de agua.",{a:"vol",pintas:"#e0e8f4"}],
+ ["trucha_nieve","Trucha del deshielo",6,"l","corredor",.6,3.5,"#8ca4b0 #f4fcff #586c7a",.82,.34,"Solo come cuando el agua baja helada de la Peña.",{a:"dff",pintas:"#385060",horas:["amanecer"]}],
+ ["barbo_pizarra","Barbo de cantera",7,"c","fondeador",1.5,8,"#565a62 #b4b8c0 #36383e",.84,.38,"Ha roto más sedales que piedras un cantero.",{a:"fue",bigotes:1,placas:"#80848c"}]],
+gruta:[
+ ["gobio_gruta","Gobio pálido",1,"m","tranquilo",.02,.1,"#c8bcb0 #f4ece4 #94887c",.48,.26,"Nunca ha visto el sol y no lo echa de menos."],
+ ["blenio_ciego","Blenio sin ojos",1,"m","tranquilo",.02,.09,"#b8a4a0 #ecdcd8 #86706c",.52,.3,"Reconoce las voces. Se esconde de las que gritan."],
+ ["lubrigante","Quisquilla de cueva",1,"m","cardumen",.01,.03,"#d8a890 #fce4d4 #a07460",.4,.22,"Transparente como un suspiro. Se ve lo que ha comido.",{bigotes:1}],
+ ["sargo_sombra","Sargo de sombra",1,"l","tranquilo",.1,.9,"#585c70 #b0b4c8 #383c4c",.6,.5,"Vive en la boca de la gruta, donde aún entra la marea.",{rayas:"#2c2e3c"}],
+ ["cabracho_hondo","Cabrachillo",2,"l","ladron",.1,.6,"#a0503c #e8b090 #6c3224",.54,.44,"Pincha primero y pregunta nunca.",{placas:"#7c3828"}],
+ ["brotola","Brótola de grieta",3,"c","fondeador",.3,2.5,"#6c5448 #c8ac9c #463630",.82,.34,"Barbilla en el mentón y ganas de no salir.",{bigotes:1}],
+ ["salmonete_luz","Salmonete de fuego frío",4,"l","fantasma",.1,.8,"#c46c80 #ffd4dc #84405a",.62,.34,"Brilla rosado al moverse. Quieto, desaparece.",{a:"mag",bigotes:1,pintas:"#e8f4ff"}],
+ ["morena_gruta","Morena de la cueva",5,"c","calambre",1,8,"#4c5c3c #c0c870 #303c26",.94,.2,"Abre la boca para respirar. Parece otra cosa.",{a:"fue",largo:1,pintas:"#d0d060"}],
+ ["pez_piedra","Pez piedra",6,"c","acorazado",.5,3,"#5c5850 #a8a090 #3a3832",.66,.56,"Si lo pisas, lo recuerdas. Si lo pescas, también.",{a:"dff",placas:"#787060"}],
+ ["mero_hondo","Mero de la bóveda",7,"c","fondeador",5,30,"#54483c #a8947c #342c24",.94,.54,"Cabe justo en su agujero y lleva años sin moverlo.",{a:"vit",pintas:"#8c7c64"}]],
+charca:[
+ ["gambusia","Gambusia",1,"m","cardumen",.01,.02,"#90a080 #e4f0d0 #607050",.4,.24,"Se come los mosquitos. El oasis le está agradecido."],
+ ["fartet","Fartet rayado",1,"m","tranquilo",.01,.03,"#b8a868 #f4ecc0 #7c6c3c",.42,.32,"Rayas de pijama y vida sencilla.",{rayas:"#584c28"}],
+ ["tilapia_palma","Mojarra del palmeral",1,"m","tranquilo",.1,1.2,"#788470 #d4dcc4 #4c5444",.64,.54,"Guarda a las crías en la boca. Muy responsable.",{rayas:"#48503e"}],
+ ["cacho_sal","Cacho salobre",1,"l","tranquilo",.1,.6,"#a0a488 #eeeedc #6c705a",.6,.36,"El agua salada le parece sosa."],
+ ["saltasal","Saltasal",2,"l","saltarin",.02,.15,"#c09870 #f8e0c0 #886448",.48,.3,"Sale a tomar el sol a la orilla y vuelve ofendido."],
+ ["barbo_oasis","Barbo del datilar",3,"l","corredor",.4,2.5,"#c09440 #f4dc90 #846224",.78,.36,"Come dátiles caídos. Se le nota en el sabor.",{bigotes:1}],
+ ["cromis","Joya del pozo",4,"m","ladron",.05,.4,"#b43c48 #6cd4e4 #74222c",.56,.44,"Rojo con motas turquesa. Los niños no creen que sea real.",{a:"mag",pintas:"#8ce4f0"}],
+ ["siluro_arena","Bagre de arena",5,"c","fondeador",1,7,"#c0a878 #f0e0bc #887450",.88,.34,"Se arrastra por el fondo como quien cruza un desierto.",{a:"dff",bigotes:1}],
+ ["anguila_duna","Anguila de duna",5,"l","calambre",.3,2,"#b08c50 #ecd498 #78602e",.94,.18,"Se mete en la arena húmeda hasta la luna siguiente.",{a:"des",largo:1,horas:["atardecer","noche"]}],
+ ["coracino","Coracino del pozo hondo",6,"l","acorazado",1,6,"#4c5464 #9ca8bc #303644",.7,.54,"Negro azulado y con coraza. Nadie sabe lo hondo que es el pozo.",{a:"vit",placas:"#6c7890"}],
+ ["pez_espejismo","Pez espejismo",8,"m","fantasma",.2,1.5,"#98c4d0 #fff4dc #c8a870",.7,.44,"Lo ves, tiras, no está. Luego sí.",{a:"per",horas:["tarde","atardecer"]}]],
+playa:[
+ ["sardina","Sardina",1,"m","cardumen",.02,.15,"#5c88a8 #f4f8fc #3a5c78",.6,.24,"Plata viva. A la brasa no hay quien le discuta."],
+ ["gobio_mar","Chaparrudo",1,"l","tranquilo",.02,.1,"#8c7860 #d8c4a4 #5c4e3e",.48,.34,"Vive en los charcos de marea y se cree enorme.",{pintas:"#4c3e2e"}],
+ ["aguja","Aguja de mar",1,"m","tranquilo",.05,.5,"#5c9c88 #e0f4e8 #3a6c5c",.96,.16,"Pico largo, cuerpo largo, paciencia corta.",{largo:1}],
+ ["salema","Salema rayada",1,"m","cardumen",.1,.9,"#8ca4b4 #f0f4e8 #d0a838",.66,.4,"Rayas doradas. Pasa en bando mirando de reojo.",{rayas:"#d0a838"}],
+ ["caballa","Caballa",3,"l","corredor",.2,1.2,"#38788c #e4f0f4 #1e4c5c",.76,.28,"No sabe nadar despacio.",{rayas:"#14303c"}],
+ ["pulpera","Lubina de rompiente",4,"c","tramposo",.5,5,"#788894 #eef2f6 #4c5a64",.86,.36,"Caza entre la espuma y finge que no le interesas.",{a:"des"}],
+ ["lenguado","Lenguado",5,"l","fondeador",.3,2.5,"#a48c64 #f4ead0 #705c3c",.84,.4,"Los dos ojos al mismo lado y ambos te juzgan.",{a:"dff",pintas:"#604c30"}],
+ ["peje_ancla","Corvina de los Restos",7,"c","corredor",4,25,"#8c8478 #e8dcc8 #5c564c",.94,.4,"Ronca bajo los barcos hundidos.",{a:"vit",horas:["atardecer","noche"]}],
+ ["pez_espada","Aguja imperial",9,"c","saltarin",20,90,"#34507c #d4e0f0 #1e2e4c",1,.3,"Salta tan alto que tapa el sol un momento.",{a:"fue",rayas:"#6c8cc0"}],
+ ["marrajo_viejo","Marrajo de los Restos",10,"cebo_marrajo","corredor",60,160,"#566878 #dce4e8 #364450",1,.42,"Lleva un arpón oxidado en el lomo y la cuenta de quién se lo puso.",{a:"fue",zonas:["palmeral_2"]}]],
+termal:[
+ ["burbujo","Burbujo",1,"m","tranquilo",.01,.06,"#d89070 #ffe8d4 #a06048",.44,.44,"Redondo y tibio. Suelta burbujas al asustarse."],
+ ["gupi_vapor","Colilla de vapor",1,"m","cardumen",.01,.02,"#e8a040 #fff0c0 #b06820",.42,.26,"Una cola enorme con un pez pegado."],
+ ["molly_ceniza","Mollo de ceniza",1,"m","tranquilo",.01,.05,"#54504c #a8a098 #34302e",.48,.34,"Negro como el hollín de Hornalba."],
+ ["locha_tibia","Locha de balneario",1,"l","tranquilo",.02,.12,"#c8a488 #f4dcc8 #8c705a",.62,.2,"Hace masajes en los tobillos sin que se los pidan.",{largo:1,bigotes:1}],
+ ["lapillo","Lapillo",2,"l","ladron",.03,.2,"#9c4c3c #e89878 #683024",.5,.36,"Rojo oscuro, con motas como piedra volcánica.",{pintas:"#ffc070"}],
+ ["barbo_sulfuro","Barbo de azufre",3,"l","fondeador",.3,2,"#c4b040 #f8ec9c #887824",.76,.34,"Huele fuerte. Guisado, sorprendentemente bien.",{bigotes:1}],
+ ["tilapia_brasa","Mojarra escaldada",4,"m","tramposo",.3,2.2,"#d46c4c #ffd0b0 #944030",.66,.52,"Parece cocida de antemano. No lo está.",{a:"vit",rayas:"#8c3424"}],
+ ["pez_tubo","Sifón de caldera",5,"l","calambre",.2,1.5,"#7c6c5c #d4c4ac #50443a",.94,.18,"Vive en las viejas cañerías de los baños.",{a:"dff",largo:1}],
+ ["koi_termal","Carpa de la bañista",6,"m","saltarin",2,9,"#f0e8e0 #ffffff #d0502c",.82,.52,"Blanca con un sello rojo. Las ancianas la saludan.",{a:"dfm",pintas:"#d0502c"}],
+ ["pez_brasero","Escamahumo",7,"c","acorazado",1.5,8,"#44383c #e06830 #2a2024",.8,.46,"Entre escama y escama le sale un vaho naranja.",{a:"fue",placas:"#f08838"}],
+ ["rey_vapor","Señor de las nieblas",9,"larvas","fantasma",3,15,"#c0ccd8 #fcfcff #8494a8",.94,.46,"Solo asoma cuando el vapor no deja verse las manos.",{a:"mag",bigotes:1,horas:["noche","amanecer"]}]],
+vidrio:[
+ ["gobio_ceniza","Gobio de ceniza",1,"l","tranquilo",.02,.12,"#706a68 #c4bcb4 #484442",.48,.28,"Se confunde con la arena negra.",{pintas:"#302c2a"}],
+ ["pejerrey","Pejerrey de cristal",1,"m","cardumen",.02,.1,"#9cc4c8 #f4ffff #6c949c",.6,.2,"Se le ve la espina. A él no le importa."],
+ ["vaqueta","Vaquilla de roca",1,"l","tranquilo",.05,.3,"#a4644c #ecc4a4 #704030",.6,.4,"Curiosa. Muerde y se queda mirando.",{rayas:"#64382a"}],
+ ["castanuela","Castañuela negra",1,"m","cardumen",.03,.2,"#383844 #707088 #20202a",.54,.46,"Sombras con cola que rondan los cortados."],
+ ["salpa","Salpa de obsidiana",2,"m","ladron",.1,.8,"#2c3034 #788090 #141618",.68,.36,"Reluce como un filo recién roto.",{placas:"#a0acc0"}],
+ ["jurel_cristal","Jurel de cristal",3,"l","corredor",.3,2,"#6ca4bc #f0fcff #44748c",.78,.3,"Atraviesa las olas como si no estuvieran."],
+ ["pez_ballesta","Ballesta tiznada",4,"c","tramposo",.3,2,"#4c5868 #e8a850 #303844",.66,.56,"Levanta una espina como gatillo y se atranca.",{a:"per",placas:"#283040"}],
+ ["dentudo","Dentón de ceniza",5,"c","saltarin",1,7,"#80707c #e4d0d8 #544852",.82,.42,"Sonríe con todos los dientes. No es simpatía.",{a:"fue"}],
+ ["rascacio_lava","Cabracho de escoria",6,"c","acorazado",.5,3.5,"#8c2c24 #f08848 #581a14",.7,.52,"Rojo de horno y lleno de agujas.",{a:"dfm",placas:"#541810"}],
+ ["manta_humo","Raya de humo",7,"c","fondeador",5,28,"#48444c #b0a8b4 #2c2a30",.98,.3,"Vuela por debajo del agua y levanta nubes negras.",{a:"dff",pintas:"#8c8494"}]],
+hielo:[
+ ["gobio_escarcha","Gobio de escarcha",1,"l","tranquilo",.01,.07,"#98acb8 #e8f4fc #687c88",.46,.26,"Duerme con un ojo abierto y el otro helado."],
+ ["foxino_nieve","Foxino de nieve",1,"m","cardumen",.01,.04,"#b8ccd4 #ffffff #889ca8",.42,.24,"Se apelotona bajo el agujero buscando luz."],
+ ["acerina","Acerina",1,"l","tranquilo",.03,.2,"#8c8c5c #dcdcb0 #5c5c3a",.56,.38,"Babosa, espinosa y muy puntual en la sopa.",{pintas:"#48482c"}],
+ ["albur_polar","Albur de ventisca",2,"m","ladron",.05,.3,"#90a0b0 #f0f8ff #606c7c",.6,.26,"Come deprisa, que se enfría."],
+ ["coregono","Corégono azul",3,"m","cardumen",.2,1.5,"#6c8cb4 #e8f4ff #486084",.74,.34,"Azul como el hielo viejo."],
+ ["salvelino_artico","Salvelino rojo de hielo",4,"l","saltarin",.4,3,"#40586c #e45c38 #28384a",.8,.36,"El vientre rojo es lo único cálido del lago.",{a:"vit",pintas:"#f8c8a8"}],
+ ["timalo_hielo","Tímalo escarchado",5,"l","saltarin",.3,2,"#7890ac #e0ecfc #50647c",.78,.36,"Su aleta alta se queda tiesa al salir del agua.",{a:"des",pintas:"#34486c"}],
+ ["trucha_glaciar","Trucha glaciar",6,"c","corredor",2,12,"#b4ccd8 #ffffff #7c98a8",.9,.36,"Casi transparente. Se adivina por la sombra.",{a:"dff",pintas:"#688898"}],
+ ["salmon_blanco","Salmón de invierno",8,"c","tramposo",5,25,"#c8d4dc #fff4f0 #c06c5c",.94,.36,"Sube cuando todo lo demás se ha rendido.",{a:"vit",horas:["noche","amanecer"]}]]};
+{const C={m:"migas",l:"lombrices",c:"carne_cangrejo"},
+ // por nivel 1 a 10: experiencia, precio, lo que cura, fuerza, metros, astucia y lo común que es
+ XP=[3,5,9,12,16,19,23,28,33,58],PRE=[3,7,11,17,25,32,41,50,62,125],VID=[9,22,30,35,43,47,59,66,76,120],FZ=[.65,.85,1,1.15,1.3,1.3,1.45,1.5,1.65,1.95],DIS=[5,7,7,9,9,9,10,10,12,14],AST=[0,12,20,30,42,52,60,72,80,100],PES=[.6,.32,.25,.22,.17,.15,.11,.08,.06,.025],
+ PAUTA={tranquilo:[4,2,2,2],saltarin:[3,2,4,1],fondeador:[3,1,1,4],corredor:[2,4,1,2],tramposo:[3,3,1,2],calambre:[2,2,1,5],acorazado:[2,3,1,4],cardumen:[4,2,2,1],ladron:[3,3,2,1],fantasma:[2,3,4,2]};
+ for(const[agua,l]of Object.entries(TANDA1))for(const[id,nombre,nivel,cebo,m,a0,a1,col,tx,ty,d,x={}]of l){const i=nivel-1,{a,...y}=x;
+  PECES[id]={nombre,...(agua==="serena"?{solo:1}:{aguas:agua}),nivel,peso:PES[i],xp:XP[i],precio:PRE[i],vida:VID[i],F:FZ[i],dist:DIS[i],ast:AST[i],pauta:PAUTA[m],kg:[a0,a1],cebo:C[cebo]||cebo,col:col.split(" "),t:[tx,ty],d,m,...y};
+  if(a)ATR_TANDA[id]=a}}
 // ---------- rareza, maña, cañas y cebos (sistema de los 500 peces, 25-12-2026) ----------
 // Rareza de cada especie: la que diga su ficha (r) o la que sale de su nivel.
 const RAREZAS_PEZ=["Común","Poco común","Raro","Épico","Legendario"],MULT_RAREZA=[2,2.8,4,6,10];
@@ -66,15 +187,19 @@ for(const p of Object.values(PECES))p.m=p.m||"tranquilo";
 const CANAS={cana_pescar:{nombre:"Caña de pescar",nivel:1,F:1,merito:0},
  cana_fresno:{nombre:"Caña de fresno",nivel:4,precio:120,F:.93,merito:1,d:"Cede mejor: el sedal se tensa algo menos. Desde pescador 4"},
  cana_hierro:{nombre:"Caña con refuerzo de hierro",nivel:8,precio:450,F:.85,merito:2,d:"Aguanta peces fuertes. Desde pescador 8"},
- cana_hielo:{nombre:"Caña corta de hielo",nivel:7,precio:600,F:.8,merito:4,aguas:["hielo"],d:"Muy buena en el lago helado; fuera, como una de pescar. Desde pescador 7"},
- cana_mar:{nombre:"Caña de costa",nivel:7,precio:600,F:.8,merito:4,aguas:["playa","vidrio","gruta"],d:"Muy buena en el mar y las grutas marinas; fuera, como una de pescar. Desde pescador 7"},
- cana_maestra:{nombre:"Caña de maestro",nivel:14,precio:3000,F:.8,merito:5,d:"La que usan los que ya no tienen nada que demostrar. Desde pescador 14"}};
+ cana_hielo:{nombre:"Caña corta de hielo",nivel:7,precio:600,F:.8,merito:4,aguas:["hielo"],d:"Muy buena en el lago helado; fuera, como una de pescar. Se forja. Desde pescador 7"},
+ cana_mar:{nombre:"Caña de costa",nivel:7,precio:600,F:.8,merito:4,aguas:["playa","vidrio","gruta"],d:"Muy buena en el mar y las grutas marinas; fuera, como una de pescar. Se forja. Desde pescador 7"},
+ cana_maestra:{nombre:"Caña de maestro",nivel:14,precio:900,F:.8,merito:5,d:"La que usan los que ya no tienen nada que demostrar. Se forja. Desde pescador 14"}};
 function mejorCana(tiene,nivel,agua){const l=Object.entries(CANAS).filter(([id,c])=>tiene(id)&&nivel>=c.nivel).map(([id,c])=>c.aguas&&!c.aguas.includes(agua)?{id,...CANAS.cana_pescar,nombre:c.nombre}:{id,...c});
  return l.sort((a,b)=>b.merito-a.merito||a.F-b.F)[0]||null}
+// Lo que dejan los peces raros, épicos y legendarios al limpiarlos (1, 2 o 3): sirve para las cañas buenas y los cebos de legendario (forja.js).
+const MATERIALES_PEZ={escama_coraza:{nombre:"Escama acorazada",tipo:"piel",valor:40,d:"De peces raros con coraza"},piel_resbalosa:{nombre:"Piel resbaladiza",tipo:"piel",valor:36,d:"De peces raros alargados"},
+ espina_pez:{nombre:"Espina de pez grande",tipo:"colmillo",valor:30,d:"De peces raros con pintas o bigotes"},nacar_rio:{nombre:"Nácar",tipo:"gema",valor:45,d:"De los demás peces raros"}};
+function materialPez(id){const p=PECES[id];return p.r<2?null:[p.placas?"escama_coraza":p.largo?"piel_resbalosa":p.bigotes||p.pintas?"espina_pez":"nacar_rio",p.r-1]}
 // Peso y efectos al comer. Cada pez pescado es un objeto aparte con su kg: los grandes curan más (×0,8 a ×1,5) y valen más (×0,6 a ×2).
 // Desde nivel 4, comido fuera de combate, sube un atributo un rato (uno a la vez). Los de nivel 9 y 10 dan además +1 para siempre, una vez por especie y personaje (7 en todo el juego).
-const PEZ_RATO={barbo:"fue",lucio:"des",anguila:"des",siluro:"fue",trucha_luna:"mag",esturion:"dff",abuelo_rio:"dfm",sabalo:"des",lamprea:"vol",trucha_pizarra:"dff",congrio:"dff",rape_farol:"per",pulmonado:"vol",dorada:"per",raya_arena:"dff",carpa_banos:"dfm",escorpora:"dfm",vela_vidrio:"des",farra:"dff",lota:"vol",abuela_hielo:"dfm",bagre_bajante:"per",pez_nube:"mag",barbo_hierro:"dff",anguila_brasa:"fue"};
-const PEZ_SIEMPRE={esturion:"vit",abuelo_rio:"vol",rape_farol:"per",pez_nube:"mag",vela_vidrio:"des",abuela_hielo:"dff",anguila_brasa:"fue"};
+const PEZ_RATO={barbo:"fue",lucio:"des",anguila:"des",siluro:"fue",trucha_luna:"mag",esturion:"dff",abuelo_rio:"dfm",sabalo:"des",lamprea:"vol",trucha_pizarra:"dff",congrio:"dff",rape_farol:"per",pulmonado:"vol",dorada:"per",raya_arena:"dff",carpa_banos:"dfm",escorpora:"dfm",vela_vidrio:"des",farra:"dff",lota:"vol",abuela_hielo:"dfm",bagre_bajante:"per",pez_nube:"mag",barbo_hierro:"dff",anguila_brasa:"fue",...ATR_TANDA};
+const PEZ_SIEMPRE={esturion:"vit",abuelo_rio:"vol",rape_farol:"per",pez_nube:"mag",vela_vidrio:"des",abuela_hielo:"dff",anguila_brasa:"fue",marrajo_viejo:"dfm"};
 const ratoPez=id=>({k:PECES[id].nivel>=7?3:2,h:PECES[id].nivel>=9?8:6});
 const tallaPez=(id,kg)=>{const[a,b]=PECES[id].kg;return Math.max(0,Math.min(1,(kg-a)/(b-a)))};
 // Precio de venta: la especie (precio), su rareza y el peso de esa pieza. La tienda paga la mitad del valor.
@@ -107,9 +232,12 @@ const pescaAqui=(p,mapa)=>{const w=AGUAS[mapa]||"serena";return p.aguas?p.aguas=
 const CEBOS={migas:["Migas de pan","Gratis. Cualquier pez puede morder, y a algunos les encantan."],lombrices:["Lombrices","Atraen a truchas, percas, tencas, barbos y anguilas."],carne_cangrejo:["Carne de cangrejo","Para los grandes cazadores del río."],
  grillos:["Grillos","Para los saltarines y los corredores."],masa:["Masa de pan y queso","Para los que gustan de las migas, y salen piezas más grandes."],larvas:["Larvas de junco","Atraen a los peces menos corrientes."],
  cebo_serena:["Mosca del Serena","Cebo del Vado: para las aguas del Serena."],cebo_carrizo:["Gusano de abrevadero","Cebo de Prado Hondo: para la Cañada del Carrizo."],cebo_pena:["Queso de cueva","Cebo de la Peña: para la acequia y las grutas."],
+ cebo_abuelo:["Corazón del Remanso","Solo el Abuelo del río le hace caso. Se cocina."],cebo_abuela:["Ofrenda de pan negro","La Abuela del hielo la reconoce. Se cocina."],cebo_brasa:["Yema de fragua","Lo único que despierta a la Anguila de brasa. Se cocina."],cebo_marrajo:["Señuelo del arponero","El que usaba quien clavó aquel arpón. Se cocina."],
  cebo_oasis:["Dátil fermentado","Cebo del Oasis: para las charcas y la playa."],cebo_hornalba:["Pasta de ceniza","Cebo de Hornalba: para los baños y la costa de vidrio."],cebo_hielo:["Tripa ahumada","Cebo de Albanieve: para el hielo."]};
 const CEBO_AGUAS={cebo_serena:["serena"],cebo_carrizo:["carrizal"],cebo_pena:["acequia","gruta"],cebo_oasis:["charca","playa"],cebo_hornalba:["termal","vidrio"],cebo_hielo:["hielo"]};
-const PRECIO_CEBO={lombrices:2,grillos:4,masa:3,larvas:8,cebo_serena:6,cebo_carrizo:6,cebo_pena:6,cebo_oasis:6,cebo_hornalba:6,cebo_hielo:6};
+const PRECIO_CEBO={lombrices:2,grillos:4,masa:3,larvas:8,cebo_serena:6,cebo_carrizo:6,cebo_pena:6,cebo_oasis:6,cebo_hornalba:6,cebo_hielo:6,cebo_abuelo:40,cebo_abuela:40,cebo_brasa:40,cebo_marrajo:40};
+// Cada legendario solo muerde su cebo especial, que no se vende: se cocina con lo que dejan los peces raros.
+for(const[id,c]of[["abuelo_rio","cebo_abuelo"],["abuela_hielo","cebo_abuela"],["anguila_brasa","cebo_brasa"],["marrajo_viejo","cebo_marrajo"]])PECES[id].cebo=c;
 // Cuánto multiplica el cebo las ganas de picar de un pez.
 function gustaCebo(p,cebo){const w=p.aguas||"serena",reg=CEBO_AGUAS[cebo];
  if(reg)return reg.includes(w)?2:.3;
@@ -129,8 +257,8 @@ const PescaMotor=(()=>{
  const suCebo=(p,o)=>p.cebo===o.cebo||!!(CEBO_AGUAS[o.cebo]&&CEBO_AGUAS[o.cebo].includes(p.aguas||"serena")),cana=o=>(o.cana&&o.cana.merito)||0;
  // Probabilidad (en %) de que pique ese legendario o ese épico en este lance. Sin las condiciones, 0: la suerte no las sustituye.
  function probRaro(id,o){const p=PECES[id];if(!sitio(p,o))return 0;
-  if(p.r===4){if(o.tiene&&o.tiene[id]||!suCebo(p,o)||aDeshora(p,o)||p.zonas&&!p.zonas.includes(o.mapa))return 0;
-   return Math.min(20,3+.6*(o.nivel-p.nivel)+cana(o)+(CEBO_AGUAS[o.cebo]?4:0))+(o.suerte||0)}
+  if(p.r===4){if(o.tiene&&o.tiene[id]||p.cebo!==o.cebo||aDeshora(p,o)||p.zonas&&!p.zonas.includes(o.mapa))return 0;
+   return Math.min(20,3+.6*(o.nivel-p.nivel)+cana(o)+4)+(o.suerte||0)}
   const m=(4+(o.nivel-p.nivel)+cana(o)+(suCebo(p,o)?6:0)+(o.cebo==="larvas"?4:0))*(aDeshora(p,o)?.25:1)*(p.zonas&&!p.zonas.includes(o.mapa)?.3:1);
   return Math.min(40,m)+(o.suerte||0)*(m>0)}
  function elegirPez(o,rnd=Math.random){const ids=Object.keys(PECES);
@@ -269,7 +397,8 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   L[C.id]={n:(r?r.n:0)+1,max:Math.max(C.kg,r?r.max:0),dia:r?r.dia:fecha(E.min).diaAbs};
   const cabe=aBolsa(E.pj,{...consumible(C.id),nombre:`${p.nombre} (${kgTxt(C.kg)})`,kg:C.kg,valor:valorPez(C.id,C.kg)}),sube=U.subir(E,"pesca",p.xp*n,"pescador");V.muestra=C.id;
   let otro="";if(p.m==="cardumen"&&Math.random()<.35){const kg=Math.round((p.kg[0]+(p.kg[1]-p.kg[0])*.4*Math.random())*100)/100;if(aBolsa(E.pj,{...consumible(C.id),nombre:`${p.nombre} (${kgTxt(kg)})`,kg,valor:valorPez(C.id,kg)})){L[C.id].n++;otro=`Venía otro detrás, de ${kgTxt(kg)}.`}}
-  const premio=premioAgua(E,p.aguas||"serena");
+  const mp=materialPez(C.id);if(cabe&&mp&&aBolsa(E.pj,itemBib(mp[0],mp[1])))otro+=` Al limpiarlo apartas ${mp[1]} de ${MATERIALES_PEZ[mp[0]].nombre.toLowerCase()}.`;
+  const premio=[premioAgua(E,p.aguas||"serena"),typeof retoCaptura==="function"?retoCaptura(E,C.id,C.kg):""].filter(Boolean).join(" ");JP.enviar("rz",{id:C.id,kg:C.kg,quien:E.pj.nombre});
   const l=[`Pescas ${p.nombre} de ${kgTxt(C.kg)}.`,cabe?(C.grande?"Es una pieza enorme: cura y vale más.":""):"Tu bolsa está llena: lo devuelves al río.",otro,nuevo?`Nuevo en tu libro de peces: ${RAREZAS_PEZ[p.r].toLowerCase()}.`:rec?"¡Es tu mejor marca!":"",premio,sube].filter(Boolean);
   acabar(l.join(" "),1)};
  const acabar=(t,bien)=>{V.fase="fin";V.C=null;registrar(t);cierraLance();guardar();actualizarHUD();pintarBarras();const n=quedan();
@@ -331,8 +460,9 @@ function libroPeces(el){const{esc}=JP,E=JP.E();
  const L=E.peces||{},oculta=w=>AGUA_OCULTA[w]&&!(E.visto||{})[AGUA_OCULTA[w]],ids=Object.keys(PECES).filter(k=>!oculta(PECES[k].aguas)),U=oficioUtil,niv=U.nivelOficio(U.oficio(E,"pesca").xp,"pesca");
  const F=FILTRO_PEZ,aguas=Object.keys(AGUA_NOMBRE).filter(w=>!oculta(w)),pasa=k=>(F.rareza===""||PECES[k].r===+F.rareza)&&(!F.ver||(F.ver==="si")===!!L[k]);
  const sel=(k,t,ops)=>`<label style="display:inline-flex;gap:6px;align-items:center;margin-right:14px">${t} <select style="width:auto" data-f="${k}"><option value="">Todo</option>${ops.map(([v,n])=>`<option value="${v}"${String(F[k])===String(v)?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`;
- const ficha=k=>{const p=PECES[k],r=L[k];return`<article class="${r?"":"oculto"}"><canvas width="96" height="48" data-pez="${k}"></canvas><div><b>${r?esc(p.nombre):"Sin descubrir"}</b>${r?`<p>${esc(p.d)}</p><p class="nota">${RAREZAS_PEZ[p.r]} · ${MANAS[p.m][0]} · pica ${pezCuando(p)}</p><p class="nota">Pescados: ${r.n} · Mejor marca: ${kgTxt(r.max)}</p>`:`<p class="nota">${esc(pistaPez(p))}</p><p class="nota">${p.nivel>niv?`Pide pescador ${p.nivel}.`:""}</p>`}</div></article>`};
- el.innerHTML=`<div class="pz-libro"><h2>Libro de peces</h2><p>${ids.filter(k=>L[k]).length} de ${ids.length} especies · Oficio de pescador: ${U.estado(E,"pesca")}</p><p class="pz-filtros">${sel("agua","Agua",aguas.map(w=>[w,AGUA_NOMBRE[w]]))} ${sel("rareza","Rareza",RAREZAS_PEZ.map((n,i)=>[i,n]))} ${sel("ver","Ver",[["si","Pescados"],["no","Sin descubrir"]])}</p>${aguas.filter(w=>!F.agua||w===F.agua).map(w=>{const t=ids.filter(k=>(PECES[k].aguas||"serena")===w),l=t.filter(pasa);return l.length?`<h3 class="eq-t">${AGUA_NOMBRE[w]} · ${t.filter(k=>L[k]).length} de ${t.length}</h3><div class="pz-lista">${l.map(ficha).join("")}</div>`:""}).join("")}</div>`;
+ const ficha=k=>{const p=PECES[k],r=L[k];return`<article class="${r?"":"oculto"}"><canvas width="96" height="48" data-pez="${k}"></canvas><div><b>${r?esc(p.nombre):"Sin descubrir"}</b>${r?`<p>${esc(p.d)}</p><p class="nota">${RAREZAS_PEZ[p.r]} · ${MANAS[p.m][0]} · pica ${pezCuando(p)}</p><p class="nota">Pescados: ${r.n} · Mejor marca: ${kgTxt(r.max)}</p>${(g=>g&&g.quien!==E.pj.nombre?`<p class="nota">Récord del grupo: ${kgTxt(g.kg)} (${esc(g.quien)})</p>`:"")((E.recGrupo||{})[k])}`:`<p class="nota">${esc(pistaPez(p))}</p><p class="nota">${p.nivel>niv?`Pide pescador ${p.nivel}.`:""}</p>`}</div></article>`};
+ el.innerHTML=`<div class="pz-libro"><h2>Libro de peces</h2><p>${ids.filter(k=>L[k]).length} de ${ids.length} especies · Oficio de pescador: ${U.estado(E,"pesca")}</p>${typeof retosHTML==="function"?retosHTML(E,esc):""}<p class="pz-filtros">${sel("agua","Agua",aguas.map(w=>[w,AGUA_NOMBRE[w]]))} ${sel("rareza","Rareza",RAREZAS_PEZ.map((n,i)=>[i,n]))} ${sel("ver","Ver",[["si","Pescados"],["no","Sin descubrir"]])}</p>${aguas.filter(w=>!F.agua||w===F.agua).map(w=>{const t=ids.filter(k=>(PECES[k].aguas||"serena")===w),l=t.filter(pasa);return l.length?`<h3 class="eq-t">${AGUA_NOMBRE[w]} · ${t.filter(k=>L[k]).length} de ${t.length}</h3><div class="pz-lista">${l.map(ficha).join("")}</div>`:""}).join("")}</div>`;
+ const en=el.querySelector("#pzEntrega");if(en)en.onclick=()=>{const p=entregaEncargo(E);if(p){JP.registrar(`Entregas el encargo y cobras ${dinero(p)}.`);JP.guardar();JP.actualizarHUD()}libroPeces(el)};
  el.querySelectorAll("[data-f]").forEach(s=>s.onchange=()=>{F[s.dataset.f]=s.value;libroPeces(el)});
  el.querySelectorAll("[data-pez]").forEach(c=>{const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(dibujoPez(c.dataset.pez),0,0,96,48);if(!L[c.dataset.pez]){x.globalCompositeOperation="source-in";x.fillStyle="#6a5236";x.fillRect(0,0,96,48)}});
 }
@@ -346,4 +476,4 @@ if(typeof window!=="undefined"&&typeof MAPAS!=="undefined"){
   if(mejor){[o.x,o.y]=mejor;delete o.solido;movio=1}});if(movio)m.listo=0});
  window.puntosAlAgua=alAgua; // lo llama continente.js, cuando ya están todos los mapas
  alAgua();const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();alAgua()}}
-if(typeof module!=="undefined")module.exports={RAREZAS_PEZ,MANAS,CANAS,mejorCana,mermaPez,PEZ_RATO,PEZ_SIEMPRE,datosPez,valorPez,PECES,AGUAS,CEBOS,PescaMotor,PESCA_LANCES,PESCA_MIN,PESCA_TURNOS};
+if(typeof module!=="undefined")module.exports={MATERIALES_PEZ,materialPez,RAREZAS_PEZ,MANAS,CANAS,mejorCana,mermaPez,PEZ_RATO,PEZ_SIEMPRE,datosPez,valorPez,PECES,AGUAS,CEBOS,PescaMotor,PESCA_LANCES,PESCA_MIN,PESCA_TURNOS};
