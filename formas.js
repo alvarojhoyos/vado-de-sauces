@@ -105,3 +105,38 @@
  SUELO.risco_c=(x,y)=>SUELO.risco(x,y);SUELO.vacio=()=>{const t=P64();t.r(0,0,64,64,"#1b1c28");return t};
  SUELO.escalera=()=>{const t=P64();for(let j=0;j<64;j+=16){t.r(0,j,64,16,"#867a78");t.r(0,j,64,3,"#b0a29e");t.r(0,j+12,64,4,"#4a4346")}return t};
 }
+
+// ---------- bordes naturales: el suelo no cambia en línea recta ni en esquina, sino con un contorno redondeado e irregular ----------
+// Solo es dibujo: por dónde se pasa sigue saliendo de m.suelo, casilla a casilla. Junto a agua, lava, paredes, puertas, salidas y bordes el contorno se aparta de su casilla menos de media;
+// lejos de todo eso, donde pisar un suelo u otro da igual, caminos y claros serpentean hasta una casilla y media. Lo construido (adoquín, puente, vías, bancales, madera…) sigue recto.
+const SUAVE=new Set(["pasto","flores","colina","tierra","arena","agua","lava","hielo","nieve","ceniza","roca","grava","barro","hierba_seca","bosque","hojarasca","sendero_bosque","mina","pared_mina","pared_piedra"]);
+{const TONO=new Map(),osc=(c,l)=>{const k=c+l;let v=TONO.get(k);if(!v)TONO.set(k,v=oscurecer(c,l));return v},base=k=>k==="flores"?"pasto":k,BAJO=new Set(["agua","lava"]);
+ // Cuánto puede serpentear cada casilla, según lo lejos que esté de algo que no debe moverse. Se rehace al preparar el mapa.
+ const MARGEN=new WeakMap(),QUIETO=k=>!SUAVE.has(k)||SUELO_SOLIDO.has(k)||BAJO.has(k);
+ window.prepararSuave=m=>{if(m.interior)return;const w=m.w,h=m.h,d=m.suelo.map((f,y)=>f.map((k,x)=>QUIETO(k)?0:Math.min(x+1,y+1,w-x,h-y,9)));
+  for(const s of[...(m.puertas||[]),...(m.salidas||[])])for(let j=0;j<(s.h||1);j++)for(let i=0;i<(s.w||1);i++)for(const b of[0,1])if(d[s.y+j+b]&&d[s.y+j+b][s.x+i]!==undefined)d[s.y+j+b][s.x+i]=0;
+  for(let r=0;r<9;r++)for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const v=(d[y+b]||[])[x+a];if(v===r&&d[y][x]>r+1)d[y][x]=r+1}
+  MARGEN.set(m,d.map(f=>f.map(v=>Math.max(0,Math.min(1.5,(v-1)*.5)))))};
+ // Cuadro de una casilla que toca otro suelo suave, o null si a su alrededor es todo igual. fr: cuadro del agua.
+ window.cuadroSuave=(m,x,y,fr)=>{if(m.interior)return null;const mio=base(m.suelo[y][x]);if(!SUAVE.has(mio))return null;
+  const A=MARGEN.get(m)||[],am=(a,b)=>(A[Math.max(0,Math.min(m.h-1,y+b))]||[])[Math.max(0,Math.min(m.w-1,x+a))]||0,L=am(0,0)||am(1,0)||am(-1,0)||am(0,1)||am(0,-1)?3:1,Q=2*L+1;
+  const G=[],ks=[mio];for(let b=-L;b<=L;b++)for(let a=-L;a<=L;a++){let k=(m.suelo[y+b]||[])[x+a];k=k&&SUAVE.has(k)?base(k):mio;if(!ks.includes(k))ks.push(k);G.push(ks.indexOf(k))}
+  if(ks.length<2||fr&&!ks.includes("agua"))return null;
+  const T=ks.map((k,q)=>SUELO[k](x,y,k==="agua"?fr:k==="pasto"&&m.suelo[y][x]==="flores"?1:0)),t=P64(),N=ks.length,W=new Float32Array(N),K=new Uint8Array(32*37),M=new Float32Array(32*37);
+  // de media en media casilla: manda el suelo que más pesa entre las cuatro casillas más cercanas, con la posición movida por un ruido
+  const OU=[],OV=[];if(L>1)for(let r=0;r<6;r++)for(let c=0;c<5;c++){const X=x*64+c*16,Y=y*64+(r-1)*16;OU.push((suave(X,Y,390,91)*.7+suave(X,Y,170,92)*.3-.5)*3.4);OV.push((suave(X,Y,390,93)*.7+suave(X,Y,170,94)*.3-.5)*3.4)}
+  const lim=L-.01,E=[-1,0,1].map(b=>[-1,0,1].map(a=>am(a,b)));
+  for(let j=-5;j<32;j++)for(let i=0;i<32;i++){const X=x*64+i*2,Y=y*64+j*2;let u=(i+.5)/32-.5+(suave(X,Y,34,95)-.5)*.5+(suave(X,Y,9,96)-.5)*.16,v=(j+.5)/32-.5+(suave(X,Y,34,97)-.5)*.5+(suave(X,Y,9,98)-.5)*.16;
+   if(L>1){const p=(i+.5)/32-.5,q=(j+.5)/32-.5,a=p<0?0:1,b=q<0?0:1,f=p-(a-1),g=q-(b-1),s=(E[b][a]*(1-f)+E[b][a+1]*f)*(1-g)+(E[b+1][a]*(1-f)+E[b+1][a+1]*f)*g;if(s){
+     // la onda larga cambia despacio: basta con calcularla cada 16 px y repartir
+     const c=i>>3,r=(j+8)>>3,p=(i&7)/8,q=((j+8)&7)/8,n=r*5+c,z=O=>(O[n]*(1-p)+O[n+1]*p)*(1-q)+(O[n+5]*(1-p)+O[n+6]*p)*q;u+=z(OU)*s;v+=z(OV)*s}}
+   u=Math.max(-lim,Math.min(lim,u));v=Math.max(-lim,Math.min(lim,v));
+   const a=Math.floor(u),b=Math.floor(v),f=u-a,g=v-b,o=(b+L)*Q+a+L;W.fill(0);W[G[o]]+=(1-f)*(1-g);W[G[o+1]]+=f*(1-g);W[G[o+Q]]+=(1-f)*g;W[G[o+Q+1]]+=f*g;
+   let p=0,s=-1;for(let q=1;q<N;q++)if(W[q]>W[p])p=q;for(let q=0;q<N;q++)if(q!==p&&W[q]>s)s=W[q];const n=(j+5)*32+i;K[n]=p;M[n]=W[p]-s}
+  for(let j=0;j<32;j++)for(let i=0;i<32;i++){const n=(j+5)*32+i,k=K[n],bajo=BAJO.has(ks[k]);let q=k,l=1;
+   if(bajo){for(let s=1;s<5;s++)if(!BAJO.has(ks[K[n-s*32]])){q=K[n-s*32];l=s===1?.7:.5;break} // la orilla de arriba se ve de frente
+    if(q===k&&M[n]<.13)l=ks[k]==="agua"?1.3:.75}
+   else if(M[n]<.07)l=.84;
+   for(let b=0;b<2;b++)for(let a=0;a<2;a++){const X=i*2+a,Y=j*2+b,c=T[q].g[Y][X];t.p(X,Y,l===1?c:osc(c,l))}}
+  return t};
+ window.tocaAgua=(m,x,y)=>{for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((m.suelo[y+b]||[])[x+a]==="agua")return true;return false}}

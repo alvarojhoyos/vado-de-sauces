@@ -52,18 +52,19 @@ function solidosDe(o){
  return[[o.x,o.y]]}
 const PRIO={agua:0,arena:1,puente:5,tierra:2,adoquin:4,pasto:3,colina:3,trigo:3,arado:3,madera:1,piedra_int:1,alfombra:1};
 function celda(x,i,j){const k=m.suelo[j][i];let t=cuadroRelieve(m,i,j);if(t)return x.drawImage(lienzo(t),i*T*2,j*T*2); // desniveles (relieve.js)
- if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);
+ const su=cuadroSuave(m,i,j,0);if(su)t=su;else if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);
  else if(k==="felpudo"){t=SUELO[m.suelo[7][6]==="alfombra"?"madera":(m.suelo[7][6]||"madera")](i,j);t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}
  else t=(SUELO[k]||SUELO.pasto)(i,j,0);
  const base=k==="flores"?"pasto":k;
  [["n",0,-1],["s",0,1],["o",-1,0],["e",1,0]].forEach(([l,dx,dy])=>{const v=(m.suelo[j+dy]||[])[i+dx];const vb=v==="flores"?"pasto":v;
+  if(su&&SUAVE.has(vb))return;
   if(vb&&vb!==base&&base!=="pared"&&vb!=="pared"&&vb!=="felpudo"&&base!=="felpudo"){
    if((PRIO[vb]??0)>(PRIO[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
  sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
-function hornear(){bg=document.createElement("canvas");bg.width=m.w*T*2;bg.height=m.h*T*2;const x=bg.getContext("2d");
+function hornear(){bg=document.createElement("canvas");bg.width=m.w*T*2;bg.height=m.h*T*2;const x=bg.getContext("2d");prepararSuave(m);
  for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)celda(x,i,j);if(m.formas)pintaFormas(m,x)}
-function repintar(cs){if(m.formas)return hornear();const x=bg.getContext("2d"),vistos=new Set();
- cs.forEach(([i,j])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const u=i+a,v=j+b,k=u+","+v;if(u<0||v<0||u>=m.w||v>=m.h||vistos.has(k))return;vistos.add(k);celda(x,u,v)}))}
+function repintar(cs){if(m.formas)return hornear();prepararSuave(m);const x=bg.getContext("2d"),vistos=new Set();
+ cs.forEach(([i,j])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const u=i+a,v=j+b,k=u+","+v;if(u<0||v<0||u>=m.w||v>=m.h||vistos.has(k))return;vistos.add(k);celda(x,u,v)}))}
 function preparar(){
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)if(m.suelo[o.y+j])m.suelo[o.y+j][o.x+i]="alfombra"});
  hornear();calcSolido();dirty=1}
