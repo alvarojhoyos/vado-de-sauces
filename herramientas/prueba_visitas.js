@@ -8,7 +8,7 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
 for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
 await p.waitForTimeout(400);
 // Deja la partida en la plaza del Vado a mediodía, sin nada pendiente.
-const preparar=()=>p.evaluate(()=>{const D=_dbg,E=D.E;usarAldea("vado_de_sauces");D.cerrarModal();document.getElementById("aviso").hidden=true;E.guia=null;E.gremio=1;E.casaDicha=1;E.hist=undefined;E.visitas=undefined;E.relaciones={};E.bestiario={};
+const preparar=()=>p.evaluate(()=>{const D=_dbg,E=D.E;usarAldea("vado_de_sauces");D.cerrarModal();document.getElementById("aviso").hidden=true;E.guia=null;E.gremio=1;E.casaDicha=1;E.hist=undefined;E.visitas=undefined;E.relaciones={pip:{confianza:0,recuerdos:[],saludado:1}};E.bestiario={}; // Pip ya te conoce: un desconocido no viene (trata, index.html)
  E.min=12*60-HORA_INICIO;D.entrarMapa("pueblo",...MAPAS.pueblo.inicio);D.histEstado()});
 const npc=()=>p.evaluate(()=>{const e=_dbg.ents.find(e=>e.visita===1);return e&&{id:e.id,d:Math.abs(e.x-_dbg.jugador.x)+Math.abs(e.y-_dbg.jugador.y)}});
 const charla=(ms=30000)=>p.waitForFunction(()=>document.querySelector('#modal.m-charla'),null,{timeout:ms}).then(()=>p.evaluate(()=>({nom:document.querySelector('.ch-nom b').textContent,txt:document.getElementById("modal").textContent}))).catch(()=>null);
