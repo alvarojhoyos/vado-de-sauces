@@ -651,7 +651,7 @@ function histProximos(H,S,vivos){const r=[],hace=(t,n)=>S.min-(t===undefined?-In
   pg=H.pend.filter(p=>gana(p.id)).length,lleno=H.pend.length-pg>=HIST.maxPend; // las historias y los encargos ganados llevan cuentas aparte
  for(const b of HISTORIAS){if(aldeaDeNpc(b.npc)!==ALDEA.id)continue; // cada aldea cuenta sus historias
   if(H.hechas[b.id]||H.pend.some(p=>p.id===b.id))continue;
-  if((b.req||[]).some(x=>!H.hechas[x]))continue;if(b.flag&&!H.flags[b.flag])continue;if(b.usaEnc&&vivos>=(b.gana?HIST.encGana:HIST.maxEnc))continue;
+  if((b.req||[]).some(x=>!H.hechas[x]||S.verde&&S.verde("h:"+x)))continue;if(b.flag&&(!H.flags[b.flag]||S.verde&&S.verde("f:"+b.flag)))continue;if(b.usaEnc&&vivos>=(b.gana?HIST.encGana:HIST.maxEnc))continue;
   if(b.gana){if(pg<HIST.pendGana&&hace(H.ultGana,HIST.pausaMin)&&historiaLista(b,S))r.push(b);continue}
   if(lleno)continue;
   if(tocaPorNivel(b,S)||tocaPorExplorar(b,S)?!hace(H.ultMin,HIST.pausaMin)||!hace((H.ultNpcMin||{})[b.npc],HIST.esperaMin)

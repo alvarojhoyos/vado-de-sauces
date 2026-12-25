@@ -62,7 +62,7 @@ function temasCharla(id){const D=DIALOGO[id],O=OPCIONES_NPC[id]||{},sin=O.sin||[
  const tal=di("tal","¿Qué tal todo?",()=>{const t=tramoConf(c);if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa",1);if(d)linea("",aprecia(id,d))}responder(id,D.tal[t],["serio","neutral","sonrie","sonrie"][t])});
  const nuevos=T.filter(x=>x.nuevo),oidos=T.filter(x=>!x.nuevo),l=[tal,...nuevos.slice(0,2).map(tema)];
  if(O.propia)l.push(di("propia",O.propia[0],()=>{const f=fecha(J.E.min);if(c<=-2)return responder(id,"Hoy no me apetece.","serio");
-  const[t,g]=O.propia[1]({E:J.E,S,pj:J.E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});responder(id,t,g)}));
+  const[t,g]=O.propia[1]({E:J.E,S:J.histCharla(),pj:J.E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});responder(id,t,g)}));
  if(!sin.includes("rumores"))l.push(di("rumor",O.rumor||"¿Qué se cuenta por ahí?",()=>responder(id,c<=-2?"No tengo nada que contarte.":sigRumor(id),c<=-2?"serio":"pensativo")));
  l.push(di("ti",O.ti||"Háblame de ti",()=>{if(c<=-2)return responder(id,"No te conozco tanto.","serio");
   if(!(D.sec&&c>=D.sec[0]))return responder(id,D.ti+(D.sec?" …Algún día, quizá, te cuente más.":""),"neutral");
