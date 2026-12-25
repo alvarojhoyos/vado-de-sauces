@@ -658,7 +658,7 @@ function prepararMapa(id){
  prepararSuave(m);
  m.fondos=[0,1,2].map(fr=>{
   const c=document.createElement("canvas");c.width=m.w*T*2;c.height=m.h*T*2;const x=c.getContext("2d");
-  if(fr&&!hayAgua)return m.fondos0; // sin agua los tres cuadros son iguales
+  if(fr&&(!hayAgua||PINTURAS[id]))return m.fondos0; // sin agua, o con el mapa pintado, los tres cuadros son iguales
   if(fr){x.drawImage(m.fondos0,0,0)}
   for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){let k=m.suelo[j][i],t,su;if(fr&&k!=="agua"&&!(SUAVE.has(k)&&tocaAgua(m,i,j)))continue;
    if(t=cuadroRelieve(m,i,j)){x.drawImage(lienzo(t),i*T*2,j*T*2);continue} // desniveles (relieve.js)
@@ -670,6 +670,7 @@ function prepararMapa(id){
      if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
    sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
   if(m.formas&&!fr)pintaFormas(m,x); // montañas redondas, agujeros y vacío (formas.js)
+  if(PINTURAS[id])x.drawImage(PINTURAS[id],0,0,c.width,c.height); // la pintura tapa el dibujo por código; por dónde se anda sigue saliendo de m.suelo
   m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
   if(!fr)m.fondos0=c;return c});
  m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:objArte(o)}));
