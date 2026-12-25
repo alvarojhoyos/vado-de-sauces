@@ -99,6 +99,7 @@ class Ventana : Form {
     Taller ta = new Taller(); readonly string fAj; Dic aj = new Dic(); Codex cx;
     readonly TextBox tCarpeta = new TextBox { ReadOnly = true, Dock = DockStyle.Fill }, tReg = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.White };
     readonly TreeView arbol = new TreeView { CheckBoxes = true, Dock = DockStyle.Fill, HideSelection = false };
+    readonly CheckBox cVer = new CheckBox { AutoSize = true, Dock = DockStyle.Top };
     readonly Label lCodex = new Label { AutoSize = true }, lEst = new Label { AutoSize = true }, lNota = new Label { Dock = DockStyle.Fill, AutoEllipsis = true }, lMarcados = new Label { AutoSize = true };
     readonly PictureBox foto = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(58, 90, 58) };
     readonly Button bIr = new Button { Text = "Empezar", AutoSize = true }, bRep = new Button { Text = "Repetir este dibujo", AutoSize = true, Enabled = false }, bBien = new Button { Text = "Está bien, dejarlo", AutoSize = true, Enabled = false };
@@ -123,7 +124,7 @@ class Ventana : Form {
         var fc = new TableLayoutPanel { ColumnCount = 5, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         fc.Controls.Add(new Label { Text = "Guardar en:", AutoSize = true, Margin = new Padding(3, 8, 3, 3) }); tCarpeta.Margin = new Padding(3, 5, 3, 3); fc.Controls.Add(tCarpeta); fc.Controls.Add(B("Elegir carpeta…", (s, e) => Elegir())); fc.Controls.Add(B("Abrir carpeta", (s, e) => { Directory.CreateDirectory(ta.Carpeta); Process.Start(ta.Carpeta); })); fc.Controls.Add(B("Añadir tareas nuevas…", (s, e) => Anadir())); t.Controls.Add(fc, 0, 1);
         t.Controls.Add(Fila(B("Marcar solo los 3 de prueba", (s, e) => { Marcar(x => ta.Prueba.Contains(x.Id)); }), B("Desmarcar todo", (s, e) => Marcar(x => false)), lMarcados, new Label { Text = "Dibuja con:", AutoSize = true }, cModelo, new Label { Text = "Reservar para mí:", AutoSize = true }, nRes, new Label { Text = "% de la semana", AutoSize = true }), 0, 2);
-        var sp = new SplitContainer { Dock = DockStyle.Fill, Size = new Size(1000, 400) }; sp.SplitterDistance = 430; sp.Panel1.Controls.Add(arbol);
+        var sp = new SplitContainer { Dock = DockStyle.Fill, Size = new Size(1000, 400) }; sp.SplitterDistance = 430; sp.Panel1.Controls.Add(arbol); sp.Panel1.Controls.Add(cVer); cVer.CheckedChanged += (s, e) => Ordenar();
         var der = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1 }; der.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); der.RowStyles.Add(new RowStyle(SizeType.Absolute, 40)); der.RowStyles.Add(new RowStyle(SizeType.AutoSize)); der.Controls.Add(foto, 0, 0); der.Controls.Add(lNota, 0, 1); der.Controls.Add(Fila(bBien, bRep), 0, 2); sp.Panel2.Controls.Add(der); t.Controls.Add(sp, 0, 3);
         var ab = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Fill }; ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); ab.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bIr.Font = new Font(Font, FontStyle.Bold); lEst.Margin = new Padding(3, 8, 3, 3); ab.Controls.Add(bIr); ab.Controls.Add(lEst); ab.Controls.Add(barra); ab.Controls.Add(Fila(B("Abrir los ZIP para colaboradores", (s, e) => { var z = Path.Combine(ta.Carpeta, "para subir"); Directory.CreateDirectory(z); Process.Start(z); }), B("Preparar ZIP para subir", (s, e) => Zip()))); t.Controls.Add(ab, 0, 4); t.Controls.Add(tReg, 0, 5);
@@ -151,13 +152,24 @@ class Ventana : Form {
     }
     void Cargar() { try { ta.Leer(); } catch (Exception e) { Anotar("No pude leer estado.json: " + e.Message); } foreach (var x in ta.Por.Values) { if (x.Est == "dibujando") x.Est = ""; Pintar(x); } }
     Tarea Elegida() { return arbol.SelectedNode == null ? null : arbol.SelectedNode.Tag as Tarea; }
-    void Marcar(Func<Tarea, bool> f) { marcando = true; foreach (var g in ta.Gs) { foreach (var x in g.Ts) x.Nodo.Checked = f(x); g.Nodo.Checked = g.Ts.All(x => x.Nodo.Checked); if (g.Ts.Any(x => x.Nodo.Checked)) g.Nodo.Expand(); } marcando = false; Contar(); }
+    void Marcar(Func<Tarea, bool> f) { marcando = true; foreach (var g in ta.Gs) { foreach (var x in g.Ts) x.Nodo.Checked = f(x); g.Nodo.Checked = g.Ts.All(x => x.Nodo.Checked); if (g.Ts.Any(x => x.Nodo.Checked)) g.Nodo.Expand(); } marcando = false; Ordenar(); Contar(); }
     void Contar() { var m = ta.Por.Values.Where(x => x.Nodo.Checked).ToList(); lMarcados.Text = m.Count + " marcados, " + m.Count(Pendiente) + " por hacer"; }
     static bool Pendiente(Tarea x) { return x.Est == "" || x.Est == "fallo" || x.Est == "dibujando"; }
     void Pintar(Tarea x) {
         x.Nodo.Text = (x.Est == "hecho" ? "✓ " : x.Est == "revisar" ? "¿? " : x.Est == "fallo" ? "✗ " : x.Est == "dibujando" ? "▶ " : "") + x.T + " (" + x.Arch.Count + ")" + (x.Ya ? " · ya está en el juego" : "");
         x.Nodo.ForeColor = x.Est == "hecho" ? Color.DarkGreen : x.Est == "revisar" ? Color.DarkOrange : x.Est == "fallo" ? Color.Firebrick : x.Ya ? Color.Gray : Color.Black;
-        var g = x.G; g.Nodo.Text = g.N + (g.Quien != "" ? " · es de " + g.Quien : "") + " · " + g.Ts.Count(y => y.Est == "hecho") + "/" + g.Ts.Count; Contar();
+        var g = x.G; g.Nodo.Text = g.N + (g.Quien != "" ? " · es de " + g.Quien : "") + " · " + g.Ts.Count(y => y.Est == "hecho") + "/" + g.Ts.Count; Ordenar(); Contar();
+    }
+    /// Una tanda terminada sale de la lista (los dibujos y los ZIP no se tocan). Vuelve si algo queda por hacer o con «Ver las terminadas».
+    static bool Terminada(Grupo g) { return g.Ts.All(x => x.Est == "hecho" || x.Ya && x.Est == "" && !x.Nodo.Checked); }
+    void Ordenar() {
+        int i = 0, n = 0;
+        foreach (var g in ta.Gs) {
+            bool fin = Terminada(g), ver = !fin || cVer.Checked; if (fin) n++;
+            if (ver && g.Nodo.TreeView == null) arbol.Nodes.Insert(i, g.Nodo); else if (!ver && g.Nodo.TreeView != null) g.Nodo.Remove();
+            if (ver) i++;
+        }
+        cVer.Text = "Ver las tandas terminadas (" + n + ")";
     }
     void Ensenar() {
         var x = Elegida(); var v = foto.Image; foto.Image = null; if (v != null) v.Dispose(); bRep.Enabled = x != null && (x.Est == "hecho" || x.Est == "revisar" || x.Est == "fallo"); bBien.Enabled = x != null && x.Est == "revisar" && x.Arch.All(a => File.Exists(ta.Final(x, a))); lNota.Text = "";
@@ -254,7 +266,7 @@ class Ventana : Form {
                 catch (Exception f) { x.Est = "fallo"; x.Nota = f.Message; x.Veces++; saltar.Add(x.Id); malos++; Decir("No salió «" + x.T + "»: " + f.Message, true); }
                 ta.Guardar();
                 if (Pedir(() => x.G.Ts.All(y => !y.Nodo.Checked || !Pendiente(y) || saltar.Contains(y.Id)))) try { ta.Empaquetar(x.G); } catch (Exception f) { var m = f.Message; UI(() => Anotar("No pude hacer el ZIP de «" + x.G.N + "»: " + m)); } // grupo terminado: ya se puede pasar
-                UI(() => { Pintar(x); if (Elegida() == null || Elegida() == x || arbol.Focused == false) arbol.SelectedNode = x.Nodo; Ensenar(); });
+                UI(() => { Pintar(x); if (x.Nodo.TreeView != null && (Elegida() == null || Elegida() == x || arbol.Focused == false)) arbol.SelectedNode = x.Nodo; Ensenar(); });
                 if (malos >= 3) return "Paré: han fallado 3 seguidos. Mira el mensaje de abajo antes de seguir.";
             }
             if (hechos > 0) try { ta.Empaquetar(); } catch (Exception f) { var m = f.Message; UI(() => Anotar("No pude hacer los ZIP: " + m)); }
