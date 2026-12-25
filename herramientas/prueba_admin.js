@@ -29,7 +29,8 @@ await p.click('#coIr');await p.waitForTimeout(200);await ir('pesca');ok(await es
 // pesca: el pez elegido, cuatro lances seguidos
 await p.selectOption('#pePez','abuelo_rio');await p.selectOption('#peOf','10');await p.click('#peIr');await menu();let peces=0;
 for(let i=0;i<4;i++){await p.click('#pzMenu [data-k=migas]');await p.waitForFunction(()=>PESCA.fase==="pica",null,{timeout:12000});await p.keyboard.press('Space');await p.waitForFunction(()=>PESCA.fase==="duelo");if(!i)await foto('pesca');if(await p.evaluate(()=>PESCA.C.id)==='abuelo_rio')peces++;
- if(i===3)break;await p.evaluate(()=>PESCA.C.dist=.1);for(let j=0;j<12&&await p.evaluate(()=>PESCA.fase==="duelo");j++){const v=await p.evaluate(()=>PESCA.C.ve?PescaMotor.BUENA[PESCA.C.hace]:"");await p.waitForSelector('#pzMenu [data-k=ladear], #pzMenu [data-k=otra]');if(await p.evaluate(()=>PESCA.fase==="duelo"))await p.click(`#pzMenu [data-k=${v}]`);await p.waitForTimeout(950)}
+ if(i===3)break;await p.evaluate(()=>PESCA.C.dist=.1);for(let j=0;j<150&&await p.evaluate(()=>PESCA.fase==="duelo");j++){await p.evaluate(()=>{if(PESCA.fase==="duelo")document.querySelector(`#pzMenu [data-k=${PescaMotor.BUENA[PESCA.C.hace]}]`).click()});await p.waitForTimeout(100)}
+ await p.waitForSelector('#pzMenu [data-k=otra]');
  await p.click('#pzMenu [data-k=otra]')}
 ok(peces===4,"pica el pez elegido y no hay tope de lances");
 const sitios=await p.locator('#peMapa option').evaluateAll(l=>l.map(o=>o.value));for(const s of sitios){await p.selectOption('#peMapa',s);await menu()}ok(sitios.length>5&&await escenas()===1,`se pesca en los ${sitios.length} sitios`);

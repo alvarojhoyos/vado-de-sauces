@@ -1,6 +1,6 @@
 // Mando (Xbox, PlayStation y otros que el navegador reconoce como «standard»). No cambia ninguna regla: camina e interactúa mandando las mismas teclas
 // que el teclado, y en menús, creador, combate, pesca y forja mueve el foco de un botón a otro y los pulsa. Teclado, ratón y táctil siguen igual.
-const MANDO_AYUDA=`<ul><li><b>Moverte:</b> palanca izquierda o cruceta. Con <b>B</b> (○) o <b>RT</b> (R2) apretado, corres.</li><li><b>Hablar, entrar o mirar:</b> A (✕).</li><li><b>Paneles:</b> X (□) Inventario, Y (△) Personaje, Ver (Share) Mapa. Con LB y RB (L1 y R1) pasas de un panel a otro.</li><li><b>Menú del juego:</b> Menú (Options).</li><li><b>Descansar:</b> pulsa la palanca derecha (R3). El descanso corto sale ya elegido: confirma con A.</li><li><b>Zoom:</b> LB y RB mientras caminas.</li><li><b>Botones que flotan sobre el mapa</b> (grupo, unirse a un combate): LT (L2) para ir a ellos y B para volver.</li><li><b>En ventanas y menús:</b> palanca o cruceta para elegir, A para pulsar, B para volver. La palanca derecha desplaza el texto. En la bolsa y el árbol el detalle sale al pasar por encima; en ellos y en las tiendas, A entra en las acciones de lo elegido y B vuelve. Y explica las palabras subrayadas y los estados, una por una.</li><li><b>En combate:</b> LB y RB cambian de objetivo; LT y RT pasan de página.</li><li><b>Escribir:</b> pulsa A sobre un campo y sale un teclado en pantalla.</li></ul>`;
+const MANDO_AYUDA=`<ul><li><b>Moverte:</b> palanca izquierda o cruceta. Con <b>B</b> (○) o <b>RT</b> (R2) apretado, corres.</li><li><b>Hablar, entrar o mirar:</b> A (✕).</li><li><b>Paneles:</b> X (□) Inventario, Y (△) Personaje, Ver (Share) Mapa. Con LB y RB (L1 y R1) pasas de un panel a otro.</li><li><b>Menú del juego:</b> Menú (Options).</li><li><b>Descansar:</b> pulsa la palanca derecha (R3). El descanso corto sale ya elegido: confirma con A.</li><li><b>Zoom:</b> LB y RB mientras caminas.</li><li><b>Botones que flotan sobre el mapa</b> (grupo, unirse a un combate): LT (L2) para ir a ellos y B para volver.</li><li><b>En ventanas y menús:</b> palanca o cruceta para elegir, A para pulsar, B para volver. La palanca derecha desplaza el texto. En la bolsa y el árbol el detalle sale al pasar por encima; en ellos y en las tiendas, A entra en las acciones de lo elegido y B vuelve. Y explica las palabras subrayadas y los estados, una por una.</li><li><b>Pescando:</b> con el pez picado, A clava. En la pelea, Y o arriba tira, X o izquierda suelta, A o abajo baja y B o derecha ladea; Menú deja la pesca.</li><li><b>En combate:</b> LB y RB cambian de objetivo; LT y RT pasan de página.</li><li><b>Escribir:</b> pulsa A sobre un campo y sale un teclado en pantalla.</li></ul>`;
 {
 const $=id=>document.getElementById(id),B={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VER:8,MENU:9,R3:11,ARR:12,ABA:13,IZQ:14,DER:15};
 const FLECHA={arriba:"ArrowUp",abajo:"ArrowDown",izq:"ArrowLeft",der:"ArrowRight"},ELEGIBLE='button,a[href],input,select,textarea,summary,g.zona,[tabindex="0"],[data-art]';
@@ -93,7 +93,10 @@ function pestanas(c,s){if(c.id==="escena"){const l=[...c.querySelectorAll("#cbCa
 // Y en una ventana: enseña una por una las explicaciones que con el ratón salen al pasar por encima.
 let nTip=-1,capaTip=null;function explicar(c){const l=[...c.querySelectorAll("[data-kw],[data-est],[data-td],[data-tip]")].filter(visible);if(capaTip!==c){capaTip=c;nTip=-1}if(!l.length)return;nTip=(nTip+1)%(l.length+1);if(nTip===l.length)return quitarTip();
  const q=l[nTip];acercar(q);ponerTip(q.dataset.tip?escGlo(q.dataset.tip):tipDe(q),q)}
+// En la pelea de pesca cada dirección y cada botón es una acción: arriba/Y tirar, izquierda/X soltar, abajo/A bajar, derecha/B ladear.
+const peleaPez=c=>!!c&&c.matches("#escena.pesca.duelo"),DIR_PEZ={[B.Y]:"arriba",[B.X]:"izq",[B.A]:"abajo",[B.B]:"der"};
 function boton(b,c,l){
+ if(peleaPez(c)){if(DIR_PEZ[b])tecla(FLECHA[DIR_PEZ[b]]);if(b===B.MENU)tecla("Escape");return}
  if(tec&&(b===B.X||b===B.Y))return teclear(b===B.X?"borrar":"mayus");
  if(c||sobreMapa){
   if(b===B.A){if(c&&c.matches(".cine")){if(foco&&foco.matches(".cine-saltar"))return foco.click();const ok=c.querySelector(".cine-ok");return ok?ok.click():c.click()}return foco&&pulsar(foco)}
@@ -123,7 +126,8 @@ function paso(t){requestAnimationFrame(paso);const dt=Math.min(.1,(t-tAntes)/100
  if(!document.body.classList.contains("mando"))return;
  let c=capa();if(c!==capaAntes){capaAntes=c;quitarTip()}if(c)sobreMapa=false;else if(sobreMapa&&!flotantes().length){sobreMapa=false;foco=null}
  if(tec&&!tec.el.isConnected)cerrarTec();
- if(c||sobreMapa){parar();const li=asegurar(c);
+ if(peleaPez(c)){parar();if(d&&d!==dir)tecla(FLECHA[d])}
+ else if(c||sobreMapa){parar();const li=asegurar(c);
   if(d&&(d!==dir||t>repite)){repite=t+(d!==dir?380:120);mover(d,li)}
   if(Math.abs(ry)>.25)desplazar(ry*900*dt)}
  else if(!$("juego").hidden){abierta=null;enCapa=null;foco=null;if(document.activeElement&&document.activeElement.matches("button"))document.activeElement.blur();

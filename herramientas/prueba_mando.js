@@ -76,9 +76,9 @@ await pulsaEn('#cbMenu [data-a=tec]');ok(await ve('#cbVolver'),'se abren las té
 await ev(()=>_dbg.CB.enem.forEach(m=>m.vida=1));for(let i=0;i<120&&!await ve('#modal');i++){if(await p.$('#cbMenu [data-a=atacar]'))await pulsaEn('#cbMenu [data-a=atacar]');await esp(250)}
 ok(await ve('#modal'),'el combate se acaba atacando con A');await foto('14-fin');for(let i=0;i<5&&await ve('#capa');i++)await pulsa('A');ok(!await ve('#capa'),'se cierra el resultado');
 // pesca
-await ev(()=>{const D=_dbg;D.cerrarModal();D.E.pj.inventario.push(consumible('cana_pescar'),consumible('lombrices',5));D.entrarMapa('ribera_1',10,4);D.usarZona(D.mapa.objs.find(o=>o.usar==='pescar'))});await esp(200);
+await ev(()=>{const D=_dbg;D.cerrarModal();D.E.pj.tutoPesca=1;D.E.pj.inventario.push(consumible('cana_pescar'),consumible('lombrices',5));D.entrarMapa('ribera_1',10,4);D.usarZona(D.mapa.objs.find(o=>o.usar==='pescar'))});await esp(200);
 await pulsaEn('#pzMenu [data-k=lombrices]');await p.waitForFunction(()=>PESCA.fase==='pica',null,{timeout:15000});await pulsa('A');ok(await ev(()=>PESCA.fase)==='duelo','A clava el pez');await foto('15-pesca');
-let v=0;while(await ev(()=>PESCA&&PESCA.fase==='duelo')&&v++<40){const k=await ev(()=>PESCA.ocupado?'':PescaMotor.BUENA[PESCA.C.hace]);if(k)await pulsaEn(`#pzMenu [data-k=${k}]`);await esp(200)}
+const BOT={tirar:'Y',soltar:'X',bajar:'A',ladear:'B'};let v=0;while(await ev(()=>PESCA&&PESCA.fase==='duelo')&&v++<250){const k=await ev(()=>PescaMotor.BUENA[PESCA.C.hace]);if(await ev(k=>PESCA&&PESCA.acc!==k,k))await pulsa(BOT[k]);await esp(100)}
 ok(await ev(()=>PESCA&&PESCA.fase)==='fin','el lance se juega entero');await pulsa('B');await esp(500);ok(await ev(()=>!PESCA)&&!await ve('#capa'),'B deja la pesca');
 // forja
 await ev(()=>abrirFragua({tipo:'espada',hacer:()=>({titulo:'Lista',html:'',texto:'Hecha',item:{tipo:'espada',nombre:'Espada'}}),avisar(){},volver(){}}));await esp(200);let n=0;
