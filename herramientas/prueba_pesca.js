@@ -18,6 +18,14 @@ for(const id in PECES)if(PECES[id].vida/PECES[id].precio>3.6)ok(false,id+' cura 
 {const{MATERIALES_PEZ,materialPez}=require('../pesca.js'),ids=Object.keys(PECES),cuenta=[0,0,0,0,0];ids.forEach(k=>cuenta[PECES[k].r]++);ok(ids.length===140&&cuenta[4]===4&&ids.every(k=>PECES[k].r<2?!materialPez(k):MATERIALES_PEZ[materialPez(k)[0]]),`140 especies (${cuenta.join('/')}), y solo los raros o más dejan material`)}
 {const ids=Object.keys(PECES);ok(ids.every(k=>(PECES[k].nivel>=4)===!!PEZ_RATO[k])&&Object.keys(PEZ_SIEMPRE).length===8&&new Set(Object.values(PEZ_SIEMPRE)).size===8&&Object.keys(PEZ_SIEMPRE).every(k=>PECES[k].nivel>=9),'efectos: todos los de nivel 4 o más dan uno temporal; 8 dan +1 permanente, cada uno a un atributo distinto');
  const[a,b]=PECES.carpa.kg;ok(datosPez('carpa',a).vida<PECES.carpa.vida&&datosPez('carpa',b).vida>PECES.carpa.vida&&datosPez('carpa').vida===PECES.carpa.vida&&valorPez('carpa',b)===4*PECES.carpa.precio&&valorPez('alburno',PECES.alburno.kg[1])===8,'el peso cambia lo que cura y vale; sin peso (partidas viejas), lo de siempre')}
+// retos (pesca-retos.js): lo que no toca la pantalla
+{Object.assign(global,{PECES,valorPez,tallaPez:(id,kg)=>{const[a,b]=PECES[id].kg;return Math.max(0,Math.min(1,(kg-a)/(b-a)))},fecha:m=>({diaAbs:Math.floor(m/1440)}),dinero:n=>n+' c'});
+ const R=require('../pesca-retos.js'),E={min:0,pj:{nombre:'Yo',nivel:5,cobre:0,inventario:[]},peces:{carpa:{n:1}}};
+ R.retoCaptura(E,'carpa',PECES.carpa.kg[1]);E.min=7*1440;const t=R.cierraConcurso(E);ok(/primero/.test(t)&&E.pj.cobre===R.premioConcurso(0,5)&&!R.cierraConcurso(E),'concurso: la pieza más grande gana y se paga una sola vez');
+ const q=R.encargoPez(E);E.pj.inventario=[{id:q.id,kg:PECES[q.id].kg[0],n:1},{id:q.id,kg:PECES[q.id].kg[1],n:1}];const c=E.pj.cobre,pago=R.entregaEncargo(E);
+ ok(pago===R.pagaEncargo(q.id,PECES[q.id].kg[1])&&E.pj.cobre===c+pago&&E.pj.inventario.length===1&&R.entregaEncargo(E)===null,'encargo: solo vale uno que llegue al peso y se entrega una vez');
+ ok(R.recordGrupo(E,'perca',1,'Ana')&&!R.recordGrupo(E,'perca',.5,'Beto')&&!R.recordGrupo(E,'perca',999,'X')&&!R.recordGrupo(E,'nada',1,'X'),'récord del grupo: solo mejora con pesos posibles');
+ for(const k of['PECES','valorPez','tallaPez','fecha','dinero'])delete global[k]}
 const tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 (async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));

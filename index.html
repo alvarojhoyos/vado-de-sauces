@@ -625,6 +625,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="casas.js"></script>
 <script src="misiones.js"></script>
 <script src="pesca.js"></script>
+<script src="pesca-retos.js"></script>
 <script src="charlas.js"></script>
 <script src="biblioteca.js"></script>
 <script src="conversaciones.js"></script>
@@ -1120,7 +1121,7 @@ function interactuar(){
  const rj=ents.find(e=>e.tipo==="jugador"&&e.x===tx&&e.y===ty);if(rj)return menuJugador(rj.jid);
  const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return visita&&npc===visita.e&&visita.fase==="va"?visitaEntregar():hablar(npc);
  const mon=ents.find(e=>e.tipo==="monstruo"&&!e.oculto&&!e.pelea&&e.x===tx&&e.y===ty);if(mon)return encuentro(mon);
- const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"?abrirMisiones():o.usar?usarZona(o):leer([o.texto+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":"")]);
+ const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"&&!o.usar?abrirMisiones():o.usar?usarZona(o):leer([o.texto+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":"")]);
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu)return entrarEdificio(pu);
 }
 function bfs(tx,ty){if(tx<0||ty<0||tx>=mapa.w||ty>=mapa.h)return[];
@@ -2336,6 +2337,7 @@ const casaN=()=>E.multi?E.multi.miembros.findIndex(m=>m.jid===E.multi.jid)+1:1,c
 const miCasa=()=>{const id=casaId(ALDEAS[E.aldea],casaN());return MAPAS[ALDEAS[E.aldea].centro].puertas.some(p=>p.destino===id)?id:""}; // en un mapa editado puede no haber sitio para todas: entonces, la posada
 function nombreCasa(mid){const c=casaDe(mid);if(!c)return"";if(!casaAbierta(c))return"Casa";if(c.n===casaN())return"Tu casa";const d=E.multi.miembros[c.n-1];return"Casa de "+d.nombre}
 function usarCasa(o){const mia=E.mapa===miCasa(),n=nombreCasa(E.mapa).replace("Casa de ","");
+ if(o.usar==="casa_trofeos")return mia?abrirTrofeos():aviso(`Los trofeos de ${n}. Se miran, no se tocan.`,1);
  if(o.usar==="casa_baul")return mia?abrirBaul():aviso(`El baúl de ${n}. Tiene el candado echado.`,1);
  if(!mia)return aviso(`La cama de ${n}. Tú tienes la tuya.`,1);
  abrirModal(`<h2>Tu cama</h2><p>Aquí duermes sin pagar${grupoIds().length?", y tu grupo se acomoda junto al fuego":""}.</p><div class="botones"><button id="caSi">Dormir 8 horas</button><button id="caNo" class="sec">Ahora no</button></div>`,1);
@@ -2435,7 +2437,7 @@ function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entrie
  ...(NPCS[id].ambulante?[["Comerciar",()=>abrirTienda(id)]]:[]),
  ...de(A.mesas,([k,m])=>[m.accion||m.verbo,usarMesa(k)])]}
 // Ventana de pesca (pesca.js): vive fuera de este bloque, así que recibe aquí lo que usa del juego.
-JP={ritmo:RITMO_QUIETO,W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
+JP={ritmo:RITMO_QUIETO,W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",abrirModal:(h,x)=>abrirModal(h,x),cerrarModal:()=>cerrarModal(),aviso:t=>aviso(t),enviar:(k,d)=>mjEnviar(k,d),bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
 // Mesa de trabajo (forja.js, T09): se le pasan las utilidades del juego.
 const usarMesa=m=>()=>abrirMesa(m,{E,enRed:mjActivo(),abrirModal:(h,c)=>{abrirModal(h,c);bloqueo.corre=1},cerrarModal,aviso,guardar,pasar:n=>{const red=mjActivo();animarActividad(m,red?MIN_TAREA:n);if(!red)pasar(n)},registrar,esc,conf:confDe,resumen:resumenPieza,comparar:cmpEq,actualizar:()=>{actualizarHUD();actualizarPanel()}});
 
@@ -2794,6 +2796,7 @@ function redJuego(m){if(!E||!E.multi||!mjMiembro(m.de))return;
  if(m.k==="mi_enc")return void(typeof m.titulo==="string"&&misionPago(m.de,m.titulo.slice(0,60),m.x));
  if(m.k==="mk"){if(Array.isArray(m.en)&&!m.en.includes(E.multi.jid))(Array.isArray(m.esp)?m.esp:[]).slice(0,12).forEach(k=>encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===k&&x.prog<x.n&&++x.prog===x.n)registrar(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}));return}
  if(m.k==="mo"||m.k==="mp"||m.k==="mm"||m.k==="ml")return criaturaMsg(m);
+ if(m.k==="rz"){if(typeof m.id==="string"&&typeof recordGrupo==="function"&&recordGrupo(E,m.id,m.kg,m.quien))guardar();return}
  if(m.k==="ca"){if(typeof m.id==="string"&&Object.hasOwn(TIENDAS,m.id)&&Number.isInteger(m.d)&&Math.abs(m.d)<1e7)moverCaja(m.id,m.d,1);return}
  if(m.k==="mu")return void((MJ.muPend=MJ.muPend||{})[m.de]=m);
  if(typeof m.k==="string"&&m.k.startsWith("vo_"))return votoMsg(m);
