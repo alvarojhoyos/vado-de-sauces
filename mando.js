@@ -1,8 +1,8 @@
 // Mando (Xbox, PlayStation y otros que el navegador reconoce como «standard»). No cambia ninguna regla: camina e interactúa mandando las mismas teclas
 // que el teclado, y en menús, creador, combate, pesca y forja mueve el foco de un botón a otro y los pulsa. Teclado, ratón y táctil siguen igual.
-const MANDO_AYUDA=`<ul><li><b>Moverte:</b> palanca izquierda o cruceta. Con <b>B</b> (○) o <b>RT</b> (R2) apretado, corres.</li><li><b>Hablar, entrar o mirar:</b> A (✕).</li><li><b>Paneles:</b> X (□) Inventario, Y (△) Personaje, Ver (Share) Mapa. Con LB y RB (L1 y R1) pasas de un panel a otro.</li><li><b>Menú del juego:</b> Menú (Options).</li><li><b>Zoom:</b> LB y RB mientras caminas.</li><li><b>Botones que flotan sobre el mapa</b> (grupo, unirse a un combate): LT (L2) para ir a ellos y B para volver.</li><li><b>En ventanas y menús:</b> palanca o cruceta para elegir, A para pulsar, B para volver. La palanca derecha desplaza el texto. En la bolsa y el árbol el detalle sale al pasar por encima; en ellos y en las tiendas, A entra en las acciones de lo elegido y B vuelve. Y explica las palabras subrayadas y los estados, una por una.</li><li><b>En combate:</b> LB y RB cambian de objetivo; LT y RT pasan de página.</li><li><b>Escribir:</b> pulsa A sobre un campo y sale un teclado en pantalla.</li></ul>`;
+const MANDO_AYUDA=`<ul><li><b>Moverte:</b> palanca izquierda o cruceta. Con <b>B</b> (○) o <b>RT</b> (R2) apretado, corres.</li><li><b>Hablar, entrar o mirar:</b> A (✕).</li><li><b>Paneles:</b> X (□) Inventario, Y (△) Personaje, Ver (Share) Mapa. Con LB y RB (L1 y R1) pasas de un panel a otro.</li><li><b>Menú del juego:</b> Menú (Options).</li><li><b>Descansar:</b> pulsa la palanca derecha (R3). El descanso corto sale ya elegido: confirma con A.</li><li><b>Zoom:</b> LB y RB mientras caminas.</li><li><b>Botones que flotan sobre el mapa</b> (grupo, unirse a un combate): LT (L2) para ir a ellos y B para volver.</li><li><b>En ventanas y menús:</b> palanca o cruceta para elegir, A para pulsar, B para volver. La palanca derecha desplaza el texto. En la bolsa y el árbol el detalle sale al pasar por encima; en ellos y en las tiendas, A entra en las acciones de lo elegido y B vuelve. Y explica las palabras subrayadas y los estados, una por una.</li><li><b>En combate:</b> LB y RB cambian de objetivo; LT y RT pasan de página.</li><li><b>Escribir:</b> pulsa A sobre un campo y sale un teclado en pantalla.</li></ul>`;
 {
-const $=id=>document.getElementById(id),B={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VER:8,MENU:9,ARR:12,ABA:13,IZQ:14,DER:15};
+const $=id=>document.getElementById(id),B={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VER:8,MENU:9,R3:11,ARR:12,ABA:13,IZQ:14,DER:15};
 const FLECHA={arriba:"ArrowUp",abajo:"ArrowDown",izq:"ArrowLeft",der:"ArrowRight"},ELEGIBLE='button,a[href],input,select,textarea,summary,g.zona,[tabindex="0"],[data-art]';
 // Bolsa, equipo y árbol: el detalle sigue al foco (su clic solo elige) y las acciones están en el panel de al lado.
 const VER="[data-b],[data-r],.hoja-h",DETALLE="#detalle,.hoja-detalle";
@@ -102,7 +102,7 @@ function boton(b,c,l){
   if(c.id==="libro"&&b===B.X)return $("libroX").click();
   if(b===B.Y)return explicar(c);if(b===B.LB||b===B.RB)return pestanas(c,b===B.RB?1:-1);
   if(b===B.LT||b===B.RT){const p=c.querySelectorAll("#cbMenu [data-pag]")[b===B.RT?1:0];if(p&&!p.disabled)p.click()}return}
- if(b===B.A)tecla("KeyE");if(b===B.X)tecla("KeyI");if(b===B.Y)tecla("KeyC");if(b===B.VER)tecla("KeyM");if(b===B.MENU)tecla("Escape");
+ if(b===B.A)tecla("KeyE");if(b===B.X)tecla("KeyI");if(b===B.Y)tecla("KeyC");if(b===B.VER)tecla("KeyM");if(b===B.MENU)tecla("Escape");if(b===B.R3)tecla("KeyZ");
  if(b===B.LB)tecla("Minus","keydown","-");if(b===B.RB)tecla("Equal","keydown","+");if(b===B.LT&&flotantes().length){sobreMapa=true;enCapa=null}}
 
 // ---------- lectura del mando ----------
