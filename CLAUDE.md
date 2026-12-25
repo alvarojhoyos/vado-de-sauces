@@ -50,6 +50,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Pesca | `pesca.js` |
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
+| Montañas redondas, agujeros, escaleras y vacío; miradores | `formas.js`; `miradores.js` |
 | Misiones, oficios, cripta | `misiones.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
