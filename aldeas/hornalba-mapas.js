@@ -109,8 +109,8 @@ const ovalo=(m,cx,cy,rx,ry,k,solo)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++
 // ---------- Costa de Vidrio (niveles 8-13): se llega por las laderas o por los baños ----------
 {const m=campo("vidrio_1","Costa de Vidrio · Donde se Arrepintió","vidrio","ribera_1","ribera","roca");m.risco="ceniza";
  salpica(m,"grava",441,.06);rect(m,"tierra",0,14,40,2);rect(m,"tierra",19,0,2,15);for(let x=0;x<40;x++){const w=25+(x>6&&x<38&&!(x>24)?0:Math.max(0,Math.round(Math.sin(x/2.3)*1.4)));rect(m,"arena",x,w-3,1,3);rect(m,"agua",x,w,1,30-w)}
- m.inicio=[38,15];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[9,4,5.5,3],[31,4.5,5,3],[0,0,3.5,4],[40,0,3.5,4]],alto:84}],escaleras:[{x:8,y:6,w:3,h:3,dir:"ne"},{x:29,y:6,w:2,h:3,dir:"n"}]});
- obj(m,"bote_volcado",30,23,{solido:[[30,23],[31,23]]});pon(m,"roca",[[8,4],[14,18],[27,8],[34,18],[5,20]]);pon(m,"roca_grande",[[10,10],[31,5],[24,19]]);pon(m,"juncos",[[8,24],[14,24],[22,24]]);pon(m,"cajas",[[35,23]]);pon(m,"arbol_muerto",[[35,10]],fijo);
+ m.inicio=[38,15];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[10,2,8,4.6],[31,4.5,5,3],[0,0,3.5,4],[40,0,3.5,4]],alto:84}],escaleras:[{x:29,y:6,w:2,h:3,dir:"n"}],caminos:[{c:[[13,12],[17,12],[17,10],[7,10],[7,9],[4,9],[4,4]]}]});
+ obj(m,"bote_volcado",30,23,{solido:[[30,23],[31,23]]});pon(m,"roca",[[8,4],[14,18],[27,8],[34,18],[5,20]]);pon(m,"roca_grande",[[10,16],[31,5],[24,19]]);pon(m,"juncos",[[8,24],[14,24],[22,24]]);pon(m,"cajas",[[35,23]]);pon(m,"arbol_muerto",[[35,10]],fijo);
  cerco(m,borde,[[0,14],[0,15],[39,14],[39,15],[19,0],[20,0],...[22,23,24,25,26,27,28,29].flatMap(y=>[[0,y],[39,y]]),...Array.from({length:40},(_,x)=>[x,29])]);
  obj(m,"cartel",22,12,{texto:"Este: laderas. Norte: baños. Oeste: más vidrio. No corra. No porque sea peligroso: porque sale muy caro en botas."});
  m.salidas.push(salida(39,14,1,2,"laderas_2",[1,15],"der"),salida(19,0,2,1,"banos_2",[19,28],"arriba"),salida(0,14,1,2,"vidrio_2",[38,15],"izq"));
