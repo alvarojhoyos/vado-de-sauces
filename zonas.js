@@ -125,12 +125,12 @@ function huellaObj(o,objArte){if(SIN_PISAR.has(o.tipo))return[];if(SIN_HUELLA.ha
  const tx0=Math.floor(x0/T),tx1=Math.floor((x0+W/2-1)/T),ty0=casa?Math.floor(y0/T):o.y;
  for(let ty=ty0;ty<=o.y;ty++)for(let tx=tx0;tx<=tx1;tx++)if(cubre(tx,ty)>=(casa?.5:.4))out.push([tx,ty]);
  return out.length?out:null}
-const pngProp=(k,fb,extra={})=>()=>{const c=arteDe("obj_"+k);if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
+const pngProp=(k,fb,extra={})=>()=>{const c=arteDe("obj_"+k);if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4)+(extra.dx||0),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
 Object.assign(PROP,{
  roble:pngProp("roble",()=>arbol(0),{dy:4}),arbol_muerto:pngProp("arbol_muerto",()=>arbol(2),{dy:4}),setas:pngProp("setas",PROP.arbusto),tocon:pngProp("tocon",PROP.roca),
  tronco_caido:pngProp("tronco_caido",PROP.roca),juncos:pngProp("juncos",PROP.arbusto),nenufares:pngProp("nenufares",vacio),barca:pngProp("barca",PROP.carro),
  redes:pngProp("redes",PROP.cajas),roca_rio:pngProp("roca_rio",PROP.roca),antorcha:pngProp("antorcha",PROP.farol,{luz:[6,4]}),cristal_sed:pngProp("cristal_sed",PROP.roca),
- roca_grande:pngProp("roca_grande",PROP.roca),vagoneta:pngProp("vagoneta",PROP.carro),entrada_mina:pngProp("entrada_mina",vacio,{dy:2})});
+ roca_grande:pngProp("roca_grande",PROP.roca),vagoneta:pngProp("vagoneta",PROP.carro),entrada_mina:pngProp("entrada_mina",vacio,{dx:16,dy:2})});
 
 // ---------- mapas ----------
 // Rodea el mapa con objetos (árboles, rocas…), salvo en los huecos de las salidas. f(x,y,i) da [tipo, extra].
@@ -242,7 +242,7 @@ MAPAS.faldas_2=(()=>{const m=zonaN(mapaVacio(40,30,"roca"),"faldas","faldas");m.
  [[5,6],[11,10],[30,7],[34,14],[7,19],[28,23],[12,25],[35,25]].forEach(([x,y])=>obj(m,"roca_grande",x,y));
  [[25,11],[14,15],[24,19],[8,13]].forEach(([x,y])=>obj(m,"roca",x,y));
  obj(m,"cartel",16,5,{texto:"MINA HONDA. Cerrada por orden del gremio tras el Derrumbe. Quien entre, que no espere ayuda."});
- m.salidas.push(salida(18,29,2,1,"faldas_1",[18,1],"abajo"),salida(20,0,2,1,"mina_1",[20,28],"arriba"));
+ m.salidas.push(salida(18,29,2,1,"faldas_1",[18,1],"abajo"),{...salida(20,1,2,1,"mina_1",[20,28],"arriba"),arco:1});m.suelo[0][20]=m.suelo[0][21]="risco";rect(m,"boca",20,1,2,2); // la pared cierra por encima del arco
  m.spawns=[{especie:"gargola",area:[3,4,14,12],n:1},{especie:"gargola",area:[27,4,37,12],n:1},{especie:"ogro",area:[23,14,37,27],n:1},{especie:"gnoll",area:[2,14,15,27],n:2},{especie:"escarbador",area:[24,4,37,13],n:1},{especie:"arpia",area:[2,4,37,27],n:1}];
  m.inicio=[18,28];return m})();
 
@@ -253,7 +253,7 @@ MAPAS.mina_1=(()=>{const m=zonaN(mapaVacio(40,30,"pared_mina"),"mina","mina");m.
  rect(m,"vias_v",20,8,1,22);rect(m,"vias",7,21,28,1);
  [[8,4],[34,4],[5,19],[36,19],[18,23],[23,23],[11,13],[28,13],[17,1],[22,1]].forEach(([x,y])=>obj(m,"antorcha",x,y));
  [[13,11],[26,15],[7,8],[34,16]].forEach(([x,y])=>obj(m,"cristal_sed",x,y));obj(m,"vagoneta",9,21);obj(m,"vagoneta",31,6);[[16,15],[24,11]].forEach(([x,y])=>obj(m,"roca",x,y));
- m.salidas.push(salida(19,29,4,1,"faldas_2",[20,1],"abajo"),salida(18,0,4,1,"mina_2",[20,28],"arriba"));
+ m.salidas.push(salida(19,29,4,1,"faldas_2",[20,3],"abajo"),salida(18,0,4,1,"mina_2",[20,28],"arriba"));
  m.spawns=[{especie:"escarbador",area:[12,10,27,16],n:1},{especie:"catorce",area:[6,6,8,22],n:2},{especie:"catorce",area:[33,6,35,22],n:2},{especie:"catorce",area:[6,20,35,22],n:2}];
  m.inicio=[20,28];return m})();
 MAPAS.mina_2=(()=>{const m=zonaN(mapaVacio(40,30,"pared_mina"),"mina","mina");m.nombre="Mina Honda · La Veta";
@@ -286,7 +286,7 @@ MAPAS.llanos_1=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
 MAPAS.llanos_2=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Estanque y Cerros";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){const r=ruido(x,y,32);if(r<.04)m.suelo[y][x]="flores";if((((x-6)/13)**2+((y-4)/9.5)**2<.95||((x-15.5)/4.6)**2+((y-10)/4)**2<.9)&&ruido(x>>2,y>>2,5)<.6)m.suelo[y][x]="colina"}
  rect(m,"tierra",23,0,2,30);rect(m,"tierra",8,22,15,1);rect(m,"arena",28,11,9,6);rect(m,"agua",29,12,7,4);m.inicio=[23,28];
- montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,4,13,9.5],[15.5,10,4.6,4]],alto:70},{o:[[6,2.8,7,3.5]],alto:60}],escaleras:[{x:8,y:13,w:2,h:2,dir:"n"},{x:18,y:9,w:3,h:2,dir:"o",alto:50},{x:9,y:5,w:2,h:3,dir:"n"}],saltos:[[3,3]]});m.suelo[12][18]="risco_c";m.formas.bajo["18,12"]="colina"; // rincón entre el molino y el borde
+ montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,4,13,9.5],[15.5,10,4.6,4]],alto:70},{o:[[6,2.8,7,3.5]],alto:60}],escaleras:[{x:8,y:13,w:2,h:2,dir:"n"},{x:14,y:13,w:2,h:3,dir:"n"},{x:9,y:5,w:2,h:3,dir:"n"}],saltos:[[3,3]]});m.suelo[12][18]="risco_c";m.formas.bajo["18,12"]="colina"; // rincón entre el molino y el borde
  [[6,5],[11,8],[15,3],[3,11],[17,10],[33,4],[36,22],[29,8],[12,24],[4,26]].forEach(([x,y])=>obj(m,"roca",x,y));
  for(let i=0;i<12;i++)obj(m,"arbusto",30+(i%4)*2-(i>>2)%2,19+(i>>2)*3+(i%2));
  [[20,15],[28,8],[6,16],[34,26],[3,22],[17,26]].forEach(([x,y],i)=>obj(m,"arbol",x,y,{v:i%3}));
@@ -298,8 +298,8 @@ MAPAS.llanos_2=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  m.inicio=[23,28];return m})();
 MAPAS.llanos_3=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Torre del Vigía";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(ruido(x,y,33)<.04)m.suelo[y][x]="flores";
- rect(m,"tierra",23,0,2,30);rect(m,"tierra",21,13,14,1);m.inicio=[23,28];
- montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[34,8,6,7.5]],alto:70}],escaleras:[{x:28,y:13,w:3,h:2,dir:"e",alto:50}],saltos:[[33,3]]});
+ rect(m,"tierra",23,0,2,30);rect(m,"tierra",24,18,10,1);rect(m,"tierra",32,12,2,7);m.inicio=[23,28];
+ montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[34,8,6,7.5]],alto:70}],escaleras:[{x:32,y:14,w:2,h:3,dir:"n"}],saltos:[[35,3]]});
  m.puertas.push({x:34,y:12,destino:"torre",nombre:"Torre del Vigía"});
  obj(m,"ruina",34,12,{orden:12.5,solido:[[32,12],[33,12],[35,12],[36,12],[32,11],[33,11],[34,11],[35,11],[36,11],[33,10],[34,10],[35,10]]}); // torre de Alvaro (arte/objetos/ruina.png): la puerta queda en 34,12 y el camino llega por debajo
  [[6,5],[11,8],[15,3],[3,11],[17,10],[29,4],[12,24],[4,26],[36,22],[30,25]].forEach(([x,y])=>obj(m,"roca",x,y));

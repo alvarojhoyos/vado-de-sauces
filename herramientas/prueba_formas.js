@@ -14,9 +14,9 @@ const hasta=async(tecla,f,max=9000)=>{await p.keyboard.down(tecla);const t=Date.
 await p.evaluate(()=>_dbg.entrarMapa("laderas_2",13,8));await p.waitForTimeout(400);const seg=(Date.now()-t0)/1000;
 await hasta('w',()=>_dbg.E.mapa==="laderas_3");await p.waitForTimeout(700);let r=await donde();ok(r.startsWith("laderas_3,21,4"),"la escalera de La Boca Tapada lleva a la corona "+r);
 await hasta('w',()=>_dbg.E.y<=32);await hasta('a',()=>_dbg.E.x<=15);await hasta('w',()=>_dbg.E.y<=26);r=await donde();ok(/,26$/.test(r),"primera escalera, hacia el norte "+r);
-await hasta('d',()=>_dbg.E.x>=27);await hasta('w',()=>_dbg.E.y<=25);await hasta('d',()=>_dbg.E.x>=30);await hasta('w',()=>_dbg.E.y<=22);await hasta('d',()=>_dbg.E.x>=34);await hasta('w',()=>_dbg.E.y<=16);await hasta('a',()=>_dbg.E.x<=29);r=await donde();ok(r==="laderas_3,29,16","segunda escalera, hacia el oeste "+r);
-await hasta('s',()=>_dbg.E.y>=19);await hasta('a',()=>_dbg.E.x<=22);r=await donde();const antes=await p.evaluate(()=>_dbg.E.min);
-await p.evaluate(()=>{if(_dbg.E.y===19)_dbg.entrarMapa("laderas_3",22,21,"arriba")});await p.waitForTimeout(300);await p.keyboard.press('e');await p.waitForTimeout(sale?4500:1200);
+await hasta('d',()=>_dbg.E.x>=20);await hasta('w',()=>_dbg.E.y<=21);r=await donde();ok(r==="laderas_3,20,21","segunda escalera, hasta el cráter "+r);
+await p.evaluate(()=>_dbg.entrarMapa("laderas_3",22,21,"arriba"));await p.waitForTimeout(500);const antes=await p.evaluate(()=>_dbg.E.min);
+await p.keyboard.press('e');await p.waitForTimeout(sale?4500:1200);
 ok(await p.evaluate(()=>!!document.querySelector('.mirador canvas')),"el banco abre el mirador");if(sale)await p.screenshot({path:path.join(sale,'mirador.png')});
 await p.keyboard.press('e');await p.waitForTimeout(800);r=await p.evaluate(()=>[!document.querySelector('.mirador'),_dbg.E.min]);ok(r[0]&&r[1]>antes,"se cierra con una tecla y pasa un rato");
 const antesD=await donde();await hasta('a',()=>_dbg.E.x<=20);ok(await donde()!==antesD,"y después se puede andar");const fin=(Date.now()-t0)/1000;
