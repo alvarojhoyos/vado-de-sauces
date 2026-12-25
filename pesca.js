@@ -50,6 +50,23 @@ const PECES={
  ciego_temple:{nombre:"Ciego de temple",aguas:"temple",nivel:1,peso:.5,xp:4,precio:4,vida:14,F:1,dist:8,ast:30,pauta:[3,3,1,3],kg:[.2,1.2],cebo:"lombrices",col:["#d8c0b0","#fff0e6","#a88a7a"],t:[.6,.3],d:"Pálido y sin ojos. Le gusta el agua tibia y el ruido de martillo, que ya no hay."},
  barbo_hierro:{nombre:"Barbo de hierro",aguas:"temple",nivel:7,peso:.18,xp:26,precio:34,vida:70,eneP:.2,F:1.65,dist:11,ast:60,pauta:[2,5,1,3],kg:[3,15],cebo:"carne_cangrejo",col:["#5a5e68","#a8b0bc","#33363e"],placas:"#7c828e",bigotes:1,t:[.86,.4],d:"Siglo y medio bebiendo limaduras. Hay que quitarle el óxido antes que las espinas."},
  anguila_brasa:{nombre:"Anguila de brasa",aguas:"temple",nivel:10,peso:.05,xp:55,precio:80,vida:120,eneP:.3,F:1.9,dist:13,ast:90,pauta:[1,4,3,4],kg:[1,6],cebo:"carne_cangrejo",col:["#c84a1c","#ffd070","#6a200c"],largo:1,t:[1,.18],d:"Se templa sola: entra al rojo y sale enfadada. Se cocina de camino a casa."}};
+// Peso y efectos al comer. Cada pez pescado es un objeto aparte con su kg: los grandes curan más (×0,8 a ×1,5) y valen más (×0,6 a ×2).
+// Desde nivel 4, comido fuera de combate, sube un atributo un rato (uno a la vez). Los de nivel 9 y 10 dan además +1 para siempre, una vez por especie y personaje (7 en todo el juego).
+const PEZ_RATO={barbo:"fue",lucio:"des",anguila:"des",siluro:"fue",trucha_luna:"mag",esturion:"dff",abuelo_rio:"dfm",sabalo:"des",lamprea:"vol",trucha_pizarra:"dff",congrio:"dff",rape_farol:"per",pulmonado:"vol",dorada:"per",raya_arena:"dff",carpa_banos:"dfm",escorpora:"dfm",vela_vidrio:"des",farra:"dff",lota:"vol",abuela_hielo:"dfm",bagre_bajante:"per",pez_nube:"mag",barbo_hierro:"dff",anguila_brasa:"fue"};
+const PEZ_SIEMPRE={esturion:"vit",abuelo_rio:"vol",rape_farol:"per",pez_nube:"mag",vela_vidrio:"des",abuela_hielo:"dff",anguila_brasa:"fue"};
+const ratoPez=id=>({k:PECES[id].nivel>=7?3:2,h:PECES[id].nivel>=9?8:6});
+const tallaPez=(id,kg)=>{const[a,b]=PECES[id].kg;return Math.max(0,Math.min(1,(kg-a)/(b-a)))};
+const valorPez=(id,kg)=>Math.max(1,Math.round(PECES[id].precio*(.6+1.4*tallaPez(id,kg))));
+// Lo que da un pez de ese peso (sin kg: los guardados antes de pesar cada uno, que dan lo de siempre).
+function datosPez(id,kg){const p=PECES[id],f=kg===undefined?1:.8+.7*tallaPez(id,kg),vida=Math.round(p.vida*f),eneP=p.eneP&&Math.round(p.eneP*f*100)/100,mana=p.mana&&Math.round(p.mana*f),r=PEZ_RATO[id]&&ratoPez(id),nom=k=>typeof ATR_NOMBRE!=="undefined"?ATR_NOMBRE[k]:k;
+ return{vida,...(eneP?{eneP}:{}),...(mana?{mana}:{}),...(p.quita?{quita:p.quita}:{}),d:`Cura ${vida} de Vida${eneP?` y +${Math.round(eneP*100)} % de Energía`:""}${mana?` y +${mana} de Maná`:""}${p.quita?` y quita ${p.quita.join(" y ")}`:""}${r?`. Comido con calma (fuera de combate): +${r.k} de ${nom(PEZ_RATO[id])} durante ${r.h} h`:""}${PEZ_SIEMPRE[id]?` y +1 de ${nom(PEZ_SIEMPRE[id])} para siempre, solo la primera vez`:""}`}}
+const pezObj=it=>PECES[it.id]?{...OBJ[it.id],...datosPez(it.id,it.kg)}:OBJ[it.id];
+// Lo que se gana al comerlo fuera de combate, además de curar. Devuelve el texto del aviso.
+function comerPez(pj,id,min){const t=[];if(PEZ_SIEMPRE[id]&&!(pj.festines||{})[id]){const k=PEZ_SIEMPRE[id];(pj.festines=pj.festines||{})[id]=1;pj.atr[k]++;t.push(`+1 de ${ATR_NOMBRE[k]} para siempre`)}
+ if(PEZ_RATO[id]){const r=ratoPez(id);pj.guiso={atr:PEZ_RATO[id],k:r.k,hasta:min+r.h*60};t.push(`+${r.k} de ${ATR_NOMBRE[PEZ_RATO[id]]} durante ${r.h} h`)}
+ return t.length?` ${t.join(" y ")}.`:""}
+// En combate no se ofrece el que aún guarda su +1: se desperdiciaría.
+const pezReservado=(pj,id)=>!!(PEZ_SIEMPRE[id]&&!(pj.festines||{})[id]);
 // Qué agua es cada mapa. Los que no están aquí son «serena». En las dulces pican también, menos, los peces comunes del Serena.
 const AGUAS={carrizo_1:"carrizal",carrizo_2:"carrizal",terrazas_2:"acequia",gruta_1:"gruta",palmeral_1:"charca",palmeral_2:"playa",banos_1:"termal",vidrio_1:"vidrio",lago_1:"hielo",tv_1:"lluvia",ol_2:"temple"};
 const AGUA_NOMBRE={serena:"Aguas del Serena",carrizal:"Cañada del Carrizo",acequia:"Acequia de la Peña",gruta:"Gruta marina",charca:"Charcas del Palmeral",playa:"Playa de los Restos",termal:"Baños Viejos",vidrio:"Costa de Vidrio",hielo:"Lago helado",lluvia:"Jardín de la lluvia",temple:"Alberca del temple"};
@@ -92,7 +109,7 @@ const PescaMotor=(()=>{
 if(typeof OBJ!=="undefined"){
  Object.assign(OBJ,{cana_pescar:{nombre:"Caña de pescar",icono:"cana_pescar",precio:20,util:1,d:"Sirve para pescar donde el agua brilla en azul. No se gasta"},
   lombrices:{nombre:"Lombrices",icono:"lombrices",precio:2,util:1,d:"Cebo de pesca. Se gasta una por lance"}});
- for(const id in PECES){const p=PECES[id];OBJ[id]={nombre:p.nombre,icono:"pescado",precio:p.precio,vida:p.vida,...(p.eneP?{eneP:p.eneP}:{}),...(p.mana?{mana:p.mana}:{}),...(p.quita?{quita:p.quita}:{}),d:`Cura ${p.vida} de Vida${p.eneP?` y +${Math.round(p.eneP*100)} % de Energía`:""}${p.mana?` y +${p.mana} de Maná`:""}${p.quita?` y quita ${p.quita.join(" y ")}`:""}`}}}
+ for(const id in PECES){const p=PECES[id];OBJ[id]={nombre:p.nombre,icono:"pescado",precio:p.precio,...datosPez(id)}}}
 
 // ---------- dibujo por código (hasta que estén los PNG) ----------
 const _pez={};
@@ -184,8 +201,8 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   setTimeout(()=>{if(!V.vivo)return;V.hace=null;if(!r.fin)return faseDuelo(t);if(r.fin==="pescado")pescado();else acabar(FIN_PESCA[r.fin])},850)};
  const pescado=()=>{const C=V.C,p=PECES[C.id],n=C.grande?2:1,L=E.peces=E.peces||{},r=L[C.id],nuevo=!r,rec=r&&C.kg>r.max;
   L[C.id]={n:(r?r.n:0)+1,max:Math.max(C.kg,r?r.max:0),dia:r?r.dia:fecha(E.min).diaAbs};
-  const cabe=aBolsa(E.pj,consumible(C.id,n)),sube=U.subir(E,"pesca",p.xp*n,"pescador");V.muestra=C.id;
-  const l=[`Pescas ${p.nombre} de ${kgTxt(C.kg)}.`,cabe?(n>1?"Es una pieza enorme: da para dos raciones.":""):"Tu bolsa está llena: lo devuelves al río.",nuevo?"Nuevo en tu libro de peces.":rec?"¡Es tu mejor marca!":"",sube].filter(Boolean);
+  const cabe=aBolsa(E.pj,{...consumible(C.id),nombre:`${p.nombre} (${kgTxt(C.kg)})`,kg:C.kg,valor:valorPez(C.id,C.kg)}),sube=U.subir(E,"pesca",p.xp*n,"pescador");V.muestra=C.id;
+  const l=[`Pescas ${p.nombre} de ${kgTxt(C.kg)}.`,cabe?(C.grande?"Es una pieza enorme: cura y vale más.":""):"Tu bolsa está llena: lo devuelves al río.",nuevo?"Nuevo en tu libro de peces.":rec?"¡Es tu mejor marca!":"",sube].filter(Boolean);
   acabar(l.join(" "),1)};
  const acabar=(t,bien)=>{V.fase="fin";V.C=null;registrar(t);cierraLance();guardar();actualizarHUD();pintarBarras();const n=quedan();
   di(`<h4>${bien?"¡Lo tienes!":"Se escapó"}</h4><p>${esc(t)}</p>${n?"":'<p class="nota">Aquí ya no pica nada más hoy. Mañana volverán.</p>'}`);
@@ -242,4 +259,4 @@ function libroPeces(el){const{esc}=JP,E=JP.E();
  el.innerHTML=`<div class="pz-libro"><h2>Libro de peces</h2><p>${ids.filter(k=>L[k]).length} de ${ids.length} especies · Oficio de pescador: ${U.estado(E,"pesca")}</p>${Object.keys(AGUA_NOMBRE).filter(w=>!oculta(w)).map(w=>`<h3 class="eq-t">${AGUA_NOMBRE[w]}</h3><div class="pz-lista">${ids.filter(k=>(PECES[k].aguas||"serena")===w).map(k=>{const p=PECES[k],r=L[k];return`<article class="${r?"":"oculto"}"><canvas width="96" height="48" data-pez="${k}"></canvas><div><b>${r?esc(p.nombre):"Sin descubrir"}</b>${r?`<p>${esc(p.d)}</p><p class="nota">Pescados: ${r.n} · Mejor marca: ${kgTxt(r.max)} · ${OBJ[k].d}</p>`:""}<p class="nota">${niv<p.nivel?`Pica desde el nivel ${p.nivel} del oficio.`:`Mejor en ${esc(pezDonde(p))}, ${esc(pezCuando(p))}.${r?` Cebo: ${esc(CEBOS[p.cebo][0].toLowerCase())}.`:""}`}</p></div></article>`}).join("")}</div>`).join("")}</div>`;
  el.querySelectorAll("[data-pez]").forEach(c=>{const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(dibujoPez(c.dataset.pez),0,0,96,48);if(!L[c.dataset.pez]){x.globalCompositeOperation="source-in";x.fillStyle="#6a5236";x.fillRect(0,0,96,48)}});
 }
-if(typeof module!=="undefined")module.exports={PECES,AGUAS,CEBOS,PescaMotor,PESCA_LANCES,PESCA_MIN,PESCA_TURNOS};
+if(typeof module!=="undefined")module.exports={PEZ_RATO,PEZ_SIEMPRE,datosPez,valorPez,PECES,AGUAS,CEBOS,PescaMotor,PESCA_LANCES,PESCA_MIN,PESCA_TURNOS};

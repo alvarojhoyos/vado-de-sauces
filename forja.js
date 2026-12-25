@@ -20,7 +20,7 @@ const COMPRADOS=["lingote_hierro","frasco"];
 // Pone a cada objeto guardado el nombre de su ficha. Lo forjado no guarda su material: se saca de la palabra, el tipo de pieza y el nivel.
 const NOMBRE_MALO={colmillo_cornudo:"cuerno",panuelo:"hilo",seda:"hilo",alga_podrida:"hierba",trenza_junco:"hierba",musgo_viejo:"hierba",semilla_driade:"hierba",plumon:"pluma",corteza_seca:"lena",craneo_pez:"pescado"};
 function repararNombres(pj){for(const it of [...Object.values(pj.equipo||{}),...(pj.inventario||[])]){if(!it)continue;
- if(it.id&&!it.ranura){const b=itemBib(it.id);if(b)it.nombre=b.nombre;continue}
+ if(it.id&&!it.ranura){const b=it.kg===undefined&&itemBib(it.id);if(b)it.nombre=b.nombre;continue}
  const mal=it.forjada&&/ con (cuerno|hilo|hierba|pluma|lena|pescado)$/.exec(it.d||"");if(!mal)continue;
  const r=Object.values(RECETAS).find(r=>r.gen&&NOMBRE_MALO[r.da.clave]===mal[1]&&r.da.pieza.includes(it.tipo)&&(r.nivel===it.nivel||(it.d.startsWith("Le faltó oficio")&&r.nivel===it.nivel+1)));if(!r)continue;
  const bien=itemBib(r.da.clave).nombre.toLowerCase(),fin=" de "+mal[1];
