@@ -1193,7 +1193,7 @@ let tAviso;function aviso(t,larga){const a=$("aviso");a.textContent=t;a.hidden=f
 let charla=null; // conversación abierta: {id, ocupado, rechazos}
 const nuevaRel=()=>({confianza:0,recuerdos:[],promesas:[],favores:[]});
 // ---------- T08: compañeros sin IA ----------
-// Un NPC que luche acepta acompañarte si te tiene confianza y (los mayores) le hiciste un favor; si no, responde con una frase fija.
+// Un NPC que luche se ofrece a acompañarte, al final de una charla, si te tiene confianza y (los mayores) le hiciste un favor, o por la historia. Nadie entra solo en el grupo.
 // Te sigue por el mapa y, en combate, ataca a un enemigo después de cada ronda tuya. De momento los enemigos solo te atacan a ti.
 const COMPANEROS={
  urga:{conf:4,favor:1,poder:11,si:"—Hmm. Cazar contigo… vale. Pero yo elijo el camino.",no:"—No te conozco lo bastante para cargar con tu espalda.",favor:"—Hazme un favor primero y hablamos.",adios:"—Cada uno por su lado. Vuelvo a mis árboles."},
@@ -1239,17 +1239,25 @@ function combatienteCompanero(id,vmax){const N=E.pj.nivel,C0=COMPANEROS[id],cl=c
   debil:{},estados:{},mods:[]}}
 const ponerCerca=id=>{let e=ents.find(x=>x.tipo==="npc"&&x.id===id);const t=casillaCercaDelJugador(e||null)||[jugador.x,jugador.y+1];
  if(!e){e=npcNuevo(id,t[0],t[1],"abajo");ents.push(e)}else{e.x=t[0];e.y=t[1];e.px=t[0]*T;e.py=t[1]*T;e.mov=null}e.sol=0;e.ruta=[]};
-function pedirCompania(id){const C0=COMPANEROS[id],R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),dia=fecha(E.min).diaAbs;
- linea("yo","¿Te apetece acompañarme un rato?");
- if(tamGrupoNivel(E.pj.nivel)<2)linea(id,"—Aún no sabes llevar a un grupo. Pregúntamelo cuando tengas más camino a tus espaldas.");
- else if(mjCompaDe(id))linea(id,`—Ahora voy con ${mjCompaDe(id)}. Otro día.`);
- else if(cupoGrupo()<=0)linea(id,grupoIds().length+(E.multi?E.multi.n:1)>=TAM_GRUPO_MAX?"—Ya sois cuatro. No cabe nadie más.":"—Con la gente que ya llevas vas servido. Cuando tengas más experiencia, quizá.");
- else if(E.grupoSalio&&E.grupoSalio[id]!==undefined&&dia-E.grupoSalio[id]<2)linea(id,"—Dame un par de días. Acabo de volver.");
- else if(CONF_COMPANERO(id)<C0.conf)linea(id,C0.no);
- else if(C0.favor&&!FAVOR_HECHO(id))linea(id,C0.favor);
- else{E.grupo=[...grupoIds(),id];(E.grupoDesde=E.grupoDesde||{})[id]=dia;R.recuerdos=[...(R.recuerdos||[]),"Aceptó acompañarte"].slice(-8);linea(id,C0.si);
-  const e=ents.find(x=>x.tipo==="npc"&&x.id===id);if(e){e.sol=0;e.ruta=[]}aviso(`${primerNombre(id)} se une al grupo.`)}
+// Se ofrecen ellos (Alvaro, 24-12): no hay botón para invitar y nadie entra en el grupo sin una charla y tu sí.
+const porHistoria=id=>!E.histGrupo&&E.pj.nivel>=10&&!grupoIds().length&&id===(ALDEAS[E.aldea]||ALDEA).companeroHistoria&&CONF_COMPANERO(id)>=0;
+function quiereVenir(id){const C0=COMPANEROS[id];if(!C0||enGrupo(id)||(E.escolta&&E.escolta.id===id)||mjCompaDe(id)||cupoGrupo()<=0)return false;
+ const s=(E.grupoSalio||{})[id];if(s!==undefined&&fecha(E.min).diaAbs-s<2)return false;
+ return porHistoria(id)||CONF_COMPANERO(id)>=C0.conf&&(!C0.favor||!!FAVOR_HECHO(id))}
+const respuestaCompania=id=>opciones([["Ven conmigo",()=>unirCompania(id)],["Ahora no",()=>{linea("yo","Ahora no. Otro día.");opciones(opcionesBase(id))}]]);
+// Al despedirte: la primera vez (y luego cada 3 días) lo saca el NPC; devuelve true si la charla sigue.
+function proponeCompania(id){const d=fecha(E.min).diaAbs,P=E.grupoPropuso=E.grupoPropuso||{};
+ if(!quiereVenir(id)||P[id]!==undefined&&d-P[id]<3)return false;P[id]=d;
+ linea(id,porHistoria(id)?`Antes de que te vayas, ${primerNombre(id)} te detiene: lleva tiempo pensándolo y quiere salir a explorar y entrenar contigo.`:`Antes de que te vayas, ${primerNombre(id)} te detiene: quiere acompañarte en tu próxima salida.`);
+ respuestaCompania(id);guardar();return true}
+function unirCompania(id){if(!quiereVenir(id))return opciones(opcionesBase(id));
+ const R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),historia=porHistoria(id);linea("yo","Ven conmigo.");
+ E.grupo=[...grupoIds(),id];(E.grupoDesde=E.grupoDesde||{})[id]=fecha(E.min).diaAbs;R.recuerdos=[...(R.recuerdos||[]),"Se unió a tu grupo"].slice(-8);
+ if(historia){E.histGrupo=1;cambiarRel(id,1,"Se ofreció a acompañarte")}
+ linea(id,COMPANEROS[id].si);const e=ents.find(x=>x.tipo==="npc"&&x.id===id);if(e){e.sol=0;e.ruta=[]}aviso(`${primerNombre(id)} se une al grupo.`);
  pasar(TIEMPO.charla);guardar();actualizarHUD();opciones(opcionesBase(id))}
+// Si ya lo propuso y le diste largas, el tema queda al final de la charla.
+const opcionPendiente=id=>(E.grupoPropuso||{})[id]!==undefined&&quiereVenir(id)?[["Sobre lo de venir conmigo…",()=>{linea(id,`${primerNombre(id)} sigue queriendo acompañarte.`);respuestaCompania(id)}]]:[];
 // Intercambio: él te entrega su equipo propio (marcado con «de <él>») y te lo exigirá de vuelta para devolverte el tuyo.
 function devolverEquipo(id,callado){const q=(E.equipoNPC||{})[id];if(!q)return 0;let n=0;const falta=[];
  for(const r of Object.keys(q)){const orig=E.pj.inventario.findIndex(i=>i.de===id&&i.ranura===r),hay=itemBase(id,r);
@@ -1291,7 +1299,7 @@ function perfilCompanero(id){const N=E.pj.nivel,q=COMP_CLASE[id]||{},it=itemsDe(
  $("pfOk").onclick=()=>cerrarModal()}
 const opcionesCompania=id=>{if(!COMPANEROS[id]||(E.escolta&&E.escolta.id===id))return[];
  if(enGrupo(id))return[["Ver su perfil",()=>perfilCompanero(id)],["Ofrecerle equipo",()=>ofrecerEquipo(id)],...(equipoDe(id).length?[["Pedirle que devuelva el equipo",()=>pedirEquipo(id)]]:[]),["Aquí nos separamos",()=>despedirCompania(id)]];
- return[["¿Te apetece acompañarme?",()=>pedirCompania(id)]]};
+ return[]};
 // Los compañeros también deciden: tras unos días con el grupo cada uno puede irse; si ya no se fía de ti, se va enseguida.
 function irseDelGrupo(id,motivo){devolverEquipo(id,1);E.grupo=grupoIds().filter(x=>x!==id);(E.grupoSalio=E.grupoSalio||{})[id]=fecha(E.min).diaAbs;
  const R=E.relaciones[id]=E.relaciones[id]||nuevaRel();R.recuerdos=[...(R.recuerdos||[]),"Dejó tu grupo"].slice(-8);
@@ -1301,11 +1309,7 @@ function revisarGrupo(){if(!E||!E.pj)return;const d=fecha(E.min).diaAbs;if(E.gru
  for(const id of grupoIds().slice()){const c=(E.relaciones[id]||{}).confianza||0,dias=d-((E.grupoDesde||{})[id]??d);
   if(c<0)irseDelGrupo(id,"ya no se fía de ti");
   else if(dias>=3&&Math.random()<Math.max(.01,.09-.01*c))irseDelGrupo(id,"tiene asuntos propios que atender")}
- // Cerca del nivel 10 la historia te da un compañero para mostrarte que existe el grupo (no sale si ya empezasteis 4 juntos).
- const COMPANERO_HISTORIA=(ALDEAS[E.aldea]||ALDEA).companeroHistoria;
- if(!E.histGrupo&&E.pj.nivel>=10&&grupoIds().length===0&&(E.multi?E.multi.n:1)<TAM_GRUPO_MAX&&cupoGrupo()>0&&!mjCompaDe(COMPANERO_HISTORIA)&&NPCS[COMPANERO_HISTORIA]&&COMPANEROS[COMPANERO_HISTORIA]){const id=COMPANERO_HISTORIA;
-  E.histGrupo=1;E.grupo=[id];(E.grupoDesde=E.grupoDesde||{})[id]=d;cambiarRel(id,1,"Te acompañó cuando lo necesitabas");ponerCerca(id);
-  const t=`${primerNombre(id)} te alcanza en el camino y te propone explorar juntos, entrenar o que lo lleves a la próxima aventura. Ahora puedes viajar en grupo: habla con quien confía en ti y pídele que venga.`;aviso(t,1);registrar(t);evento(`${E.pj.nombre} viaja ahora con ${NPCS[id].nombre}.`)}}
+}
 // ---------- T31: misiones de escolta ----------
 // Una persona del pueblo (guerrera o no) te pide que la lleves a un sitio. Te sigue; si llegas con ella antes del plazo cobras. Si te derrotan o te pasas del plazo, la misión falla.
 // Para añadir otra escolta basta una fila en ESCOLTAS. De momento los enemigos solo te atacan a ti, no a quien escoltas.
@@ -1491,7 +1495,7 @@ function hablar(npc){const N=NPCS[npc.id];
  charla={id:npc.id,saludo:saludoNPC(npc.id)};contar("charlas");escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:gestoSaludo,t0:performance.now()};
  [...serviciosNPC(npc.id),...(DIALOGO[npc.id]?[["Ofrecerle un regalo",()=>regaloMenu(npc.id)]]:[])].forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;$("serv").append(b)});
  opciones(opcionesBase(npc.id));pintarRel(npc.id);
- $("cerrar").onclick=()=>{charla=null;cerrarModal()};
+ $("cerrar").onclick=()=>{if(proponeCompania(npc.id))return;charla=null;cerrarModal()};
  }
 // Escena cara a cara: el entorno real (difuminado) de fondo, el NPC de frente y tu personaje de espaldas. El gesto de cada frase se ve como un globo y un movimiento.
 const GESTO={neutral:["",""],sonrie:["🙂","respira"],rie:["😄","salta"],serio:["😐",""],enfadado:["💢","tiembla"],sorprendido:["❗","brinco"],triste:["💧","baja"],pensativo:["💭","ladea"],nervioso:["💦","tiembla"],asiente:["","asiente"],niega:["","niega"]};
@@ -2489,7 +2493,7 @@ function darRegalo(id,it){const D=DIALOGO[id],pj=E.pj;
 // Lo que se puede decir en cada momento lo decide hilo.js. Quien no tiene frases (DIALOGO) solo ofrece lo suyo.
 function charlaMenu(id){opciones(opcionesBase(id))}
 const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,histCharla,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,opcionesCompania,enGrupo,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu});
-{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]&&charla?HILO_CHARLA.opcionesCharla(id,l):[...histOpciones(id,1),...opcionesCompania(id),...opcionesEscolta(id),...l]}}
+{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return[...(DIALOGO[id]&&charla?HILO_CHARLA.opcionesCharla(id,l):[...histOpciones(id,1),...opcionesCompania(id),...opcionesEscolta(id),...l]),...opcionPendiente(id)]}}
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
