@@ -66,14 +66,14 @@ function anchoCara(tipo,y,top=10.2){const[pom,mand,barb,alto]=CARAS[tipo]||CARAS
 // Arma vertical con la empuñadura en (hx,hy).
 function arma64(t,tipo,hx,hy,z){
  const hoja=(x0,y0,y1,w)=>{for(let y=y0;y<=y1;y++)for(let i=0;i<w;i++)t.pon(hx+x0+i,y,ACERO,i===0?4:i===w-1?2:3,z)};
- if(tipo==="espada"){hoja(0,hy-24,hy-3,3);t.pon(hx+1,hy-25,ACERO,3,z);for(let i=-4;i<=6;i++)t.pon(hx+i,hy-2,ORO_R,i<1?4:2,z+1);for(let y=hy-1;y<=hy+3;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,3,z);t.pon(hx+2,y,MADERA,2,z)}t.pon(hx+1,hy+4,ORO_R,3,z);for(let y=hy-21;y<hy-4;y+=2)t.oscurece(hx+1,y,1)}
- if(tipo==="hacha"){for(let y=hy-20;y<=hy+4;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}t.forma(si(elip(hx+3,hy-15,6,6),(x,y)=>x>hx+1.5),ACERO,z+1);for(let y=hy-20;y<=hy-10;y++)t.aclara(hx+8-Math.abs(y-hy+15)*.4,y,1);t.forma(elip(hx-1.5,hy-16,2.5,3),ACERO,z+1)}
- if(tipo==="maza"){for(let y=hy-14;y<=hy+4;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}t.forma(elip(hx+1,hy-18,4.6,4.6),ACERO,z+1);for(const[a,b]of[[0,-6],[5,0],[-4,0],[0,5]])t.forma(elip(hx+1+a,hy-18+b,1.4,1.4),ACERO,z+2)}
+ if(tipo==="espada"){hoja(0,hy-26,hy-5,3);t.pon(hx+1,hy-27,ACERO,3,z);for(let i=-3;i<=5;i++)t.pon(hx+i,hy-4,ORO_R,i<1?4:2,z+1);for(let y=hy-3;y<=hy+5;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,3,z);t.pon(hx+2,y,MADERA,2,z)}for(let i=0;i<3;i++)t.pon(hx+i,hy+6,ORO_R,i?2:4,z+1);for(let y=hy-24;y<hy-6;y+=2)t.oscurece(hx+1,y,1)}
+ if(tipo==="hacha"){for(let y=hy-20;y<=hy+7;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}t.forma(si(elip(hx+3,hy-15,6,6),(x,y)=>x>hx+1.5),ACERO,z+1);for(let y=hy-20;y<=hy-10;y++)t.aclara(hx+8-Math.abs(y-hy+15)*.4,y,1);t.forma(elip(hx-1.5,hy-16,2.5,3),ACERO,z+1)}
+ if(tipo==="maza"){for(let y=hy-14;y<=hy+7;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}t.forma(elip(hx+1,hy-18,4.6,4.6),ACERO,z+1);for(const[a,b]of[[0,-6],[5,0],[-4,0],[0,5]])t.forma(elip(hx+1+a,hy-18+b,1.4,1.4),ACERO,z+2)}
  if(tipo==="lanza"){for(let y=hy-36;y<=hy+10;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}t.forma((x,y)=>{const d=hy-37-y;if(d<0||d>9)return null;const w=d<3?d*.8+1:(9-d)*.4+.5;return Math.abs(x-hx-1)<=w?[(x-hx-1)/(w+.1)*.6,-.3,.8]:null},ACERO,z+1);for(let i=-1;i<=2;i++)t.pon(hx+i,hy-36,rampa("#a8362f"),3,z+1)}
  // arco: la mano en el centro de la madera, la panza hacia delante y la cuerda detrás, de punta a punta; «arco_tenso» va sin cuerda (la pone gestoPJ)
  if(tipo==="arco"||tipo==="arco_tenso"){const x=y=>hx+Math.round(Math.sqrt(256-y*y)*.42-7);for(let y=-15;y<=15;y++){t.pon(x(y),hy+y,MADERA,3,z);t.pon(x(y)+1,hy+y,MADERA,1,z)}if(tipo==="arco")for(let y=-14;y<=14;y++)t.col(hx-5,hy+y,"#ece6d6",z);for(const y of[-1,0,1])t.pon(hx,hy+y,CINTO,y<1?3:2,z+2)}
  if(tipo==="baculo"){for(let y=hy-30;y<=hy+14;y++){t.pon(hx,y,MADERA,y%7?3:1,z);t.pon(hx+1,y,MADERA,2,z)}t.forma(elip(hx+.5,hy-34,3.6,4),GEMA,z+1,()=>.2);t.col(hx-1,hy-36,"#ffffff",z+2);t.pon(hx-2,hy-30,MADERA,2,z+1);t.pon(hx+3,hy-30,MADERA,2,z+1)}
- if(tipo==="daga"){hoja(0,hy-10,hy-3,2);t.pon(hx,hy-11,ACERO,3,z);for(let i=-2;i<=3;i++)t.pon(hx+i,hy-2,ORO_R,3,z+1);for(let y=hy-1;y<=hy+2;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}}
+ if(tipo==="daga"){hoja(0,hy-12,hy-5,2);t.pon(hx,hy-13,ACERO,3,z);for(let i=-2;i<=3;i++)t.pon(hx+i,hy-4,ORO_R,3,z+1);for(let y=hy-3;y<=hy+4;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}t.pon(hx,hy+5,ORO_R,4,z+1);t.pon(hx+1,hy+5,ORO_R,2,z+1)}
 }
 function escudo64(t,tipo,sx,sy,z,deCanto,reves){
  if(reves){const red=tipo==="redondo";if(!red&&tipo!=="cometa")return;

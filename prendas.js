@@ -49,7 +49,7 @@ function medidaPNG(im){let m=_medidas.get(im);if(m)return m;const c=document.cre
  m={x0,y0,x1,y1,w:x1-x0+1,h:y1-y0+1,pie:n?s/n:(x0+x1)/2};_medidas.set(im,m);return m}
 
 // Altura de la mano sobre el borde de abajo del arma. El arco y el laúd se agarran por el centro.
-const AGARRE={espada:4,daga:3,hacha:5,maza:5,lanza:11,baculo:15};
+const AGARRE={espada:5,daga:3,hacha:5,maza:5,lanza:11,baculo:15};
 // Dibuja el arma propia con la mano en (mx,my). Devuelve false si no tiene dibujo.
 function pintarArmaPNG(x,o,mx,my){const im=o.armaArte&&ARTE["eq_"+o.armaArte];if(!im)return false;const m=medidaPNG(im),g=AGARRE[o.arma];
  const ax=g===undefined?(m.x0+m.x1)/2:m.pie,ay=g===undefined?(m.y0+m.y1)/2:m.y1-g;
