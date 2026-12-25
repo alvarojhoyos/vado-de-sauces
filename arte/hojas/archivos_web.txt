@@ -23,6 +23,7 @@ evoluciones.js
 explorar.js
 externos.js
 forja.js
+formas.js
 fragua.js
 gestos.js
 glosario.js
@@ -33,6 +34,7 @@ laud.js
 mando.js
 mapas.js
 mazmorras.js
+miradores.js
 misiones.js
 motor.js
 pesca.js
