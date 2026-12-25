@@ -432,6 +432,9 @@ const precioVenta=it=>Math.max(1,Math.floor(valor(it)/2));
 const MAT_F=[.5,1.5,5];
 function material(esp,k,n=1){const F=FICHA[esp],m=k==="extra"?F.extra:F.mat[k],N=ESPECIES[esp].nivel;return{id:m[0],nombre:m[1],tipo:m[2],n,material:1,valor:Math.max(1,Math.round(MAT_F[k==="extra"?0:k]*V(N))),rareza:["Común","Poco común","Raro"][k==="extra"?0:k]}}
 // Suerte y Velocidad favorecen el botín poco común y raro: +0,3 % por punto de Suerte y +0,15 % por punto de Velocidad, tope +25 % (N14). En grupo cuenta la media.
+// Suerte al forjar y al pescar (Alvaro, 25-12): puntos porcentuales extra para la rareza, Suerte ÷ 10 y como mucho 5.
+// Legendario = min(20, mérito) + este extra, y solo si el mérito es mayor que 0: nunca está garantizado.
+const bonoSuerte=pj=>Math.min(5,atrFinal(pj,"sue")/10);
 let BONO_BOTIN=0;
 const bonoBotin=l=>BONO_BOTIN=Math.min(.25,l.reduce((s,c)=>s+c.a.sue*.003+c.a.vel*.0015,0)/l.length);
 // Botín de un monstruo derrotado (tabla de la Parte 3).
@@ -676,7 +679,7 @@ function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=caja
  if(d>0){const paso=Math.ceil(base/5)*d;c.c=c.c<base?Math.min(base,c.c+paso):Math.max(base,c.c-paso);c.dia=dia}return c}
 function descuento(pj){return(pj.talento==="Ojo de Mercader"?.1:0)+(pj.talento==="Labia de Feria"?.1:0)+(talentoSauce(pj)&&talentoSauce(pj).regateo||0)}
 const precioCompra=(pj,it)=>Math.max(1,Math.round(valor(it)*(1-descuento(pj))));
-const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))));
+const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))*(typeof mermaPez==="function"?mermaPez(pj,it):1)));
 // XP = K × 3N, oro = K × 2V (Parte 3).
 const MISIONES=[
  {id:"ratas",titulo:"Ratas en el granero",nivel:1,K:1,plazo:4,esp:"rata",n:6,pide:"nilo",desc:"Las ratas se comen el granero de los Trigal, en los Llanos. Nilo pide que alguien acabe con 6."},
