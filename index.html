@@ -1628,6 +1628,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <tr${tip("El tipo de daño de tu ataque básico depende de tu arma.")}><td>Daño del arma</td><td>${esc(P.base)}</td></tr>
    <tr${tip("Porcentaje del daño que haces con el arma que llevas. Es mayor con las armas de tu clase y sube 1 por combate ganado con ella.")}><td>Maestría con el arma</td><td>${Math.round(P.maes*100)} %</td></tr></table>
    <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p>${(s=>s?`<p class="nota">Exclusivo del sauce de ${esc(ALDEAS[s.aldea].nombre)}.</p>`:"")(talentoSauce(pj))}${pj.talento==="Lomo Duro"?pj.lomo?`<p>Elegiste ${ATR_NOMBRE[pj.lomo]}: +3.</p>`:`<p class="alerta">Elige el atributo que sube 3 puntos. No se puede cambiar después.</p><p><select id="lomoA" aria-label="Atributo">${ATR.map(k=>`<option value="${k}">${ATR_NOMBRE[k]}</option>`).join("")}</select> <button id="lomoB">Subir 3</button></p>`:""}</div>
+   <div class="talento"><b>Tu clase (${C.nombre})</b><p>${esc(descClase(pj.clase))}</p></div>
    <div class="talento"><b>Rasgo de raza (${RAZAS[pj.raza].nombre})</b><p>${esc(RAZAS[pj.raza].rasgo)}</p></div></section></div>`;
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ponerLibre(pj,b.dataset.l);hecho()});
