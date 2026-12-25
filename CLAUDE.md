@@ -52,6 +52,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Montañas redondas, agujeros, escaleras y vacío; miradores | `formas.js`; `miradores.js` |
 | Misiones, oficios, cripta | `misiones.js` |
+| Comerciantes ambulantes en los caminos | `ambulantes.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Jefes de zona (especies, ficha y sitio) | `jefes.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
