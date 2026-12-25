@@ -587,6 +587,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/redeluna-encargos.js"></script>
 <script src="aldeas/aurelia-encargos.js"></script>
 <script src="explorar.js"></script>
+<script src="visitas.js"></script>
 <script src="continente.js"></script>
 <script src="cronica.js"></script>
 <script src="forja.js"></script>
@@ -703,10 +704,54 @@ function rutaNPC(e,tx,ty,max){const prev=new Map(),k=(x,y)=>x+","+y,q=[[e.x,e.y]
   if(Math.abs(x-e.x)+Math.abs(y-e.y)>max)continue;
   for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(prev.has(k(nx,ny)))continue;if(!casillaNPC(nx,ny)&&!(nx===tx&&ny===ty))continue;prev.set(k(nx,ny),[x,y]);q.push([nx,ny])}}
  return null}
+// ---------- visitas: quien tiene algo que decirte viene andando (quién y por qué, en visitas.js) ----------
+// En red cada jugador ve solo a quienes vienen a buscarle a él: el paseo no se manda a los demás.
+let visita=null,visAcum=0; // {e, c, fase:"va"|"vuelve", origen, dir, nuevo, quieto, atascado, meta}
+const casaNPC=id=>Object.keys(MAPAS).find(m=>(MAPAS[m].npcs||[]).some(n=>n.id===id));
+const trasMostrador=(M,x,y)=>(M.objs||[]).some(o=>o.tipo==="mostrador"&&solidosDe(o).some(([a,b])=>a===x&&b===y+1)); // puesto fijo: no sale
+function rutaHastaMi(e){const l=Object.values(DIRS).map(([dx,dy])=>[jugador.x+dx,jugador.y+dy]).filter(([x,y])=>x===e.x&&y===e.y||casillaNPC(x,y)&&libre(x,y,e)).sort((a,b)=>Math.abs(a[0]-e.x)+Math.abs(a[1]-e.y)-Math.abs(b[0]-e.x)-Math.abs(b[1]-e.y));
+ for(const[x,y]of l){const p=rutaNPC(e,x,y,80);if(p)return p}return null}
+// Por dónde entra quien no está en este mapa: la puerta de su casa o el camino de donde viene.
+function entradaVisita(id,casa){const r=RUTINAS[id],de=[casa,r&&r.mapa];
+ const pu=mapa.puertas.find(p=>de.includes(p.destino));if(pu&&libre(pu.x,pu.y+1))return[pu.x,pu.y+1];
+ for(const s of(mapa.salidas||[]).filter(s=>de.includes(s.destino)))for(let y=s.y-1;y<=s.y+s.h;y++)for(let x=s.x-1;x<=s.x+s.w;x++)if(casillaNPC(x,y)&&libre(x,y))return[x,y];
+ return r&&r.mapa===E.mapa&&libre(r.casa[0],r.casa[1])?r.casa:null}
+function visitaBuscar(){
+ if(bloqueo||charla||CB||sucesoAbierto||jugador.mov||E.multi&&MJ.act||!E.hist)return;
+ const h=fecha(E.min).h,V=E.visitas||{};if(h<VISITA.horas[0]||h>=VISITA.horas[1]||V.ult!=null&&E.min-V.ult<VISITA.pausa)return;
+ for(const c of visitasPendientes(E,histEstado(),ALDEA.id,mjMio)){const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id))continue;
+  if(c.h){const b=HISTORIAS.find(x=>x.id===c.h);if(b.usaEnc&&encargosVivos().length>=HIST.maxEnc||mjHistOcupada(c.h))continue}
+  let e=ents.find(x=>x.tipo==="npc"&&x.id===id),nuevo=0;
+  if(e){const fijo=esRecep(id)||trasMostrador(mapa,e.x,e.y),p=!fijo&&rutaHastaMi(e);
+   if(!p&&!mapa.interior)continue;e.ruta=p||[];visita={e,c,nuevo,fase:"va",origen:[e.x,e.y],dir:e.dir,quieto:p?0:1,atascado:0};e.visita=1;return} // dentro y tras el mostrador, te llama desde ahí
+  const casa=casaNPC(id),r=RUTINAS[id];
+  if(!casa||mapa.interior||aldeaDeMapa(casa)!==aldeaDeMapa(E.mapa)||E.mapa!==ALDEA.centro&&!(r&&r.mapa===E.mapa))continue;
+  const n=MAPAS[casa].npcs.find(n=>n.id===id);if(esRecep(id)||trasMostrador(MAPAS[casa],n.x,n.y))continue;
+  const en=entradaVisita(id,casa);if(!en)continue;e=npcNuevo(id,en[0],en[1],"abajo");const p=rutaHastaMi(e);if(!p)continue;
+  e.ruta=p;e.visita=1;ents.push(e);visita={e,c,nuevo:1,fase:"va",origen:en,dir:"abajo",quieto:0,atascado:0};return}}
+function visitaSoltar(){const{e,nuevo,dir}=visita;e.visita=0;e.ruta=[];e.destino="";e.dir=dir;if(nuevo)ents=ents.filter(z=>z!==e);visita=null}
+function visitaEntregar(){const v=visita,{e,c}=v;v.fase="vuelve";e.ruta=[];e.visita=2;ruta=[];
+ const V=E.visitas=E.visitas||{};V.ult=E.min;
+ const dx=Math.sign(e.x-jugador.x),dy=Math.sign(e.y-jugador.y);jugador.dir=dx>0?"der":dx<0?"izq":dy<0?"arriba":"abajo";
+ if(c.h){if(!abrirHist(c.h,1))visitaSoltar();return}
+ V[c.k]=1;if(c.ev){const r=(histH().eventos||{})[c.ev];if(r)r.visto=1} // ya te lo han contado
+ hablar(e);if(!charla)return;charla.saludo=genSal(c.texto);linea(c.npc,charla.saludo);charla.gesto={g:c.gesto,t0:performance.now()};guardar()}
+function visitaTick(dt){
+ if(visita&&!ents.includes(visita.e))visita=null; // cambiaste de mapa: lo pendiente sigue pendiente
+ if(!visita){visAcum+=dt;if(visAcum>=1){visAcum=0;visitaBuscar()}return}
+ const v=visita,e=v.e;if(e.mov||charla)return;
+ if(v.fase==="va"){
+  if(v.quieto||Math.abs(e.x-jugador.x)+Math.abs(e.y-jugador.y)===1){e.ruta=[];if(!bloqueo&&!jugador.mov&&!sucesoAbierto&&!CB)visitaEntregar();return}
+  const meta=jugador.x+","+jugador.y;if(!e.ruta.length||v.meta!==meta){v.meta=meta;e.ruta=rutaHastaMi(e)||[]}
+ }else{
+  if(!v.nuevo&&RUTINAS[e.id]&&RUTINAS[e.id].mapa===E.mapa||e.x===v.origen[0]&&e.y===v.origen[1])return visitaSoltar();
+  if(!e.ruta.length)e.ruta=rutaNPC(e,v.origen[0],v.origen[1],90)||[]}
+ const x=e.x,y=e.y;if(e.ruta.length)darPasoNPC(e);
+ if(e.x!==x||e.y!==y)v.atascado=0;else if((v.atascado+=dt)>10)visitaSoltar()}
 let rutAcum=0;
 function moverNPCs(dt){
  if(!E||!mapa||!dt)return;
- escoltaTick();
+ escoltaTick();visitaTick(dt);
  rutAcum+=dt;const chequeo=rutAcum>=1;if(chequeo)rutAcum=0;
  const hablando=typeof charla!=="undefined"&&charla&&charla.id;
  // una vez por segundo: salen de casa por la mañana, entran en la taberna y se van de ella
@@ -714,8 +759,8 @@ function moverNPCs(dt){
   if(E.mapa===r.mapa){if(!e&&d==="puesto"&&libre(r.casa[0],r.casa[1]))ents.push(npcNuevo(id,r.casa[0],r.casa[1],"abajo"))}
   else if(r.tarde&&E.mapa===r.tarde.mapa){
    if(!e&&d==="tarde"){const s=(mapa.salidas||[])[0],x=s?s.x:r.tarde.pos[0],y=s?s.y-1:r.tarde.pos[1];if(libre(x,y))ents.push(npcNuevo(id,x,y,"arriba"))}
-   else if(e&&d!=="tarde"&&!(hablando&&hablando===id))ents=ents.filter(z=>z!==e)}}
- for(const e of ents.slice()){if(e.ajeno)continue;if(e.tipo==="npc"&&acompana(e.id)){if(!e.mov&&!(hablando&&hablando===e.id))seguirNPC(e);continue}
+   else if(e&&!e.visita&&d!=="tarde"&&!(hablando&&hablando===id))ents=ents.filter(z=>z!==e)}}
+ for(const e of ents.slice()){if(e.ajeno||e.visita)continue;if(e.tipo==="npc"&&acompana(e.id)){if(!e.mov&&!(hablando&&hablando===e.id))seguirNPC(e);continue}
   const r=e.tipo==="npc"&&RUTINAS[e.id];if(!r||e.mov||(hablando&&hablando===e.id))continue;
   e.ruta=e.ruta||[];
   const fuera=E.mapa===r.mapa,d=dondeNPC(e.id);let meta=null,salir=false;
@@ -776,7 +821,7 @@ function entrarMapa(id,x,y,dir="abajo"){
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
- $("lugar").textContent=mapa.nombre;setTimeout(histEntrada,700);
+ $("lugar").textContent=mapa.nombre;
  if(E.gremio&&!E.casaDicha&&id===ALDEAS[E.aldea].centro&&miCasa()){E.casaDicha=1;const t="El concejo te ha dado una casa en la aldea, con cama y baúl. En el mapa sale como «Tu casa».";registrar(t);aviso(t,1)}
 }
 
@@ -937,7 +982,7 @@ const esMostrador=(x,y)=>mapa.objs.some(o=>o.tipo==="mostrador"&&solidosDe(o).so
 function interactuar(){
  const[dx,dy]=DIRS[jugador.dir],tx=jugador.x+dx,ty=jugador.y+dy;
  const rj=ents.find(e=>e.tipo==="jugador"&&e.x===tx&&e.y===ty);if(rj)return menuJugador(rj.jid);
- const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return hablar(npc);
+ const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return visita&&npc===visita.e&&visita.fase==="va"?visitaEntregar():hablar(npc);
  const mon=ents.find(e=>e.tipo==="monstruo"&&!e.oculto&&!e.pelea&&e.x===tx&&e.y===ty);if(mon)return encuentro(mon);
  const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"?abrirMisiones():o.usar?usarZona(o):aviso(o.texto,1);
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu)return entrarEdificio(pu);
@@ -1001,7 +1046,7 @@ function dibujar(){
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?teclas.correr||opc.correr:e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"&&histPend(e.id))marcaHist(x-cam.x,y-cam.y)}})}});
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"&&(e.visita===1||histPend(e.id)))marcaHist(x-cam.x,y-cam.y,e.visita===1&&"?")}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
  if(E.guia&&E.mapa===ALDEA.centro){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
@@ -1474,7 +1519,7 @@ function histEstado(){const H=histH(),pj=E.pj,M=E.misiones||{hechas:[]},est=E.es
   mat:esp=>((E.bestiario||{})[esp]||{}).derrotados||0,combates:est.combates||0,noche:est.noche||0,flags:H.flags}}
 const histPend=id=>!!(E&&E.hist&&E.hist.pend.some(p=>{const b=HISTORIAS.find(x=>x.id===p.id);return b&&b.npc===id}));
 const genH=t=>E.pj.aspecto.genero==="femenino"?t.replace(/Novato ya no/g,"Novata ya no").replace(/encantado/g,"encantada"):t;
-// Mira si se abre un paso nuevo (cada media hora de juego como mucho). Un NPC que te busca avisa; el resto te lo ofrece al hablarle.
+// Mira si se abre un paso nuevo (cada media hora de juego como mucho). Un NPC que te busca viene andando (visitaTick); el resto te lo ofrece al hablarle.
 // En red cada jugador abre sus propias historias. Si otro ya decidió una, la vive igual cuando le toca (escena «eco»: lo decidido no cambia, su aprecio sí) y sigue con la continuación.
 const histViv=()=>{const H=histH();return H.viv=H.viv||Object.fromEntries([...Object.keys(H.hechas),...Object.keys(H.flags).filter(sucesoPor)].map(k=>[k,1]))}; // partidas anteriores: lo ya abierto queda como vivido
 const histEsEco=b=>!!(E.multi&&histH().hechas[b.id]&&!histViv()[b.id]);
@@ -1486,13 +1531,7 @@ function revisarHistorias(forzar){if(!E||!E.pj)return;const H=histH(),bl=Math.fl
  if(forzar||H.chk!==bl){H.chk=bl;
   if(revisarSucesos()!==1){const l=histMias(encargosVivos().length);
    if(l.length){const b=l[0],d=histEstado().dia;H.pend.push({id:b.id,desde:d});if(b.gana)H.ultGana=E.min;else{H.ult=d;H.ultNpc[b.npc]=d;H.ultMin=E.min;(H.ultNpcMin=H.ultNpcMin||{})[b.npc]=E.min}
-    const t=b.busca?b.aviso:`${primerNombre(b.npc)} tiene algo que contarte o pedirte. Habla con ${primerNombre(b.npc)}.`;registrar(t);aviso(t,1);guardar()}}}
- histEntrada()}
-// Si alguien te busca y está en este mapa, se te acerca a hablar (cuando estés libre).
-let histTimer=0;
-function histEntrada(){if(!E||histTimer||!E.hist)return;const p=E.hist.pend.find(p=>{const b=HISTORIAS.find(x=>x.id===p.id);return b&&b.busca&&ents.some(e=>e.tipo==="npc"&&e.id===b.npc)});
- if(!p)return;histTimer=setTimeout(()=>{histTimer=0;if(!E||bloqueo||charla||(typeof CB!=="undefined"&&CB))return;
-  const q=E.hist.pend.find(q=>q.id===p.id);if(q)abrirHist(p.id,1)},1200)}
+    const t=b.busca?b.aviso:`${primerNombre(b.npc)} tiene algo que contarte o pedirte. Habla con ${primerNombre(b.npc)}.`;registrar(t);if(!b.busca)aviso(t,1);guardar()}}}}
 function abrirHist(bid,auto){const b=HISTORIAS.find(x=>x.id===bid);if(!b)return false;
  if(b.usaEnc&&encargosVivos().length>=HIST.maxEnc){if(!auto)aviso("Ya llevas demasiados encargos de la gente. Termina alguno y vuelve.",1);return false} // sin sitio, su encargo se perdería
  {const o=mjHistOcupada(bid);if(o){if(!auto)aviso(`${o} está hablando de esto con ${primerNombre(b.npc)}.`,1);return false}}
@@ -1533,7 +1572,7 @@ function histEncargo(x,ok){if(!x||!x.beat||!E)return;const H=histH(),b=HISTORIAS
  if(b&&ok&&b.alCumplir){const out={lineas:[]};histEfectos(b.alCumplir,b,out);notas(out);if(b.alCumplir.mundo)aviso(MUNDO[b.alCumplir.mundo]||"",1)}}
 function histOpciones(id){const E_=E.hist;if(!E_)return[];return E_.pend.map(p=>HISTORIAS.find(b=>b.id===p.id)).filter(b=>b&&b.npc===id).map(b=>[`💬 ${b.tema}`,()=>abrirHist(b.id)])}
 function histSaludo(id){const H=E.hist;if(!H)return"";const r=MUNDO_SALUDO.find(([f,n])=>n===id&&(H.flags[f]&&mjMio("f:"+f)||H.mundo[f]&&mjMio("m:"+f)));return r?r[2]:""}
-function marcaHist(x,y){const b=Math.round(Math.sin(reloj*5)*2);ctx.fillStyle="#1a1410";ctx.beginPath();ctx.arc(x+16,y-14+b,8,0,7);ctx.fill();ctx.fillStyle="#f6d860";ctx.beginPath();ctx.arc(x+16,y-14+b,6,0,7);ctx.fill();ctx.fillStyle="#1a1410";ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",x+16,y-14+b+.5)}
+function marcaHist(x,y,signo){const b=Math.round(Math.sin(reloj*5)*2);ctx.fillStyle="#1a1410";ctx.beginPath();ctx.arc(x+16,y-14+b,8,0,7);ctx.fill();ctx.fillStyle="#f6d860";ctx.beginPath();ctx.arc(x+16,y-14+b,6,0,7);ctx.fill();ctx.fillStyle="#1a1410";ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(signo||"!",x+16,y-14+b+.5)}
 function remedioYsolde(){const H=histH(),d=histEstado().dia;if(H.flags.remedio_dia===d){linea("ysolde","—Hoy ya te di lo que tenía. Mañana, criatura.");return}
  H.flags.remedio_dia=d;restaurar(.75);guardar();actualizarHUD();linea("ysolde","—Ven, ven. Que la Llama Quieta te devuelva el aliento.");aviso("Madre Ysolde te devuelve Vida, Maná y Energía.");pintarRel("ysolde")}
 function histDiarioHTML(){const H=E.hist;if(!H)return"";
