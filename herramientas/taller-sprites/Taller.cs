@@ -209,7 +209,7 @@ class Ventana : Form {
         } catch (Exception e) { MessageBox.Show(this, "No pude añadirlas: " + e.Message); }
     }
     void Zip() {
-        try { int n = ta.Empaquetar(); if (n == 0) { MessageBox.Show(this, "Todavía no hay dibujos terminados."); return; } Anotar(n + " dibujos montados en hojas, en «para subir». Cada ZIP lleva su mensaje para Claude."); Process.Start(Path.Combine(ta.Carpeta, "para subir")); } catch (Exception e) { MessageBox.Show(this, "No pude hacer el ZIP: " + e.Message); }
+        try { int n = ta.Empaquetar(); if (n == 0) { MessageBox.Show(this, "No hay dibujos nuevos desde los últimos ZIP."); return; } Anotar(n + " dibujos montados en hojas, en «para subir». Cada ZIP lleva su mensaje para Claude."); Process.Start(Path.Combine(ta.Carpeta, "para subir")); } catch (Exception e) { MessageBox.Show(this, "No pude hacer el ZIP: " + e.Message); }
     }
     static string Hora(DateTime d) { return d.Date == DateTime.Today ? "a las " + d.ToString("HH:mm") : "el " + d.ToString("dd/MM") + " a las " + d.ToString("HH:mm"); }
     static string Cuanto(Estado e) { return string.Join(" · ", e.V.Select(v => (v.Minutos >= 10000 ? "semana" : v.Minutos > 0 && v.Minutos % 60 == 0 ? v.Minutos / 60 + " horas" : "límite") + ": " + v.Usado + "% usado, vuelve " + Hora(v.Vuelve))); }

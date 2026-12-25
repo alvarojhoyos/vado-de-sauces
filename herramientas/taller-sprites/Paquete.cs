@@ -78,14 +78,26 @@ partial class Taller {
         File.Move(destino + ".nuevo", destino);
     }
 
-    /// Un ZIP por grupo en «para subir». Devuelve cuántos dibujos llevan. Con «solo», rehace solo el de ese grupo.
+    static string Sello(SortedDictionary<string, string> fs) {
+        using (var m = MD5.Create()) return BitConverter.ToString(m.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n", fs.Select(k => k.Key + " " + BitConverter.ToString(m.ComputeHash(File.ReadAllBytes(k.Value)))))))).Replace("-", "");
+    }
+
+    /// Un ZIP por grupo en «para subir», solo si el grupo tiene dibujos nuevos o cambiados desde su último ZIP: uno que ya se
+    /// movió a otra carpeta no vuelve a salir. Devuelve cuántos dibujos llevan los ZIP que hizo. Con «solo», mira solo ese grupo.
     public int Empaquetar(Grupo solo = null) {
         lock (this) {
             string d = Path.Combine(Carpeta, "para subir"); Directory.CreateDirectory(d); int n = 0;
+            // lo que ya llevaba cada ZIP se apunta en zips.json (borrarlo obliga a rehacerlos todos)
+            string reg = Path.Combine(Carpeta, "zips.json"); var hechos = File.Exists(reg) ? (Dic)Codex.J.DeserializeObject(File.ReadAllText(reg, Encoding.UTF8)) : new Dic();
             foreach (var g in solo == null ? Gs : new List<Grupo> { solo }) {
                 var fs = Buenos(g); string z = Path.Combine(d, g.Dir + ".zip");
                 if (fs.Count == 0) { if (File.Exists(z)) File.Delete(z); continue; }
-                Zip(g, fs, z); n += fs.Count;
+                string sello = Sello(fs); object antes; bool apuntado = hechos.TryGetValue(g.Dir, out antes);
+                if (apuntado && (string)antes == sello) continue;
+                // sin apunte (ZIP hechos con una versión anterior): vale uno, aunque esté movido, posterior a todos sus dibujos
+                var ultimo = fs.Values.Max(f => File.GetLastWriteTimeUtc(f));
+                if (apuntado || !Directory.GetFiles(d, g.Dir + ".zip", SearchOption.AllDirectories).Any(f => File.GetLastWriteTimeUtc(f) >= ultimo)) { Zip(g, fs, z); n += fs.Count; }
+                hechos[g.Dir] = sello; File.WriteAllText(reg, Codex.J.Serialize(hechos), new UTF8Encoding(false));
             }
             return n;
         }
