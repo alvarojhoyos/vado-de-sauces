@@ -96,7 +96,7 @@ const verde=(x,y,i)=>i%3?["palmera",{}]:["arbusto",{}];
 {const m=campo("palmeral_2","Playa de los Restos","palmeral","ribera_1","ribera","arena");m.risco="arena";
  rect(m,"agua",0,0,9,30);for(let y=0;y<30;y++)if(ruido(9,y,315)<.5)m.suelo[y][9]="agua";salpica(m,"grava",317,.05,"arena");rect(m,"pasto",31,0,9,30);rect(m,"tierra",12,15,28,1);
  for(let y=0;y<30;y++){const w=9+Math.round(Math.sin(y/4.2)*1.7);for(let x=7;x<11;x++)m.suelo[y][x]=x<w?"agua":"arena"}
- m.inicio=[38,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[29,3,4.5,2.6],[40,0,5,3],[40,30,5,3.5]],alto:84}],escaleras:[{x:28,y:4,w:2,h:3,dir:"n"}]});
+ m.inicio=[38,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[29,3,4.5,2.6],[40,0,5,3],[40,30,5,3.5]],alto:84}],escaleras:[{x:27,y:4,w:3,h:3,dir:"no"}]});
  pon(m,"pecio",[[14,7]],fijo);pon(m,"redes",[[13,14],[12,21]]);pon(m,"cajas",[[18,9],[16,24],[25,6]]);pon(m,"barril",[[20,20],[17,5]]);pon(m,"palmera",[[33,5],[36,10],[34,20],[37,25],[29,12],[28,24]],fijo);pon(m,"roca_rio",[[11,18],[12,3],[11,26]]);obj(m,"tienda_campana",24,20);obj(m,"fogata",26,21);
  cerco(m,verde,[[39,15],...Array.from({length:30},(_,y)=>[0,y]),...Array.from({length:12},(_,x)=>[x,0]),...Array.from({length:12},(_,x)=>[x,29])]);
  obj(m,"cartel",36,14,{texto:"Este: el palmeral. Se ruega a los raqueros que esperen a que el barco se hunda del todo."});
@@ -107,7 +107,7 @@ const verde=(x,y,i)=>i%3?["palmera",{}]:["arbusto",{}];
 const duna=(x,y,i)=>i%5?["roca",{}]:["roca_grande",{}];
 {const m=campo("dunas_1","Dunas del Espejo · El Agua que no está","dunas","faldas_1","faldas","arena");m.risco="arena";
  salpica(m,"hierba_seca",319,.02);for(const[x,y,w]of[[5,7,9],[25,9,10],[6,21,8],[26,22,9]])rect(m,"tierra",x,y,w,2);rect(m,"grava",13,14,14,3);
- m.inicio=[1,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[10,4,5,2.6],[27,3,6,2.8],[8,23.5,5,2.4],[40,0,5,3.5],[40,30,6,3.5]],alto:56}],escaleras:[{x:11,y:5,w:2,h:3,dir:"n"},{x:27,y:4,w:2,h:3,dir:"n"},{x:7,y:24,w:2,h:3,dir:"n"}],saltos:[[7,3],[23,3],[5,3]],huecos:[{o:[[35,24,2,1.2]],alto:90}]});
+ m.inicio=[1,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[10,4,5,2.6],[27,3,6,2.8],[8,23.5,5,2.4],[40,0,5,3.5],[40,30,6,3.5]],alto:56}],escaleras:[{x:11,y:5,w:3,h:3,dir:"ne"},{x:27,y:4,w:2,h:3,dir:"n"},{x:7,y:24,w:2,h:3,dir:"n"}],saltos:[[7,3],[23,3],[5,3]],huecos:[{o:[[35,24,2,1.2]],alto:90}]});
  pon(m,"arbol_muerto",[[8,4],[33,6],[10,23],[36,19]],fijo);pon(m,"roca",[[4,12],[17,6],[23,24],[30,13],[14,19]]);pon(m,"roca_grande",[[35,12],[4,26]]);pon(m,"lapida",[[23,13]],(x,y)=>({...fijo(x,y),texto:"Una piedra sin nombre. Encima hay un vaso boca abajo: aquí se deja así cuando alguien ya no va a tener sed."}));obj(m,"bote",31,25,fijo(31,25));
  cerco(m,duna,[[0,15],[20,0],[39,15]]);
  obj(m,"cartel",2,14,{texto:"Oeste: las salinas. Norte: el palmeral. Este: más arena. Si el horizonte brilla, no corra hacia él."});

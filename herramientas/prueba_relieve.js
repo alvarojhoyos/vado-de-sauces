@@ -21,7 +21,7 @@ let r=await p.evaluate(mapas=>{const mal=[],V=[[1,0],[-1,0],[0,1],[0,-1]];for(co
  for(const n of m.npcs)if(!llega(n.x,n.y))mal.push(`${id} vecino ${n.id}`);
  for(const s of m.spawns){let n=0;const[a,c,d,e]=s.area;for(let y=c;y<=e;y++)for(let i=a;i<=d;i++)n+=vis.has(i+","+y);if(n<Math.min(s.n*6,s.jefe?1:99))mal.push(`${id} ${s.especie} sin sitio`)}
  // cada escalera une dos sitios a los que se llega
- for(const e of(m.formas||{}).escaleras||[]){const lado=(x,y,w,h)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(vis.has((x+i)+","+(y+j)))return 1};if(e.dir==="n"?!lado(e.x,e.y-1,e.w,1)||!lado(e.x,e.y+e.h,e.w,1):!lado(e.x-1,e.y,1,e.h)||!lado(e.x+e.w,e.y,1,e.h))mal.push(`${id} escalera sin salida ${e.x},${e.y}`)}
+ for(const e of(m.formas||{}).escaleras||[]){const lado=(x,y,w,h)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(vis.has((x+i)+","+(y+j)))return 1};if(e.dir[0]==="n"&&e.dir!=="n"?!lado(e.dir==="ne"?e.x+2:e.x,e.y-1,1,1)||!(lado(e.dir==="ne"?e.x:e.x+2,e.y+3,1,1)||lado(e.dir==="ne"?e.x-1:e.x+3,e.y+2,1,1)):e.dir==="n"?!lado(e.x,e.y-1,e.w,1)||!lado(e.x,e.y+e.h,e.w,1):!lado(e.x-1,e.y,1,e.h)||!lado(e.x+e.w,e.y,1,e.h))mal.push(`${id} escalera sin salida ${e.x},${e.y}`)}
  // las llegadas desde otros mapas caen en suelo libre
  for(const o of Object.values(MAPAS))for(const s of o.salidas)if(s.destino===id&&!vis.has(s.llegada.join()))mal.push(`${id} llegada ${s.llegada}`)}return mal},mapas);ok(!r.length,"nada queda inalcanzable "+r.join("; "));
 r=await p.evaluate(mapas=>[...HALLAZGOS,...SUCESOS].filter(h=>mapas.includes(h.mapa)&&!MAPAS[h.mapa].objs.some(o=>o.x===h.x&&o.y===h.y)&&!h.pone).map(h=>h.id),mapas);ok(!r.length,"los hallazgos siguen en su sitio "+r);
