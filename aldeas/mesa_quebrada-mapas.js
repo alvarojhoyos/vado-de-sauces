@@ -61,47 +61,57 @@ dentro("mq_tienda","almacen","Dátil y Asociados","madera","yeso",[["mostrador",
 
 // ---------- Barranco de la Sombra (niveles 1-4) ----------
 const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
+// Lo alto de las paredes del cañón es arena: el verde y la grava quedan solo abajo.
+const cumbre=(m,ovalos)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(ovalos.some(([cx,cy,rx,ry])=>((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<1))m.suelo[y][x]="arena"};
 {const m=campo("barranco_1","Barranco de la Sombra · El Fresco","barranco","llanos_1","faldas","pasto");m.risco="arena";
- rect(m,"risco",0,0,6,30);rect(m,"risco",34,0,6,30);for(const[x,y,w,h]of[[6,0,4,6],[6,18,3,7],[30,9,4,7],[31,24,3,6]])rect(m,"risco",x,y,w,h);salpica(m,"grava",413,.05,"pasto");rect(m,"agua",25,0,2,30);rect(m,"puente",25,14,2,2);rect(m,"tierra",19,0,2,30);rect(m,"tierra",19,14,13,2);meseta(m,9,19,8,6,{cuestas:[10]});
- pon(m,"arbusto",[[8,8],[12,4],[15,11],[10,14],[13,22],[28,6],[29,20],[23,26],[16,26],[11,27]]);pon(m,"roca",[[16,6],[9,16],[23,9],[28,27],[14,18]]);pon(m,"setas",[[7,12],[12,25],[32,18]]);obj(m,"puente_cortado",30,18,{solido:[[30,18],[31,18]]});pon(m,"tronco_caido",[[10,10]]);
+ salpica(m,"grava",413,.05,"pasto");rect(m,"agua",25,0,2,30);rect(m,"puente",25,14,2,2);rect(m,"tierra",19,0,2,30);rect(m,"tierra",19,14,13,2);
+ cumbre(m,[[0,4,8.5,7],[1,14,5.5,8],[0,25,7.5,7],[40,3,8,7],[40,15,5.5,8],[40,27,7.5,7]]);
+ m.inicio=[19,28];montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,4,8.5,7],[1,14,5.5,8],[0,25,7.5,7],[40,3,8,7],[40,15,5.5,8],[40,27,7.5,7],[12,21.5,4.5,3]],alto:96}],escaleras:[{x:10,y:23,w:2,h:3,dir:"n"}]});
+ pon(m,"arbusto",[[8,8],[12,4],[15,11],[10,14],[13,22],[28,6],[29,20],[23,26],[16,26],[11,27]]);pon(m,"roca",[[16,6],[9,16],[23,9],[28,27],[14,18]]);pon(m,"setas",[[7,12],[12,22],[32,18]]);obj(m,"puente_cortado",30,18,{solido:[[30,18],[31,18]]});pon(m,"tronco_caido",[[10,10]]);
  cerco(m,borde,[[19,29],[20,29],[19,0],[20,0],[25,0],[26,0],[25,29],[26,29],...Array.from({length:30},(_,y)=>[0,y]),...Array.from({length:30},(_,y)=>[39,y]),...[1,2,3,4,5,34,35,36,37,38].flatMap(x=>[[x,0],[x,29]])]);
  obj(m,"cartel",22,27,{texto:"Sur: Mesa Quebrada. Norte: el barranco se estrecha. Hable bajo: lo que diga volverá."});
  m.salidas.push(salida(19,29,2,1,"mq_plaza",[19,1],"abajo"),salida(19,0,2,1,"barranco_2",[19,28],"arriba"));
  m.spawns=[{especie:"rata",area:[7,8,18,16],n:3},{especie:"rata",area:[10,19,18,27],n:2},{especie:"escarabajo_cuerno",area:[10,2,18,12],n:2},{especie:"chupasangre",area:[7,8,33,27],n:2,noche:1}];m.inicio=[19,28]}
 {const m=campo("barranco_2","Barranco de la Sombra · Las Paredes Pintadas","barranco","llanos_2","faldas","grava");m.risco="arena";
- rect(m,"risco",0,0,40,4);rect(m,"risco",0,4,5,26);rect(m,"risco",33,18,7,12);for(const[x,y,w,h]of[[5,18,4,12],[26,4,6,5],[12,8,4,4]])rect(m,"risco",x,y,w,h);salpica(m,"pasto",415,.04,"grava");rect(m,"tierra",19,14,2,16);rect(m,"tierra",19,14,21,2);meseta(m,23,18,10,6,{cuestas:[28]});
- obj(m,"ruta_pintada",10,6,fijo(10,6));pon(m,"arbusto",[[7,8],[17,6],[23,11],[12,16],[30,21],[24,24]]);pon(m,"roca",[[8,14],[22,6],[34,10],[28,26],[15,22]]);pon(m,"roca_grande",[[14,26],[36,6]]);pon(m,"arbol_muerto",[[29,12]],fijo);obj(m,"fogata",11,20);
+ salpica(m,"pasto",415,.04,"grava");rect(m,"tierra",19,14,2,16);rect(m,"tierra",19,14,21,2);
+ cumbre(m,[[6,0,10,5],[20,0,9,4.4],[29,1,7,7],[40,3,5,6],[0,12,5.5,9],[1,25,8.5,9],[40,27,7.5,9]]);
+ m.inicio=[19,28];montana(m,{base:"grava",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,0,10,5],[20,0,9,4.4],[29,1,7,7],[40,3,5,6],[0,12,5.5,9],[1,25,8.5,9],[40,27,7.5,9],[14,10,2.6,2.2],[29,21,5.5,3.2]],alto:96}],escaleras:[{x:28,y:23,w:2,h:3,dir:"n"}],saltos:[[24,3]]});
+ obj(m,"ruta_pintada",10,6,fijo(10,6));pon(m,"arbusto",[[7,8],[17,6],[23,11],[12,16],[30,21],[24,24]]);pon(m,"roca",[[8,14],[22,6],[34,10],[28,26],[15,22]]);pon(m,"roca_grande",[[14,26],[36,12]]);pon(m,"arbol_muerto",[[29,12]],fijo);obj(m,"fogata",11,20);
  cerco(m,borde,[[19,29],[20,29],[39,14],[39,15],...Array.from({length:40},(_,x)=>[x,0]),...Array.from({length:30},(_,y)=>[0,y]),...[1,2,3,4,5,6,7,8].map(x=>[x,29]),...Array.from({length:12},(_,y)=>[39,y+18]),...[33,34,35,36,37,38].map(x=>[x,29]),[39,1],[39,2],[39,3]]);
  obj(m,"cartel",21,27,{texto:"Sur: el barranco y el pueblo. Este: Mar de Arena. Si oye pasos detrás y son iguales a los suyos, son los suyos."});
  m.salidas.push(salida(19,29,2,1,"barranco_1",[19,1],"abajo"),salida(39,14,1,2,"marena_1",[1,15],"der"));
  m.spawns=[{especie:"escarabajo_cuerno",area:[6,5,18,16],n:2},{especie:"serpiente",area:[21,17,32,27],n:2},{especie:"escarabajo_cuerno",area:[22,9,37,13],n:1},{especie:"lobo",area:[9,17,18,27],n:2,noche:1}];m.inicio=[19,28]}
 
 // ---------- Camino de las Caravanas (niveles 4-9) ----------
-{const m=campo("caravanas_1","Camino de las Caravanas · El Pozo Tercero","caravanas","faldas_1","faldas","arena");
+{const m=campo("caravanas_1","Camino de las Caravanas · El Pozo Tercero","caravanas","faldas_1","faldas","arena");m.risco="arena";
  salpica(m,"hierba_seca",417,.02);rect(m,"tierra",0,14,40,3);rect(m,"adoquin",18,11,6,3);obj(m,"pozo",20,12);
- pon(m,"poste_ruta",[[8,13],[31,13]],(x,y)=>({...fijo(x,y),texto:"Un poste de ruta. Quien pasa le deja una piedra encima. Hay un montoncito muy alto."}));pon(m,"arbol_muerto",[[5,7],[34,22],[13,24]],fijo);pon(m,"roca",[[10,4],[27,6],[36,9],[4,22],[25,25]]);pon(m,"roca_grande",[[30,3],[17,27]]);obj(m,"tienda_campana",28,21);obj(m,"fogata",30,22);obj(m,"cajas",26,20);pon(m,"barril",[[23,10]]);
+ m.inicio=[1,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[15,3,4.5,3],[36,3,5,3.8],[9,24,5,2.8],[0,0,6,4],[40,30,7,4.5]],alto:84}],escaleras:[{x:14,y:5,w:2,h:3,dir:"n"},{x:34,y:5,w:2,h:3,dir:"n"},{x:8,y:25,w:2,h:3,dir:"n"}],saltos:[[11,3]]});
+ pon(m,"poste_ruta",[[8,13],[31,13]],(x,y)=>({...fijo(x,y),texto:"Un poste de ruta. Quien pasa le deja una piedra encima. Hay un montoncito muy alto."}));pon(m,"arbol_muerto",[[5,7],[34,22],[12,23]],fijo);pon(m,"roca",[[10,8],[27,6],[36,9],[3,19],[25,25]]);pon(m,"roca_grande",[[30,3],[17,27]]);obj(m,"tienda_campana",28,21);obj(m,"fogata",30,22);obj(m,"cajas",26,20);pon(m,"barril",[[23,10]]);
  cerco(m,borde,[[0,14],[0,15],[0,16],[39,14],[39,15],[39,16]]);
  obj(m,"cartel",3,13,{texto:"Oeste: Mesa Quebrada. Este: el camino sigue. Llene el odre aquí. El siguiente pozo miente."});
  m.salidas.push(salida(0,14,1,3,"mq_plaza",[38,9],"izq"),salida(39,14,1,3,"caravanas_2",[1,15],"der"));
  m.spawns=[{especie:"serpiente",area:[2,18,16,27],n:2},{especie:"escarabajo_cuerno",area:[2,2,16,11],n:2},{especie:"salteador",area:[24,18,37,27],n:2},{especie:"buitre",area:[24,2,37,10],n:1}];m.inicio=[1,15]}
-{const m=campo("caravanas_2","Camino de las Caravanas · La Bifurcación","caravanas","faldas_2","faldas","arena");
+{const m=campo("caravanas_2","Camino de las Caravanas · La Bifurcación","caravanas","faldas_2","faldas","arena");m.risco="arena";
  salpica(m,"grava",419,.04);rect(m,"tierra",0,14,22,3);rect(m,"tierra",19,0,3,17);rect(m,"hierba_seca",22,15,16,1);
- obj(m,"saca_cartas",30,8,fijo(30,8));obj(m,"poste_ruta",23,13,{...fijo(23,13),texto:"Dos flechas. «Ruta larga: nueve días». «Ruta corta: seis». Alguien ha rascado la segunda con un cuchillo hasta casi borrarla."});pon(m,"arbol_muerto",[[8,5],[34,19],[28,26]],fijo);pon(m,"roca",[[4,9],[13,22],[36,4],[25,21],[15,7]]);pon(m,"roca_grande",[[33,12],[6,25]]);obj(m,"carreta_rota",10,20,{solido:[[10,20],[11,20]],texto:"Una carreta vieja, sin ruedas. Sirve de banco. En la tabla hay cientos de iniciales."});
+ m.inicio=[1,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,2,6,4],[7,24,5,2.6],[33,24,5,2.6],[40,0,7,4.5]],alto:84}],escaleras:[{x:6,y:5,w:2,h:3,dir:"n"},{x:9,y:25,w:2,h:3,dir:"n"},{x:33,y:25,w:2,h:3,dir:"n"}],saltos:[[3,3]]});
+ obj(m,"saca_cartas",30,8,fijo(30,8));obj(m,"poste_ruta",23,13,{...fijo(23,13),texto:"Dos flechas. «Ruta larga: nueve días». «Ruta corta: seis». Alguien ha rascado la segunda con un cuchillo hasta casi borrarla."});pon(m,"arbol_muerto",[[8,3],[34,19],[28,26]],fijo);pon(m,"roca",[[4,9],[13,22],[34,9],[25,21],[15,7]]);pon(m,"roca_grande",[[33,12],[6,25]]);obj(m,"carreta_rota",10,20,{solido:[[10,20],[11,20]],texto:"Una carreta vieja, sin ruedas. Sirve de banco. En la tabla hay cientos de iniciales."});
  cerco(m,borde,[[0,14],[0,15],[0,16],[19,0],[20,0],[21,0]]);
  obj(m,"cartel",17,2,{texto:"Norte: Mar de Arena. Oeste: Mesa Quebrada. No hay más carteles a partir de aquí. No aguantan."});
  m.salidas.push(salida(0,14,1,3,"caravanas_1",[38,15],"izq"),salida(19,0,3,1,"marena_1",[20,28],"arriba"));
  m.spawns=[{especie:"salteador",area:[23,3,37,12],n:2},{especie:"salteador",area:[23,17,37,27],n:2},{especie:"buitre",area:[2,2,17,12],n:2},{especie:"serpiente",area:[2,18,18,27],n:1},{especie:"huargo",area:[2,2,37,12],n:1,noche:1}];m.inicio=[1,15]}
 
 // ---------- Mar de Arena (niveles 8-14): se llega por el barranco o por el camino ----------
-{const m=campo("marena_1","Mar de Arena · Las Dunas que Andan","marena","faldas_1","faldas","arena");
+{const m=campo("marena_1","Mar de Arena · Las Dunas que Andan","marena","faldas_1","faldas","arena");m.risco="arena";
  salpica(m,"hierba_seca",421,.015);for(const[x,y,w]of[[4,6,10],[25,5,10],[6,22,9],[27,23,9]])rect(m,"tierra",x,y,w,1);
+ m.inicio=[1,15];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[9,4,6,3],[31,5,6,3.2],[8,24,5.5,2.6],[31,24,6,2.4]],alto:56}],escaleras:[{x:9,y:6,w:2,h:3,dir:"n"},{x:30,y:7,w:2,h:3,dir:"n"},{x:9,y:25,w:2,h:3,dir:"n"},{x:30,y:25,w:2,h:3,dir:"n"}],saltos:[[5,3],[34,3],[4,3],[33,3]],huecos:[{o:[[13,17,2,1.2]],alto:90}]});
  obj(m,"carreta_rota",29,18,{solido:[[29,18],[30,18]]});pon(m,"roca",[[9,10],[33,9],[12,18],[23,25],[36,26]]);pon(m,"roca_grande",[[5,27],[34,3]]);pon(m,"arbol_muerto",[[15,5],[7,18]],fijo);pon(m,"lapida",[[25,12]],(x,y)=>({...fijo(x,y),texto:"Un montón de piedras con un farol encima. El farol está encendido. La arena de alrededor no tiene huellas."}));
  cerco(m,borde,[[0,14],[0,15],[19,29],[20,29],[21,29],[19,0],[20,0],[21,0]]);
  m.salidas.push(salida(0,14,1,2,"barranco_2",[38,15],"izq"),salida(19,29,3,1,"caravanas_2",[20,1],"abajo"),salida(19,0,3,1,"marena_2",[20,28],"arriba"));
  m.spawns=[{especie:"buitre",area:[2,2,17,12],n:2},{especie:"gusano_sal",area:[23,3,37,14],n:1},{especie:"salteador",area:[22,17,37,27],n:2},{especie:"escarabajo_cuerno",area:[2,17,17,27],n:2},{especie:"farolero",area:[2,2,37,27],n:2,noche:1}];m.inicio=[1,15]}
-{const m=campo("marena_2","Mar de Arena · La Fila de Faroles","marena","faldas_2","faldas","arena");
+{const m=campo("marena_2","Mar de Arena · La Fila de Faroles","marena","faldas_2","faldas","arena");m.risco="arena";
  rect(m,"piedra_int",18,0,4,10);salpica(m,"grava",423,.03,"arena");
- for(let y=11;y<28;y+=4)pon(m,"farol",[[17,y],[23,y]]);pon(m,"roca",[[6,6],[33,8],[10,22],[35,24],[28,15]]);pon(m,"roca_grande",[[4,14],[36,17]]);pon(m,"lapida",[[8,11],[30,20],[12,26]],(x,y)=>({...fijo(x,y),texto:"Una piedra con una fecha de hace trescientos años y la palabra «Llegó». Mentira: aquí no se llega a ninguna parte."}));pon(m,"antorcha",[[17,2],[22,2]]);obj(m,"tienda_campana",31,11);
+ m.inicio=[20,28];montana(m,{base:"arena",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,4,6,3.4],[34,4,6,3.4],[32,24,5,2.6],[0,30,6.5,4.5]],alto:56}],escaleras:[{x:7,y:6,w:2,h:3,dir:"n"},{x:33,y:6,w:2,h:3,dir:"n"},{x:31,y:25,w:2,h:3,dir:"n"}],saltos:[[3,3],[36,3]]});
+ for(let y=11;y<28;y+=4)pon(m,"farol",[[17,y],[23,y]]);pon(m,"roca",[[6,4],[33,9],[10,22],[35,24],[28,15]]);pon(m,"roca_grande",[[4,14],[36,17]]);pon(m,"lapida",[[8,11],[30,20],[12,26]],(x,y)=>({...fijo(x,y),texto:"Una piedra con una fecha de hace trescientos años y la palabra «Llegó». Mentira: aquí no se llega a ninguna parte."}));pon(m,"antorcha",[[17,2],[22,2]]);obj(m,"tienda_campana",31,11);
  cerco(m,borde,[[19,29],[20,29],[21,29],[18,0],[19,0],[20,0],[21,0]]);
  m.salidas.push(salida(19,29,3,1,"marena_1",[20,1],"abajo"),salida(18,0,4,1,"tumbas_1",[20,28],"arriba"));
  m.spawns=[{especie:"farolero",area:[24,10,37,20],n:2},{especie:"farolero",area:[2,16,15,27],n:2},{especie:"gnoll",area:[2,3,15,12],n:2},{especie:"gusano_sal",area:[24,20,37,27],n:1},{especie:"momia",area:[23,2,37,9],n:1}];m.inicio=[20,28]}
