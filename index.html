@@ -101,6 +101,7 @@ canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixela
 #modal{background:var(--pan);border:2px solid var(--line);border-radius:12px;padding:22px;width:min(560px,92vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #modal.ancho{width:min(1000px,94vw)}
 #modal p{margin:8px 0}
+#modal canvas.escena{display:block;width:100%;max-height:38vh;object-fit:contain;image-rendering:pixelated;margin:8px 0;border:3px solid #6a4a2c;border-radius:6px;background:#1c140c}
 .botones{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .alerta{color:#f6b04a;font-weight:700}
 .barra{height:14px;background:#0d1310;border-radius:4px;overflow:hidden}.barra i{display:block;height:100%;background:var(--acc);width:0}
@@ -587,6 +588,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/redeluna-encargos.js"></script>
 <script src="aldeas/aurelia-encargos.js"></script>
 <script src="explorar.js"></script>
+<script src="escenas.js"></script>
 <script src="continente.js"></script>
 <script src="cronica.js"></script>
 <script src="forja.js"></script>
@@ -2162,7 +2164,7 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  $("ok").onclick=cerrarModal}
 // Botones de cada NPC según su oficio, que sale de la ficha de su aldea: recepción del gremio, posada, comida, tiendas y mesas.
 function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entries(o||{}).filter(([,x])=>x.npc===id).map(f);return[
- ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2><p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones}]]:[]),
+ ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2>${lienzoEscena(340)}<p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones;escenaTarjeta(id,{...paraEscena(),pj:E.pj,fecha:`${fecha(E.min).dia} de ${fecha(E.min).mes}`})}]]:[]),
  ...(id==="ysolde"&&histMundo("ysolde_remedio")?[["Pedir el remedio de la Llama (gratis)",remedioYsolde]]:[]),
  ...(A.posada.npc===id&&!(A.id===E.aldea&&miCasa())?[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]]:[]),
  ...(A.comida===id?[["Comer un guiso (3 c)",comer]]:[]),
@@ -2210,21 +2212,22 @@ function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(
 // Sucesos de zona (explorar.js): se cuenta lo que pasa, se elige una vez y queda para todos. El brillo mira el estado como mucho una vez por segundo.
 let sucesoAbierto="",sucT=0,sucS=null;
 const sucesoPend=o=>{const s=sucesoPor(o.usar);if(!s)return false;if(Date.now()-sucT>1000){sucT=Date.now();sucS=histEstado()}return!!sucS&&(sucesoToca(s,sucS)||sucesoAjeno(s,sucS))};
+const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
 function abrirSuceso(s,o){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
  if(sucesoAjeno(s,S)){histViv()[id]=1;const x=s.op.find(o=>H.flags[o[1].flag])||s.op[0];(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
-  abrirModal(`<h2>${esc(s.tema)}</h2>${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;return}
+  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:1});return}
  if(H.flags[id])return aviso(sucesoYa(s,S),1);
  if(!sucesoToca(s,S))return aviso(s.antes||o.texto,1);
  {const q=mjHistOcupada(id);if(q)return aviso(`${q} está con esto. Espera a ver qué decide.`,1)}
  const op=s.op.filter(x=>!x[3]||x[3](S));sucesoAbierto=id;mjTick();
- abrirModal(`<h2>${esc(s.tema)}</h2>${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
- $("ok").onclick=cerrarModal;
+ abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
+ $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
  $("modal").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(histH().flags[id]||histH().flags[id+"_pasa"]){cerrarModal();return abrirSuceso(s,o)} // otro se adelantó, o se acabó el plazo
  
   const[t,ef,que]=op[+b.dataset.n],out={lineas:[]};H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histEfectos(ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
   pasar(TIEMPO.charla);out.lineas.forEach(([x])=>registrar(x));guardar();actualizarHUD();actualizarPanel();
-  abrirModal(`<h2>${esc(s.tema)}</h2><p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
-  $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})}})}
+  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
+  $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})};escenaSuceso(s,paraEscena(),ef.combate?{combate:ef.combate}:{bien:1})})}
 // Lo que un suceso trae días después. El texto y los cambios del pueblo son de todos; dinero, objetos y aprecio, de quien decidió.
 function revisarSucesos(){if(revisarEventos())return 1;const H=histH(),V=H.sucVistas=H.sucVistas||{},D=H.sucesos=H.sucesos||{},hoy=histEstado().dia;
  SUCESOS.forEach(s=>{if(vivido(E,"suc_"+s.id)&&!D[s.id])D[s.id]={dia:hoy,que:""}});
