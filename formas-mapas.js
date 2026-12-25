@@ -2,7 +2,8 @@
 // Va después de todo lo que pone cosas en los mapas (continente.js incluido), porque las respeta: no tapa salidas, encargos, vecinos ni nada que se use.
 // Se repite sin peligro: cada mapa lleva la marca `contorno`. Si un mapa guardado con el Editor sustituye al de siempre, decorarMapas() se lo vuelve a aplicar.
 // Para sumar otra región, añade sus mapas a CONTORNO.
-const CONTORNO=["llanos_1","llanos_2","llanos_3","ribera_1","ribera_2","ribera_3","bosque_1","bosque_2","bosque_3","faldas_1","faldas_2"];
+const CONTORNO=["llanos_1","llanos_2","llanos_3","ribera_1","ribera_2","ribera_3","bosque_1","bosque_2","bosque_3","faldas_1","faldas_2",
+ "terrazas_1","terrazas_2","pinar_1","pinar_2","cantera_1","dehesa_1","dehesa_2","carrizo_1","carrizo_2","tumulos_1","tumulos_2"];
 {const SECO=new Set(["pasto","flores","colina","hierba_seca","bosque","hojarasca","roca","ceniza","nieve","barro","arena","grava"]),V=[[1,0],[-1,0],[0,1],[0,-1]];
  const orden=(a,b)=>ruido(a,b,7);
  // Casillas que tienen que quedar libres, con r de margen.
@@ -21,7 +22,7 @@ const CONTORNO=["llanos_1","llanos_2","llanos_3","ribera_1","ribera_2","ribera_3
  // Lagos: el rectángulo de agua pasa a ser un óvalo irregular dentro de casi el mismo sitio.
  function lagos(m){const vis=new Set();for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){if(m.suelo[y][x]!=="agua"||vis.has(x+","+y))continue;
    const q=[[x,y]],C=[];vis.add(x+","+y);let suelto=1,x0=x,x1=x,y0=y,y1=y;while(q.length){const[a,b]=q.pop();C.push([a,b]);x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b);if(!a||!b||a===m.w-1||b===m.h-1)suelto=0;
-    for(const[i,j]of V){const k=(m.suelo[b+j]||[])[a+i],c=(a+i)+","+(b+j);if(k==="agua"){if(!vis.has(c)){vis.add(c);q.push([a+i,b+j])}}else if(!SECO.has(k))suelto=0}}
+    for(const[i,j]of V){const k=(m.suelo[b+j]||[])[a+i],c=(a+i)+","+(b+j);if(k==="agua"){if(!vis.has(c)){vis.add(c);q.push([a+i,b+j])}}else if(!SECO.has(k)&&k!=="tierra")suelto=0}}
    const w=x1-x0+1,h=y1-y0+1;if(!suelto||w<4||h<3||C.length<w*h*.9)continue; // ni ríos, ni pilas de obra, ni lo que ya tenía forma
    const cx=(x0+x1)/2,cy=(y0+y1)/2,ocupa=new Set(m.objs.map(o=>o.x+","+o.y));
    for(let b=y0-1;b<=y1+1;b++)for(let a=x0-1;a<=x1+1;a++){const g=Math.atan2((b-cy)*w/h,a-cx),r=((a-cx)/(w/2+.12))**2+((b-cy)/(h/2+.12))**2+Math.sin(g*3+cx)*.1+Math.sin(g*2+cy)*.13,es=m.suelo[b][a]==="agua";

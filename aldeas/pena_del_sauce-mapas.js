@@ -80,8 +80,8 @@ dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4
  m.salidas.push(salida(20,0,2,1,"ps_plaza",[19,28],"arriba"),salida(20,29,2,1,"terrazas_2",[20,1],"abajo"));
  m.spawns=[{especie:"rata",area:[3,3,18,7],n:3},{especie:"rata",area:[23,10,37,15],n:2},{especie:"cabra_risco",area:[3,10,18,15],n:1},{especie:"cabra_risco",area:[23,18,37,23],n:2},{especie:"chupasangre",area:[3,3,37,27],n:2,noche:1}];m.inicio=[20,1]}
 {const m=campo("terrazas_2","Terrazas de la Peña · La Acequia","terrazas","llanos_2","pueblo");
- salpica(m,"flores",227,.04);rect(m,"tierra",20,0,2,16);rect(m,"tierra",20,15,20,2);rect(m,"tierra",8,15,12,1);rect(m,"arena",11,3,4,25);rect(m,"agua",12,3,2,24);rect(m,"puente",11,15,4,1);rect(m,"agua",7,22,8,5);rect(m,"trigo",26,4,10,4);rect(m,"arado",26,20,10,5);
- cornisa(m,10,[20,21,35,36],16);
+ salpica(m,"flores",227,.04);rect(m,"tierra",20,0,2,16);rect(m,"tierra",20,15,20,2);rect(m,"tierra",8,15,12,1);rect(m,"arena",11,3,4,25);rect(m,"agua",12,3,2,24);rect(m,"puente",11,15,4,1);for(let y=21;y<28;y++)for(let x=6;x<15;x++)if(((x-10.7)/4.2)**2+((y-24)/2.8)**2<1)m.suelo[y][x]="agua";rect(m,"trigo",26,4,10,4);rect(m,"arado",26,20,10,5);
+ cornisa(m,10,[20,21,35,36],16);m.inicio=[20,1];montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[5.5,6.5,4.3,3.6]],alto:64}],escaleras:[{x:6,y:9,w:2,h:3,dir:"n"}]});
  pon(m,"juncos",[[10,20],[6,24],[15,25],[10,6]]);pon(m,"nenufares",[[8,24],[12,25]]);pon(m,"piedra_firmada",[[6,8],[23,13],[30,18]],fijo);pon(m,"roca",[[4,5],[17,20],[37,9],[25,26]]);pon(m,"arbusto",[[5,12],[17,7],[23,19],[36,27],[18,26]]);pon(m,"roble",[[4,17],[30,12],[17,4]],fijo);
  cerco(m,(x,y,i)=>i%4?["arbusto",{}]:["pino",{}],[[20,0],[21,0],[39,15],[39,16]]);
  obj(m,"compuerta",16,24,fijo(16,24)); obj(m,"cartel",23,3,{texto:"Norte: los bancales y la Peña. Este: Cantera Vieja. El agua es de todos: cierre la compuerta."});
@@ -91,14 +91,17 @@ dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4
 // ---------- Pinar del Viento (niveles 4-9) ----------
 {const m=campo("pinar_1","Pinar del Viento · Los Troncos Torcidos","pinar","bosque_1","bosque","hojarasca");
  salpica(m,"pasto",229,.12);rect(m,"sendero_bosque",0,15,40,1);rect(m,"sendero_bosque",18,0,2,16);
- pon(m,"pino",[[4,4],[8,6],[12,3],[14,9],[5,11],[10,12],[24,4],[28,7],[33,4],[36,9],[25,11],[31,12],[5,20],[9,24],[14,20],[17,26],[23,19],[27,24],[32,19],[36,24]],fijo);
+ m.inicio=[38,15];montana(m,{base:"hojarasca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[29.8,4.5,4.7,4.6]],alto:70}],escaleras:[{x:29,y:8,w:2,h:3,dir:"n"}],huecos:[{o:[[12.3,22.8,1.8,1.1]],alto:90}]});
+ pon(m,"pino",[[4,4],[8,6],[12,3],[14,9],[5,11],[10,12],[24,4],[28,7],[35,4],[36,9],[25,11],[31,12],[5,20],[9,24],[14,20],[17,26],[23,19],[27,24],[32,19],[36,24]],fijo);
  pon(m,"tronco_caido",[[21,8],[12,18],[29,21]]);pon(m,"tocon",[[16,5],[22,23]]);pon(m,"setas",[[7,8],[34,14],[19,21]]);pon(m,"roca",[[35,6],[4,25]]);obj(m,"tienda_campana",7,18);obj(m,"fogata",9,20);
  cerco(m,()=>["pino",{}],[[39,15],[18,0],[19,0]]);
  obj(m,"cartel",36,14,{texto:"Este: Peña del Sauce. Norte: la Cornisa. Aquí los pinos crecen torcidos para no caerse. Imítelos."});
  m.salidas.push(salida(39,15,1,1,"ps_plaza",[1,20],"der"),salida(18,0,2,1,"pinar_2",[18,28],"arriba"));
  m.spawns=[{especie:"lobo",area:[2,17,18,27],n:3},{especie:"cabra_risco",area:[21,17,37,27],n:2},{especie:"arana",area:[2,2,16,13],n:1},{especie:"serpiente",area:[21,2,37,13],n:2}];m.inicio=[38,15]}
 {const m=campo("pinar_2","Pinar del Viento · La Cornisa","pinar","bosque_2","bosque","hojarasca");
- salpica(m,"roca",231,.1);rect(m,"sendero_bosque",18,0,2,30);cortado(m,18,{cuestas:[18,31],escalones:[8]});cortado(m,8,{cuestas:[18,6],escalones:[27]});
+ salpica(m,"roca",231,.1);rect(m,"sendero_bosque",18,0,2,30);
+ // dos cornisas en curva cruzan el pinar; cada una se sube por dos escaleras y se baja también saltando
+ m.inicio=[18,28];montana(m,{base:"hojarasca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,8,11,10.3],[19,8,9,10.2],[32,8,12,10.8]],alto:84},{o:[[6,0,10,8],[18,0,9,8.2],[31,0,12,8.6]],alto:84}],escaleras:[{x:18,y:17,w:2,h:3,dir:"n"},{x:31,y:18,w:2,h:3,dir:"n"},{x:18,y:7,w:2,h:3,dir:"n"},{x:6,y:7,w:2,h:3,dir:"n"}],saltos:[[8,3,1],[27,3,2]]});
  pon(m,"pino",[[4,4],[11,5],[25,4],[33,5],[5,13],[12,15],[24,13],[30,14],[36,12],[6,23],[13,26],[25,23],[34,25]],fijo);pon(m,"tronco_caido",[[14,12],[27,26]]);pon(m,"roca",[[9,12],[34,15],[22,4],[8,27]]);obj(m,"testigo_yeso",22,14,fijo(22,14));pon(m,"monolito",[[28,5]],fijo);
  cerco(m,(x,y,i)=>i%3?["pino",{}]:["roca",{}],[[18,29],[19,29],[18,0],[19,0]]);
  obj(m,"cartel",20,27,{texto:"Sur: el pinar. Norte: Cantera Vieja. El viento de la Cornisa no empuja: opina."});
@@ -107,7 +110,8 @@ dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4
 
 // ---------- Cantera Vieja (niveles 8-13): se llega por la acequia o por la cornisa ----------
 {const m=campo("cantera_1","Cantera Vieja · El Tajo","cantera","faldas_1","faldas","roca");
- salpica(m,"grava",233,.3);rect(m,"tierra",0,15,21,1);rect(m,"tierra",20,0,2,30);meseta(m,14,0,26,10,{cuestas:[20,33],escalones:[25]});cortado(m,21,{cuestas:[20,5,33],escalones:[11]});rect(m,"agua",28,14,7,5);
+ salpica(m,"grava",233,.3);rect(m,"tierra",0,15,21,1);rect(m,"tierra",20,0,2,30);rect(m,"agua",28,14,7,5);
+ m.inicio=[1,15];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,10,12,11],[20,10,9,11.2],[27,10,7,10.4],[35,10,13,11.4]],alto:84},{o:[[21,1,8,9],[33,1,10,8.8]],alto:84}],escaleras:[{x:20,y:20,w:2,h:3,dir:"n"},{x:5,y:20,w:2,h:3,dir:"n"},{x:33,y:20,w:2,h:3,dir:"n"},{x:20,y:9,w:2,h:3,dir:"n"},{x:33,y:9,w:2,h:3,dir:"n"}],saltos:[[11,3,1],[25,3,2]]});
  obj(m,"grua_rota",12,18,fijo(12,18));pon(m,"cajas",[[9,12],[24,18]]);pon(m,"vagoneta",[[16,12],[31,24]]);pon(m,"piedra_firmada",[[8,6],[25,6]],fijo);pon(m,"roca",[[5,5],[12,4],[27,4],[36,6],[6,12],[25,12],[14,25],[35,26]]);pon(m,"roca_grande",[[4,18],[36,11],[24,25]]);obj(m,"tienda_campana",7,26);
  cerco(m,()=>["roca",{}],[[0,15],[20,29],[21,29],[20,0],[21,0]]);
  obj(m,"cartel",2,14,{texto:"Oeste: la acequia y las terrazas. Sur: el pinar. Norte: las galerías. Cerrada desde el 398. Entre bajo su cuenta."});
