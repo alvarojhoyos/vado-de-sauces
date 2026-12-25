@@ -177,7 +177,7 @@ const RAREZAS_PEZ=["Común","Poco común","Raro","Épico","Legendario"],MULT_RAR
 for(const p of Object.values(PECES))p.r=p.r??(p.nivel<=2?0:p.nivel<=5?1:p.nivel<=7?2:p.nivel<=9?3:4);
 // Con qué tiempo pican (clima.js). Solo raros, épicos y legendarios; los comunes pican con cualquiera.
 const CLIMA_PEZ_TXT={despejado:"cielo despejado",niebla:"niebla",lluvia:"lluvia",tormenta:"tormenta",nieve:"nieve",ventisca:"ventisca",ceniza:"ceniza"};
-Object.entries({"lluvia tormenta":"anguila siluro esturion salmon_serena lucioperca locha_vieja","niebla lluvia":"abuelo_rio lamprea reo_plata","niebla":"peje_ancla rey_vapor","niebla tormenta":"marrajo_viejo",
+Object.entries({"lluvia tormenta":"anguila siluro esturion salmon_serena lucioperca locha_vieja","niebla lluvia":"lamprea reo_plata","niebla lluvia tormenta":"abuelo_rio","niebla":"peje_ancla rey_vapor","niebla tormenta":"marrajo_viejo",
  "nieve ventisca":"lota abuela_hielo salmon_blanco","despejado":"trucha_luna pez_espejismo pez_espada trucha_glaciar","ceniza":"manta_humo"})
  .forEach(([c,l])=>l.split(" ").forEach(id=>PECES[id].clima=c.split(" ")));
 // Cómo pelea. Sin entrada, «tranquilo».
@@ -259,13 +259,13 @@ const PescaMotor=(()=>{
  // o:{nivel,mapa,fase,cebo, clima (clima.js), cana (mejorCana), suerte (puntos de bonoSuerte), tiene (libro de peces)}
  const sitio=(p,o)=>p.nivel<=o.nivel&&pescaAqui(p,o.mapa),aDeshora=(p,o)=>p.horas&&!p.horas.includes(o.fase);
  const malTiempo=(p,o)=>p.clima&&o.clima&&!p.clima.includes(o.clima); // bajo tierra no hay clima: no estorba
- const pesoPez=(p,o)=>!sitio(p,o)?0:p.peso*(!p.zonas||p.zonas.includes(o.mapa)?1:.2)*(aDeshora(p,o)?.15:1)*(malTiempo(p,o)?.15:1)*gustaCebo(p,o.cebo)*(p.nivel===1?Math.max(.15,1-.09*(o.nivel-1)):1+.1*(o.nivel-p.nivel))*(p.r===2?1+(o.suerte||0)/10:1);
+ const pesoPez=(p,o)=>!sitio(p,o)?0:p.peso*(!p.zonas||p.zonas.includes(o.mapa)?1:.2)*(aDeshora(p,o)?.15:1)*(malTiempo(p,o)?.35:1)*gustaCebo(p,o.cebo)*(p.nivel===1?Math.max(.15,1-.09*(o.nivel-1)):1+.1*(o.nivel-p.nivel))*(p.r===2?1+(o.suerte||0)/10:1);
  const suCebo=(p,o)=>p.cebo===o.cebo||!!(CEBO_AGUAS[o.cebo]&&CEBO_AGUAS[o.cebo].includes(p.aguas||"serena")),cana=o=>(o.cana&&o.cana.merito)||0;
  // Probabilidad (en %) de que pique ese legendario o ese épico en este lance. Sin las condiciones, 0: la suerte no las sustituye.
  function probRaro(id,o){const p=PECES[id];if(!sitio(p,o))return 0;
   if(p.r===4){if(o.tiene&&o.tiene[id]||p.cebo!==o.cebo||aDeshora(p,o)||malTiempo(p,o)||p.zonas&&!p.zonas.includes(o.mapa))return 0;
    return Math.min(20,3+.6*(o.nivel-p.nivel)+cana(o)+4)+(o.suerte||0)}
-  const m=(4+(o.nivel-p.nivel)+cana(o)+(suCebo(p,o)?6:0)+(o.cebo==="larvas"?4:0))*(aDeshora(p,o)?.25:1)*(malTiempo(p,o)?.25:1)*(p.zonas&&!p.zonas.includes(o.mapa)?.3:1);
+  const m=(4+(o.nivel-p.nivel)+cana(o)+(suCebo(p,o)?6:0)+(o.cebo==="larvas"?4:0))*(aDeshora(p,o)?.25:1)*(malTiempo(p,o)?.4:1)*(p.zonas&&!p.zonas.includes(o.mapa)?.3:1);
   return Math.min(40,m)+(o.suerte||0)*(m>0)}
  function elegirPez(o,rnd=Math.random){const ids=Object.keys(PECES);
   for(const id of ids)if(PECES[id].r===4&&rnd()*100<probRaro(id,o))return id;
