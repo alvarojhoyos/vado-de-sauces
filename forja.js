@@ -31,6 +31,9 @@ Object.assign(OBJ,{
  caldo_huesos:{nombre:"Caldo de huesos",icono:"racion",precio:8,vida:15,eneP:.15,d:"Cura 15 de Vida y +15 % de Energía"}});
 ampliarTiendas("herreria",l=>[itemBib("lingote_hierro"),...l]);ampliarTiendas("almacen",l=>[itemBib("frasco"),...l]);
 
+// Materiales de los peces raros (pesca.js).
+if(typeof MATERIALES_PEZ!=="undefined")Object.assign(BIB.materiales,MATERIALES_PEZ);
+
 // ---------- valores ----------
 const valorMat=id=>{const it=itemBib(id);return it?valor(it):1};
 const nivelMat=id=>{for(const[esp,F]of Object.entries(FICHA))if([...(F.mat||[]),F.extra].some(m=>m&&m[0]===id))return ESPECIES[esp].nivel;return 1};
@@ -70,6 +73,14 @@ for(const[esp,F]of Object.entries(FICHA)){const m=F.mat||[],N=ESPECIES[esp]&&ESP
  ["c_guiso","cocina","guiso_cangrejo",2,[],"carne_cangrejo"],
  ["c_caldo","cocina","caldo_huesos",2,[],"incisivo"]].forEach(([id,mesa,obj,n,fijos,rel])=>{
   const r={mesa,nombre:OBJ[obj].nombre,da:{objeto:obj,n}};r.pide=rellenar(r,fijos,rel);r.nivel=Math.max(...r.pide.map(([m])=>COMPRADOS.includes(m)?1:nivelMat(m)));RECETAS[id]=r});
+// Pesca: las tres cañas que solo se forjan y los cebos de legendario, con lo que dejan los peces raros.
+if(typeof MATERIALES_PEZ!=="undefined")[["f_cana_hielo","forja","cana_hielo",1,6,[["escama_coraza",8],["piel_resbalosa",8],["lingote_hierro",1]]],
+ ["f_cana_mar","forja","cana_mar",1,6,[["espina_pez",12],["nacar_rio",5],["lingote_hierro",2]]],
+ ["f_cana_maestra","forja","cana_maestra",1,9,[["nacar_rio",10],["escama_coraza",8],["piel_resbalosa",5]]],
+ ["c_cebo_abuelo","cocina","cebo_abuelo",3,6,[["escama_coraza",1],["espina_pez",1],["nacar_rio",2]]],
+ ["c_cebo_abuela","cocina","cebo_abuela",3,6,[["nacar_rio",2],["piel_resbalosa",1]]],
+ ["c_cebo_brasa","cocina","cebo_brasa",3,6,[["escama_coraza",2],["espina_pez",2]]],
+ ["c_cebo_marrajo","cocina","cebo_marrajo",3,6,[["piel_resbalosa",2],["nacar_rio",1],["espina_pez",1]]]].forEach(([id,mesa,obj,n,nivel,pide])=>{RECETAS[id]={mesa,nombre:OBJ[obj].nombre,da:{objeto:obj,n},nivel,pide}});
 // Recetas de la biblioteca (colaboradores): se suman tal cual.
 for(const[id,r]of Object.entries(BIB.recetas))if(!r.retirado&&!BIB_ERRORES.some(e=>e.startsWith(`recetas «${id}`)))RECETAS[id]={...r,nivel:r.nivel||1};
 

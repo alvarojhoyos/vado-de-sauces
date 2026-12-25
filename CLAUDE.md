@@ -47,7 +47,8 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Árbol de habilidades y subclases | `arbol.js` |
 | Códices y glosario | `codice.js`, `glosario.js` |
 | Forja, alquimia y cocina; forja a mano | `forja.js`; `fragua.js` |
-| Pesca | `pesca.js` |
+| Pesca; concurso, encargo, récords y trofeos | `pesca.js`; `pesca-retos.js` |
+| Clima de los exteriores (también el de dentro de las torres) | `clima.js` |
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
 | Tiempo límite de la aventura (Tirón que crece, final malo) | `plazo.js`; frases de los vecinos e indicios del norte: `senales.js` |
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
