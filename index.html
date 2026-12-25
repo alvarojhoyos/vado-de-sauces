@@ -684,6 +684,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="codice.js"></script>
 <script src="evoluciones.js"></script>
 <script src="equipo-altos.js"></script>
+<script src="equipo-lugares.js"></script>
 <script src="glosario.js"></script>
 <script src="presentacion.js"></script>
 <script src="mando.js"></script>
@@ -701,7 +702,7 @@ Promise.all([window.ARTE_PRONTO,window.MAPAS_NUBE||{}]).then(([,nube])=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Icono propio por objeto: si existe arte/iconos/icono_<id>.png se usa ese; si no, el del tipo de siempre (equipo siempre por tipo).
-const icoK=it=>it.unica&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.unica]?it.unica:it.estilo&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.estilo]?it.estilo:!it.ranura&&it.id&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.id]?it.id:(it.tipo||it.id);window.icoK=icoK;
+const icoK=it=>it.unica&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.unica]?it.unica:it.estilo&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.estilo]?it.estilo:it.familia&&typeof ARTE!=="undefined"&&ARTE["icono_fam_"+it.familia+"_"+it.tipo]?"fam_"+it.familia+"_"+it.tipo:!it.ranura&&it.id&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.id]?it.id:(it.tipo||it.id);window.icoK=icoK;
 // Dibujos de un encargo: el monstruo (el que hay que cazar o el que suelta el objeto) y el objeto que piden. Los pinta laud.js.
 const espMision=m=>ESPECIES[m.esp]?m.esp:m.entrega?FICHA_DE(m.entrega):undefined;
 const dibMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);
@@ -2402,11 +2403,11 @@ function abrirTienda(id){const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];const lista=T
  const msgV=(it,k,p)=>k?`Vendes ${k>1?k+" × ":""}${it.nombre} por ${dinero(p)}.`:`${N.nombre} no tiene dinero en caja para pagarte eso.`;
  if(!window._ventaParar){window._ventaParar=()=>{clearTimeout(window._ventaT);window._ventaT=null};document.addEventListener("pointerup",window._ventaParar);document.addEventListener("pointercancel",window._ventaParar)}
  $("modal").querySelectorAll("[data-v]").forEach(b=>{const i=+b.dataset.v,it=pj.inventario[i];const cant=()=>{const q=$("modal").querySelector(`[data-q="${i}"]`);return q?Math.max(1,+q.value||1):1};
-  b.onpointerdown=e=>{if(e.button)return;e.preventDefault();const k=cant(),[kk,p]=vende(it,k);hecho(msgV(it,kk,p));
+  b.onpointerdown=e=>{if(e.button)return;e.preventDefault();if(frenaVenta(it))return aviso(AVISO_RARO);const k=cant(),[kk,p]=vende(it,k);hecho(msgV(it,kk,p));
    const rep=()=>{if(pj.inventario.indexOf(it)<0){window._ventaParar();return}const[k2,p2]=vende(it,k);if(!k2){window._ventaParar();return}hecho(msgV(it,k2,p2));window._ventaT=setTimeout(rep,110)};window._ventaT=setTimeout(rep,450)};
-  b.onclick=e=>{if(e.detail===0){const[k,p]=vende(it,cant());hecho(msgV(it,k,p))}}});
- $("modal").querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>{const it=pj.inventario[+b.dataset.vt],[k,p]=vende(it,it.n||1);hecho(msgV(it,k,p))});
- if($("vMat"))$("vMat").onclick=()=>{let n=0,t=0;pj.inventario.filter(x=>x.material).forEach(it=>{const[k,p]=vende(it,it.n||1);n+=k;t+=p});hecho(n?`Vendes ${n} materiales por ${dinero(t)}.${pj.inventario.some(x=>x.material)?" La caja no da para más.":""}`:`${N.nombre} no tiene dinero en caja para tus materiales.`)};
+  b.onclick=e=>{if(e.detail===0){if(frenaVenta(it))return aviso(AVISO_RARO);const[k,p]=vende(it,cant());hecho(msgV(it,k,p))}}});
+ $("modal").querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>{const it=pj.inventario[+b.dataset.vt];if(frenaVenta(it))return aviso(AVISO_RARO);const[k,p]=vende(it,it.n||1);hecho(msgV(it,k,p))});
+ if($("vMat"))$("vMat").onclick=()=>{let n=0,t=0;pj.inventario.filter(x=>x.material&&!esMaterialDeJefe(x)).forEach(it=>{const[k,p]=vende(it,it.n||1);n+=k;t+=p});hecho(n?`Vendes ${n} materiales por ${dinero(t)}.${pj.inventario.some(x=>x.material)?" La caja no da para más.":""}`:`${N.nombre} no tiene dinero en caja para tus materiales.`)};
  $("ok").onclick=cerrarModal}
 function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.min).diaAbs;
  if(!E.gremio){abrirModal(`<h2>Tablón del gremio</h2><p>Los avisos tienen el sello del gremio: solo los miembros pueden aceptarlos. Habla con ${recN()} en el mostrador para inscribirte.</p><div class="botones"><button id="ok">Entendido</button></div>`,1);$("ok").onclick=cerrarModal;return}

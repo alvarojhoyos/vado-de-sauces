@@ -431,7 +431,7 @@ function usarObjeto(C,id,log,kg){const P=C.pj,inv=C.inv,it=inv.find(i=>i.id===id
  if(o.quita){o.quita.forEach(k=>delete P.estados[k]);partes.push("quita "+o.quita.join(" y "))}
  log(`Usas ${o.nombre}: ${partes.join(", ")}.`,{a:P,mejora:1})}
 const precioEquipo=(r,n)=>Math.round({"Común":3,"Poco común":6,"Raro":20,"Épico":60,"Legendario":200}[r]*V(n)*(n+19)/20);
-function valor(it){if(it.valor)return it.valor;if(it.id&&OBJ[it.id])return OBJ[it.id].precio;if(it.ranura)return Math.max(1,Math.round(precioEquipo(it.rareza,it.nivel)*(PRECIO_TIPO[it.tipo]||1)));return 1}
+function valor(it){if(it.valor)return it.valor;if(it.id&&OBJ[it.id])return OBJ[it.id].precio;if(it.ranura)return Math.max(1,Math.round(precioEquipo(it.rareza,it.nivel)*(PRECIO_TIPO[it.tipo]||1)*(it.valorF||1)));return 1}
 const PRECIO_TIPO={casco:.4,guantes:.4,botas:.4}; // las piezas pequeñas protegen menos y cuestan menos
 const precioVenta=it=>Math.max(1,Math.floor(valor(it)/2));
 const MAT_F=[.5,1.5,5];

@@ -31,7 +31,7 @@ const UNICAS={
 const GRUPOS_VENTA=["arma","cuerpo","cabeza","secundaria","pies"],NIVEL_VENTA=50;
 function sorteoLegendarias(semilla){return GRUPOS_VENTA.map(g=>{const l=Object.keys(UNICAS).filter(k=>UNICAS[k].venta===g);let h=2166136261;
   for(const c of String(semilla)+g)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822507);return l[((h^h>>>13)>>>0)%l.length]})}
-const arteDePieza=it=>it&&it.unica&&Object.hasOwn(UNICAS,it.unica)?it.unica:undefined;
+const arteDePieza=it=>!it?undefined:it.unica?(Object.hasOwn(UNICAS,it.unica)?it.unica:undefined):it.familia?`fam_${it.familia}_${it.tipo}`:undefined;
 // Lo que se añade al aspecto de un personaje para que se vean sus piezas con nombre.
 function aspectoPrendas(e){const r={},p=(k,it)=>{const a=arteDePieza(it);if(a)r[k]=a};
  p("armaArte",e.arma);p("escudoArte",e.secundaria);p("cascoArte",e.cabeza);p("cuerpoArte",e.cuerpo);return r}
