@@ -11,7 +11,7 @@
  mapas:{
   aldea:["ho_plaza"],
   edificios:["ho_gremio","ho_posada","ho_herreria","ho_templo","ho_tienda"],
-  alrededores:["laderas_1","laderas_2","banos_1","banos_2","vidrio_1","vidrio_2","tubos_1","tubos_2"]},
+  alrededores:["laderas_1","laderas_2","laderas_3","banos_1","banos_2","vidrio_1","vidrio_2","tubos_1","tubos_2"]},
 
  sauce:{mapa:"ho_plaza",edad:"unos 300 años en 412 ER",
   talentos:[ // exclusivos: solo pueden salir en el rito de esta aldea
