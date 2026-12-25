@@ -1010,11 +1010,11 @@ function dibujar(){
   ctx.fillStyle="#1a1410";ctx.beginPath();ctx.moveTo(-11,-2);ctx.lineTo(11,-2);ctx.lineTo(0,13);ctx.fill();ctx.fillRect(-6,-16,12,15);
   ctx.fillStyle="#f6d860";ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(8,0);ctx.lineTo(0,10);ctx.fill();ctx.fillRect(-4,-14,8,14);ctx.restore()}}
  // luz de noche
- const f=fecha(E.min);const os=mapa.penumbra?Math.max(mapa.penumbra,oscuridad(f.h,f.m)*.6):mapa.interior?Math.min(.25,oscuridad(f.h,f.m)*.4):oscuridad(f.h,f.m);
- if(os>0){lctx.globalCompositeOperation="source-over";lctx.clearRect(0,0,W,H);lctx.fillStyle=`rgba(${mapa.tinte||"12,16,42"},${os})`;lctx.fillRect(0,0,W,H);
+ const f=fecha(E.min);const os=mapa.penumbra?Math.max(mapa.penumbra,oscuridad(f.h,f.m)*.6):mapa.interior?Math.min(.25,oscuridad(f.h,f.m)*.4):oscuridad(f.h,f.m),raza=RAZAS[E.pj.raza]||{}; // elfo y tiflin ven más (RAZAS, datos.js)
+ if(os>0){lctx.globalCompositeOperation="source-over";lctx.clearRect(0,0,W,H);lctx.fillStyle=`rgba(${mapa.tinte||"12,16,42"},${os*(raza.vista||1)})`;lctx.fillRect(0,0,W,H);
   lctx.globalCompositeOperation="destination-out";
   const fl=1+Math.sin(reloj*9)*.04;
-  [...mapa.luces,[jx+16,jy+12,46],...tironLuces()].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
+  [...mapa.luces,[jx+16,jy+12,raza.radio||46],...tironLuces()].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
   ctx.drawImage(luzCv,0,0,W,H);
   ctx.globalCompositeOperation="lighter";mapa.luces.forEach(([x,y,r])=>{const g=ctx.createRadialGradient(x-cam.x,y-cam.y,1,x-cam.x,y-cam.y,r*.6);g.addColorStop(0,`rgba(255,170,60,${os*.35})`);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(x-cam.x-r,y-cam.y-r,r*2,r*2)});ctx.globalCompositeOperation="source-over"}
  if(mapa.clima)climaInterior(ctx,mapa.clima,W,H,cam,reloj); // lluvia, nieve… dentro de un lugar especial (mazmorras.js)
@@ -1321,7 +1321,7 @@ const esRecep=id=>id===ALDEA.gremio.recepcion,recN=()=>primerNombre(ALDEA.gremio
 // los encargos y decisiones suman según su peso: solo lo que de verdad marca a alguien (4-5) da un salto grande. La escala sigue siendo -10 a 10.
 const REL_SUBE=[0,.4,.9,1.8,3,4.5],REL_BAJA=[0,.5,1.5,3,4,5];
 function pesoGesto(d,comun,c){const n=Math.min(5,Math.abs(d));if(comun)return d<0?-.3*n:.1*n*(c>=7?.25:c>=4?.5:1);return d<0?-REL_BAJA[n]:REL_SUBE[n]}
-function cambiarRel(id,d,recuerdo,comun){const R=E.relaciones[id]=E.relaciones[id]||{...nuevaRel()},antes=R.confianza||0;R.confianza=Math.round(clamp(antes+pesoGesto(d,comun,antes)*(d>0&&E.pj.talento==="Labia de Feria"?1.25:1),-10,10)*1000)/1000;
+function cambiarRel(id,d,recuerdo,comun){const R=E.relaciones[id]=E.relaciones[id]||{...nuevaRel()},antes=R.confianza||0;R.confianza=Math.round(clamp(antes+pesoGesto(d,comun,antes)*(d>0&&E.pj.talento==="Labia de Feria"?1.25:1)*(d>0&&(RAZAS[E.pj.raza]||{}).trato||1),-10,10)*1000)/1000;
  if(recuerdo){R.recuerdos=[...(R.recuerdos||[]).filter(t=>t!==recuerdo),recuerdo].slice(-8);if(/^Cumplió/.test(recuerdo))R.favor=1}else R.recuerdos=R.recuerdos||[];return R.confianza-antes}
 const aprecia=(id,c)=>`${primerNombre(id)} te aprecia ${Math.abs(c)<.35?"un poco ":""}${c>0?"más":"menos"}.`;
 // Un encargo tomado que no se cumple (vence o se abandona) le cuesta confianza a quien lo pedía. Cumplirlo se la da.
