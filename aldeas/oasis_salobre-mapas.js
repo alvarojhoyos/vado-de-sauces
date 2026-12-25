@@ -87,7 +87,7 @@ const verde=(x,y,i)=>i%3?["palmera",{}]:["arbusto",{}];
  pon(m,"arbusto",[[7,18],[13,24],[27,9],[34,13],[16,5],[9,9],[30,25]]);pon(m,"juncos",[[27,18],[33,22]]);pon(m,"nenufares",[[29,20],[31,21]]);pon(m,"roca",[[12,17],[35,6]]);obj(m,"fogata",11,20);obj(m,"tienda_campana",9,20);
  cerco(m,verde,[[20,29],[21,29],[0,15],[39,15]]);
  obj(m,"cartel",22,27,{texto:"Sur: Oasis Salobre. Oeste: la playa. Este: las dunas. Los dátiles bajos son de todos. Los altos, de quien sepa bajar."});
- m.salidas.push(salida(20,29,2,1,"os_plaza",[19,1],"abajo"),salida(0,15,1,1,"palmeral_2",[38,15],"izq"),salida(39,15,1,1,"dunas_1",[20,1],"der"));
+ m.salidas.push(salida(20,29,2,1,"os_plaza",[19,1],"abajo"),salida(0,15,1,1,"palmeral_2",[38,15],"izq"),salida(39,15,1,1,"dunas_1",[1,7],"der"));
  m.spawns=[{especie:"serpiente",area:[3,17,18,27],n:2},{especie:"jabali",area:[23,2,37,13],n:2},{especie:"escorpion_blanco",area:[3,2,18,13],n:2},{especie:"chupasangre",area:[23,17,37,27],n:2,noche:1}];m.inicio=[20,28]}
 {const m=campo("palmeral_2","Playa de los Restos","palmeral","ribera_1","ribera","arena");
  rect(m,"agua",0,0,9,30);for(let y=0;y<30;y++)if(ruido(9,y,315)<.5)m.suelo[y][9]="agua";salpica(m,"grava",317,.05,"arena");rect(m,"pasto",31,0,9,30);rect(m,"tierra",12,15,28,1);
@@ -104,7 +104,7 @@ const duna=(x,y,i)=>i%5?["roca",{}]:["roca_grande",{}];
  pon(m,"arbol_muerto",[[8,4],[33,6],[11,25],[36,19]],fijo);pon(m,"roca",[[4,12],[17,6],[23,24],[30,13],[14,19]]);pon(m,"roca_grande",[[35,12],[4,26]]);pon(m,"lapida",[[23,13]],(x,y)=>({...fijo(x,y),texto:"Una piedra sin nombre. Encima hay un vaso boca abajo: aquí se deja así cuando alguien ya no va a tener sed."}));obj(m,"bote",31,25,fijo(31,25));
  cerco(m,duna,[[0,15],[20,0],[39,15]]);
  obj(m,"cartel",2,14,{texto:"Oeste: las salinas. Norte: el palmeral. Este: más arena. Si el horizonte brilla, no corra hacia él."});
- m.salidas.push(salida(0,15,1,1,"salinas_2",[38,15],"izq"),salida(20,0,1,1,"palmeral_1",[38,15],"arriba"),salida(39,15,1,1,"dunas_2",[1,15],"der"));
+ m.salidas.push(salida(0,15,1,1,"salinas_2",[38,15],"izq"),salida(0,7,1,1,"palmeral_1",[38,15],"izq"),salida(39,15,1,1,"dunas_2",[1,15],"der"));
  m.spawns=[{especie:"buitre",area:[3,2,16,12],n:2},{especie:"serpiente",area:[3,17,16,27],n:2},{especie:"escorpion_blanco",area:[22,17,37,27],n:2},{especie:"gusano_sal",area:[23,3,37,12],n:1},{especie:"buitre",area:[24,17,37,27],n:1}];m.inicio=[1,15]}
 {const m=campo("dunas_2","Dunas del Espejo · La Ciudad Enterrada","dunas","faldas_2","faldas","arena");
  salpica(m,"grava",321,.03);for(const[x,y,w,h]of[[6,5,8,4],[26,5,8,4],[6,20,8,5],[27,20,7,5]]){rect(m,"piedra_int",x,y,w,h);for(let i=0;i<w;i++)if(ruido(x+i,y,323)<.6)m.suelo[y][x+i]="pared_piedra"}rect(m,"piedra_int",18,0,4,14);

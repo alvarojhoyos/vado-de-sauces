@@ -8,13 +8,13 @@ const ROTULO={redeluna:[2.8,2,"start"],aurelia:[-1.5,-2.6,"middle"]};
 // Una boca es por donde el camino sale de un mapa: lado del borde, casilla del borde (en), ancho, suelo que se pinta [tipo,x,y,ancho,alto] y casilla del cartel.
 const boca=(mapa,lado,en,ancho,cartel,...suelo)=>({mapa,lado,en,ancho,cartel,suelo});
 const RUTAS=[
- [boca("ribera_1","abajo",30,2,[33,27],["tierra",30,16,2,14]),boca("ph_plaza","izq",13,1,[2,12])],
- [boca("llanos_3","izq",13,1,[2,12],["tierra",0,13,23,1]),boca("trampas_2","abajo",19,2,[22,27],["tierra",19,15,2,15])],
- [boca("bosque_1","abajo",20,2,[23,27],["sendero_bosque",20,16,2,14]),boca("caravanas_2","der",15,1,[36,14],["tierra",22,15,18,1])],
+ [boca("ribera_1","abajo",30,2,[33,27],["tierra",30,16,2,14]),boca("ph_plaza","arriba",13,2,[12,2],["tierra",13,0,2,5])],
+ [boca("llanos_3","arriba",8,2,[10,3],["tierra",8,0,2,13]),boca("trampas_2","abajo",19,2,[22,27],["tierra",19,15,2,15])],
+ [boca("bosque_1","abajo",20,2,[23,27],["sendero_bosque",20,16,2,14]),boca("caravanas_2","arriba",28,2,[30,3],["tierra",28,0,2,16])],
  [boca("bosque_3","izq",14,1,[2,13],["sendero_bosque",0,14,11,1]),boca("terrazas_1","der",18,1,[37,17],["tierra",22,18,18,1])],
  [boca("terrazas_2","abajo",20,2,[23,27],["tierra",20,16,2,14]),boca("palmeral_1","arriba",20,2,[23,3])],
- [boca("salinas_2","abajo",18,2,[21,27],["tierra",18,16,2,14]),boca("mq_plaza","izq",3,1,[2,2],["tierra",0,3,15,1])],
- [boca("carrizo_1","abajo",26,2,[24,27],["tierra",26,16,2,14]),boca("laderas_1","abajo",19,2,[22,27],["tierra",19,16,2,14])],
+ [boca("salinas_2","abajo",18,2,[21,27],["tierra",18,16,2,14]),boca("mq_plaza","arriba",5,2,[7,2],["tierra",5,0,2,4])],
+ [boca("carrizo_1","arriba",28,2,[30,3],["tierra",28,0,2,16]),boca("laderas_1","abajo",19,2,[22,27],["tierra",19,16,2,14])],
  [boca("cantera_1","der",19,1,[37,20],["tierra",22,19,18,1]),boca("trampas_1","izq",17,1,[2,16],["tierra",0,17,19,1])],
  // Primer tramo del continente (23-12-2026): del Vado a Aurelia por Redeluna. El tercer dato son los minutos de juego que cuesta la etapa.
  [boca("ribera_2","der",21,1,[37,20],["grava",25,21,15,1]),boca("camino_1","izq",15,2,[2,13]),180],
@@ -36,6 +36,7 @@ function abrir(b,otra,min){const m=MAPAS[b.mapa],s=borde(b),dentro=(x,y,[X,Y,w,h
  m.salidas.push({...s,destino:otra.mapa,horas:0,llegada:llegada(otra),dir:CONTRA[otra.lado],ruta:1,...(min?{min}:{})})}
 window.abrirCaminos=()=>RUTAS.forEach(([a,b,min])=>{abrir(a,b,min);abrir(b,a,min)});
 abrirCaminos();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();abrirCaminos()}} // también sobre los mapas guardados desde el editor
+if(window.puntosAlAgua)puntosAlAgua(); // las mazmorras cargan después de pesca.js
 const VECINAS=[...new Map(RUTAS.map(([a,b])=>[aldeaDe(a),aldeaDe(b)]).map(p=>[p.join(),p])).values()];
 // Mapa del continente en la pestaña Mapa: las aldeas donde ya estuviste y las que anuncian los carteles de sus caminos.
 window.continenteHTML=(zonas,aqui)=>{const vistas=Object.keys(SITIOS).filter(id=>ALDEAS[id].zonas.some(z=>zonas.includes(z.id))),caminos=VECINAS.filter(p=>p.some(id=>vistas.includes(id))),salen=[...new Set([...vistas,...caminos.flat()])];
