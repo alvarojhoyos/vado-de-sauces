@@ -69,7 +69,7 @@ const ovalo=(m,cx,cy,rx,ry,k,solo)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++
  m.spawns=[{especie:"liebre_cornuda",area:[3,3,17,13],n:2},{especie:"liebre_cornuda",area:[22,12,37,27],n:2},{especie:"rata",area:[3,16,17,27],n:3},{especie:"lobo",area:[22,3,37,27],n:2,noche:1}];m.inicio=[19,1]}
 {const m=campo("trampas_2","Valle de las Trampas · El Paso de los Renos","trampas","llanos_2","faldas","nieve");
  salpica(m,"hielo",455,.015);rect(m,"tierra",19,0,2,16);rect(m,"tierra",19,14,21,2);ovalo(m,8.5,18.5,4.4,3,"hielo");
- m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,8,4.5],[30,2,5,3],[40,30,6,4],[0,30,6,3.5],[40,0,4,3]],alto:84}],escaleras:[{x:28,y:4,w:3,h:3,dir:"no"}]});
+ m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,8,4.5],[30,2,5,3],[40,30,6,4],[0,30,6,3.5],[40,0,4,3]],alto:84}],escaleras:[{x:27,y:4,w:5,h:3,dir:"no"}]});
  obj(m,"huellas_reno",12,9,fijo(12,9));obj(m,"cepo_hierro",27,20,{...fijo(27,20),texto:"Un cepo saltado. Dentro solo hay nieve. Alguien lo ha hecho saltar con un palo, y se ha llevado el palo de recuerdo."});pon(m,"pino",[[6,6],[15,20],[26,6],[33,9],[8,25],[24,24],[35,22],[30,27],[14,4]]);pon(m,"roca",[[23,9],[10,24],[32,18],[36,5],[16,12]]);pon(m,"arbusto",[[29,11],[22,19],[12,26],[34,26],[8,10]]);
  cerco(m,borde,[[19,0],[20,0],[39,14],[39,15]]);
  obj(m,"cartel",22,2,{texto:"Norte: Albanieve. Este: Lago Helado. Por aquí pasaban los renos. Pasaban tantos que el cartel era más alto."});
