@@ -15,12 +15,15 @@ const HECHURAS={
  redeluna:{etiqueta:"acero de camino",familia:"reino",arma:{acierto:3,mod:{dff:.02}},resto:{def:.04,mod:{per:.02}},precio:1.15},
  lago_alto:{etiqueta:"nácar",familia:"reino",arma:{mod:{mag:.05,fue:-.04}},resto:{mod:{mag:.05,fue:-.04}},precio:1.15},
  aurelia:{etiqueta:"acero de ciudad",familia:"reino",arma:{dan:4,mod:{dff:.02}},resto:{def:.08},precio:1.6}};
+// Lo que va en la cabeza no es siempre un casco: se llama según la clase de quien lo compra o lo forja. [nombre, género]
+const CABEZAS={mago:["Sombrero","m"],hechicero:["Tocado","m"],brujo:["Capirote","m"],clerigo:["Cofia","f"],druida:["Corona de ramas","f"],monje:["Cinta","f"],bardo:["Gorro","m"],picaro:["Capucha","f"],explorador:["Sombrero de ala","m"],barbaro:["Cimera","f"]};
+function nombraCabeza(it,pj){const c=it&&it.tipo==="casco"&&!it.estilo&&!it.unica&&CABEZAS[pj&&pj.clase];if(c)it.nombre=c[0];return it}
 function conHechura(it,a){const H=HECHURAS[a];if(!H||!it||!it.ranura||it.unica||it.hechura||!["Común","Poco común"].includes(it.rareza))return it;
  const r=it.ranura==="arma"?H.arma:H.resto,sello=(ALDEA&&ALDEA.sello)||"";
  it.nombre=`${sello?it.nombre.replace(sello,""):it.nombre} · ${H.etiqueta}`;it.hechura=a;it.familia=H.familia;if(H.precio)it.valorF=H.precio;
  it.rasgos=[...(it.rasgos||[]),JSON.parse(JSON.stringify(r))];return it}
 for(const[aid,A]of Object.entries(ALDEAS))for(const id in A.tiendas||{}){const T=TIENDAS[id];if(!T||!["herreria","almacen"].includes(T.tipo))continue;const v=T.vende;
- T.vende=pj=>v(pj).map(it=>conHechura(it,aid))}
+ T.vende=pj=>v(pj).map(it=>conHechura(nombraCabeza(it,pj),aid))}
 // Lo que suelta una criatura corriente lleva la hechura de la tierra donde vive.
 let _tierra=null;
 const tierraDe=esp=>{if(!_tierra){_tierra={};for(const[id,M]of Object.entries(MAPAS))for(const s of M.spawns||[]){const a=/^alto_/.test(id)?"lago_alto":aldeaDeMapa(id);if(a)_tierra[s.especie]=_tierra[s.especie]||a}}return _tierra[esp]};
@@ -36,7 +39,7 @@ function piezaNombrada(id,rareza){const u=UNICAS[id],rr=rareza||u.rareza,n={"Poc
 // ---------- 2. piezas de jefe: un arma y una defensa por jefe, con su material raro (el jefe suelta uno: tú eliges) ----------
 // [jefe, insignia, [tipo, nombre, rasgo, daño extra, pasiva], [tipo, nombre, rasgo, resistencia, pasiva]]. La insignia puede salir Épica (dibujo propio: id_e).
 const JEFES_EQUIPO=[
- ["juncia","d",["baculo","Vara de la Madre Juncia",{mod:{mag:.06}},"Hielo",{n:"Juncos que atan",est:{Enredado:20}}],["tela","Velo de juncos",{mod:{dfm:.08}},"Hielo",{n:"Agua quieta",mod:{mag:.08}}]],
+ ["juncia","d",["baculo","Vara de la Madre Juncia",{mod:{mag:.06}},"Hielo",{n:"Juncos que atan",est:{Enredado:20}}],["casco","Velo de juncos",{mod:{dfm:.08}},"Hielo",{n:"Agua quieta",mod:{mag:.08}}]],
  ["corteza","d",["maza","Puño de Corteza",{dan:5},"Fuego",{n:"Golpe de raíz",est:{Aturdido:10}}],["redondo","Rodela de roble viejo",{def:.1},"Fuego",{n:"Corteza que cierra",mod:{vit:.08}}]],
  ["engendro","a",["daga","Filo de piedra sed",{crit:6},"Rayo",{n:"La piedra bebe",vamp:7}],["casco","Casco de la Veta",{def:.1},"Rayo",{n:"Ojo de cristal",mod:{per:.1}}]],
  ["tajamontes","a",["hacha","Hacha del Paso",{dan:6},"Fuego",{n:"Parte troncos",perfora:10}],["cuero","Coraza de piel cosida",{mod:{vit:.06}},"Hielo",{n:"Lomo ancho",def:.12}]],
@@ -44,10 +47,10 @@ const JEFES_EQUIPO=[
  ["dosmarcas","d",["maza","Hierro de dos marcas",{dan:5},"Fuego",{n:"Marcado",est:{Quemadura:20}}],["casco","Sombrero de Dosmarcas",{mod:{car:.08}},"Fuego",{n:"Ala baja",esquiva:5}]],
  ["abuela_pizarra","d",["hacha","Filo de la Abuela",{perfora:8},"Hielo",{n:"Lasca viva",est:{Sangrado:20}}],["cometa","Losa de la Abuela",{def:.12},"Rayo",{n:"No se mueve",res:{Contundente:-.12}}]],
  ["hilandera_cornisa","d",["arco","Arco de la Cornisa",{acierto:6},"Hielo",{n:"Hilo pegajoso",est:{Ralentizado:25}}],["tela","Manto de la Hilandera",{mod:{des:.06}},"Rayo",{n:"Ocho pasos",esquiva:8}]],
- ["reina_salmuera","d",["baculo","Cetro de Salmuera",{mod:{mag:.08}},"Hielo",{n:"Sal en la herida",est:{Debilitado:20}}],["amuleto","Corona rota de la Reina",{mod:{dfm:.07}},"Luz",{n:"Sed saciada",mod:{agu:.1}}]],
+ ["reina_salmuera","d",["baculo","Cetro de Salmuera",{mod:{mag:.08}},"Hielo",{n:"Sal en la herida",est:{Debilitado:20}}],["casco","Corona rota de la Reina",{mod:{dfm:.07}},"Luz",{n:"Sed saciada",mod:{agu:.1}}]],
  ["tenazas_pecio","a",["lanza","Pinza del Pecio",{perfora:8},"Rayo",{n:"No suelta",est:{Enredado:20}}],["redondo","Tapa del Pecio",{def:.1},"Fuego",{n:"Casco de barco",res:{Perforante:-.12}}]],
  ["guia_enterrado","d",["baculo","Bastón del Guía",{acierto:6},"Luz",{n:"Arena en los ojos",est:{Ceguera:20}}],["botas","Sandalias de la Promesa",{mod:{agu:.08}},"Fuego",{n:"Nunca se pierde",esquiva:6}]],
- ["pico_pelado","a",["arco","Arco de Pico Pelado",{crit:6},"Rayo",{n:"Ojo de buitre",acierto:8}],["guantes","Garras de Pico Pelado",{mod:{des:.07}},"Rayo",{n:"Presa firme",mod:{fue:.07}}]],
+ ["pico_pelado","a",["arco","Arco de Pico Pelado",{crit:6},"Rayo",{n:"Ojo de buitre",acierto:8}],["casco","Cinta de plumas de Pico Pelado",{mod:{des:.07}},"Rayo",{n:"Presa firme",mod:{fue:.07}}]],
  ["el_fuelle","d",["maza","Martillo del Fuelle",{dan:6},"Fuego",{n:"Soplo de fragua",est:{Quemadura:25}}],["malla","Cota de escamas del Fuelle",{def:.1},"Fuego",{n:"Sangre caliente",res:{Hielo:-.15}}]],
  ["madre_escoria","d",["daga","Lágrima de vidrio negro",{crit:8},"Fuego",{n:"Filo que funde",perfora:12}],["cuero","Piel de escoria",{def:.08},"Fuego",{n:"Costra",res:{Cortante:-.1}}]],
  ["madre_blanca","d",["espada","Colmillo Blanco",{dan:5},"Hielo",{n:"Mordisco helado",est:{Ralentizado:25}}],["cuero","Pelliza de la Madre Blanca",{mod:{vit:.08}},"Hielo",{n:"Instinto de camada",mod:{vel:.08}}]],
@@ -61,7 +64,7 @@ function recetaUnica(id,tipo,clave,nivel,esp,fijos,relleno,desde){const r={mesa:
 for(const[j,insignia,a,d]of JEFES_EQUIPO){const F=FICHA[j],N=ESPECIES[j].nivel,raro=F.mat[2][0];
  for(const[k,[tipo,nombre,stat,t,p]]of[["a",a],["d",d]]){const id=`mj_${j}_${k}`,rs=[stat,(k==="a"?elemDe:guardaDe)(t,N),p];
   unica(id,tipo,nombre,N,"Raro",rs);if(k===insignia)unica(id+"_e",tipo,nombre+" despierta",N,"Épico",rs);
-  recetaUnica(id,tipo,raro,N,j,[[raro,1],["lingote_hierro",1]],F.mat[0][0],Math.max(1,N-3))}}
+  recetaUnica(id,tipo,raro,N,j,[[raro,1],k==="a"?["lingote_hierro",1]:[F.mat[1][0],1]],F.mat[0][0],Math.max(1,N-3))}}
 
 // ---------- 3. legendarias de forja: una por oficio, con el material raro de dos jefes ----------
 // [id, tipo, nombre, nivel, jefe, otro jefe, rasgos]
@@ -94,11 +97,11 @@ const TESOROS=[
  ["mesa_quebrada","guia_enterrado","tumbas_2",19,9,"casco","Yelmo de la Primera Caravana",[{def:.12},guardaDe("Fuego",20),{n:"Ve lejos",mod:{per:.12}}],"Bajo una losa suelta hay un yelmo envuelto en tela de tienda. La tela se deshace; el yelmo no."],
  ["hornalba","el_fuelle","tubos_2",22,4,"guantes","Manoplas del Maestro Fundidor",[{mod:{fue:.08}},guardaDe("Fuego",20),{n:"Coge las brasas",mod:{vit:.1}}],"Un cofre de piedra, todavía tibio. Las manoplas tienen la forma exacta de unas manos grandes."],
  ["albanieve","madre_blanca","galerias_2",22,4,"cuero","Pelliza del Trampero Perdido",[{mod:{vit:.08}},guardaDe("Hielo",20),{n:"Calor guardado",mod:{agu:.12}}],"Un trineo atrapado en el hielo. En su caja, una pelliza doblada y una nota que ya no se lee."],
- ["redeluna","capitan_peaje","camino_2",9,23,"amuleto","Medalla del Correo Real",[{mod:{vel:.06}},guardaDe("Rayo",13),{n:"Buena estrella",mod:{sue:.12}}],"Lo que el Capitán no llegó a repartir: un cofre enterrado detrás de la venta, con una medalla dentro."],
+ ["redeluna","capitan_peaje","camino_2",9,23,"casco","Gorra del Correo Real",[{mod:{vel:.06}},guardaDe("Rayo",13),{n:"Buena estrella",mod:{sue:.12}}],"Lo que el Capitán no llegó a repartir: un cofre enterrado detrás de la venta, con una gorra de correo dentro, con su chapa todavía brillante."],
  ["lago_alto","campanera","alto_3",17,8,"baculo","Vara del Campanero Viejo",[{mod:{mag:.08}},elemDe("Rayo",18),{n:"Resonancia",est:{Aturdido:10}}],"En lo que fue la sacristía hay un arcón hinchado por el agua. La vara de dentro zumba al tocarla."],
  ["aurelia","sierpe_esclusa","vega_2",31,16,"espada","Espada del Guardián de la Esclusa",[{dan:7},elemDe("Luz",19),{n:"Hoja de guardia",acierto:8}],"El armario del esclusero, cerrado desde que llegó la sierpe. Dentro, una espada envuelta en hule."]];
 for(const[a,jefe,mapa,x,y,tipo,nombre,rs,cuenta]of TESOROS){const id="te_"+a;unica(id,tipo,nombre,ESPECIES[jefe].nivel,"Épico",rs);
- HALLAZGOS.push({id:"tesoro_"+a,mapa,tipo:"cofre",x,y,pone:1,tema:"Un cofre olvidado",cuenta:[cuenta],ya:"Ya lo vaciaste.",unica:id,jefe})}
+ HALLAZGOS.push({id:"tesoro_"+a,mapa,tipo:"cofre",x,y,pone:1,tema:"Un cofre olvidado",cuenta:[cuenta],ya:"Ya lo vaciaste.",dicen:{},unica:id,jefe})}
 
 // ---------- 5. Torre de la Calma y Oncellaves: dos Épicas en el cofre del jefe y una Legendaria al completar el lugar ----------
 [["torre_calma","cofre_azotea",[["tc_capucha","casco","Capucha de la Calma",[{mod:{per:.1}},guardaDe("Rayo",27),{n:"Silencio dentro",mod:{dfm:.12}}]],["tc_guantes","guantes","Guantes del Jardinero del Viento",[{mod:{des:.08}},guardaDe("Hielo",27),{n:"Manos ligeras",mod:{vel:.1}}]]],

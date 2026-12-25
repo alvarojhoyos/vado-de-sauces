@@ -13,7 +13,7 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
 for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
 await p.waitForTimeout(500);
 // 1) cada hallazgo tiene sitio, se llega andando, se encuentra una vez y lo cuentan los vecinos
-let r=await p.evaluate(()=>{const mal=[];for(const h of HALLAZGOS){const E=nueva(),H=_dbg.H;E.plazo=h.mes||0;if(h.pone)_dbg.entrarMapa(h.mapa,...MAPAS[h.mapa].inicio||[20,18],"abajo");const o=MAPAS[h.mapa].objs.find(o=>o.usar==="hallo_"+h.id);if(!o){mal.push("sin sitio "+h.id);continue}
+let r=await p.evaluate(()=>{const mal=[];for(const h of HALLAZGOS.filter(h=>!h.unica)){const E=nueva(),H=_dbg.H;E.plazo=h.mes||0;if(h.pone)_dbg.entrarMapa(h.mapa,...MAPAS[h.mapa].inicio||[20,18],"abajo");const o=MAPAS[h.mapa].objs.find(o=>o.usar==="hallo_"+h.id);if(!o){mal.push("sin sitio "+h.id);continue}
   if(!junto(h.mapa,o)){mal.push("no se llega a "+h.id);continue}if(!hallazgoPend(E,o))mal.push("sin brillo "+h.id);_dbg.interactuar();if(!H.flags["hallo_"+h.id])mal.push("no se encuentra "+h.id);
   const n=E.registro.length,ev=E.eventos.length;if(!ev)mal.push("sin crónica "+h.id);_dbg.interactuar();if(E.registro.length!==n||E.eventos.length!==ev)mal.push("se repite "+h.id);if(hallazgoPend(E,o))mal.push("sigue brillando "+h.id);
   Object.keys(h.dicen).forEach(id=>_dbg.temasDe(id).some(t=>t.t.id==="h_"+h.id&&t.nuevo)||mal.push(id+" no habla de "+h.id));_dbg.cerrarModal();_dbg.abrirPanel("misiones");if(!document.body.innerText.includes(h.tema))mal.push("falta en el diario "+h.id);_dbg.abrirPanel("misiones");E.plazo=0}

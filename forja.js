@@ -95,7 +95,7 @@ function piezaForjada(r,tipo,calidad,pj,nombre,estilo){if(r.da.unica)return{...p
  let ri=RAR_ORDEN.indexOf(d.rareza),nivel=d.nivel;
  if(calidad==="logrado"){if(ri<2)ri++} // de Rara para arriba no hay escalón seguro (subirRareza)
  else if(calidad==="defectuoso"){if(ri>0)ri--;else nivel=Math.max(1,nivel-1)}
- const ran=RANURA_DE(tipo==="anillo"?"amuleto":tipo),es=estilo&&ESTILOS[estilo],[s,g]=es?[es.nombre,""]:SUST[tipo],adj=ADJ[calidad][g]||""; // el estilo pone el nombre
+ const ran=RANURA_DE(tipo==="anillo"?"amuleto":tipo),es=estilo&&ESTILOS[estilo],[s,g]=es?[es.nombre,""]:tipo==="casco"&&typeof CABEZAS!=="undefined"&&CABEZAS[pj.clase]||SUST[tipo],adj=ADJ[calidad][g]||""; // el estilo pone el nombre
  const atr=es&&es.atr?es.atr:d.atr?d.atr[tipo]:ran==="arma"?(ATR_ARMA[tipo]||"fue"):tipo==="anillo"||tipo==="amuleto"?((F.altos||[])[0]||"dfm"):"dff"; // joyas: el atributo fuerte del monstruo
  const limpio=String(nombre||"").replace(/[<>"'&]/g,"").trim().slice(0,28);
  return{nombre:limpio||`${s}${adj?" "+adj:""} de ${mat.nombre.toLowerCase()}`,ranura:tipo==="anillo"?"anillo":ran,tipo,rareza:RAR_ORDEN[ri],nivel,atr,
