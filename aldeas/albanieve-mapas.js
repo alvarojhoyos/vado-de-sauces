@@ -61,7 +61,7 @@ const ovalo=(m,cx,cy,rx,ry,k,solo)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++
 // ---------- Valle de las Trampas (niveles 1-4) ----------
 {const m=campo("trampas_1","Valle de las Trampas · El Hierro Escondido","trampas","llanos_1","faldas","nieve");
  salpica(m,"hielo",453,.015);rect(m,"tierra",19,0,2,30);ovalo(m,31,20,3.8,2.6,"hielo");
- m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,7,4.5],[40,0,7,4.5],[0,30,6,4],[40,30,5,3.5],[4,10,4,2.4]],alto:84}],escaleras:[{x:3,y:11,w:2,h:3,dir:"n"}]});
+ m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,7,4.5],[40,0,7,4.5],[0,30,6,4],[40,30,5,3.5],[4,10,4,2.4]],alto:84}],escaleras:[{x:2,y:11,w:3,h:3,dir:"ne"}]});
  obj(m,"cepo_hierro",9,12,fijo(9,12));pon(m,"pino",[[6,5],[12,8],[30,6],[34,12],[7,20],[14,24],[26,26],[35,26],[25,10],[4,15]]);pon(m,"roca",[[15,5],[24,16],[10,26],[32,15]]);pon(m,"arbusto",[[13,14],[24,5],[29,10],[8,24],[15,19],[25,22]]);obj(m,"tienda_campana",33,8);
  cerco(m,borde,[[19,0],[20,0],[19,29],[20,29]]);
  obj(m,"cartel",22,2,{texto:"Norte: Albanieve. Sur: más valle. «Cuidado con los cepos.» Alguien ha tachado «cuidado con» y ha escrito «basta de»."});
@@ -69,7 +69,7 @@ const ovalo=(m,cx,cy,rx,ry,k,solo)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++
  m.spawns=[{especie:"liebre_cornuda",area:[3,3,17,13],n:2},{especie:"liebre_cornuda",area:[22,12,37,27],n:2},{especie:"rata",area:[3,16,17,27],n:3},{especie:"lobo",area:[22,3,37,27],n:2,noche:1}];m.inicio=[19,1]}
 {const m=campo("trampas_2","Valle de las Trampas · El Paso de los Renos","trampas","llanos_2","faldas","nieve");
  salpica(m,"hielo",455,.015);rect(m,"tierra",19,0,2,16);rect(m,"tierra",19,14,21,2);ovalo(m,8.5,18.5,4.4,3,"hielo");
- m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,8,4.5],[30,2,5,3],[40,30,6,4],[0,30,6,3.5],[40,0,4,3]],alto:84}],escaleras:[{x:29,y:4,w:2,h:3,dir:"n"}]});
+ m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,8,4.5],[30,2,5,3],[40,30,6,4],[0,30,6,3.5],[40,0,4,3]],alto:84}],escaleras:[{x:28,y:4,w:3,h:3,dir:"no"}]});
  obj(m,"huellas_reno",12,9,fijo(12,9));obj(m,"cepo_hierro",27,20,{...fijo(27,20),texto:"Un cepo saltado. Dentro solo hay nieve. Alguien lo ha hecho saltar con un palo, y se ha llevado el palo de recuerdo."});pon(m,"pino",[[6,6],[15,20],[26,6],[33,9],[8,25],[24,24],[35,22],[30,27],[14,4]]);pon(m,"roca",[[23,9],[10,24],[32,18],[36,5],[16,12]]);pon(m,"arbusto",[[29,11],[22,19],[12,26],[34,26],[8,10]]);
  cerco(m,borde,[[19,0],[20,0],[39,14],[39,15]]);
  obj(m,"cartel",22,2,{texto:"Norte: Albanieve. Este: Lago Helado. Por aquí pasaban los renos. Pasaban tantos que el cartel era más alto."});
@@ -106,7 +106,7 @@ const pinar=(m,l)=>pon(m,"pino",l);
  m.spawns=[{especie:"zorro_nieve",area:[3,2,17,12],n:2},{especie:"espectro_ventisca",area:[22,17,35,26],n:2},{especie:"huargo",area:[23,2,37,8],n:1},{especie:"espectro_ventisca",area:[3,17,37,27],n:3,noche:1}];m.inicio=[1,15]}
 {const m=campo("lago_2","Lago Helado · La Orilla de Enfrente","lago","ribera_2","ribera","hielo");
  rect(m,"nieve",0,13,40,4);rect(m,"nieve",17,0,6,14);salpica(m,"nieve",463,.05,"hielo");rect(m,"tierra",0,14,21,2);rect(m,"tierra",18,0,4,16);ovalo(m,8,5.5,3,2.2,"agua");ovalo(m,30.5,21.5,3.6,2.3,"agua");
- m.inicio=[1,15];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,4,3.5],[40,0,7,4],[29,1,5,3],[0,30,6,4],[40,30,4.5,3.5]],alto:84}],escaleras:[{x:28,y:3,w:2,h:3,dir:"n"}]});
+ m.inicio=[1,15];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,4,3.5],[40,0,7,4],[29,1,5,3],[0,30,6,4],[40,30,4.5,3.5]],alto:84}],escaleras:[{x:27,y:3,w:3,h:3,dir:"no"}]});
  obj(m,"trineo_roto",12,22,{solido:[[12,22],[13,22]]});pon(m,"roca",[[5,11],[25,18],[34,11],[8,25]]);pon(m,"roca_grande",[[14,4],[35,17],[26,5]]);pon(m,"pino",[[24,12],[31,13]]);pon(m,"antorcha",[[17,2],[22,2]]);
  cerco(m,bordeR,[[0,14],[0,15],[18,0],[19,0],[20,0],[21,0]]);
  obj(m,"cartel",23,16,{texto:"Oeste: Albanieve, por el lago. Norte: Galerías de Hielo. Aquí alguien ha dejado comida. No es para usted. Es para ella."});
