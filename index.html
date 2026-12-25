@@ -466,9 +466,10 @@ function reqDe(it){const r=it&&!it.inicial&&REQ_TIPO[it.tipo];return r?{atr:r[0]
 function deficit(pj,it){const q=reqDe(it);return q?Math.max(0,q.n-pj.atr[q.atr]):0}
 const pesoUni=it=>it.peso!==undefined?it.peso:it.ranura?(PESO_TIPO[it.tipo]!==undefined?PESO_TIPO[it.tipo]:2):it.material?.8:.4;
 function cargaDe(pj){let t=0;pj.inventario.forEach(i=>t+=pesoUni(i)*(i.n||1));Object.values(pj.equipo).forEach(i=>t+=pesoUni(i));return Math.round(t*10)/10}
-const capacidad=pj=>Math.round(15+2*pj.atr.fue);
-// Fracción de velocidad y agilidad que se pierde por ir pasado de peso (1 % por cada 1 % de exceso, máximo 60 %).
-const sobrecarga=pj=>Math.max(0,Math.min(.6,cargaDe(pj)/capacidad(pj)-1));
+const capacidad=pj=>Math.round(30+3*pj.atr.fue);
+// Pasado de peso no corres; por encima de PESO_TOPE veces tu capacidad tampoco caminas.
+const PESO_TOPE=1.5;
+const puedeCorrer=pj=>cargaDe(pj)<=capacidad(pj),puedeCaminar=pj=>cargaDe(pj)<=capacidad(pj)*PESO_TOPE;
 // Maestría con arma: porcentaje del daño que haces con ella puesta. Armas de tu clase [0]: 100 %; que conoces [1]: 90 %; las demás: 80 %. Las vendas y las manos vacías solo son arma del monje.
 // Sube 1 punto por combate ganado con esa arma contra enemigos de tu altura, hasta MAESTRIA_SUBE puntos. pj.maestria guarda solo los puntos ganados.
 const ARMAS_CLASE={barbaro:["hacha maza","espada lanza"],bardo:["laud daga espada","arco"],brujo:["baculo daga","espada maza"],clerigo:["maza","baculo lanza espada"],druida:["baculo lanza","daga arco maza"],
@@ -895,15 +896,20 @@ const esNoche=()=>{const h=horaAhora();return h>=20||h<5};
 
 // ---------- movimiento ----------
 const DIRS={arriba:[0,-1],abajo:[0,1],izq:[-1,0],der:[1,0]};
+const corriendo=()=>!!(teclas.correr||opc.correr)&&puedeCorrer(E.pj);
+let avisadoPeso=0;
 function intentarPaso(d){
- const[dx,dy]=DIRS[d];jugador.dir=d;let nx=jugador.x+dx,ny=jugador.y+dy;
+ const[dx,dy]=DIRS[d];jugador.dir=d;
+ if(!puedeCaminar(E.pj)){aviso("Llevas demasiado peso y no puedes caminar. Tira algo de tu bolsa.");return false}
+ if(puedeCorrer(E.pj))avisadoPeso=0;else if((teclas.correr||opc.correr)&&!avisadoPeso){avisadoPeso=1;aviso("Llevas peso de más: no puedes correr.")}
+ let nx=jugador.x+dx,ny=jugador.y+dy;
  const sal=mapa.salidas.find(s=>nx>=s.x&&nx<s.x+s.w&&ny>=s.y&&ny<s.y+s.h)||((nx<0||ny<0||nx>=mapa.w||ny>=mapa.h)&&mapa.salidas.find(s=>jugador.x>=s.x&&jugador.x<s.x+s.w&&jugador.y>=s.y&&jugador.y<s.y+s.h));
  if(sal&&(mapa.interior||nx<0||ny<0||nx>=mapa.w||ny>=mapa.h||mapa.interior)){usarSalida(sal);return false}
  const pu=mapa.puertas.find(p=>p.x===nx&&p.y===ny);if(pu){entrarEdificio(pu);return false}
  if(mapa.interior&&mapa.salidas[0]&&nx===6&&ny===9){usarSalida(mapa.salidas[0]);return false}
  const pasa=destinoPaso(mapa,nx,ny,d,(x,y)=>libre(x,y,jugador));if(!pasa)return false;[nx,ny]=pasa; // un escalón se salta hacia abajo
  const ritmo=ritmoPaso(mapa,jugador.x,jugador.y,nx,ny); // las cuestas se suben despacio
- jugador.mov={x0:jugador.x,y0:jugador.y,t:0,ritmo};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*ritmo*(teclas.correr||opc.correr?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
+ jugador.mov={x0:jugador.x,y0:jugador.y,t:0,ritmo};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*ritmo*(corriendo()?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
  return true}
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
@@ -1017,7 +1023,7 @@ function dibujar(){
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
-   const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?teclas.correr||opc.correr:e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
+   const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"&&histPend(e.id))marcaHist(x-cam.x,y-cam.y)}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
@@ -1050,7 +1056,7 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
  if(bloqueo||TITULO||PAUSA_RED)pausaHasta=reloj+.8;
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
-  if(jugador.mov){jugador.mov.t+=dt/((teclas.correr||opc.correr?T_PASO.correr:T_PASO.caminar)*(jugador.mov.ritmo||1));if(jugador.mov.t>=1)jugador.mov=null}
+  if(jugador.mov){jugador.mov.t+=dt/((corriendo()?T_PASO.correr:T_PASO.caminar)*(jugador.mov.ritmo||1));if(jugador.mov.t>=1)jugador.mov=null}
   if(!jugador.mov){const d=teclas.arriba?"arriba":teclas.abajo?"abajo":teclas.izq?"izq":teclas.der?"der":null;
    if(d){ruta=[];intentarPaso(d)}else if(ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
   ents.forEach(e=>{if(e.tipo==="npc"&&e.mov&&!e.ajeno){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
@@ -1680,7 +1686,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.innerHTML=`<div class="inv3"><section class="muneco"><h3>Equipo</h3><div class="ranuras">${Object.entries(RANURAS).map(([rr,n])=>{const it=eq[rr]||(rr==="secundaria"&&eq.arma&&eq.arma.dosManos?{dos:1}:null);
     return`<button class="ranura${it&&!it.dos?" llena":""}${selInv&&selInv.r===rr?" sel":""}" data-r="${rr}" style="grid-area:${pos[rr]}">${it&&!it.dos?ico(icoK(it)):""}<small>${it&&it.dos?"Dos manos":n}</small></button>`}).join("")}<canvas id="mini" width="64" height="80" style="grid-area:b2"></canvas></div>
     <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p></section>
-   <section><h3>Bolsa <small class="nota">${pj.inventario.length}/${BOLSA_MAX}</small></h3><div class="bolsa">${Array.from({length:BOLSA_MAX},(_,i)=>{const it=pj.inventario[i];return`<button class="celda${selInv&&selInv.b===i?" sel":""}" data-b="${i}"${it?"":" disabled"}>${it?ico(icoK(it))+(it.n>1?`<i>${it.n}</i>`:""):""}</button>`}).join("")}</div><p class="peso${cargaDe(pj)>capacidad(pj)?" alerta":" nota"}" id="pesoTot">Peso: <b>${fmtPeso(cargaDe(pj))}</b> / ${fmtPeso(capacidad(pj))} kg <small>(equipo incluido)</small>${cargaDe(pj)>capacidad(pj)?`<br>Vas pasado de peso por ${fmtPeso(cargaDe(pj)-capacidad(pj))} kg.`:""}</p></section>
+   <section><h3>Bolsa <small class="nota">${pj.inventario.length}/${BOLSA_MAX}</small></h3><div class="bolsa">${Array.from({length:BOLSA_MAX},(_,i)=>{const it=pj.inventario[i];return`<button class="celda${selInv&&selInv.b===i?" sel":""}" data-b="${i}"${it?"":" disabled"}>${it?ico(icoK(it))+(it.n>1?`<i>${it.n}</i>`:""):""}</button>`}).join("")}</div><p class="peso${cargaDe(pj)>capacidad(pj)?" alerta":" nota"}" id="pesoTot">Peso: <b>${fmtPeso(cargaDe(pj))}</b> / ${fmtPeso(capacidad(pj))} kg <small>(equipo incluido)</small>${!puedeCorrer(pj)?`<br>Vas pasado de peso por ${fmtPeso(cargaDe(pj)-capacidad(pj))} kg: ${puedeCaminar(pj)?"no puedes correr.":"no puedes caminar. Tira algo."}`:""}</p></section>
    <section class="detalle" id="detalle"></section></div>`;
   $("mini").getContext("2d").drawImage(spritePJ(aspectoPJ(pj),"abajo",0),0,0);
   const it=selInv?piezaReal(pj,selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
@@ -2582,7 +2588,7 @@ function redJuego(m){if(!E||!E.multi||!mjMiembro(m.de))return;
  else if(typeof m.k==="string"&&m.k.startsWith("cb_"))cbMsg(m)}
 // ---- jugadores en el mapa ----
 // Cada paso se avisa al darlo ("pa") y el otro lo anda al mismo ritmo; "pos" (cada 0,4 s) solo corrige.
-function mjPasoMio(){mjEnviar("pa",{mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,c:teclas.correr||opc.correr?1:0})}
+function mjPasoMio(){mjEnviar("pa",{mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,c:corriendo()?1:0})}
 function mjPaso(e,x,y,dir,c){const u=e.cam[e.cam.length-1]||e;if(u.x!==x||u.y!==y)e.cam.push({x,y,dir,c});else if(u===e)e.dir=dir;else u.dir=dir}
 // Con un paso en espera va a ritmo normal; sin ninguno, algo más lento para no pararse entre paso y paso; si se atrasa, acelera.
 function mjAndar(e,dt){while(dt>0){
