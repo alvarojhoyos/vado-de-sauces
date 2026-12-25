@@ -4,7 +4,8 @@
 // Para sumar otra región, añade sus mapas a CONTORNO.
 const CONTORNO=["llanos_1","llanos_2","llanos_3","ribera_1","ribera_2","ribera_3","bosque_1","bosque_2","bosque_3","faldas_1","faldas_2",
  "terrazas_1","terrazas_2","pinar_1","pinar_2","cantera_1","dehesa_1","dehesa_2","carrizo_1","carrizo_2","tumulos_1","tumulos_2",
- "barranco_1","barranco_2","caravanas_1","caravanas_2","marena_1","marena_2","salinas_1","salinas_2","palmeral_1","palmeral_2","dunas_1","dunas_2"];
+ "barranco_1","barranco_2","caravanas_1","caravanas_2","marena_1","marena_2","salinas_1","salinas_2","palmeral_1","palmeral_2","dunas_1","dunas_2",
+ "laderas_1","laderas_2","banos_1","banos_2","vidrio_1","vidrio_2","trampas_1","trampas_2","escarcha_1","escarcha_2","lago_1","lago_2"];
 {const SECO=new Set(["pasto","flores","colina","hierba_seca","bosque","hojarasca","roca","ceniza","nieve","barro","arena","grava"]),V=[[1,0],[-1,0],[0,1],[0,-1]];
  const orden=(a,b)=>ruido(a,b,7);
  // Casillas que tienen que quedar libres, con r de margen.

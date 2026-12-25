@@ -57,16 +57,19 @@ dentro("al_templo","templo","Templo de Aurel","piedra_int","piedra",[["altar",5,
 dentro("al_tienda","almacen","Pieles Joren","madera","madera",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["maniqui",10,3],["cajas",1,6,{texto:"Un baúl de viaje, hecho y rehecho. Encima hay polvo de nueve primaveras."}],["telar",9,5],["sacos",10,7]],[{id:"joren",x:5,y:2,dir:"abajo"}]);
 
 const borde=(x,y,i)=>i%4?["pino",{}]:["roca_grande",{}],bordeR=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
+const ovalo=(m,cx,cy,rx,ry,k,solo)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const g=Math.atan2(y-cy,x-cx);if(((x-cx)/rx)**2+((y-cy)/ry)**2+Math.sin(g*3+cx)*.1<1&&(!solo||solo.includes(m.suelo[y][x])))m.suelo[y][x]=k}};
 // ---------- Valle de las Trampas (niveles 1-4) ----------
 {const m=campo("trampas_1","Valle de las Trampas · El Hierro Escondido","trampas","llanos_1","faldas","nieve");
- salpica(m,"hielo",453,.015);rect(m,"tierra",19,0,2,30);rect(m,"hielo",28,18,7,5);
+ salpica(m,"hielo",453,.015);rect(m,"tierra",19,0,2,30);ovalo(m,31,20,3.8,2.6,"hielo");
+ m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,7,4.5],[40,0,7,4.5],[0,30,6,4],[40,30,5,3.5],[4,10,4,2.4]],alto:84}],escaleras:[{x:3,y:11,w:2,h:3,dir:"n"}]});
  obj(m,"cepo_hierro",9,12,fijo(9,12));pon(m,"pino",[[6,5],[12,8],[30,6],[34,12],[7,20],[14,24],[26,26],[35,26],[25,10],[4,15]]);pon(m,"roca",[[15,5],[24,16],[10,26],[32,15]]);pon(m,"arbusto",[[13,14],[24,5],[29,10],[8,24],[15,19],[25,22]]);obj(m,"tienda_campana",33,8);
  cerco(m,borde,[[19,0],[20,0],[19,29],[20,29]]);
  obj(m,"cartel",22,2,{texto:"Norte: Albanieve. Sur: más valle. «Cuidado con los cepos.» Alguien ha tachado «cuidado con» y ha escrito «basta de»."});
  m.salidas.push(salida(19,0,2,1,"al_plaza",[19,28],"arriba"),salida(19,29,2,1,"trampas_2",[19,1],"abajo"));
  m.spawns=[{especie:"liebre_cornuda",area:[3,3,17,13],n:2},{especie:"liebre_cornuda",area:[22,12,37,27],n:2},{especie:"rata",area:[3,16,17,27],n:3},{especie:"lobo",area:[22,3,37,27],n:2,noche:1}];m.inicio=[19,1]}
 {const m=campo("trampas_2","Valle de las Trampas · El Paso de los Renos","trampas","llanos_2","faldas","nieve");
- salpica(m,"hielo",455,.015);rect(m,"tierra",19,0,2,16);rect(m,"tierra",19,14,21,2);rect(m,"hielo",5,16,8,6);
+ salpica(m,"hielo",455,.015);rect(m,"tierra",19,0,2,16);rect(m,"tierra",19,14,21,2);ovalo(m,8.5,18.5,4.4,3,"hielo");
+ m.inicio=[19,1];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,8,4.5],[30,2,5,3],[40,30,6,4],[0,30,6,3.5],[40,0,4,3]],alto:84}],escaleras:[{x:29,y:4,w:2,h:3,dir:"n"}]});
  obj(m,"huellas_reno",12,9,fijo(12,9));obj(m,"cepo_hierro",27,20,{...fijo(27,20),texto:"Un cepo saltado. Dentro solo hay nieve. Alguien lo ha hecho saltar con un palo, y se ha llevado el palo de recuerdo."});pon(m,"pino",[[6,6],[15,20],[26,6],[33,9],[8,25],[24,24],[35,22],[30,27],[14,4]]);pon(m,"roca",[[23,9],[10,24],[32,18],[36,5],[16,12]]);pon(m,"arbusto",[[29,11],[22,19],[12,26],[34,26],[8,10]]);
  cerco(m,borde,[[19,0],[20,0],[39,14],[39,15]]);
  obj(m,"cartel",22,2,{texto:"Norte: Albanieve. Este: Lago Helado. Por aquí pasaban los renos. Pasaban tantos que el cartel era más alto."});
@@ -77,13 +80,15 @@ const borde=(x,y,i)=>i%4?["pino",{}]:["roca_grande",{}],bordeR=(x,y,i)=>i%4?["ro
 const pinar=(m,l)=>pon(m,"pino",l);
 {const m=campo("escarcha_1","Bosque Escarchado · El Humo","escarcha","bosque_1","bosque","nieve");
  salpica(m,"hielo",457,.015);rect(m,"tierra",0,14,40,2);
+ m.inicio=[1,15];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[20,0,6,3],[0,0,4,3],[40,0,4,3],[0,30,6,3.5],[40,30,4,3],[21,30,4.5,3]],alto:84}],escaleras:[{x:19,y:2,w:2,h:3,dir:"n"}]});
  obj(m,"fogata",28,6,{});pinar(m,[[5,4],[9,8],[14,3],[17,9],[22,5],[34,4],[36,10],[25,11],[4,19],[8,24],[13,20],[17,26],[23,19],[27,24],[32,20],[36,26],[11,11],[31,12]]);pon(m,"roca",[[12,17],[20,22],[33,17],[7,12]]);pon(m,"arbusto",[[10,5],[19,18],[29,27],[24,8],[15,23],[35,21]]);pon(m,"tronco_caido",[[21,10]]);
  cerco(m,borde,[[0,14],[0,15],[39,14],[39,15]]);
  obj(m,"cartel",3,16,{texto:"Oeste: Albanieve. Este: más bosque. El tintineo es el hielo. Los pasos son otra cosa."});
  m.salidas.push(salida(0,14,1,2,"al_plaza",[38,12],"izq"),salida(39,14,1,2,"escarcha_2",[1,15],"der"));
  m.spawns=[{especie:"zorro_nieve",area:[2,17,18,27],n:2},{especie:"zorro_nieve",area:[20,2,37,12],n:1},{especie:"lobo",area:[2,2,17,12],n:3},{especie:"zorro_nieve",area:[21,17,37,27],n:1},{especie:"huargo",area:[21,17,37,27],n:1,noche:1}];m.inicio=[1,15]}
 {const m=campo("escarcha_2","Bosque Escarchado · Los Lazos Azules","escarcha","bosque_2","bosque","nieve");
- salpica(m,"hielo",459,.015);rect(m,"tierra",0,14,21,2);rect(m,"tierra",19,14,2,16);rect(m,"hielo",26,5,9,6);
+ salpica(m,"hielo",459,.015);rect(m,"tierra",0,14,21,2);rect(m,"tierra",19,14,2,16);ovalo(m,30,7.6,5,3,"hielo");
+ m.inicio=[1,15];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,5,3.5],[18,0,5,2.6],[31,0,6,3.5],[40,30,6,4],[0,30,6,4]],alto:84}],escaleras:[{x:29,y:2,w:2,h:3,dir:"n"}]});
  obj(m,"arbol_marcado",31,19,fijo(31,19));pinar(m,[[5,5],[11,3],[15,9],[22,3],[24,12],[36,4],[7,20],[12,25],[15,19],[25,18],[28,25],[35,16],[36,24],[23,26],[4,10]]);pon(m,"roca",[[9,8],[25,22],[33,13],[5,26]]);pon(m,"arbusto",[[8,12],[13,21],[28,13],[33,27],[17,5]]);pon(m,"tronco_caido",[[17,11],[10,18]]);
  cerco(m,borde,[[0,14],[0,15],[19,29],[20,29]]);
  obj(m,"cartel",22,27,{texto:"Oeste: Albanieve. Sur: Lago Helado. Alguien ha atado una cinta azul al poste. Parece un adorno. No parece solo un adorno."});
@@ -92,14 +97,16 @@ const pinar=(m,l)=>pon(m,"pino",l);
 
 // ---------- Lago Helado (niveles 8-13): se llega por el valle o por el bosque ----------
 {const m=campo("lago_1","Lago Helado · Donde Canta el Hielo","lago","ribera_1","ribera","nieve");
- salpica(m,"hielo",461,.05,"nieve");rect(m,"hielo",6,17,30,10);rect(m,"agua",16,20,4,3);rect(m,"tierra",0,14,40,2);rect(m,"tierra",19,0,2,15);
+ salpica(m,"hielo",461,.05,"nieve");ovalo(m,20.5,21.6,15.5,5.6,"hielo");ovalo(m,17.5,21,2.4,1.7,"agua");rect(m,"tierra",0,14,40,2);rect(m,"tierra",19,0,2,15);
+ m.inicio=[1,15];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[8,1,5,3],[40,0,6,3.5],[0,30,5,3.5],[40,30,6,3.5],[27,0,4,2.5]],alto:84}],escaleras:[{x:7,y:3,w:2,h:3,dir:"n"}]});
  obj(m,"guante_hielo",24,23,fijo(24,23));pon(m,"agujero_pesca",[[9,20],[31,19],[12,24]]);pon(m,"pino",[[5,5],[12,9],[27,4],[34,8],[3,20],[37,24]]);pon(m,"roca",[[8,11],[24,10],[32,12]]);pon(m,"roca_grande",[[15,5],[36,4]]);obj(m,"tienda_campana",29,10);
  cerco(m,bordeR,[[0,14],[0,15],[39,14],[39,15],[19,0],[20,0]]);
  obj(m,"cartel",22,12,{texto:"Oeste: valle. Norte: bosque. Este: el lago grande. «El hielo aguanta.» Firmado: Lúa. Ha repasado la firma muchas veces."});
  m.salidas.push(salida(0,14,1,2,"trampas_2",[38,15],"izq"),salida(19,0,2,1,"escarcha_2",[19,28],"arriba"),salida(39,14,1,2,"lago_2",[1,15],"der"));
  m.spawns=[{especie:"zorro_nieve",area:[3,2,17,12],n:2},{especie:"espectro_ventisca",area:[22,17,35,26],n:2},{especie:"huargo",area:[23,2,37,8],n:1},{especie:"espectro_ventisca",area:[3,17,37,27],n:3,noche:1}];m.inicio=[1,15]}
 {const m=campo("lago_2","Lago Helado · La Orilla de Enfrente","lago","ribera_2","ribera","hielo");
- rect(m,"nieve",0,13,40,4);rect(m,"nieve",17,0,6,14);salpica(m,"nieve",463,.05,"hielo");rect(m,"tierra",0,14,21,2);rect(m,"tierra",18,0,4,16);rect(m,"agua",6,4,5,4);rect(m,"agua",28,20,6,4);
+ rect(m,"nieve",0,13,40,4);rect(m,"nieve",17,0,6,14);salpica(m,"nieve",463,.05,"hielo");rect(m,"tierra",0,14,21,2);rect(m,"tierra",18,0,4,16);ovalo(m,8,5.5,3,2.2,"agua");ovalo(m,30.5,21.5,3.6,2.3,"agua");
+ m.inicio=[1,15];montana(m,{base:"nieve",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,4,3.5],[40,0,7,4],[29,1,5,3],[0,30,6,4],[40,30,4.5,3.5]],alto:84}],escaleras:[{x:28,y:3,w:2,h:3,dir:"n"}]});
  obj(m,"trineo_roto",12,22,{solido:[[12,22],[13,22]]});pon(m,"roca",[[5,11],[25,18],[34,11],[8,25]]);pon(m,"roca_grande",[[14,4],[35,17],[26,5]]);pon(m,"pino",[[24,12],[31,13]]);pon(m,"antorcha",[[17,2],[22,2]]);
  cerco(m,bordeR,[[0,14],[0,15],[18,0],[19,0],[20,0],[21,0]]);
  obj(m,"cartel",23,16,{texto:"Oeste: Albanieve, por el lago. Norte: Galerías de Hielo. Aquí alguien ha dejado comida. No es para usted. Es para ella."});
