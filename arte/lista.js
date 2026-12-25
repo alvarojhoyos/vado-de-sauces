@@ -2,6 +2,18 @@
 // Después: python3 herramientas/hacer_atlas.py rehace las hojas (arte/hojas/). A la web/artefacto solo se suben los archivos de arte/hojas/archivos_web.txt (nunca los PNG sueltos: tope de 512 archivos).
 // Si la lista está vacía o un archivo falta, el juego usa el dibujo por código.
 const ARTE_LISTA=[
+ "equipo/eq_u_casco_vigia_espalda.png",
+ "equipo/eq_u_casco_vigia_frente.png",
+ "equipo/eq_u_casco_vigia_lado.png",
+ "equipo/eq_u_escudo_sauce.png",
+ "equipo/eq_u_espada_alba.png",
+ "equipo/eq_u_malla_siete_espalda.png",
+ "equipo/eq_u_malla_siete_frente.png",
+ "equipo/eq_u_malla_siete_lado.png",
+ "iconos/icono_u_casco_vigia.png",
+ "iconos/icono_u_escudo_sauce.png",
+ "iconos/icono_u_espada_alba.png",
+ "iconos/icono_u_malla_siete.png",
  "fx/fx_acorde_atronador_0.png",
  "fx/fx_acorde_atronador_1.png",
  "fx/fx_acorde_atronador_2.png",
