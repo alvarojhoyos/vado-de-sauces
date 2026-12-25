@@ -15,21 +15,22 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
  window.empieza=(s,E)=>{E.semilla=semillaDe(s);const d=s.cuando.dias?s.cuando.dias[0]:3,h=(s.cuando.horas||[12])[0];E.min=min(d,h);if(s.cuando.si){E.bestiario=new Proxy({},{get:()=>({derrotados:9,vistos:9})});}_dbg.revisarEventos()}});
 for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
 await p.waitForTimeout(400);
-// 1) cada uno: no empieza sin su causa ni fuera de su día, empieza con ella, se avisa una vez, y si nadie va termina solo una vez y deja lo suyo
+// 1) cada uno: no empieza sin su causa ni fuera de su día, empieza con ella sin avisar, sale en el diario solo al verlo, y si nadie va termina solo una vez y deja lo suyo
 let r=await p.evaluate(()=>{const mal=[],raro=/undefined|NaN|\[object/;for(const s of EVENTOS){const al=aldeaDeMapa(s.mapa),q=s.id+": ",mal0=mal.length,f=()=>_dbg.H.flags,ev="ev_"+s.id,no="suc_"+s.id+"_pasa",veces=t=>_dbg.E.registro.filter(x=>x.t===t).length;
   let E=nueva(s.nivel,al);E.semilla=semillaDe(s);
   if(s.cuando.dias){for(let d=2;d<=30;d++){if(s.cuando.dias.includes(d))continue;_dbg.H.evFin=-1e6;E.min=min(d,12);const S=_dbg.histEstado();if(eventoNuevo(S,E.semilla,d,-1e6,al)===s)mal.push(q+"empieza el día "+d)}}
   if(s.cuando.si){const S=_dbg.histEstado();S.dia=5;if(eventoNuevo(S,E.semilla,5,-1e6,al)===s)mal.push(q+"empieza sin causa")}
   E=nueva(s.nivel-2,al);if(s.nivel>2){empieza(s,E);if(f()[ev])mal.push(q+"empieza con dos niveles de menos")}
   E=nueva(s.nivel,al);empieza(s,E);if(!f()[ev]){mal.push(q+"no empieza");continue}
-  if(veces(s.anuncia)!==1)mal.push(q+"aviso "+veces(s.anuncia));_dbg.revisarEventos();if(veces(s.anuncia)!==1)mal.push(q+"aviso repetido");
-  _dbg.abrirPanel("misiones");const dia=document.body.textContent;if(!dia.includes("Está pasando ahora")||!dia.includes(s.tema))mal.push(q+"no sale en el diario");if(raro.test(document.querySelector("#panel")?.textContent||""))mal.push(q+"texto raro");
+  const avisado=t=>veces(t)||document.querySelector("#aviso").textContent.includes(t),enDiario=()=>{_dbg.abrirPanel("relaciones");_dbg.abrirPanel("misiones");const d=document.querySelector("#contenido").textContent;return d.includes("Está pasando ahora")&&d.includes(s.tema)};
+  if(avisado(s.anuncia))mal.push(q+"avisa al empezar");if(_dbg.E.mapa!==s.mapa&&enDiario())mal.push(q+"sale en el diario sin verlo");ir(s.mapa);_dbg.revisarEventos();if(avisado(s.anuncia))mal.push(q+"avisa al entrar");
+  if(!enDiario())mal.push(q+"no sale en el diario");if(raro.test(document.querySelector("#panel")?.textContent||""))mal.push(q+"texto raro");
   const h0=E.min;E.min=h0+s.cuando.dura*1440-1;_dbg.revisarEventos();if(f()[no])mal.push(q+"acaba antes de tiempo");
-  E.min=h0+s.cuando.dura*1440;_dbg.revisarEventos();_dbg.revisarEventos();if(!f()[no])mal.push(q+"no acaba");if(veces(s.pasa[0])!==1)mal.push(q+"final "+veces(s.pasa[0]));
+  E.min=h0+s.cuando.dura*1440;_dbg.revisarEventos();_dbg.revisarEventos();if(!f()[no])mal.push(q+"no acaba");if(veces(s.pasa[0])!==1)mal.push(q+"final "+veces(s.pasa[0]));if(document.querySelector("#aviso").textContent.includes(s.pasa[0]))mal.push(q+"avisa al acabar");
   const ef=s.pasa[1]||{};if(ef.mundo&&!_dbg.H.mundo[ef.mundo])mal.push(q+"no cambia el pueblo");if(sucesoToca(s,_dbg.histEstado()))mal.push(q+"sigue abierto al acabar");
   Object.keys(s.dicen||{}).forEach(n=>{if(!_dbg.temasDe(n).some(t=>t.t.id==="s_"+s.id))mal.push(q+n+" no lo comenta")});
-  _dbg.abrirPanel("misiones");if(!document.body.textContent.includes("Lo que pasó sin ti"))mal.push(q+"no queda en el diario")}return{mal,n:EVENTOS.length}});
-ok(!r.mal.length&&r.n===24,`los ${r.n} eventos empiezan por su causa, avisan una vez y acaban solos `+r.mal.join('; '));
+  _dbg.abrirPanel("relaciones");_dbg.abrirPanel("misiones");if(!document.body.textContent.includes("Lo que pasó sin ti"))mal.push(q+"no queda en el diario")}return{mal,n:EVENTOS.length}});
+ok(!r.mal.length&&r.n===24,`los ${r.n} eventos empiezan por su causa, no avisan y acaban solos `+r.mal.join('; '));
 // 2) azar: el mismo código da lo mismo, no ocurren siempre, y nunca hay dos a la vez en una aldea ni seguidos
 r=await p.evaluate(()=>{const o=[],s=ev("ev_marca")||EVENTOS[0],al=aldeaDeMapa(s.mapa);o.push(azarDe("abc")===azarDe("abc"));let n=0;for(let i=0;i<2000;i++)n+=azarDe("p"+i+s.id)<(s.cuando.prob||100);o.push(Math.abs(n/20-(s.cuando.prob||100))<4);
  const E=nueva(s.nivel,al);empieza(s,E);E.semilla=semillaDe(s,1);o.push(!!_dbg.H.flags["ev_"+s.id]);
@@ -47,9 +48,9 @@ r=await p.evaluate(()=>{const mal=[];let n=0;for(const s of EVENTOS)for(const c 
 r=await p.evaluate(()=>{const ids=[...new Set(EVENTOS.flatMap(s=>(s.criaturas||[]).map(c=>c.mapa)))],n=()=>ids.reduce((t,i)=>t+MAPAS[i].spawns.filter(q=>q.ev).length,0),a=n();decorarMapas();const b=n();const v=ids.map(i=>[i,MAPAS[i]]);v.forEach(([i,M])=>MAPAS[i]={...M,objs:[...M.objs],spawns:M.spawns.filter(q=>!q.ev)});decorarMapas();const c=n();v.forEach(([i,M])=>MAPAS[i]=M);return[a,b,c]});ok(r[0]>0&&r[1]===r[0]&&r[2]===r[0],'un mapa guardado desde el editor también las recibe, sin repetirlas: '+r.join());
 // 5) en red: el mismo código da el mismo evento, y manda quien decide o el plazo, lo que llegue antes
 r=await p.evaluate(()=>{const o=[],s=EVENTOS.find(s=>aldeaDeMapa(s.mapa)==="vado_de_sauces"&&s.cuando.dias),al="vado_de_sauces",red=()=>{const E=nueva(s.nivel,al);E.multi={jid:"yo",codigo:semillaDe(s),miembros:[{jid:"yo",nombre:"Yo"},{jid:"otro",nombre:"Ana"}]};_dbg.histViv();return E},msg=f=>_dbg.mundoMsg({de:"otro",v:[],f,m:[],h:[],z:[],d:[],c:[]});
- let E=red();empieza(s,E);o.push(!!_dbg.H.flags["ev_"+s.id]);E=red();E.min=min(s.cuando.dias[0],s.cuando.horas?s.cuando.horas[0]:12);msg([["ev_"+s.id,"otro"]]);_dbg.revisarEventos();o.push(!!_dbg.H.eventos[s.id],E.registro.some(x=>x.t===s.anuncia));
+ let E=red();empieza(s,E);o.push(!!_dbg.H.flags["ev_"+s.id]);E=red();E.min=min(s.cuando.dias[0],s.cuando.horas?s.cuando.horas[0]:12);msg([["ev_"+s.id,"otro"]]);_dbg.revisarEventos();o.push(!!_dbg.H.eventos[s.id],!E.registro.some(x=>x.t===s.anuncia));
  const f=s.op[0][1].flag;msg([["suc_"+s.id,"otro"],[f,"otro"]]);_dbg.revisarEventos();E.min+=5*1440;_dbg.revisarEventos();o.push(!_dbg.H.flags["suc_"+s.id+"_pasa"],!!_dbg.H.eventos[s.id].cerrado,!E.registro.some(x=>x.t===s.pasa[0]),sucesoAjeno(s,_dbg.histEstado()));
- E=red();empieza(s,E);msg([["suc_"+s.id+"_pasa","otro"]]);_dbg.revisarEventos();o.push(E.registro.filter(x=>x.t===s.pasa[0]).length===1);return o});ok(r.every(Boolean),'en red, a todos les ocurre lo mismo: '+r.join());
+ E=red();empieza(s,E);_dbg.H.eventos[s.id].visto=1;msg([["suc_"+s.id+"_pasa","otro"]]);_dbg.revisarEventos();o.push(E.registro.filter(x=>x.t===s.pasa[0]).length===1);return o});ok(r.every(Boolean),'en red, a todos les ocurre lo mismo: '+r.join());
 // 6) partida antigua, sin los campos nuevos
 r=await p.evaluate(()=>{const E=nueva(12,"vado_de_sauces");delete E.semilla;E.hist={hechas:{},flags:{},mundo:{},pend:[],log:[],ult:-99,ultNpc:{}};E.min=min(9,12);_dbg.revisarSucesos();const s=E.semilla;_dbg.revisarSucesos();return[!!s,s===E.semilla,!!E.hist.eventos,JSON.parse(JSON.stringify(E.hist)).eventos!==undefined]});ok(r.every(Boolean),'partida antigua: '+r.join());
 if(capt)for(const id of await p.evaluate(()=>EVENTOS.map(s=>s.id))){await p.evaluate(id=>{const s=ev(id),E=nueva(s.nivel,aldeaDeMapa(s.mapa));empieza(s,E);E.bestiario={};if(_dbg.CB){_dbg.CB.enem.forEach(m=>m.vida=0);_dbg.CB.fin=1;_dbg.terminarCombate(_dbg.CB)}_dbg.cerrarModal();ir(s.mapa);if(!(s.criaturas||[]).length)_dbg.ents.splice(0,1e3,..._dbg.ents.filter(e=>e.tipo!=='monstruo'));const M=MAPAS[s.mapa],c=_dbg.bfs(s.x,s.y),V={arriba:[0,-1],abajo:[0,1],izq:[-1,0],der:[1,0]},J=_dbg.jugador;for(const d of c){if(d.startsWith("mirar:")){J.dir=d.slice(6);break}J.x+=V[d][0];J.y+=V[d][1]}J.px=J.x*48;J.py=J.y*48},id);await p.waitForTimeout(600);await p.screenshot({path:path.join(capt,id+'.jpg'),type:'jpeg',quality:70})}

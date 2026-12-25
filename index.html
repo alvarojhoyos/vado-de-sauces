@@ -781,7 +781,7 @@ function entrarMapa(id,x,y,dir="abajo"){
  suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);mapa=prepararMapa(id);E.mapa=id;
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
  crearEntidades();ruta=[];E.x=x;E.y=y;
- const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();guardar();actualizarHUD();
+ const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
  $("lugar").textContent=mapa.nombre;setTimeout(histEntrada,700);
  if(E.gremio&&!E.casaDicha&&id===ALDEAS[E.aldea].centro&&miCasa()){E.casaDicha=1;const t="El concejo te ha dado una casa en la aldea, con cama y baúl. En el mapa sale como «Tu casa».";registrar(t);aviso(t,1)}
 }
@@ -874,7 +874,7 @@ function pasar(min){if(PROBADOR)return;const antes=E.min;E.min+=min;recuperar(mi
   if(h===0){const r=recursos(E.pj);if(!E.bajoTecho){E.pj.mana=Math.max(0,E.pj.mana-Math.floor(r.mana/2));E.pj.energia=Math.max(0,E.pj.energia-Math.floor(r.energia/2));aviso("Medianoche. Sientes el Tirón: pierdes la mitad de tu Maná y tu Energía.");efectoTiron(false)}else{aviso("Medianoche. Bajo techo, el Tirón apenas te roza.");efectoTiron(true)}}
   if(h===1)aviso("Pasa la Flojera.");if(h===4)aviso("Terminan las horas de las Criaturas alteradas.")}
  {const t=tramaDia(fecha(E.min).diaAbs);if((E.etapa||1)!==t.etapa){E.etapa=t.etapa}
-  for(const x of cronicaNueva(E,ALDEA.id,fecha(E.min).diaAbs)){evento("En el pueblo: "+x);registrar(x);aviso(x,1)}} // cronica.js
+  for(const x of cronicaNueva(E,ALDEA.id,fecha(E.min).diaAbs)){evento("En el pueblo: "+x);registrar(x)}} // cronica.js
  {const nv=renovarTablon();if(nv.length&&E.gremio){nv.forEach(id=>{const m=MISIONES.find(x=>x.id===id);if(m)registrar(`Nuevo aviso en el tablón del gremio: «${m.titulo}».`)});
   aviso(nv.length===1?`Hay un aviso nuevo en el tablón del gremio: «${MISIONES.find(x=>x.id===nv[0]).titulo}».`:`Hay ${nv.length} avisos nuevos en el tablón del gremio.`,1)}}
  revisarHistorias();revisarGrupo();reaparecer();actualizarHUD();guardar()}
@@ -2233,22 +2233,23 @@ function abrirSuceso(s,o){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
   abrirModal(`<h2>${esc(s.tema)}</h2><p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
   $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})}})}
 // Lo que un suceso trae días después. El texto y los cambios del pueblo son de todos; dinero, objetos y aprecio, de quien decidió.
-function revisarSucesos(){if(revisarEventos())return 1;const H=histH(),V=H.sucVistas=H.sucVistas||{},D=H.sucesos=H.sucesos||{},hoy=histEstado().dia;
+function revisarSucesos(){revisarEventos();const H=histH(),V=H.sucVistas=H.sucVistas||{},D=H.sucesos=H.sucesos||{},hoy=histEstado().dia;
  SUCESOS.forEach(s=>{if(vivido(E,"suc_"+s.id)&&!D[s.id])D[s.id]={dia:hoy,que:""}});
  for(const x of sucesoDespues(histEstado(),V,s=>D[s.id].dia)){V[x.k]=1;const mio=mjMio("f:suc_"+x.s.id),{flag,mundo,quitar,...suyo}=x.ef||{},out={lineas:[]};
   histEfectos({flag,mundo,...(mio?suyo:{})},{id:"suc_"+x.s.id,npc:suyo.de||""},out);if(!suyo.evento||!mio)evento(x.t);registrar(x.t);out.lineas.forEach(([t])=>registrar(t));aviso(x.t,1);return guardar()}} // de una en una
-// Eventos (explorar.js): empiezan por lo que haces, la hora o el día; tienen plazo y, si nadie va, terminan solos. H.eventos guarda cuándo empezó cada uno y si se avisó aquí.
+// Eventos (explorar.js): empiezan por lo que haces, la hora o el día; tienen plazo y, si nadie va, terminan solos. No se avisan: se descubren yendo al sitio o hablando con la gente. H.eventos guarda cuándo empezó cada uno (dicho = empezó en esta partida; visto = el jugador lo ha visto).
 const eventoSemilla=()=>E.multi?String(E.multi.codigo):E.semilla=E.semilla||Math.random().toString(36).slice(2,10);
-function revisarEventos(){let dichos=0;const H=histH(),R=H.eventos=H.eventos||{},f=H.flags;
- const lejos=s=>aldeaDeMapa(s.mapa)===ALDEA.id?"":`Llegan noticias de ${ALDEAS[aldeaDeMapa(s.mapa)].nombre}. `;
+function revisarEventos(){let fin=0;const H=histH(),R=H.eventos=H.eventos||{},f=H.flags;
  const nuevo=eventoNuevo(histEstado(),eventoSemilla(),fecha(E.min).dia,H.evFin??-EV_PAUSA,ALDEA.id);if(nuevo)f["ev_"+nuevo.id]=1;
  for(const s of EVENTOS){const id="suc_"+s.id,pasa=id+"_pasa";if(!f["ev_"+s.id])continue;
-  if(!R[s.id]){R[s.id]={fin:E.min+s.cuando.dura*1440};if(eventoVivo(s,f)){R[s.id].dicho=1;const t=lejos(s)+s.anuncia;evento(t);registrar(t);aviso(t,1);dichos++}}
+  if(!R[s.id]){R[s.id]={fin:E.min+s.cuando.dura*1440};if(eventoVivo(s,f)){R[s.id].dicho=1;evento(s.anuncia)}}
   const r=R[s.id];if(r.cerrado)continue;
   if(eventoVivo(s,f)){if(E.min<r.fin||sucesoAbierto===id&&bloqueo)continue;f[pasa]=1}
   r.cerrado=E.min;H.evFin=E.min;
-  if(f[pasa]&&!f[id]&&r.dicho){const out={lineas:[]},{rel,mundo}=s.pasa[1]||{},t=lejos(s)+s.pasa[0];histEfectos({rel,mundo},{id,npc:""},out);evento(t);registrar(t);out.lineas.forEach(([x])=>registrar(x));aviso(t,1);dichos++}}
- refrescarMapa();if(dichos)guardar();return dichos} // si acaba de avisar, lo demás espera media hora de juego para no taparlo
+  if(f[pasa]&&!f[id]&&r.dicho){const out={lineas:[]},{rel,mundo}=s.pasa[1]||{},t=s.pasa[0];histEfectos({rel,mundo},{id,npc:""},out);evento(t);if(eventoVisto(E,s)){registrar(t);out.lineas.forEach(([x])=>registrar(x))}fin=1}}
+ verEventos();refrescarMapa();if(fin)guardar()}
+// Lo que ya está pasando en el mapa en el que estás queda visto, sin avisar.
+function verEventos(){const H=histH();for(const s of EVENTOS){const r=(H.eventos||{})[s.id];if(r&&s.mapa===E.mapa&&eventoVivo(s,H.flags))r.visto=1}}
 // Criatura de un evento: sin «con», mientras dura; con una marca, desde que se cerró y los días que diga.
 window.eventoCriatura=(s,c)=>{if(!E||!E.hist)return false;const f=E.hist.flags,r=(E.hist.eventos||{})[s.id];return c.con?!!f[c.con]&&!!r&&(!c.dias||E.min<(r.cerrado??E.min)+c.dias*1440):eventoVivo(s,f)&&eventoHora(s,fecha(E.min).h)};
 window.cronicaActiva=(aldea,ef)=>!!E&&efectosPueblo(aldea,E,fecha(E.min).diaAbs).includes(ef); // criaturas de más de cronica.js
