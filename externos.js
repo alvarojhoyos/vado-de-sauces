@@ -68,11 +68,9 @@ const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[
   const abajo=Math.max(...q.map(j=>j/64|0)),px=q.filter(j=>(j/64|0)>abajo-7); // el puño es lo de abajo; lo de arriba, antebrazo
   res.push({n:q.length,px,x:Math.round(px.reduce((s,j)=>s+j%64,0)/px.length),y:Math.round(px.reduce((s,j)=>s+(j/64|0),0)/px.length)})}
  return _manos[n]=res}
-// Puño cerrado por delante del mango: el arma va detrás y se repinta encima la mano entera (de la figura sin equipo), con dos surcos entre los dedos.
+// Puño cerrado por delante del mango: el arma va detrás y se repinta encima la mano entera (de la figura sin equipo).
 function empunar(x,base,px){const puno=new Set(px),borde=new Set();for(const j of px)for(const p of[-1,1,-64,64])if(!puno.has(j+p))borde.add(j+p);
- for(const j of[...borde,...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);
- const xs=px.map(j=>j%64),ys=px.map(j=>j>>6),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys);
- x.fillStyle="rgba(60,25,10,.5)";for(const Y of[y0+2,y0+4])for(let X=x0+1;X<x1-1;X++)if(puno.has(Y*64+X)&&puno.has((Y+1)*64+X))x.fillRect(X,Y,1,1)}
+ for(const j of[...borde,...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);}
 // El arma sale del puño inclinada hacia fuera (de lado, hacia delante), sin tapar el brazo. Grados; las de asta y el arco van derechas.
 const INCLINA={espada:28,daga:30,hacha:20,maza:20},CUARTO=96;
 // Scale2x: agranda sin inventar colores, para que el giro no rompa el pixel art.
