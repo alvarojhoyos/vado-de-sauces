@@ -2,7 +2,7 @@
 // Se carga después de conversaciones.js y antes de explorar.js. El mes es el de TIRON_MES (1 a 6); nada de esto existe en una partida que no haya llegado al año.
 // VOZ_PLAZO: {vecino:[mes desde el que lo dice, frase, gesto]}. La dice una vez, como saludo, a quien ya conoce. Debe valer también si se oye meses después.
 // INDICIOS: hallazgos (explorar.js) con dos campos más: mes (desde cuándo existe) y pone:1 (el objeto aparece con él en la plaza).
-// Textos PROPUESTOS hasta que Alvaro los apruebe. Nadie sabe qué hay en el norte: ni un vecino ni un indicio pueden decirlo.
+// Textos APROBADOS por Alvaro (25-12-2026). Nadie sabe qué hay en el norte: ni un vecino ni un indicio pueden decirlo.
 const VOZ_PLAZO={
  // Vado de Sauces
  hagen:[1,"—He movido la ronda. Antes acababa a las cuatro. Las cuatro ya no significan nada.","serio"],
