@@ -441,6 +441,7 @@ pez_barbo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAA
 </script>
 <script src="arte/gestos.js"></script>
 <script src="gestos.js"></script>
+<script src="prendas.js"></script>
 
 <script src="sprite.js"></script>
 <script src="laud-dibujo.js"></script>
@@ -603,7 +604,7 @@ function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"E
  const ocupan=salen.filter(k=>pj.equipo[k]).length;if(pj.inventario.length-1+ocupan>BOLSA_MAX)return"No cabe lo que te quitarías.";
  pj.inventario.splice(idx,1);salen.forEach(k=>{if(pj.equipo[k]){pj.inventario.push(pj.equipo[k]);delete pj.equipo[k]}});pj.equipo[r]=it;return null}
 // Aspecto visible según lo que lleva puesto.
-function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.aspecto,armadura:e.cuerpo?e.cuerpo.tipo:"tela",arma:e.arma?e.arma.tipo:"nada",escudo:sec&&["redondo","cometa"].includes(sec.tipo)?sec.tipo:"no"})}
+function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.aspecto,armadura:e.cuerpo?e.cuerpo.tipo:"tela",arma:e.arma?e.arma.tipo:"nada",escudo:sec&&["redondo","cometa"].includes(sec.tipo)?sec.tipo:"no",...aspectoPrendas(e)})}
 
 </script>
 <script src="mapas.js"></script>
@@ -697,7 +698,7 @@ Promise.all([window.ARTE_PRONTO,window.MAPAS_NUBE||{}]).then(([,nube])=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Icono propio por objeto: si existe arte/iconos/icono_<id>.png se usa ese; si no, el del tipo de siempre (equipo siempre por tipo).
-const icoK=it=>it.estilo&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.estilo]?it.estilo:!it.ranura&&it.id&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.id]?it.id:(it.tipo||it.id);window.icoK=icoK;
+const icoK=it=>it.unica&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.unica]?it.unica:it.estilo&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.estilo]?it.estilo:!it.ranura&&it.id&&typeof ARTE!=="undefined"&&ARTE["icono_"+it.id]?it.id:(it.tipo||it.id);window.icoK=icoK;
 // Dibujos de un encargo: el monstruo (el que hay que cazar o el que suelta el objeto) y el objeto que piden. Los pinta laud.js.
 const espMision=m=>ESPECIES[m.esp]?m.esp:m.entrega?FICHA_DE(m.entrega):undefined;
 const dibMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);

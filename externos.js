@@ -68,18 +68,21 @@ const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[
   const abajo=Math.max(...q.map(j=>j/64|0)),px=q.filter(j=>(j/64|0)>abajo-7); // el puño es lo de abajo; lo de arriba, antebrazo
   res.push({n:q.length,px,x:Math.round(px.reduce((s,j)=>s+j%64,0)/px.length),y:Math.round(px.reduce((s,j)=>s+(j/64|0),0)/px.length)})}
  return _manos[n]=res}
-function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo;if(_equipo[key])return _equipo[key];
+function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo+clavePrendas(o);if(_equipo[key])return _equipo[key];
  const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo,b=MANO_BAJA[o.raza]||0;
  // qué mano lleva qué: el arma va siempre en la misma (de frente, a la derecha de la pantalla; de espaldas, a la izquierda; de lado, la del brazo cercano)
  const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=[...M].sort((p,q)=>q.n-p.n)[0];
  const refl=m=>m&&{x:63-m.x,y:m.y}; // mano tapada en ese cuadro: a la misma altura que la otra
  const mA=d==="frente"?dcha||refl(izda):d==="lado"?cerca:izda||refl(dcha),mE=d==="frente"?izda:d==="espalda"?dcha:null;
- const empuna=(t,x,y,z)=>{if(a)arma64(t,a,mA?mA.x-1:x,mA?Math.max(mA.y-1,LARGA[a]||0):y,z)}; // sin mano a la vista, en su sitio de siempre
- if(d==="frente"){escudo64(tf,e,mE?mE.x:13,mE?mE.y-6:44+b,20);empuna(tf,47,52+b,19)}
+ const armaPNG=a&&o.armaArte&&ARTE["eq_"+o.armaArte],escPNG=e!=="no"&&d!=="lado"&&escudoPNG(o);let mano=null,esc=null; // con dibujo propio se pinta aparte
+ const empuna=(t,x,y,z)=>{if(!a)return;const X=mA?mA.x-1:x,Y=mA?Math.max(mA.y-1,LARGA[a]||0):y;if(armaPNG)mano=[X+1,Y+1];else arma64(t,a,X,Y,z)}; // sin mano a la vista, en su sitio de siempre
+ const embraza=(x,y)=>{if(escPNG)esc=[x,y+2];else escudo64(tf,e,x,y,20)};
+ if(d==="frente"){embraza(mE?mE.x:13,mE?mE.y-6:44+b);empuna(tf,47,52+b,19)}
  else if(d==="lado"){escudo64(tb,e,22,42+b,1,true);empuna(tf,28,54+b,9)}
- else{empuna(tb,14,55+b,1);escudo64(tf,e,mE?mE.x:49,mE?mE.y-6:46+b,20)}
+ else{empuna(tb,14,55+b,1);embraza(mE?mE.x:49,mE?mE.y-6:46+b)}
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");
- x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);
+ x.drawImage(lienzoDe(tb.contorno().g),0,0);if(mano&&d==="espalda")pintarArmaPNG(x,o,...mano);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);
+ if(esc)pintarEscudoPNG(x,o,...esc);if(mano&&d!=="espalda")pintarArmaPNG(x,o,...mano);
  // los dedos se repintan encima del arma (con su contorno): así se ve agarrada y no flotando delante
  if(a&&mA&&mA.px&&d!=="espalda"){const puno=new Set();for(const j of mA.px)for(const p of[0,-1,1,-64,64])puno.add(j+p);for(const j of puno)x.drawImage(im,j%64,j/64|0,1,1,j%64,j/64|0,1,1)}
  c._k=key;return _equipo[key]=c}
@@ -107,10 +110,10 @@ function capasPJ(o,dir,paso,anim){const hum=o.raza==="humano";const armado=!nada
  // Figura entera (estilo tanda 1): pj_<g>_<complexion>_<rostro>_<pelo>_<dir>_<cuadro>, con piel, túnica, pantalón y pelo en colores de código.
  // La figura entera con sus animaciones (el hombre ovalado de pelo corto de Alvaro) va antes que el maniquí.
  const entera=!(o.barba&&o.barba!=="no")&&ARTE[`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_a0`],mq=entera?null:maniquiPJ(o,d,f,anim,g,c,cols);
- if(mq){const im=armado?equipoSobrePJ(mq._k,mq,o,d):mq;return dir==="izq"?espejo(im._k,im):im}
+ if(mq){const vq=conPrendas(mq,mq._m,o,d),im=armado?equipoSobrePJ(mq._k,vq,o,d):vq;return dir==="izq"?espejo(im._k,im):im}
  if(o.barba&&o.barba!=="no")return null;
  let pj=`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${f}`;const pa=anim&&`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${anim}`;if(pa&&ARTE[pa])pj=pa;
- if(ARTE[pj]){let im=tenirVarios(pj,cols);if(armado)im=equipoSobrePJ(pj,im,o,d);return dir==="izq"?espejo(pj+im._k,im):im}
+ if(ARTE[pj]){let im=conPrendas(tenirVarios(pj,cols),pj,o,d);if(armado)im=equipoSobrePJ(pj,im,o,d);return dir==="izq"?espejo(pj+im._k,im):im}
  if(armado||!hum)return null;
  const L=[[`cuerpo_${g}_${c}_${d}_${f}`,piel],[`piernas_${g}_${c}_${o.piernas==="falda"?"falda":"pantalon"}_${d}_${f}`,PANT[o.pantalon]||PANT.marron],
   [`torso_${g}_${c}_tunica_${d}_${f}`,ROPA[o.ropa]||ROPA.rojo],[`cabeza_${g}_${o.rostro}_${d}`,piel]];

@@ -64,6 +64,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Canon | `canon.js`, `datos.js` |
 | Dibujo por código; personajes; PNG externos | `arte.js`; `sprite.js`; `externos.js`, `arte-png.js`, `arte/lista.js` |
 | Gestos de combate | `gestos.js`, `arte/gestos.js` |
+| Piezas con nombre propio y su dibujo sobre el personaje | `prendas.js`, `arte/equipo/` |
 | Presentación del mundo (antes del rito) | `presentacion.js`, `arte/intro/` |
 | Control con mando | `mando.js` |
 | Red (sin DOM) | `red.js` |
