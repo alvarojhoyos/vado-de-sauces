@@ -37,7 +37,8 @@ function asegurar(c){const l=elegibles(raicesDe(c)),menu=c&&c.id==="escena"&&c.q
  else enfocar(z[0]||l[0]);return l}
 function mover(d,l){if(!foco)return;const r=caja(foco),h=d==="izq"||d==="der",s=d==="der"||d==="abajo"?1:-1;let mejor=null,m=1/0;
  if(h&&foco.type==="range"){foco.value=+foco.value+s*5;foco.dispatchEvent(new Event("input",{bubbles:true}));return}
- for(const e of l){if(e===foco)continue;const q=caja(e),[a0,a1,b0,b1]=h?[r.left,r.right,q.left,q.right]:[r.top,r.bottom,q.top,q.bottom],[c0,c1,e0,e1]=h?[r.top,r.bottom,q.top,q.bottom]:[r.left,r.right,q.left,q.right];
+ const ra=foco.closest(".rama"); // en el sauce, arriba y abajo recorren la rama; izquierda y derecha cambian de rama
+ for(const e of l){if(e===foco)continue;const rb=ra&&e.closest(".rama");if(rb&&(rb===ra)===h)continue;const q=caja(e),[a0,a1,b0,b1]=h?[r.left,r.right,q.left,q.right]:[r.top,r.bottom,q.top,q.bottom],[c0,c1,e0,e1]=h?[r.top,r.bottom,q.top,q.bottom]:[r.left,r.right,q.left,q.right];
   if((b0+b1-a0-a1)*s<=2||(s>0?b0-a1:a0-b1)<-Math.min(a1-a0,b1-b0)/2)continue; // no está de verdad a ese lado
   const lejos=Math.max(0,s>0?b0-a1:a0-b1),lado=Math.max(0,e0-c1,c0-e1),p=lejos+lado*(h?4:2)+Math.abs(e0+e1-c0-c1)*.05;if(p<m){m=p;mejor=e}}
  quitarTip();if(mejor)enfocar(mejor);else if(!h)desplazar(s*60)}
