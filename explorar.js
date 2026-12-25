@@ -60,8 +60,10 @@ const sucesoYa=(s,S)=>typeof s.ya==="string"?s.ya:(s.ya.find(([c])=>!c||(typeof 
 const sucesoDespues=(S,vistas,dia)=>SUCESOS.filter(s=>S.vive("suc_"+s.id)).flatMap(s=>(s.despues||[]).map(([m,d,t,ef],i)=>({k:s.id+":"+i,t,ef,s,toca:S.flags[m]&&S.dia>=dia(s)+d}))).filter(x=>x.toca&&!vistas[x.k]);
 const sucesoLista=E=>SUCESOS.filter(s=>vivido(E,"suc_"+s.id)).map(s=>({tema:s.tema,lugar:MAPAS[s.mapa].nombre,que:((E.hist.sucesos||{})[s.id]||{}).que||""}));
 // Rumores que llevan a lo que falta por encontrar cerca de tu nivel (dos como mucho).
-const eventoLista=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>eventoVivo(s,f)&&R[s.id]).map(s=>({tema:s.tema,lugar:MAPAS[s.mapa].nombre,horas:s.cuando.horas,quedan:Math.max(0,R[s.id].fin-E.min)}))};
-const eventoPerdido=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>f["suc_"+s.id+"_pasa"]&&!f["suc_"+s.id]&&R[s.id]).map(s=>({tema:s.tema,que:s.pasa[0]}))};
+// Visto: estuviste en el sitio mientras pasaba o alguien te lo contó. Solo lo visto sale en el diario.
+const eventoVisto=(E,s)=>!!(((E.hist&&E.hist.eventos||{})[s.id]||{}).visto||Object.values(E.charlas||{}).some(c=>c.temas&&c.temas["s_"+s.id]));
+const eventoLista=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>eventoVivo(s,f)&&R[s.id]&&eventoVisto(E,s)).map(s=>({tema:s.tema,lugar:MAPAS[s.mapa].nombre,horas:s.cuando.horas,quedan:Math.max(0,R[s.id].fin-E.min)}))};
+const eventoPerdido=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>f["suc_"+s.id+"_pasa"]&&!f["suc_"+s.id]&&R[s.id]&&eventoVisto(E,s)).map(s=>({tema:s.tema,que:s.pasa[0]}))};
 const hallazgoRumores=(E,S)=>{const cerca=l=>l.filter(h=>h.pista&&aldeaDeMapa(h.mapa)===ALDEA.id&&h.nivel<=E.pj.nivel+1).slice(-2).map(h=>h.pista);
  return[...cerca(HALLAZGOS.filter(h=>!hallado(E,h)&&!(h.hasta||[]).some(f=>E.hist&&E.hist.flags[f]))),...(S?cerca(SUCESOS.filter(s=>!s.cuando&&sucesoToca(s,S))):[]),...(S?EVENTOS.filter(s=>eventoVivo(s,S.flags)&&aldeaDeMapa(s.mapa)===ALDEA.id).map(s=>s.pista||s.anuncia):[])]};
 const nombreCorto=id=>NPCS[id].corto||NPCS[id].nombre.split(" ")[0];

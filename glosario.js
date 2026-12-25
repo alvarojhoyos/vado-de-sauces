@@ -20,7 +20,7 @@ const GLOSARIO={
  Precisión:["Probabilidad de acertar, según tu Destreza contra la del rival (entre 25 y 100 %)","[Pp]recisión|(?<=% de )acierto",1],
  Energía:["La gastan las técnicas. Es 2 × Aguante + 3 × Nivel, y recuperas Aguante ÷ 5 cada turno","",1],
  Maná:["Lo gastan los hechizos. Es 2 × Magia + 3 × Nivel, y recuperas Voluntad ÷ 5 cada turno","",1]};
-for(const k in EST_EFECTO)GLOSARIO[k]=[EST_EFECTO[k]+(DUR[k]?`. Dura ${DUR[k]} turno${DUR[k]>1?"s":""}`:""),`[${k[0]}${k[0].toLowerCase()}]${k.slice(1)}`];
+for(const k in EST_EFECTO)GLOSARIO[k]=[EST_EFECTO[k]+(DUR[k]?`. Dura ${DUR[k]} turno${DUR[k]>1?"s":""}`:"")]; // solo con mayúscula, como los nombra el juego: «miedo» en minúscula es el sentimiento
 for(const k of ATR)GLOSARIO[ATR_NOMBRE[k]]=[ATR_DESC[k].replace(/\.$/,""),k==="sue"?"Suerte(?! del Sauce)":"",1];
 // Fuego, Luz, Agua… también son palabras corrientes: solo cuentan como tipo de daño junto a «Poder N de», «Daño» o «Tipo», o solas en una lista («Fuego: Eficaz»).
 for(const t of TIPOS_DANO)GLOSARIO[t]=[`Tipo de daño ${["Cortante","Contundente","Perforante"].includes(t)?"físico, propio de las armas y los puños":"elemental o mágico"}. A los enemigos débiles a ${t} les hace más y a los resistentes, menos. Lo que descubras queda en el bestiario`,
@@ -37,9 +37,9 @@ function estDesc(s){const e=/^Escudo (\d+)/.exec(s);if(e)return`Absorbe los pró
 const escGlo=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // Lista de definiciones de las palabras clave que salen en un texto (sin las básicas, como Poder o Energía, ni los estados que el texto ya explica).
 function glosaDe(texto){const v=new Set();for(const m of String(texto).matchAll(GLO_RE)){const k=claveGlo(m);if(!GLOSARIO[k][2]&&!(EST_EFECTO[k]&&texto.includes(EST_EFECTO[k])))v.add(k)}return[...v].map(k=>`<p><b>${escGlo(k)}</b> ${escGlo(explicaTermino(k))}</p>`).join("")}
-// Subraya las palabras clave dentro de un elemento. Fuera quedan los diálogos, los títulos y los nombres de atributo que ya tienen su propia ayuda.
+// Subraya las palabras clave dentro de un elemento. Fuera quedan los diálogos y las conversaciones, los títulos y los nombres de atributo que ya tienen su propia ayuda.
 function marcarGlosario(raiz){const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;GLO_RE.lastIndex=0;
-  return!p||p.closest("h1,h2,h3,h4,.kw,.charla,.hoja-h,[data-est],tr[data-tip] td:first-child,script,style,textarea,input,option")||!GLO_RE.test(n.nodeValue)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}}),l=[];
+  return!p||p.closest("h1,h2,h3,h4,.kw,.charla,.ch-esc,.hoja-h,[data-est],tr[data-tip] td:first-child,script,style,textarea,input,option")||!GLO_RE.test(n.nodeValue)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}}),l=[];
  while(w.nextNode())l.push(w.currentNode);
  l.forEach(n=>{const f=document.createDocumentFragment(),s=n.nodeValue;let i=0;for(const m of s.matchAll(GLO_RE)){const sp=document.createElement("span");sp.className="kw";sp.dataset.kw=claveGlo(m);sp.textContent=m[0];f.append(s.slice(i,m.index),sp);i=m.index+m[0].length}f.append(s.slice(i));n.replaceWith(f)})}
 // ---------- ventanita ----------
