@@ -259,4 +259,14 @@ function libroPeces(el){const{esc}=JP,E=JP.E();
  el.innerHTML=`<div class="pz-libro"><h2>Libro de peces</h2><p>${ids.filter(k=>L[k]).length} de ${ids.length} especies · Oficio de pescador: ${U.estado(E,"pesca")}</p>${Object.keys(AGUA_NOMBRE).filter(w=>!oculta(w)).map(w=>`<h3 class="eq-t">${AGUA_NOMBRE[w]}</h3><div class="pz-lista">${ids.filter(k=>(PECES[k].aguas||"serena")===w).map(k=>{const p=PECES[k],r=L[k];return`<article class="${r?"":"oculto"}"><canvas width="96" height="48" data-pez="${k}"></canvas><div><b>${r?esc(p.nombre):"Sin descubrir"}</b>${r?`<p>${esc(p.d)}</p><p class="nota">Pescados: ${r.n} · Mejor marca: ${kgTxt(r.max)} · ${OBJ[k].d}</p>`:""}<p class="nota">${niv<p.nivel?`Pica desde el nivel ${p.nivel} del oficio.`:`Mejor en ${esc(pezDonde(p))}, ${esc(pezCuando(p))}.${r?` Cebo: ${esc(CEBOS[p.cebo][0].toLowerCase())}.`:""}`}</p></div></article>`}).join("")}</div>`).join("")}</div>`;
  el.querySelectorAll("[data-pez]").forEach(c=>{const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(dibujoPez(c.dataset.pez),0,0,96,48);if(!L[c.dataset.pez]){x.globalCompositeOperation="source-in";x.fillStyle="#6a5236";x.fillRect(0,0,96,48)}});
 }
+// Los puntos de pesca van en el agua (o en el hielo del lago): se pasan a la casilla de agua más cercana que tenga orilla donde ponerse.
+// Se hace al cargar y tras los mapas del editor, así vale para cualquier punto, esté donde esté.
+if(typeof window!=="undefined"&&typeof MAPAS!=="undefined"){
+ const MOJADO=new Set(["agua","hielo"]),SECO=t=>!MOJADO.has(t)&&!SUELO_SOLIDO.has(t);
+ const alAgua=()=>Object.values(MAPAS).forEach(m=>{let movio=0;m.objs.filter(o=>(o.usar==="pescar"||o.usar==="perla")&&!MOJADO.has(m.suelo[o.y][o.x])).forEach(o=>{let mejor,md=1e9;
+  for(let y=1;y<m.h-1;y++)for(let x=1;x<m.w-1;x++){if(m.suelo[y][x]!=="agua")continue;const d=Math.hypot(x-o.x,y-o.y);
+   if(d<md&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>SECO(m.suelo[y+j][x+i])&&!m.objs.some(q=>q.x===x+i&&q.y===y+j))&&!m.objs.some(q=>q.x===x&&q.y===y)){md=d;mejor=[x,y]}}
+  if(mejor){[o.x,o.y]=mejor;delete o.solido;movio=1}});if(movio)m.listo=0});
+ window.puntosAlAgua=alAgua; // lo llama continente.js, cuando ya están todos los mapas
+ alAgua();const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();alAgua()}}
 if(typeof module!=="undefined")module.exports={PEZ_RATO,PEZ_SIEMPRE,datosPez,valorPez,PECES,AGUAS,CEBOS,PescaMotor,PESCA_LANCES,PESCA_MIN,PESCA_TURNOS};

@@ -322,7 +322,7 @@ NOVEDADES.push(
 
 // ---------- sucesos: historias pequeñas de las zonas, con elección y consecuencias (explorar.js) ----------
 A.sucesos=[
- {id:"ho_s_huevo",mapa:"laderas_2",tipo:"heno",x:25,y:12,pone:1,nivel:2,tema:"El huevo que se enfría",cita:"el huevo de la ladera",pregunta:"Encontré un huevo de salamandra que se estaba quedando frío. ¿Sabías que ponen aquí?",
+ {id:"ho_s_huevo",mapa:"laderas_2",tipo:"huevo_piedra",x:25,y:12,pone:1,nivel:2,tema:"El huevo que se enfría",cita:"el huevo de la ladera",pregunta:"Encontré un huevo de salamandra que se estaba quedando frío. ¿Sabías que ponen aquí?",
   pista:"En la Boca Tapada había nidos de salamandra, porque el suelo quemaba. Ya no quema. Los nidos siguen ahí.",
   cuenta:["Un nido de ceniza con tres huevos. Dos están fríos y ya son piedra. El tercero todavía da un poco de calor. Muy poco.","Pegas la oreja. Dentro, algo da golpecitos. Tres. Para. Tres. No sabes por qué, pero se te hace un nudo."],
   op:[["Llevarlo a la forja de Durgan",{flag:"ho_s_huevo_forja",rel:[["durgan",2,"Le llevó un huevo a la forja"]]},"Durgan grita que la forja no es una guardería. Luego lo pone él mismo en el rincón más caliente, lo tapa con su delantal y grita más bajo."],

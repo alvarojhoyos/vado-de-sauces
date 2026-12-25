@@ -159,6 +159,7 @@ leer("ph_plaza",{yegua:YEGUA,yegua_torda:YEGUA});leer("dehesa_1",{yegua:YEGUA,ye
 leer("carrizo_1",{redes:"Redes tendidas entre los carrizos. Son de los pastores: hoy han cogido una bota."});
 leer("tumulos_1",{tumulo:"Un túmulo de jinete, cubierto de hierba."});leer("tumulos_2",{tumulo:"Un túmulo antiguo. Las piedras no llevan nombre: son de antes de que aquí se escribiera."});
 // oficios: pescar en los juncos de la cañada, picar vetas en colinas y catacumbas, y coger moras y ruda en la Majada (como en Vado)
+rect(MAPAS.carrizo_2,"agua",4,2,7,3);
 for(const id of["carrizo_1","carrizo_2"])MAPAS[id].objs.filter(o=>o.tipo==="juncos").slice(0,3).forEach(o=>{o.usar="pescar";o.texto="Agua tranquila entre los carrizos."});
 for(const id of["tumulos_1","tumulos_2","catacumba_1"]){const M=MAPAS[id];M.objs.filter(o=>o.tipo==="roca"&&o.x>2&&o.x<M.w-3&&o.y>2&&o.y<M.h-3).forEach(o=>{o.usar="minar";o.texto="Una veta asoma en la roca."})}
 MAPAS.dehesa_1.objs.filter(o=>o.tipo==="arbusto").forEach((o,i)=>{o.usar=i%5<3?"rec_moras":"rec_ruda";o.texto=i%5<3?"Zarzas con moras maduras.":"Entre las zarzas crece ruda silvestre."});
