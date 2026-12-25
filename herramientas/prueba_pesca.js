@@ -18,7 +18,8 @@ await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p
 await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{},personalidad:"",rasgos:[]}));});for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!document.querySelector('.cine')});i++)await p.waitForTimeout(250);
 await p.evaluate(()=>{const D=_dbg;D.cerrarModal();D.E.guia=null;D.E.pj.inventario=[];D.entrarMapa("ribera_1",10,4)});
 await p.waitForTimeout(600);const usar=()=>p.evaluate(()=>{const o=_dbg.mapa.objs.find(o=>o.usar==="pescar");_dbg.usarZona(o)});
-await usar();await foto('0-sin-cana');ok(await p.evaluate(()=>!PESCA&&/necesitas una caña/.test(document.getElementById("aviso").textContent)),'sin caña no se pesca y dice dónde comprarla');
+await usar();await foto('0-sin-cana');ok(await p.evaluate(()=>!PESCA&&/necesitas una caña/.test(document.getElementById("modal").textContent)),'sin caña no se pesca y dice dónde comprarla');
+await p.evaluate(()=>_dbg.cerrarModal());
 ok(await p.evaluate(()=>TIENDAS.almacen.vende(_dbg.E.pj).some(i=>i.id==="cana_pescar")&&_dbg.E.pj.cobre>=20),'el almacén vende la caña y se puede pagar con el dinero inicial');
 await p.evaluate(()=>{const v=_dbg.E.pj.inventario;v.push(consumible("cana_pescar"),consumible("lombrices",5))});
 const min0=await p.evaluate(()=>_dbg.E.min);await usar();await p.waitForSelector('#pzMenu [data-k=lombrices]');await foto('1-cebo');await p.keyboard.press('2');
@@ -29,7 +30,7 @@ ok(s.fase==='fin'&&s.perca&&s.bolsa&&s.xp>=7&&s.n===4,`respondiendo siempre bien
 await p.click('#pzMenu [data-k=otra]');await p.keyboard.press('1');await p.waitForFunction(()=>PESCA.fase==="pica",null,{timeout:15000});await p.waitForFunction(()=>PESCA.fase==="fin",null,{timeout:5000});ok(true,'si no tiras a tiempo se escapa');
 await p.keyboard.press('1');await p.keyboard.press('1');await p.waitForFunction(()=>PESCA.fase==="espera");await p.keyboard.press('Escape');ok(await p.evaluate(()=>!PESCA),'Esc cierra la ventana');await p.waitForTimeout(500);
 await p.keyboard.down('ArrowLeft');await p.waitForTimeout(700);await p.keyboard.up('ArrowLeft');ok(await p.evaluate(()=>_dbg.jugador.x!==10&&!document.querySelector('#escena')),'después se puede caminar');
-await usar();ok(await p.evaluate(()=>!PESCA&&/mañana/.test(document.getElementById("aviso").textContent)),'tres lances por sitio y día');
+await usar();ok(await p.evaluate(()=>!PESCA&&/mañana/.test(document.getElementById("modal").textContent)),'tres lances por sitio y día');
 {const r=await p.evaluate(()=>{const E=_dbg.E,l=_dbg.mapa.objs.filter(o=>o.usar==="pescar"),hoy=l.map(o=>sitioPesca(E,o));E.min+=1440;const man=l.map(o=>sitioPesca(E,o));E.min-=1440;return[hoy.filter(x=>!x).length,l.length,man.every(Boolean),_dbg.mapa.objs.filter(o=>sitioPesca(E,o)).length]});ok(r[0]===1&&r[2]&&r[3]===r[1]-1,'brillan los sitios de pesca, el agotado se apaga hoy y vuelve mañana')}
 await foto('10-brillos');
 ok(await p.evaluate(()=>{const D=_dbg;D.entrarMapa("ribera_3",12,6);const o=D.mapa.objs.find(o=>o.tipo==="juncos");const luz=sitioPesca(D.E,o);D.usarZona(o);const perla=luz&&!PESCA&&D.E.zona.hecho["ribera_3:perla"];D.usarZona(o);const si=!!PESCA;if(si)PESCA.cerrar();return perla&&si}),'en el Remanso primero sale la perla y después se puede pescar');await p.evaluate(()=>{_dbg.E.min=13*60;document.getElementById('aviso').hidden=true});await p.waitForTimeout(300);await foto('11-noche');await p.waitForTimeout(500);

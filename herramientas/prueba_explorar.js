@@ -16,7 +16,7 @@ await p.waitForTimeout(500);
 let r=await p.evaluate(()=>{const mal=[];for(const h of HALLAZGOS){const E=nueva(),H=_dbg.H,o=MAPAS[h.mapa].objs.find(o=>o.usar==="hallo_"+h.id);if(!o){mal.push("sin sitio "+h.id);continue}
   if(!junto(h.mapa,o)){mal.push("no se llega a "+h.id);continue}if(!hallazgoPend(E,o))mal.push("sin brillo "+h.id);_dbg.interactuar();if(!H.flags["hallo_"+h.id])mal.push("no se encuentra "+h.id);
   const n=E.registro.length,ev=E.eventos.length;if(!ev)mal.push("sin crónica "+h.id);_dbg.interactuar();if(E.registro.length!==n||E.eventos.length!==ev)mal.push("se repite "+h.id);if(hallazgoPend(E,o))mal.push("sigue brillando "+h.id);
-  Object.keys(h.dicen).forEach(id=>_dbg.temasDe(id).some(t=>t.t.id==="h_"+h.id&&t.nuevo)||mal.push(id+" no habla de "+h.id));_dbg.abrirPanel("misiones");if(!document.body.innerText.includes(h.tema))mal.push("falta en el diario "+h.id);_dbg.abrirPanel("misiones")}
+  Object.keys(h.dicen).forEach(id=>_dbg.temasDe(id).some(t=>t.t.id==="h_"+h.id&&t.nuevo)||mal.push(id+" no habla de "+h.id));_dbg.cerrarModal();_dbg.abrirPanel("misiones");if(!document.body.innerText.includes(h.tema))mal.push("falta en el diario "+h.id);_dbg.abrirPanel("misiones")}
  return mal});ok(!r.length,'los hallazgos se alcanzan, se encuentran una vez y se comentan '+r.join('; '));
 // 2) historias: con la pista se abren a nivel 1, el día 1 y sin confianza; sin ella no; con enemistad tampoco
 r=await p.evaluate(()=>{const abre=(b,f)=>{const E=nueva(),H=_dbg.H;usarAldea(aldeaDeNpc(b.npc));(b.req||[]).forEach(x=>H.hechas[x]={dia:1});if(b.flag)H.flags[b.flag]=1;f&&f(E,H);return histProximos(H,_dbg.histEstado(),0).some(x=>x.id===b.id)};const mal=[],ya=[],pide=[];
