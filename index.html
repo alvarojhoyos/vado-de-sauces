@@ -454,17 +454,18 @@ const estiloDe=it=>it&&it.estilo&&typeof ESTILOS!=="undefined"&&Object.hasOwn(ES
 const esDosManos=it=>{const e=estiloDe(it);return e&&e.dosManos!==undefined?!!e.dosManos:DOS_MANOS.includes(it.tipo)};
 // Lo que suman el estilo de la pieza y sus rasgos (it.rasgos, los pone la forja). dan, crit, acierto y perfora en puntos de porcentaje; def multiplica la defensa de la pieza;
 // mod = atributos en fracción; res = daño de ese tipo que recibes, en fracción (−0,2 = un 20 % menos); est = {estado: % con el ataque básico}.
-function efectosPieza(it){const r={dan:0,crit:0,acierto:0,perfora:0,def:1,mod:{},res:{},est:{}},n=x=>+x||0;
+const LIGERAS={daga:14,arco:10}; // cortas o de lejos: a quien las lleva le aciertan menos; la daga, además, +5 puntos de crítico (antes lo daba la Destreza que sumaba el arma)
+function efectosPieza(it){const r={esquiva:it&&LIGERAS[it.tipo]||0,dan:0,crit:it&&it.tipo==="daga"?5:0,acierto:0,perfora:0,def:1,mod:{},res:{},est:{}},n=x=>+x||0;
  for(const e of[estiloDe(it),...(it&&Array.isArray(it.rasgos)?it.rasgos:[])])if(e){for(const k of["dan","crit","acierto","perfora","def"])r[k]+=n(e[k]);for(const g of["mod","res","est"])for(const k in e[g]||{})r[g][k]=n(r[g][k])+n(e[g][k])}
  return r}
 const RANURAS={anillo1:"Anillo",cabeza:"Cabeza",cuello:"Collar",arma:"Arma principal",cuerpo:"Armadura",secundaria:"Mano secundaria",manos:"Guantes",pies:"Botas",anillo2:"Anillo"};
 const BOLSA_MAX=20; // espacios; los objetos iguales se apilan en uno
 // ---- Requisitos, peso y maestría con arma ----
-// Requisito de atributo por tipo de pieza (nivel 1); sube +3 cada 4 niveles de la pieza. No bloquea: penaliza.
-const REQ_TIPO={espada:["fue",11],hacha:["fue",12],maza:["fue",13],lanza:["fue",12],arco:["des",12],daga:["des",10],baculo:["mag",13],malla:["fue",12],cometa:["fue",12],redondo:["fue",10]};
+// Fuerza que piden la malla y los escudos (nivel 1); sube +3 cada 4 niveles de la pieza. Sin ella no te los puedes poner; lo que ya llevabas puesto en una partida guardada se queda.
+const REQ_TIPO={malla:["fue",12],cometa:["fue",12],redondo:["fue",10]};
 const PESO_TIPO={espada:3,hacha:4,maza:5,lanza:4,arco:2,baculo:3,daga:1,no:0,tela:2,cuero:5,malla:12,redondo:3,cometa:5,casco:2,guantes:1,botas:1.5,amuleto:.3,anillo:.1};
 function reqDe(it){const r=it&&!it.inicial&&REQ_TIPO[it.tipo];return r?{atr:r[0],n:r[1]+Math.floor(((it.nivel||1)-1)*.75)}:null}
-function deficit(pj,it){const q=reqDe(it);return q?Math.max(0,q.n-pj.atr[q.atr]):0}
+const faltaReq=(pj,it)=>{const q=reqDe(it);return q&&pj.atr[q.atr]<q.n?`Necesitas ${q.n} de ${ATR_NOMBRE[q.atr]} para llevarlo (tienes ${pj.atr[q.atr]}).`:""};
 const pesoUni=it=>it.peso!==undefined?it.peso:it.ranura?(PESO_TIPO[it.tipo]!==undefined?PESO_TIPO[it.tipo]:2):it.material?.8:.4;
 function cargaDe(pj){let t=0;pj.inventario.forEach(i=>t+=pesoUni(i)*(i.n||1));Object.values(pj.equipo).forEach(i=>t+=pesoUni(i));return Math.round(t*10)/10}
 const capacidad=pj=>Math.round(30+3*pj.atr.fue);
@@ -496,12 +497,22 @@ const ARMA_CON={espada:"la espada",hacha:"el hacha",maza:"la maza",lanza:"la lan
 // ---- Ventajas y costes del equipo ----
 // def: cuánto de su defensa da la pieza (1 = normal). mod: cambio en otros atributos al llevarla. raro: coste extra para las clases que no están hechas a ella.
 const EQUIPO_TIPO={
- tela:{def:.8,mod:{mag:.12},d:"Ligera"},
- cuero:{def:1,mod:{des:.05},d:"Flexible"},
- malla:{def:1.4,mod:{vel:-.15},d:"Pesada",raro:{fue:-.15,des:-.15,mag:-.15}},
- redondo:{def:1,mod:{},d:"Manejable",raro:{fue:-.1,des:-.1,mag:-.1}},
- cometa:{def:1.25,mod:{vel:-.1},d:"Grande y pesado",raro:{fue:-.15,des:-.15,mag:-.15}},
+ tela:{def:.8,mod:{mag:.2},d:"Ligera"},
+ cuero:{def:1,mod:{des:.08},d:"Flexible"},
+ malla:{def:1.4,mod:{vel:-.15},d:"Pesada",raro:{vel:-.15}},
+ redondo:{def:1,mod:{},d:"Manejable",raro:{vel:-.1}},
+ cometa:{def:1.25,mod:{vel:-.1},d:"Grande y pesado",raro:{vel:-.15}},
  casco:{def:.15,mod:{},d:"Pieza pequeña"},guantes:{def:.15,mod:{},d:"Pieza pequeña"},botas:{def:.15,mod:{},d:"Pieza pequeña"}};
+// ---- Daño de las armas ----
+// El arma no suma a ningún atributo: tiene daño propio y escala con uno. Ataque = daño del arma + la mitad del atributo. Un golpe de Poder 10 usa el ataque entero; uno de Poder 20, el doble.
+// refAtr: atributo de ataque de un personaje que lo entrena, por nivel. La mitad de esa cifra va en el arma y la otra mitad la pone el jugador.
+const ESCALA=.5,refAtr=n=>11+3*n;
+function danoArma(it){const[f,p]=RAREZA[it.rareza],n=it.nivel||1;return refAtr(n)*(1-ESCALA)+(f*(2*n+4)*(1+p)+p*refAtr(n))*(it.dosManos?2:1)}
+// Con qué escala: las armas de tu clase, con el atributo de ataque de tu clase (la espada del pícaro con Destreza, la maza del clérigo con Magia); las demás, con el suyo.
+const ESCALA_ARMA={espada:"fue",hacha:"fue",maza:"fue",lanza:"fue",daga:"des",arco:"des",baculo:"mag",laud:"mag"};
+const escalaArma=(clase,t)=>ARMAS_CLASE[clase][0].split(" ").includes(t)?CLASES[clase].ataca:ESCALA_ARMA[t]||"fue";
+// Fuerza propia de lo que no sale del arma (hechizos sin báculo, aliento, puñetazos): la de un arma Común de tu nivel.
+const danoPropio=n=>danoArma({rareza:"Común",nivel:n});
 const HECHAS_A_ESCUDO_Y_MALLA=["guerrero","paladin","custodio","clerigo"];
 const TUNICA_MONJE=1.8; // el monje defiende con la túnica más que nadie con malla: no puede llevar escudo
 const modEquipo=(pj,it)=>{if(!it)return{};const e=EQUIPO_TIPO[it.tipo]||{},m={...e.mod},x=efectosPieza(it).mod;for(const k in x)m[k]=(m[k]||0)+x[k];if(e.raro&&!HECHAS_A_ESCUDO_Y_MALLA.includes(pj.clase))for(const k in e.raro)m[k]=(m[k]||0)+e.raro[k];
@@ -510,6 +521,7 @@ const modEquipo=(pj,it)=>{if(!it)return{};const e=EQUIPO_TIPO[it.tipo]||{},m={..
 const pctTxt=v=>`${v>0?"+":"−"}${(Math.round(Math.abs(v)*10)/10).toString().replace(".",",")}`;
 const EFECTO_TXT={dan:["% de daño",1],crit:["puntos de crítico",1],acierto:["% de precisión",1]};
 function efectosTxt(it,ef=efectosPieza(it)){const l=[];for(const k in EFECTO_TXT)if(ef[k])l.push([ef[k]>0?1:0,`${pctTxt(ef[k])} ${EFECTO_TXT[k][0]}`]);
+ if(ef.esquiva)l.push([1,`los enemigos te aciertan un ${ef.esquiva} % menos`]);
  if(ef.perfora)l.push([ef.perfora>0?1:0,ef.perfora>0?`ignora un ${Math.round(ef.perfora)} % de la defensa`:`el enemigo defiende un ${Math.round(-ef.perfora)} % más`]);
  for(const k in ef.est)if(ef.est[k]>0)l.push([1,`tu ataque básico puede causar ${k} (${Math.round(ef.est[k])} %)`]);
  for(const k in ef.res)if(ef.res[k])l.push([ef.res[k]<0?1:0,`recibes un ${Math.round(Math.abs(ef.res[k])*100)} % ${ef.res[k]<0?"menos":"más"} de daño de ${k}`]);
@@ -538,6 +550,7 @@ const armaVetada=(pj,it)=>pj.clase==="monje"&&!!it&&(it.ranura==="arma"&&it.tipo
 function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"Eso no se puede equipar.";
  if(armaVetada(pj,it))return"Los monjes pelean con las manos desnudas: no pueden usar armas ni escudos.";
  if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
+ {const f=faltaReq(pj,it);if(f)return f}
  let r=it.ranura==="anillo"?(!pj.equipo.anillo1?"anillo1":!pj.equipo.anillo2?"anillo2":"anillo1"):it.ranura;
  const salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&pj.equipo.arma&&pj.equipo.arma.dosManos)salen.push("arma");
  const ocupan=salen.filter(k=>pj.equipo[k]).length;if(pj.inventario.length-1+ocupan>BOLSA_MAX)return"No cabe lo que te quitarías.";
@@ -1674,7 +1687,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <tr${tip("2 × Aguante + 3 × Nivel. La gastan las técnicas.")}><td>Energía</td><td>${Math.round(pj.energia)}/${r.energia}</td></tr>
    <tr${tip("En combate recuperas Aguante ÷ 5 de Energía cada turno.")}><td>Energía por turno</td><td>${Math.max(1,Math.floor(pj.atr.agu/5))*((talentoSauce(pj)||{}).corriente||1)}</td></tr>
    <tr${tip("5 % + Suerte ÷ 2, máximo 40 %. Un crítico hace ×1,5 de daño.")}><td>Crítico</td><td>${Math.round(Math.min(40,5+P.a.sue/2)+(P.critA||0))} %</td></tr>
-   <tr${tip("El tipo de daño de tu ataque básico depende de tu arma.")}><td>Daño del arma</td><td>${esc(P.base)}</td></tr>
+   <tr${tip(`Lo que pega un golpe de Poder 10 antes de contar la defensa del enemigo: el daño de tu arma más la mitad de tu ${ATR_NOMBRE[P.escala]}.`)}><td>Ataque con el arma</td><td>${Math.round(P.a.arma)} ${esc(P.base)}</td></tr>
+   <tr${tip("Lo que pega un hechizo de Poder 10 antes de contar la defensa: su fuerza propia, que crece con tu nivel (o el daño de tu arma, si escala con Magia y es mayor), más la mitad de tu Magia. También decide cuánto curas.")}><td>Fuerza de tus hechizos</td><td>${Math.round(P.a.hechizo)}</td></tr>
    <tr${tip("Porcentaje del daño que haces con el arma que llevas. Es mayor con las armas de tu clase y sube 1 por combate ganado con ella.")}><td>Maestría con el arma</td><td>${Math.round(P.maes*100)} %</td></tr></table>
    <div class="talento"><b>Talento: ${esc(pj.talento)}</b><p>${esc(TALENTO_DESC[pj.talento]||"")}</p>${(s=>s?`<p class="nota">Exclusivo del sauce de ${esc(ALDEAS[s.aldea].nombre)}.</p>`:"")(talentoSauce(pj))}${pj.talento==="Lomo Duro"?pj.lomo?`<p>Elegiste ${ATR_NOMBRE[pj.lomo]}: +3.</p>`:`<p class="alerta">Elige el atributo que sube 3 puntos. No se puede cambiar después.</p><p><select id="lomoA" aria-label="Atributo">${ATR.map(k=>`<option value="${k}">${ATR_NOMBRE[k]}</option>`).join("")}</select> <button id="lomoB">Subir 3</button></p>`:""}</div>
    <div class="talento"><b>Tu clase (${C.nombre})</b><p>${esc(descClase(pj.clase))}</p></div>
@@ -1694,10 +1708,10 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   const it=selInv?piezaReal(pj,selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
   if(!it)$("detalle").innerHTML=`<h3>Detalle</h3><p class="nota">Haz clic en un objeto de tu equipo o de la bolsa para ver qué hace.</p>`;
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP||it.id==="vendas"&&pj.talento==="Manos de Sanador");
-   const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=zur?`<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella. No suma a tus atributos.</p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
+   const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=it.ranura==="arma"?`${zur?"<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella.</p>":""}<p><b>Daño ${Math.round(danoArma(it))} ${esc(baseArma(it))}</b> + la mitad de tu ${ATR_NOMBRE[escalaArma(pj.clase,it.tipo)]} <span class="nota">(ataque ${Math.round(ataquePJ(pj,"arma",it))})</span></p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
    $("detalle").innerHTML=`<div class="det-cab">${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:OBJ[it.id]&&OBJ[it.id].util?"Para pescar":"Consumible"}</p></div></div>
-    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${it.ranura==="arma"?`<p>Daño: ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:""}${armaVetada(pj,it)?"":rasgosHTML(pj,it)}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
-    ${armaVetada(pj,it)?`<p class="alerta">Los monjes pelean con las manos desnudas: no puedes usar armas ni escudos.</p>`:it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
+    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${armaVetada(pj,it)?"":rasgosHTML(pj,it)}${OBJ[it.id]?`<p>${esc(OBJ[it.id].d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
+    ${armaVetada(pj,it)?`<p class="alerta">Los monjes pelean con las manos desnudas: no puedes usar armas ni escudos.</p>`:it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:!selInv.r&&faltaReq(pj,it)?`<p class="alerta">${faltaReq(pj,it)}</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
     ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`${armaVetada(pj,it)?"":`<button id="accion">Equipar</button>`}${puedeZurda(pj,it)?`<button id="zurda">En la otra mano</button>`:""}`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
    if($("zurda"))$("zurda").onclick=()=>{const e=equiparZurda(pj,selInv.b);selInv=null;hecho(e)};
    const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}};
@@ -2030,7 +2044,7 @@ const POR_PAG=6;
 function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
 const botonesPag=g=>g.n<2?"":`<div class="pag"><button class="sec volver" data-pag="${g.p-1}" aria-label="Página anterior">◀</button><span>Página ${g.p+1} de ${g.n}</span><button class="sec volver" data-pag="${g.p+1}" aria-label="Página siguiente">▶</button></div>`;
 function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.ocupado){el.innerHTML="";return}
- const atrDe=h=>h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(C.clase)?"mag":P.ataca);
+ const atrDe=h=>atrHab(h,P,C.clase);
  if(C.menu==="principal"){const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0);
   const B=[["atacar","Atacar","⚔"],["tec","Técnicas","✦"],["hech","Hechizos","✧"],["obj","Objetos","⚗"],["defender","Defender","⛨"],["huir","Huir","➜"]];
   el.innerHTML=B.map(([k,t,ic],i)=>`<button data-a="${k}" class="${k==="defender"||k==="huir"?"sec":""}"${k==="huir"&&jefe?" disabled":""}><i>${ic}</i>${k==="huir"&&C.duelo?"Rendirse":t}<kbd>${i+1}</kbd></button>`).join("");
@@ -2172,14 +2186,14 @@ function usarFuera(i){const it=E.pj.inventario[i],o=OBJ[it.id];if(!o)return;cons
  if(--it.n<=0)pj.inventario.splice(i,1);aviso(`Usas ${o.nombre}.`);registrar(`Usas ${o.nombre}.`);guardar();actualizarHUD();actualizarPanel()}
 // Ventaja o coste de la pieza, con la explicación de por qué a esta clase le va mejor o peor.
 function rasgosHTML(pj,it){const t=rasgosEquipo(pj,it);if(!t)return"";const b=it.ranura==="arma"&&maestriaBase(pj.clase,it.tipo)+(favorito(pj,it)?FAVORITO:0),b0=b&&maestriaBase(pj.clase,it.tipo),am=TIPOS_ARMADURA.includes(it.tipo)&&modTxt(modEquipo(pj,it)).some(x=>!x[0]),es=estiloDe(it),raro=(EQUIPO_TIPO[it.tipo]||{}).raro&&!HECHAS_A_ESCUDO_Y_MALLA.includes(pj.clase),cl=CLASES[pj.clase].nombre.toLowerCase();
- return`<p><b>${esc(t)}.</b></p>${es?`<p class="nota">${esc(es.d)}</p>`:""}<p class="nota">${b?`${favorito(pj,it)?"Es un estilo favorito de tu clase":b0===100?"Es un arma de tu clase":b0===90?"Tu clase la conoce, pero no es la suya":"Tu clase no está hecha a esta arma"} (${cl}). Cada combate ganado con ella suma 1 %, hasta el ${b+MAESTRIA_SUBE} %.`:raro?`Tu clase (${cl}) no está hecha a esta pieza: por eso pierdes también Fuerza, Destreza y Magia.`:it.k?"Un monje con túnica se defiende incluso mejor que otros con malla, porque no lleva escudo.":it.tipo==="tela"?"Buena para quien vive de la magia.":""}${am?` Cada combate ganado con ella te acostumbra: sus costes bajan poco a poco hasta la mitad (maestría ${(pj.maestria||{})[it.tipo]||0} de ${MAESTRIA_SUBE}).`:""}</p>`}
+ return`<p><b>${esc(t)}.</b></p>${es?`<p class="nota">${esc(es.d)}</p>`:""}<p class="nota">${b?`${favorito(pj,it)?"Es un estilo favorito de tu clase":b0===100?"Es un arma de tu clase":b0===90?"Tu clase la conoce, pero no es la suya":"Tu clase no está hecha a esta arma"} (${cl}). Cada combate ganado con ella suma 1 %, hasta el ${b+MAESTRIA_SUBE} %.`:raro?`Tu clase (${cl}) no está hecha a esta pieza: por eso te frena más.`:it.k?"Un monje con túnica se defiende incluso mejor que otros con malla, porque no lleva escudo.":it.tipo==="tela"?"Buena para quien vive de la magia.":""}${am?` Cada combate ganado con ella te acostumbra: sus costes bajan poco a poco hasta la mitad (maestría ${(pj.maestria||{})[it.tipo]||0} de ${MAESTRIA_SUBE}).`:""}</p>`}
 function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anillo1":!e.anillo2?"anillo2":"anillo1"):it.ranura,salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&e.arma&&e.arma.dosManos)salen.push("arma");
  const eq2={...e};salen.forEach(k=>delete eq2[k]);eq2[r]=it;const p2={...pj,equipo:eq2},quita=salen.map(k=>piezaReal(pj,e[k])).filter(Boolean);
- const filas=ATR.map(k=>[k,atrFinal(pj,k),atrFinal(p2,k)]).filter(([,a,b])=>Math.abs(a-b)>=.05);
- const arma=it.ranura==="arma"&&e.arma&&(TIPO_ARMA[e.arma.tipo]||"Contundente")!==(TIPO_ARMA[it.tipo]||"Contundente")?`<p class="nota">Daño: ${esc(TIPO_ARMA[e.arma.tipo]||"Contundente")} → ${esc(TIPO_ARMA[it.tipo]||"Contundente")}</p>`:"";
+ const filas=ATR.map(k=>[k,atrFinal(pj,k),atrFinal(p2,k)]).concat([["Ataque con el arma","arma"],["Fuerza de tus hechizos","hechizo"]].map(([t,k])=>[t,ataquePJ(pj,k),ataquePJ(p2,k)])).filter(([,a,b])=>Math.abs(a-b)>=.05);
+ const arma=it.ranura==="arma"&&e.arma&&baseArma(e.arma)!==baseArma(it)?`<p class="nota">Tipo de daño: ${esc(baseArma(e.arma))} → ${esc(baseArma(it))}</p>`:"";
  return`<div class="cmp"><h4>Frente a lo que llevas</h4><p class="nota">${quita.length?"Te quitarías: "+quita.map(x=>`${esc(x.nombre)} (${x.rareza}, nivel ${x.nivel})`).join(", "):"Esa ranura está libre."}</p>`+
-  (filas.length?`<table>${filas.map(([k,a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const d=b-a;return`<tr><td>${ATR_NOMBRE[k]}</td><td>${a.toFixed(1)} → ${b.toFixed(1)}</td><td style="color:${d>0?"#7de07a":"#ff7a6a"};font-weight:700">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</td></tr>`}).join("")}</table>`:`<p class="nota">No cambia ninguna estadística.</p>`)+arma+`</div>`}
-const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${it.dosManos?" · dos manos":""}${armaVetada(pj,it)?" · un monje no puede usarlo":(r=>r?" · "+r:"")(rasgosEquipo(pj,it))}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
+  (filas.length?`<table>${filas.map(([k,a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const d=b-a;return`<tr><td>${ATR_NOMBRE[k]||k}</td><td>${a.toFixed(1)} → ${b.toFixed(1)}</td><td style="color:${d>0?"#7de07a":"#ff7a6a"};font-weight:700">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</td></tr>`}).join("")}</table>`:`<p class="nota">No cambia ninguna estadística.</p>`)+arma+`</div>`}
+const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.ranura==="arma"?" · "+danoTxt(pj,it):it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${reqDe(it)?` · pide ${reqDe(it).n} de Fuerza`:""}${it.dosManos?" · dos manos":""}${armaVetada(pj,it)?" · un monje no puede usarlo":(r=>r?" · "+r:"")(rasgosEquipo(pj,it))}`:it.id&&OBJ[it.id]?OBJ[it.id].d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
 const fmtPeso=p=>(Math.round(p*10)/10).toString().replace(".",",");
 // La caja es una sola para todo el grupo: cada compra o venta se avisa a los demás (n = movimientos ya contados).
 function moverCaja(id,d,ajeno){const c=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);c.c=Math.max(0,c.c+d);c.n=(c.n||0)+1;if(ajeno)verCaja(id);else mjEnviar("ca",{id,d})}

@@ -38,7 +38,7 @@ await con("guerrero","");
 {const t=await p.evaluate(()=>{const id=Object.keys(RECETAS).find(k=>k.startsWith("f_arma_")),E=_dbg.E;E.pj.recetas=[id];const nada=()=>{};abrirMesa("forja",{E,abrirModal:h=>{const m=document.getElementById("modal");document.getElementById("capa").hidden=false;m.innerHTML=h},cerrarModal:nada,aviso:nada,guardar:nada,pasar:nada,registrar:nada,actualizar:nada,esc:x=>x,conf:()=>0});
   return{ops:[...document.querySelectorAll("#modal select option")].map(o=>o.textContent),txt:document.querySelector("#modal .mision").textContent,real:RECETAS[id].da.pieza.map(t=>ATR_NOMBRE[piezaForjada(RECETAS[id],t,"normal",E.pj).atr])}});
  if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/forja.png'});
- ok(t.ops.length===7&&t.ops.every((o,i)=>o.includes(t.real[i]))&&new Set(t.real).size===3&&/Daga: Destreza/.test(t.txt),'forja: '+t.ops.join(' | '))}
+ ok(t.ops.length===7&&t.ops.every((o,i)=>o.includes(t.real[i]))&&new Set(t.real).size===3&&/Daga: [^|]*Destreza/.test(t.txt),'forja: '+t.ops.join(' | '))}
 await con("monje","");
 await p.evaluate(()=>{const E=_dbg.E;E.pj.inventario=[pieza("daga",1,"Común")];_dbg.abrirPanel("inventario")});
 await p.click('[data-b="0"]');{const d=await p.textContent('#detalle');ok(/no puedes usar armas ni escudos/.test(d)&&!await p.$('#accion')&&!!await p.$('#tirar'),'inventario del monje: la daga dice que no puede usarla y no hay botón Equipar')}

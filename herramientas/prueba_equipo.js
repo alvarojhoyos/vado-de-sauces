@@ -11,8 +11,8 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  ok(f("guerrero",["malla"],"dff")>f("guerrero",["cuero"],"dff")&&f("guerrero",["cuero"],"dff")>f("guerrero",["tela"],"dff"),"defensa: malla > cuero > túnica");
  const g=nuevo("guerrero").atr,m=nuevo("mago").atr;
  ok(cerca(f("guerrero",["malla"],"vel"),g.vel*.85)&&cerca(f("guerrero",["malla"],"fue"),g.fue),"guerrero con malla: −15 % de Velocidad y nada más");
- ok(cerca(f("mago",["malla"],"mag"),m.mag*.85)&&cerca(f("mago",["tela"],"mag"),m.mag*1.12),"mago: la malla le quita Magia y la túnica le da");
- ok(cerca(f("picaro",["redondo"],"des"),nuevo("picaro").atr.des*.9)&&cerca(f("paladin",["redondo"],"fue"),nuevo("paladin").atr.fue),"el escudo solo estorba a las clases que no lo usan");
+ ok(cerca(f("mago",["malla"],"mag"),m.mag)&&cerca(f("mago",["malla"],"vel"),m.vel*.7)&&cerca(f("mago",["tela"],"mag"),m.mag*1.2),"mago: la malla le frena el doble, sin quitarle Magia, y la túnica le da");
+ ok(cerca(f("picaro",["redondo"],"vel"),nuevo("picaro").atr.vel*.9)&&cerca(f("picaro",["redondo"],"des"),nuevo("picaro").atr.des)&&cerca(f("paladin",["redondo"],"vel"),nuevo("paladin").atr.vel),"el escudo solo estorba a las clases que no lo usan");
  ok(f("monje",["tela"],"dff")>f("guerrero",["malla"],"dff")-g.dff+nuevo("monje").atr.dff,"el monje con túnica gana más defensa que con malla");
  {const x=pieza("tela",1,"Común"),pj=nuevo("monje");pj.equipo.cuerpo=x;atrFinal(pj,"dff");ok(x.k===undefined,"la túnica guardada del monje no cambia")}
  ok(cerca(conEquipo(20,{...pieza("tela",1,"Común"),atr:"mag"})-20,conEquipo(20,pieza("daga",1,"Común"))-20),"una túnica especial que da otro atributo lo da entero");
@@ -30,7 +30,7 @@ const leer=async(clase,tipo)=>{await p.evaluate(([clase,tipo])=>{document.queryS
  for(let i=0;i<20;i++){if(!await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return !!c}))break;await p.waitForTimeout(150)}
  await p.evaluate(tipo=>{document.querySelectorAll('.cine').forEach(c=>c.remove());if(!document.querySelector('#capa').hidden)_dbg.cerrarModal();_dbg.E.pj.inventario=[pieza(tipo,1,"Común")];_dbg.abrirPanel("inventario")},tipo);if(!await p.isVisible('[data-b="0"]'))await p.evaluate(()=>_dbg.abrirPanel("inventario"));await p.click('[data-b="0"]');
  if(process.env.FOTO)await p.screenshot({path:`${process.env.FOTO}/${clase}-${tipo}.png`});return p.textContent('#detalle')};
-{const t=await leer("mago","malla");ok(/Pesada: mucha defensa/.test(t)&&/15 % de Velocidad/.test(t)&&/15 % de Magia/.test(t)&&/no está hecha/.test(t),'inventario del mago con malla: explica el coste')}
+{const t=await leer("mago","malla");ok(/Pesada: mucha defensa/.test(t)&&/30 % de Velocidad/.test(t)&&!/% de Magia/.test(t)&&/no está hecha/.test(t),'inventario del mago con malla: explica el coste')}
 {const t=await leer("guerrero","daga");ok(/Maestría: haces el 90 % de daño/.test(t)&&/hasta el 110 %/.test(t),'inventario del guerrero con daga: explica la maestría')}
 {const t=await leer("monje","redondo");ok(/ni escudos/.test(t)&&!await p.$('#accion'),'inventario del monje con escudo: no se puede equipar')}
 await p.evaluate(()=>{_dbg.E.pj.inventario=[];_dbg.abrirPanel("personaje")});ok(/Maestría con el arma/.test(await p.textContent('#contenido')),'la ficha muestra la maestría');
