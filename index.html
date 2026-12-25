@@ -668,6 +668,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="senales.js"></script>
 <script src="explorar.js"></script>
 <script src="jefes.js"></script>
+<script src="regreso.js"></script>
 <script src="escenas.js"></script>
 <script src="figuras.js"></script>
 <script src="visitas.js"></script>
@@ -893,7 +894,7 @@ function crearEntidades(){
 function ponerAmbulantes(){const l=window.ambulantesEn?ambulantesEn(E.mapa,mapa,fecha(E.min)):[];
  ents=ents.filter(e=>e.tipo!=="npc"||!NPCS[e.id].ambulante||(charla&&charla.id===e.id)||l.some(a=>a.id===e.id));
  l.forEach(a=>{if(!ents.some(e=>e.tipo==="npc"&&e.id===a.id)&&libre(a.x,a.y))ents.push({tipo:"npc",id:a.id,x:a.x,y:a.y,px:a.x*T,py:a.y*T,dir:"abajo",paso:0,sol:1})})}
-function poblar(solo){(mapa.spawns||[]).forEach((s,si)=>{if(solo==="normales"&&s.jefe||s.cuando&&!s.cuando())return;if(s.jefe&&(E.vencidos||[]).includes(s.especie))return;const muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
+function poblar(solo){(mapa.spawns||[]).forEach((s,si)=>{if(solo==="normales"&&s.jefe||s.cuando&&!s.cuando())return;if(s.jefe&&jefeFuera(E,s.especie))return;const muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
   for(let i=0;i<s.n-muertos;i++)nacer(s,si,0)});
 }
 // Ritmo (minutos de juego). Pensado para que un día dé para 1 o 2 salidas de caza (≈ 25-30 min reales de juego por día).
@@ -1033,6 +1034,7 @@ function recuperar(min){
  {const r=recursos(E.pj),a=E.pj.atr;E.regenM=(E.regenM||0)+min/60*(1+Math.floor(a.vol/5)+r.mana*.05);E.regenE=(E.regenE||0)+min/60*(1+Math.floor(a.agu/5)+r.energia*.05); // Maná (Voluntad) y Energía (Aguante) también vuelven con el tiempo, por hora de juego
   const km=Math.floor(E.regenM),ke=Math.floor(E.regenE);if(km){E.regenM-=km;E.pj.mana=Math.min(r.mana,E.pj.mana+km)}if(ke){E.regenE-=ke;E.pj.energia=Math.min(r.energia,E.pj.energia+ke)}}}
 function pasar(min){if(PROBADOR||E.final)return;const antes=E.min;E.min+=min;recuperar(min);
+ for(const x of jefesDeVuelta(E)){registrar(x);aviso(x,1)}
  for(let t=Math.floor(antes/60)+1;t<=Math.floor(E.min/60);t++){const h=fecha(t*60-1+1).h;
   if(h===22)aviso("Suena la Campana del Refugio. Es hora de buscar techo.");
   if(h===0){const r=recursos(E.pj);if(!E.bajoTecho&&mjOcupado()&&(CB||MJ.cbRem)&&!MJ.duelo){MJ.tiron=1;aviso("Medianoche. El Tirón te alcanza en plena pelea: lo notarás al terminar.")}else if(!E.bajoTecho){E.pj.mana=Math.max(0,E.pj.mana-Math.floor(r.mana/2));E.pj.energia=Math.max(0,E.pj.energia-Math.floor(r.energia/2));aviso("Medianoche. Sientes el Tirón: pierdes la mitad de tu Maná y tu Energía.");efectoTiron(false)}else{aviso("Medianoche. Bajo techo, el Tirón apenas te roza.");efectoTiron(true)}}
@@ -2084,7 +2086,7 @@ function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].
  const nombreN=n>1?`${n} ${S.nombre.toLowerCase().replace(/^(\S+)/,m=>m.endsWith("o")||m.endsWith("e")?m+"s":m.endsWith("a")?m+"s":m+"es")}`:S.nombre.toLowerCase();
  const d=document.createElement("div");d.id="escena";d.innerHTML=`<div class="esc-caja"><canvas width="${W_ESC*2}" height="${H_ESC*2}"></canvas>
   <div class="esc-banda arriba"></div><div class="esc-banda abajo"></div>
-  <div class="esc-titulo">${du?"Duelo de entrenamiento contra "+esc(S.nombre):S.jefe?"¡"+esc(S.nombre)+"!":"¡Te salen al paso "+esc(nombreN)+"!"}${C.lobunas?"<small>Criaturas alteradas: están más fuertes</small>":""}</div>
+  <div class="esc-titulo">${du?"Duelo de entrenamiento contra "+esc(S.nombre):S.jefe?"¡"+esc(C.enem[0].nombre)+"!":"¡Te salen al paso "+esc(nombreN)+"!"}${C.lobunas?"<small>Criaturas alteradas: están más fuertes</small>":""}</div>
   <div class="esc-log" id="cbLog" aria-live="polite"></div>
   <div id="cbCartas"></div>
   <div class="esc-pie"><div class="esc-yo" id="cbYo"></div><div class="esc-info" id="cbInfo"></div><div class="esc-menu" id="cbMenu"></div></div></div>`;
@@ -2303,10 +2305,10 @@ function terminarCombate(C){if(PROBADOR){if(CB!==C)return;CB=null;cerrarEscena(C
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con ${recN()} al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
  {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
- morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length;if(jefe){(E.vencidos=E.vencidos||[]).push(C.ent.esp);evento(`${pj.nombre} derrotó a ${ESPECIES[C.ent.esp].nombre}.`);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
+ morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length,quien=jefe?(C.enem.find(m=>m.esp===C.ent.esp)||ESPECIES[C.ent.esp]).nombre:"",adios=jefe?despedidaJefe(C.ent.esp,(C.enem.find(m=>m.esp===C.ent.esp)||{}).vez):"";if(jefe){jefeCae(E,C.ent.esp);evento(`${pj.nombre} derrotó a ${quien}.`);if(adios)registrar(adios);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
  if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(mjActivo()?0:TIEMPO.combate); // en red el reloj ya corrió durante la pelea
  registrar(`Vences a ${caidos.length>1?caidos.length+" × ":""}${ESPECIES[C.ent.esp].nombre.toLowerCase()}: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+Object.entries(items.reduce((o,i)=>(o[i.nombre]=(o[i.nombre]||0)+(i.n||1),o),{})).map(([n,k])=>n+(k>1?" ×"+k:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);avisos.forEach(registrar);{const m=practicarArma(pj,caidos.map(x=>x.N));if(m)registrar(m)}
- abrirModal(`<h2>¡Victoria!</h2><p class="cb-n"></p><p>Ganas <b>${xp} XP</b>${nHum>1?` (×${String(XP_GRUPO).replace(".",",")} por ir en grupo)`:nNpc?` (repartida entre ${nNpc+1})`:""}${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>
+ abrirModal(`<h2>¡Victoria!</h2><p class="cb-n"></p>${adios?`<p>${esc(adios)}</p>`:""}<p>Ganas <b>${xp} XP</b>${nHum>1?` (×${String(XP_GRUPO).replace(".",",")} por ir en grupo)`:nNpc?` (repartida entre ${nNpc+1})`:""}${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>
   ${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+(i.n>1?" ×"+i.n:"")).join(", ")}.</p>`:"<p class=\"nota\">No dejó nada útil.</p>"}
   ${sinSitio.length?`<p class="alerta">La bolsa está llena: dejas ${sinSitio.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}
   ${sube?`<p class="alerta">¡Subes al nivel ${pj.nivel}! Tienes puntos para repartir en la pestaña Personaje.</p>`:""}
@@ -2900,7 +2902,7 @@ function mundoTxt(k){if(!MUNDO[k]||mjMio("m:"+k))return MUNDO[k]||"";return k===
 function mjMundo(){const yo=E.multi.jid,H=histH(),Z=zonaUsos(),P=H.por=H.por||{},ahora=Date.now();
  if(!CB&&!MJ.cbRem&&MJ.muPend){const l=Object.values(MJ.muPend);MJ.muPend=null;l.forEach(mundoMsg)} // en pleno combate espera: no adelanta el final
  const marca=(t,l)=>[...new Set(l)].sort().map(k=>[k,P[t+k]=P[t+k]||yo]);
- const d={v:marca("v:",E.vencidos||[]),f:marca("f:",Object.keys(H.flags).filter(k=>!esPersonal(k))),m:marca("m:",Object.keys(H.mundo)),
+ const d={v:marca("v:",E.vencidos||[]),r:Object.keys(E.regresos||{}).sort().map(k=>[k,E.regresos[k].n,E.regresos[k].t]),f:marca("f:",Object.keys(H.flags).filter(k=>!esPersonal(k))),m:marca("m:",Object.keys(H.mundo)),
   h:Object.keys(H.hechas).sort().map(k=>{const h=H.hechas[k];return[k,h.dia,h.eleccion,h.por=h.por||yo]}),
   z:Object.keys(Z.hecho).sort(),d:Object.keys(Z.dia).filter(k=>!k.startsWith("yo:")).sort().map(k=>[k,Z.dia[k]]),c:Object.keys(E.cajas||{}).sort().map(k=>{const c=E.cajas[k];return[k,c.c,c.dia,c.n||0]})},s=JSON.stringify(d);
  let n=0;for(let i=0;i<s.length;i++)n=(n*31+s.charCodeAt(i))|0;MJ.mh=n;
@@ -2910,8 +2912,12 @@ function mjMundo(){const yo=E.multi.jid,H=histH(),Z=zonaUsos(),P=H.por=H.por||{}
 function mundoMsg(m){histViv();const H=histH(),Z=zonaUsos(),P=H.por=H.por||{},l=x=>(Array.isArray(x)?x:[]).slice(0,400).filter(Array.isArray),id=k=>typeof k==="string"&&/^[a-z0-9][\w:,]{0,60}$/i.test(k);
  const quien=p=>p==="*"||mjMiembro(p)?p:m.de,une=(t,k,p)=>{p=quien(p);if(!P[t+k]||p<P[t+k])P[t+k]=p},nuevos=[];let abierto=0;
  l(m.v).forEach(([k,p])=>{if(!id(k)||!Object.hasOwn(ESPECIES,k)||!ESPECIES[k].jefe)return;une("v:",k,p);if((E.vencidos=E.vencidos||[]).includes(k))return;
-  E.vencidos.push(k);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.spawn.jefe&&e.esp===k));evento(`${mjNombre(quien(p))} derrotó a ${ESPECIES[k].nombre}.`);nuevos.push(`${mjNombre(quien(p))} ha derrotado a ${ESPECIES[k].nombre}. Ha caído para todos.`);
+  jefeCae(E,k);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.spawn.jefe&&e.esp===k));evento(`${mjNombre(quien(p))} derrotó a ${ESPECIES[k].nombre}.`);nuevos.push(`${mjNombre(quien(p))} ha derrotado a ${ESPECIES[k].nombre}. Ha caído para todos.`);
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===k&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]=mi.n;nuevos.push(`Misión cumplida: ${mi.titulo}. Vuelve con ${recN()} al gremio a cobrar.`)}})});
+ // jefes que regresan: manda quien lleve más derrotas; a igualdad, la fecha de vuelta más temprana
+ l(m.r).forEach(([k,n,t])=>{if(!id(k)||!Object.hasOwn(REGRESO,k)||!(E.vencidos||[]).includes(k))return;n=mjNum(n,0,9999);t=mjNum(t,0,1e9);const R=E.regresos=E.regresos||{},mia=R[k];
+  if(!n||mia&&(mia.n>n||mia.n===n&&mia.t<=t))return;R[k]={n,t,av:mia&&mia.n===n?mia.av:0};
+  if(E.min<t)ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.spawn.jefe&&e.esp===k));if(mia&&n>mia.n)nuevos.push(`${ESPECIES[k].nombre}: otra vez derrotado, para todos.`)});
  l(m.f).forEach(([k,p])=>{if(!id(k)||esPersonal(k))return;une("f:",k,p);if(!H.flags[k]&&sucesoPor(k))registrar(`${mjNombre(quien(p))} decidió algo por los caminos: ${sucesoPor(k).tema}.`);if(!H.flags[k]&&k.startsWith("mz_"))abierto=1;H.flags[k]=H.flags[k]||1});
  l(m.m).forEach(([k,p])=>{if(!id(k)||!Object.hasOwn(MUNDO,k))return;une("m:",k,p);if(H.mundo[k])return;H.mundo[k]=1;const t=mundoTxt(k);if(t)nuevos.push("En el pueblo: "+t)});
  l(m.h).forEach(([k,dia,t,p])=>{const b=HISTORIAS.find(b=>b.id===k);if(!b)return;const h={dia:+dia||0,eleccion:typeof t==="string"?t.slice(0,200):"",por:quien(p)},mia=H.hechas[k];
@@ -3133,7 +3139,7 @@ function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
  if(esNoche())contar("noche");if(res!=="victoria"){contar("combates");contar("huidas");registrar("El grupo huye del combate.");guardar();actualizarPanel();aviso("Escapáis del combate.",1);return}
  const cobre=Math.round(num(m.cobre,0,1e7)*(1+(rzPJ(pj).oro||0))),xp=num(m.xp,0,1e6),items=(Array.isArray(m.items)?m.items:[]).slice(0,40).map(trLimpia).filter(Boolean);
  pj.cobre+=cobre;const sin=items.filter(it=>!aBolsa(pj,it)),sube=ganarXP(pj,xp);
- (Array.isArray(m.caidos)?m.caidos:[]).slice(0,12).forEach(esp=>{if(!ESPECIES[esp])return;bestDe(esp).derrotados++;if(ESPECIES[esp].jefe&&!(E.vencidos||[]).includes(esp)){(E.vencidos=E.vencidos||[]).push(esp);ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.esp===esp));evento(`${pj.nombre} derrotó a ${ESPECIES[esp].nombre}.`)}const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n&&!(E.misiones.inst||{})[mi.id])act[mi.id]++});encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===esp&&x.prog<x.n)x.prog++})});
+ (Array.isArray(m.caidos)?m.caidos:[]).slice(0,12).forEach(esp=>{if(!ESPECIES[esp])return;bestDe(esp).derrotados++;if(ESPECIES[esp].jefe){const vez=jefeVeces(E,esp),nom=REGRESO[esp]?nombreJefe(esp,vez):ESPECIES[esp].nombre;if(jefeCae(E,esp)){ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.esp===esp));evento(`${pj.nombre} derrotó a ${nom}.`);const x=despedidaJefe(esp,vez);if(x)registrar(x)}}const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n&&!(E.misiones.inst||{})[mi.id])act[mi.id]++});encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===esp&&x.prog<x.n)x.prog++})});
  try{contar("combates");if((Array.isArray(m.caidos)?m.caidos:[]).some(e=>["jefe","elite"].includes((ESPECIES[e]||{}).rango)))contar("jefes")}catch(e){}if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(0);
  registrar(`Vences en grupo: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+items.map(i=>i.nombre+((i.n||1)>1?" ×"+i.n:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);{const n=practicarArma(pj,(Array.isArray(m.caidos)?m.caidos:[]).filter(e=>ESPECIES[e]).map(e=>ESPECIES[e].nivel));if(n)registrar(n)}
  abrirModal(`<h2>¡Victoria!</h2><p>Ganas <b>${xp} XP</b>${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+((i.n||1)>1?" ×"+i.n:"")).join(", ")}.</p>`:'<p class="nota">No os dejó nada útil.</p>'}${sin.length?`<p class="alerta">La bolsa está llena: dejas ${sin.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}${sube?`<p>¡Subes al nivel ${pj.nivel}!</p>`:""}<div class="botones"><button id="ok">Seguir</button></div>`);
@@ -3144,7 +3150,7 @@ function remCola(R,fn){R.cola=(R.cola||Promise.resolve()).then(()=>MJ.cbRem===R?
 const remAliado=(R,a)=>{const A={nombre:a.n,id:a.npc,ap:a.jid?(MJ.rem[a.jid]||{}).a:null,estados:{},mods:[]};remPoner(A,a);return A};
 const remPoner=(c,f)=>Object.assign(c,{vida:f.f?0:f.v,vidaMax:f.vm,mana:f.m,manaMax:f.mm,ene:f.e,eneMax:f.em});
 const remEnem=e=>{const m=crearMonstruo(e.esp,e.N?e.N-ESPECIES[e.esp].nivel:0); // con su nivel real, para que el daño estimado sea el bueno
- m.vida=e.f?0:e.v;m.vidaMax=e.vm;return m};
+ m.vida=e.f?0:e.v;m.vidaMax=e.vm;if(typeof e.n==="string")m.nombre=e.n.slice(0,60);return m};
 // Pone la escena como la tiene el anfitrión y añade a quien acabe de entrar, sin tocar el turno.
 function remEstado(R,st){const C=R.C,k=st.al.findIndex(a=>a.jid===E.multi.jid);if(k<0||!C.vivo)return;const otros=st.al.filter((_,i)=>i!==k);
  for(let i=C.alis.length;i<otros.length+1;i++){const A=remAliado(R,otros[i-1]),p=POS_ALI[i]||POS_ALI[0];let img;try{img=spritePJ(A.ap||NPCS[A.id].a,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}C.alis.push(A);C.actAli.push({c:A,img,x:p[0],y:p[1],s:1.3,dx:0,dy:0,a:1,fl:0,vacio:0,ali:1})}
