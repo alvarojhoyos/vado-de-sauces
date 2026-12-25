@@ -62,8 +62,8 @@ const ovalo=(m,cx,cy,rx,ry,k,solo)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++
 // ---------- Laderas de Ceniza (niveles 1-4) ----------
 {const m=campo("laderas_1","Laderas de Ceniza · El Barrido","laderas","llanos_1","faldas","ceniza");
  salpica(m,"grava",433,.04);rect(m,"tierra",19,14,21,2);rect(m,"tierra",19,0,2,16);for(let y=0;y<12;y++)rect(m,"lava",6+Math.round(Math.sin(y/1.9)),y,2,1);rect(m,"lava",6,12,6,2);for(let y=14;y<30;y++)rect(m,"lava",10+(y>17&&y<24?0:Math.round(Math.sin((y-14)/2.1))),y,2,1);rect(m,"puente",10,20,2,2);m.risco="ceniza";
- m.inicio=[38,15];montana(m,{base:"ceniza",capas:[{o:[[20,15,60,60]],alto:0},{o:[[31,6,9,6.5],[0,30,6,3.5],[40,30,5,3.5],[0,0,4,4]],alto:84}],escaleras:[{x:24,y:10,w:2,h:3,dir:"n"},{x:32,y:11,w:3,h:3,dir:"no"}],saltos:[[28,3]],huecos:[{o:[[2.6,11,1.7,1.4]],alto:64,fondo:"lava"}]});
- pon(m,"sacos",[[25,18],[27,19]]);pon(m,"arbol_muerto",[[15,6],[30,7],[34,22]],fijo);pon(m,"roca",[[13,10],[24,5],[28,25],[16,24],[36,10]]);pon(m,"arbusto",[[23,20],[31,18],[35,26],[26,9],[33,4],[17,20]]);obj(m,"carro",31,11);
+ m.inicio=[38,15];montana(m,{base:"ceniza",capas:[{o:[[20,15,60,60]],alto:0},{o:[[31,6,9,6.5],[0,30,6,3.5],[40,30,5,3.5],[0,0,4,4]],alto:84}],escaleras:[{x:24,y:10,w:2,h:3,dir:"n"},{x:32,y:11,w:3,h:3,dir:"no"}],huecos:[{o:[[2.6,11,1.7,1.4]],alto:64,fondo:"lava"}]});
+ pon(m,"sacos",[[25,18],[27,19]]);pon(m,"arbol_muerto",[[15,6],[30,7],[34,22]],fijo);pon(m,"roca",[[13,10],[24,5],[28,25],[16,24],[36,10]]);pon(m,"arbusto",[[23,20],[31,18],[35,26],[26,9],[33,4],[17,20]]);obj(m,"carro",29,8);
  cerco(m,borde,[[39,14],[39,15],[19,0],[20,0],[6,0],[7,0],[10,29],[11,29]]);
  obj(m,"cartel",36,17,{texto:"Este: Hornalba. Norte: más ladera. Oeste: lava. No hay nada interesante en la lava. Siempre hay alguien que pregunta."});
  m.salidas.push(salida(39,14,1,2,"ho_plaza",[1,12],"der"),salida(19,0,2,1,"laderas_2",[19,28],"arriba"));
