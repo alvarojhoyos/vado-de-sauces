@@ -51,6 +51,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Misiones, oficios, cripta | `misiones.js` |
+| Comerciantes ambulantes en los caminos | `ambulantes.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
 | Diálogos | `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |

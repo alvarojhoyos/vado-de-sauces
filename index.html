@@ -588,6 +588,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/aurelia-encargos.js"></script>
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
+<script src="ambulantes.js"></script>
 <script src="cronica.js"></script>
 <script src="forja.js"></script>
 <script src="fragua.js"></script>
@@ -709,6 +710,7 @@ function moverNPCs(dt){
  escoltaTick();
  rutAcum+=dt;const chequeo=rutAcum>=1;if(chequeo)rutAcum=0;
  const hablando=typeof charla!=="undefined"&&charla&&charla.id;
+ if(chequeo)ponerAmbulantes();
  // una vez por segundo: salen de casa por la mañana, entran en la taberna y se van de ella
  if(chequeo)for(const[id,r]of Object.entries(RUTINAS)){if(acompana(id)||mjLleva(id))continue;const e=ents.find(x=>x.tipo==="npc"&&x.id===id),d=dondeNPC(id);
   if(E.mapa===r.mapa){if(!e&&d==="puesto"&&libre(r.casa[0],r.casa[1]))ents.push(npcNuevo(id,r.casa[0],r.casa[1],"abajo"))}
@@ -748,8 +750,13 @@ function crearEntidades(){
    ents.push(r?npcNuevo(n.id,n.x,n.y,n.dir):{tipo:"npc",id:n.id,x:n.x,y:n.y,px:n.x*T,py:n.y*T,dir:n.dir,paso:0,sol:1})});
   Object.entries(RUTINAS).forEach(([id,r])=>{if(acompana(id)||mjLleva(id))return;if(r.tarde&&r.tarde.mapa===E.mapa&&dondeNPC(id)==="tarde")ents.push(npcNuevo(id,r.tarde.pos[0],r.tarde.pos[1],"abajo"))});
   [...grupoIds(),E.escolta&&E.escolta.id].filter(id=>id&&NPCS[id]).forEach(id=>{const t=casillaCercaDelJugador(null)||[jugador.x,jugador.y+1];const c=npcNuevo(id,t[0],t[1],"abajo");c.sol=0;ents.push(c)});
+ ponerAmbulantes();
  poblar();
 }
+// Comerciantes ambulantes (ambulantes.js): aparecen o se van según el día y la hora.
+function ponerAmbulantes(){const l=window.ambulantesEn?ambulantesEn(E.mapa,mapa,fecha(E.min)):[];
+ ents=ents.filter(e=>e.tipo!=="npc"||!NPCS[e.id].ambulante||(charla&&charla.id===e.id)||l.some(a=>a.id===e.id));
+ l.forEach(a=>{if(!ents.some(e=>e.tipo==="npc"&&e.id===a.id)&&libre(a.x,a.y))ents.push({tipo:"npc",id:a.id,x:a.x,y:a.y,px:a.x*T,py:a.y*T,dir:"abajo",paso:0,sol:1})})}
 function poblar(solo){(mapa.spawns||[]).forEach((s,si)=>{if(solo==="normales"&&s.jefe||s.cuando&&!s.cuando())return;if(s.jefe&&(E.vencidos||[]).includes(s.especie))return;const muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
   for(let i=0;i<s.n-muertos;i++)nacer(s,si,0)});
 }
@@ -1355,6 +1362,7 @@ function saludoBase(id){const lx=listosDe(id)[0];if(lx)return`—¡Ah, eres tú!
  if(m&&misionLista(m))return`—¡Volviste! Por tu cara, diría que traes buenas noticias de «${m.titulo}». ¿Vienes a entregarlo?`;
  const va=m&&`—¿Qué tal va «${m.titulo}»? Cuando lo termines, ven a verme y te pago.`;
  if(SALUDOS[id]&&((E.relaciones[id]||{}).saludado||((E.relaciones[id]||{}).recuerdos||[]).length)){const C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},x=elegirSaludo([...(va?[["mision:"+m.id,va]]:[]),...saludosDe(id,histEstado(),b=>(histH().hechas[b]||{}).dia||0)],r.sal=r.sal||[]);gestoSaludo=x[1];return genSal(x[0])}
+ if(NPCS[id].ambulante){const R=E.relaciones[id]||{},o=NPCS[id].otra,t=R.saludado?o[fecha(E.min).diaAbs%o.length]:NPCS[id].saludo;R.saludado=1;return genSal(t)}
  if(E.relaciones[id])E.relaciones[id].saludado=1; // la primera vez, el saludo de su ficha; después, saludos.js
  const hs=histSaludo(id);if(hs)return hs;if(va)return va;
  if(esRecep(id)&&E.gremio)return"—¡Hola de nuevo! ¿Vienes por trabajo? Los avisos están en el tablón; elige uno y me lo pides.";
@@ -1413,7 +1421,7 @@ function pruebaMision(m){if(!m||!m.esp||!ESPECIES[m.esp]||!(m.n===1||ESPECIES[m.
  return[...E.pj.inventario,...Object.values(E.pj.equipo||{})].find(i=>i&&(i.prueba===m.esp||(i.id&&ids.includes(i.id))||String(i.nombre||"").toLowerCase().includes(nom)))||null}
 function mostrarPrueba(m,it){E.misiones.activas[m.id]=m.n;linea("yo",`Ya está hecho. Mira: ${it.nombre}.`);setTimeout(()=>entregarMision(m),900)}
 function opcionesBase(id){const m=esRecep(id)&&E.gremio&&misionActiva(),pr=m&&!misionLista(m)&&pruebaMision(m);
- return[...histOpciones(id),...opcionesCompania(id),...opcionesEscolta(id),...(m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]),...(pr?[[`Ya lo hice: mostrarle ${pr.nombre}`,()=>mostrarPrueba(m,pr)]]:[]),...listosDe(id).map(x=>[`Vengo a entregar «${x.titulo}»`,()=>entregarEncargo(x)])]}
+ return[...(NPCS[id].ambulante?[["¿Dónde estarás mañana?",()=>{linea("yo","¿Dónde estarás mañana?");linea(id,`—Si no me entretiene nadie, en ${MAPAS[zonaAmbulante(id,fecha(E.min).diaAbs+1)].nombre}. De día, claro.`)}]]:[]),...histOpciones(id),...opcionesCompania(id),...opcionesEscolta(id),...(m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]),...(pr?[[`Ya lo hice: mostrarle ${pr.nombre}`,()=>mostrarPrueba(m,pr)]]:[]),...listosDe(id).map(x=>[`Vengo a entregar «${x.titulo}»`,()=>entregarEncargo(x)])]}
 const listosDe=id=>encargosVivos().filter(x=>x.npc===id&&x.tipo!=="recado"&&encListo(x));
 // Entregar un encargo de la gente: frase fija, paga el motor y queda en la memoria.
 function entregarEncargo(x){const id=x.npc,out={lineas:[]},err=accionMision({accion:"completar",id:x.id},id,out),N=NPCS[id];
@@ -2124,7 +2132,7 @@ const fmtPeso=p=>(Math.round(p*10)/10).toString().replace(".",",");
 // La caja es una sola para todo el grupo: cada compra o venta se avisa a los demás (n = movimientos ya contados).
 function moverCaja(id,d,ajeno){const c=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);c.c=Math.max(0,c.c+d);c.n=(c.n||0)+1;if(ajeno)verCaja(id);else mjEnviar("ca",{id,d})}
 function verCaja(id){const e=$("cajaT");if(e&&e.dataset.t===id)e.textContent=dinero(E.cajas[id].c)}
-const factorTienda=id=>factorEconomia(E.mapa)*factorCronica(id,E,fecha(E.min).diaAbs); // la economía del lugar y lo que pasa en el pueblo (cronica.js)
+const factorTienda=id=>factorEconomia(E.mapa)*factorCronica(id,E,fecha(E.min).diaAbs)*(TIENDAS[id].recargo||1); // la economía del lugar y lo que pasa en el pueblo (cronica.js)
 function abrirTienda(id){const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];const lista=T.vende(pj);lista.forEach(it=>{if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1});const C=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);
  const ico=k=>`<canvas class="ico" width="32" height="32" data-i="${k}"></canvas>`;
  abrirModal(`<h2>${esc(T.nombre)}</h2><p class="papel">${esc(N.nombre)} · Llevas <b>${dinero(pj.cobre)}</b> · Bolsa ${pj.inventario.length}/${BOLSA_MAX} · Caja de la tienda <b id="cajaT" data-t="${id}">${dinero(C.c)}</b></p>
@@ -2167,6 +2175,7 @@ function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entrie
  ...(A.posada.npc===id&&!(A.id===E.aldea&&miCasa())?[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]]:[]),
  ...(A.comida===id?[["Comer un guiso (3 c)",comer]]:[]),
  ...de(A.tiendas,([k,t])=>[t.accion||"Comerciar",()=>abrirTienda(k)]),
+ ...(NPCS[id].ambulante?[["Comerciar",()=>abrirTienda(id)]]:[]),
  ...de(A.mesas,([k,m])=>[m.accion||m.verbo,usarMesa(k)])]}
 // Ventana de pesca (pesca.js): vive fuera de este bloque, así que recibe aquí lo que usa del juego.
 JP={ritmo:RITMO_QUIETO,W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
