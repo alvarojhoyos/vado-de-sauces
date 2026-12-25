@@ -637,6 +637,7 @@ function objArte(o){
  else if(o.tipo==="flores_obj")a=PROP.flores();else if(o.tipo==="tablon_int")a=PROP.tablon();else if(o.tipo==="mostrador")a=PROP.mostrador(o.w||3);else a=PROP[tp]();
  return CACHE[k]={img:lienzo(a.px),ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego}}
 function solidosDe(o){
+ if(o.tipo==="sauce")return huellaSauce(o);
  if(o.solido)return o.solido;{const h=huellaObj(o,objArte);if(h)return h} // por dónde se pisa = lo que se ve
  if(o.tipo==="casa"){const s=[];for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++)s.push([o.x+i,o.y-j]);return s}
  if(o.tipo==="mostrador"){const s=[];for(let i=0;i<(o.w||3);i++)s.push([o.x+i,o.y]);return s}
@@ -1026,15 +1027,19 @@ function dibujar(){
  // fuego animado
  mapa.dibujables.forEach(({o,a})=>{if(!a.fuego)return;const x=o.x*T+a.ox+a.fuego[0]-cam.x,y=o.y*T+a.oy+a.fuego[1]-cam.y;for(let i=0;i<6;i++){const h=4+((reloj*12+i*3)%6);ctx.fillStyle=i%2?"#f6b04a":"#e0602a";ctx.fillRect(x-9+i*3,y-h,2,h)}});
 }
-let pausaHasta=0,quieto=0;
+let pausaHasta=0,quieto=0,giro=0,andando=false,toque=null;const T_GIRO=.16; // lo que hay que mantener una dirección nueva para que, además de girar, camine
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
 function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
- if(bloqueo||TITULO||PAUSA_RED)pausaHasta=reloj+.8;
+ if(bloqueo||TITULO||PAUSA_RED){pausaHasta=reloj+.8;toque=null;andando=false}
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
   if(jugador.mov){jugador.mov.t+=dt/((teclas.correr||opc.correr?T_PASO.correr:T_PASO.caminar)*(jugador.mov.ritmo||1));if(jugador.mov.t>=1)jugador.mov=null}
-  if(!jugador.mov){const d=teclas.arriba?"arriba":teclas.abajo?"abajo":teclas.izq?"izq":teclas.der?"der":null;
-   if(d){ruta=[];intentarPaso(d)}else if(ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
+  if(!jugador.mov){const h=teclas.arriba?"arriba":teclas.abajo?"abajo":teclas.izq?"izq":teclas.der?"der":null,d=h||toque;toque=null;
+   if(d){ruta=[];
+    // pulsación corta: solo gira; si la tecla sigue apretada (o ya mirabas hacia ahí) camina. Andando se cambia de rumbo sin parar.
+    if(jugador.dir!==d){jugador.dir=d;giro=andando?0:reloj+T_GIRO;if(!h)giro=Infinity}else if(!h)giro=0;
+    if(reloj>=giro){andando=true;intentarPaso(d)}else if(!h)giro=0}
+   else if(andando=false,giro=0,ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
   ents.forEach(e=>{if(e.tipo==="npc"&&e.mov&&!e.ajeno){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
   moverMonstruos(reloj<pausaHasta||!$("aviso").hidden?0:dt);moverNPCs(reloj<pausaHasta||!$("aviso").hidden?0:dt);
   // T14/T72: el reloj corre aunque estés quieto, a la mitad del ritmo que caminando; en menús, charlas y textos se detiene
@@ -1046,12 +1051,12 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
 const TECLA={ArrowUp:"arriba",KeyW:"arriba",ArrowDown:"abajo",KeyS:"abajo",ArrowLeft:"izq",KeyA:"izq",ArrowRight:"der",KeyD:"der"};
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;if(bloqueo){if(e.code==="Escape"&&bloqueo.cerrable)cerrarModal();return}
  if(e.code==="Escape"&&E){abrirOpciones();return}
- if(e.key==="Shift")teclas.correr=1;if(TECLA[e.code]){teclas[TECLA[e.code]]=1;e.preventDefault()}if(e.code==="KeyE"||e.code==="Space"){interactuar();e.preventDefault()}});
+ if(e.key==="Shift")teclas.correr=1;if(TECLA[e.code]){teclas[TECLA[e.code]]=1;if(!e.repeat)toque=TECLA[e.code];e.preventDefault()}if(e.code==="KeyE"||e.code==="Space"){interactuar();e.preventDefault()}});
 addEventListener("keyup",e=>{if(e.key==="Shift")teclas.correr=0;if(TECLA[e.code])teclas[TECLA[e.code]]=0});
 addEventListener("blur",()=>teclas={});
 // controles táctiles: cruceta y botón de acción (solo se ven en pantallas táctiles, ver CSS #tactil)
 $("vista").insertAdjacentHTML("beforeend",`<div id="tactil"><div class="cruz">${[["arriba","▲"],["izq","◀"],["der","▶"],["abajo","▼"]].map(([d,t])=>`<button data-dir="${d}" aria-label="Mover ${d}">${t}</button>`).join("")}</div><button id="tAccion" aria-label="Hablar o interactuar">✋</button><button id="tCorrer" aria-pressed="false" aria-label="Correr">🏃</button><button id="tOpc" aria-label="Opciones">⚙</button></div>`);
-document.querySelectorAll("[data-dir]").forEach(b=>{const d=b.dataset.dir;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);teclas[d]=1};b.onpointerup=b.onpointercancel=()=>{teclas[d]=0}});
+document.querySelectorAll("[data-dir]").forEach(b=>{const d=b.dataset.dir;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);teclas[d]=1;toque=d};b.onpointerup=b.onpointercancel=()=>{teclas[d]=0}});
 $("tAccion").onclick=()=>{if(!bloqueo)interactuar()};
 // opciones del teléfono: tipo de mando y correr (se guardan aparte de la partida)
 const OPC_K="vado_opciones";let opc={mando:"cruceta",correr:0,autoUnir:0};try{Object.assign(opc,JSON.parse(localStorage.getItem(OPC_K)||"{}"))}catch(e){}

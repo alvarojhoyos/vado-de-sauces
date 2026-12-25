@@ -57,13 +57,32 @@ function tenirVarios(n,cols){const k=n+cols.join("");if(_tinte[k])return _tinte[
 // Arma y escudo dibujados por código sobre una figura externa, junto a las manos de la figura quieta (64x80, pies en y=76).
 const nadaEq=v=>!v||v==="nada"||v==="no",_equipo={};
 const MANO_BAJA={enano:7,mediano:8,gnomo:10}; // las razas bajas tienen las manos más abajo
+// Manos de la figura: manchas de piel por debajo de la cabeza y por encima de los pies, buscadas en el dibujo original (sin teñir) de ese cuadro,
+// para que el arma se mueva con la mano en cada paso. Cada una: {x,y} centro del puño, n tamaño y px los píxeles que se repintan sobre el arma.
+const LARGA={lanza:46,baculo:43}; // en las armas largas la mano corre por el asta, para que la punta no se salga del dibujo
+const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[n],c=document.createElement("canvas");c.width=64;c.height=80;const g=c.getContext("2d");g.drawImage(im,0,0);
+ const d=g.getImageData(0,0,64,80).data,piel=new Uint8Array(5120),visto=new Uint8Array(5120),res=[];
+ for(let i=0;i<5120;i++){const o=i*4;if(!d[o+3])continue;const v=(d[o]<<16)|(d[o+1]<<8)|d[o+2];if(!COD_FIJO.has(v)&&(COD_GRUPO[v]??grupoMatiz(d[o],d[o+1],d[o+2]))===0)piel[i]=1}
+ for(let i=0;i<5120;i++){if(!piel[i]||visto[i])continue;const q=[i];visto[i]=1;for(let k=0;k<q.length;k++){const x=q[k]%64,y=q[k]/64|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,Y=y+b,j=Y*64+X;if(X>=0&&Y>=0&&X<64&&Y<80&&piel[j]&&!visto[j]){visto[j]=1;q.push(j)}}}
+  const arriba=q[0]/64|0;if(q.length<6||arriba<32||arriba>=(n.includes("halfling")?61:65))continue; // cabeza y cuello, o pies descalzos
+  const abajo=Math.max(...q.map(j=>j/64|0)),px=q.filter(j=>(j/64|0)>abajo-7); // el puño es lo de abajo; lo de arriba, antebrazo
+  res.push({n:q.length,px,x:Math.round(px.reduce((s,j)=>s+j%64,0)/px.length),y:Math.round(px.reduce((s,j)=>s+(j/64|0),0)/px.length)})}
+ return _manos[n]=res}
 function equipoSobrePJ(k,im,o,d){const key=k+im._k+o.arma+o.escudo;if(_equipo[key])return _equipo[key];
  const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo,b=MANO_BAJA[o.raza]||0;
- if(d==="frente"){escudo64(tf,e,13,44+b,20);if(a)arma64(tf,a,47,52+b,19)}
- else if(d==="lado"){escudo64(tb,e,22,42+b,1,true);if(a)arma64(tf,a,28,54+b,9)}
- else{if(a)arma64(tb,a,14,55+b,1);escudo64(tf,e,49,46+b,20)}
+ // qué mano lleva qué: el arma va siempre en la misma (de frente, a la derecha de la pantalla; de espaldas, a la izquierda; de lado, la del brazo cercano)
+ const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=[...M].sort((p,q)=>q.n-p.n)[0];
+ const refl=m=>m&&{x:63-m.x,y:m.y}; // mano tapada en ese cuadro: a la misma altura que la otra
+ const mA=d==="frente"?dcha||refl(izda):d==="lado"?cerca:izda||refl(dcha),mE=d==="frente"?izda:d==="espalda"?dcha:null;
+ const empuna=(t,x,y,z)=>{if(a)arma64(t,a,mA?mA.x-1:x,mA?Math.max(mA.y-1,LARGA[a]||0):y,z)}; // sin mano a la vista, en su sitio de siempre
+ if(d==="frente"){escudo64(tf,e,mE?mE.x:13,mE?mE.y-6:44+b,20);empuna(tf,47,52+b,19)}
+ else if(d==="lado"){escudo64(tb,e,22,42+b,1,true);empuna(tf,28,54+b,9)}
+ else{empuna(tb,14,55+b,1);escudo64(tf,e,mE?mE.x:49,mE?mE.y-6:46+b,20)}
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");
- x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);c._k=key;return _equipo[key]=c}
+ x.drawImage(lienzoDe(tb.contorno().g),0,0);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);
+ // los dedos se repintan encima del arma (con su contorno): así se ve agarrada y no flotando delante
+ if(a&&mA&&mA.px&&d!=="espalda"){const puno=new Set();for(const j of mA.px)for(const p of[0,-1,1,-64,64])puno.add(j+p);for(const j of puno)x.drawImage(im,j%64,j/64|0,1,1,j%64,j/64|0,1,1)}
+ c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
 // Maniquí + capas (19-12): cuerpo calvo de PixelLab con sus animaciones, maniqui_<g>_<cuerpo>_<dir>_<cuadro>, y encima capas de cabeza
 // hechas sobre su cuadro quieto: capa_<rostro|pelo|barba>_<id>_<g>_<cuerpo>_<dir>.
@@ -78,7 +97,7 @@ function capasManiqui(o,d,g,c){const capa=(t,id)=>`capa_${t}_${id}_${g}_${c}_${d
 function maniquiPJ(o,d,f,anim,g,c,cols){const base=`maniqui_${g}_${c}_${d}`,q=`${base}_0`;let m=`${base}_${f}`;if(anim&&ARTE[`${base}_${anim}`])m=`${base}_${anim}`;if(!ARTE[q]||!ARTE[m])return null;
  const K=capasManiqui(o,d,g,c);if(!K)return null;const L=[m,...K.encima];
  const k=L.join("|")+cols.join("");if(_capas[k])return _capas[k];const[qx,qy]=coronilla(q),[mx,my]=coronilla(m),dx=Math.round(mx-qx),dy=my-qy;
- const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:Math.max(dy,-Math.max(0,coronilla(n)[1])));cv._k=k;return _capas[k]=cv}
+ const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:Math.max(dy,-Math.max(0,coronilla(n)[1])));cv._k=k;cv._m=m;return _capas[k]=cv}
 // Maniquí que le toca (género y cuerpo) y sus colores: piel, túnica, pantalón y pelo.
 const datosPJ=o=>({g:o.genero==="femenino"?"f":"m",c:o.raza==="humano"?"mediano":o.raza==="mediano"?"halfling":o.raza,cols:[PIEL[o.piel]||PIEL.media,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]});
 function capasPJ(o,dir,paso,anim){const hum=o.raza==="humano";const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);

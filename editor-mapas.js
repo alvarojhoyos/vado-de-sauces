@@ -44,6 +44,7 @@ function objArte(o){
  else a=PROP[o.tipo]();
  return CACHE[k]={img:lienzo(a.px),ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego}}
 function solidosDe(o){
+ if(o.tipo==="sauce")return huellaSauce(o);
  if(o.solido)return o.solido;{const h=huellaObj(o,objArte);if(h)return h}
  if(o.tipo==="casa"){const s=[];for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++)s.push([o.x+i,o.y-j]);return s}
  if(o.tipo==="mostrador"){const s=[];for(let i=0;i<(o.w||3);i++)s.push([o.x+i,o.y]);return s}
