@@ -211,7 +211,6 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 #escena.listo .esc-pie{transform:none}
 .esc-yo,.esc-info{background:linear-gradient(#3e2a18ee,#24180cee);border:3px solid #6a4a2c;border-radius:8px;padding:6px 10px;color:#f3e2b8;overflow:auto;font-size:clamp(12px,1.1vw,15px)}
 .esc-yo{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-content:start;align-items:center}.esc-yo b{font-family:"Pixelify Sans"}.esc-yo label{font-size:.85em;color:#cdb88a}.esc-yo .chips{grid-column:1/-1;justify-content:start}
-.en-grupo.esc-pie{grid-template-columns:40% 1fr 32%}.en-grupo .esc-yo{grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}.cb-pj{display:grid;gap:3px;min-width:0}.cb-pj b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb-pj .mini{min-width:0;height:15px}.cb-pj .mini span{font-size:11px;line-height:15px;text-align:center}.cb-pj.caido{opacity:.45}
 #cbBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:65;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;background:#24180cf2;border:2px solid #d8b45a;border-radius:10px;padding:4px 14px;color:#f3e2b8;box-shadow:0 4px 16px #000a;width:max-content;max-width:calc(100vw - 130px)}#cbBar div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}#cbBar span{flex:1 1 auto}#cbBar button{padding:4px 14px}.op-auto{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.op-auto input{width:20px;height:20px;flex:none}#cbBar .op-auto{font-size:14px;min-height:36px}#cbBar button{min-height:36px}@media(pointer:coarse){#cbBar button,#cbBar .op-auto{min-height:44px}}body:has(#modal.m-charla) #cbBar{top:10px;bottom:auto}#modal{max-height:min(90vh,calc(100vh - 2*var(--cbBar,0px)))!important}#modal.m-charla{max-height:none!important}
 .esc-yo .mini i{transition:width .35s}.carta .mini i{transition:width .35s}
 .esc-info h4{margin:0 0 4px;font:700 1.15em "Pixelify Sans";color:#f6e39a}.esc-info p{margin:2px 0}.esc-info .efi{color:#ffd060;font-weight:700}
@@ -341,7 +340,6 @@ body{height:100dvh}
  .ch-pie{position:static;width:auto;padding:8px}.ch-dialogo{min-height:0}
  .esc-pie{position:fixed;top:56.25vw;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);padding:8px;gap:8px;background:#140e08}
  .esc-menu{grid-column:1/-1;grid-row:2}
- .en-grupo.esc-pie{grid-template-columns:1fr;grid-template-rows:auto auto auto}.en-grupo .esc-menu{grid-row:3}
  .esc-yo,.esc-info,.esc-menu>button,.esc-menu .fila-h{font-size:14px}
  .esc-menu>button{min-height:48px}
  .esc-log{width:94%}.esc-log p{font-size:12px}
@@ -1618,8 +1616,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
  const ico=(k,cls="ico")=>`<canvas class="${cls}" width="32" height="32" data-i="${k}"></canvas>`;
  if(pestana==="relaciones"){el.innerHTML=relacionesPanelHTML();el.querySelectorAll("details[data-m]").forEach(d=>d.addEventListener("toggle",()=>{d.open?relAbiertos.add(d.dataset.m):relAbiertos.delete(d.dataset.m)}));return}
  if(pestana==="registro"){const l=(E.registro||[]).slice().reverse(),u=E.ultTurno;
-  el.innerHTML=`<div class="reg-p"><h2>Registro</h2><p class="nota">Lo último que te ha pasado, lo más reciente arriba.</p>${u&&u.lineas.length?`<h3>Último turno de combate · ${esc(u.f)}</h3><ul>${u.lineas.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
-   <h3>Historia reciente</h3>${l.length?`<ul>${l.map(x=>`<li><small>${esc(x.f)}</small> ${esc(x.t)}</li>`).join("")}</ul>`:`<p class="nota">Aún no ha pasado nada que contar.</p>`}</div>`;return}
+  el.innerHTML=`<div class="reg-p"><h2>Registro</h2><p class="nota">Lo último que te ha pasado, lo más reciente arriba.</p><h3>Historia reciente</h3>${l.length?`<ul>${l.map(x=>`<li><small>${esc(x.f)}</small> ${esc(x.t)}</li>`).join("")}</ul>`:`<p class="nota">Aún no ha pasado nada que contar.</p>`}
+   ${u&&u.lineas.length?`<h3>Último turno de combate · ${esc(u.f)}</h3><ul>${u.lineas.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}</div>`;return}
  if(pestana==="personaje"){const P=combatientePJ(pj);
   el.innerHTML=`<div class="pj3"><section class="pj-retrato"><canvas id="mini" width="64" height="80"></canvas><h2>${esc(pj.nombre)}</h2><p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<20?`<p class="nota">Tu camino (subclase) puede revelarse desde el nivel 10 y seguro en el 20, según cómo juegues.</p>`:""}
    <p class="nivel">Nivel ${pj.nivel}</p><div class="xp"${tip(`Te faltan ${xpSubir(pj.nivel)-pj.xp} XP para el nivel ${pj.nivel+1}.`)}><i style="width:${100*pj.xp/xpSubir(pj.nivel)}%"></i><span>XP ${pj.xp}/${xpSubir(pj.nivel)}</span></div>
@@ -1961,9 +1959,9 @@ const EST_COLOR={Veneno:["#2f7a34"],Quemadura:["#c2561e"],Sangrado:["#a02828"],A
 const chVivo=c=>Object.keys(c.estados||{}).concat((c.mods||[]).map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[]);
 const chipsDe=l=>(l||[]).map(s=>{const c=EST_COLOR[s]||(/^Escudo/.test(s)?["#2f5fa0"]:["#2f7f6f"]);return`<em style="background:${c[0]};color:${c[1]||"#fff"}" data-est="${esc(s)}">${esc(s)}</em>`}).join("");
 function pintarYo(){const C=CB;if(!C)return;const P=C.pj,f=C.foto?C.foto.p:{v:P.vida,m:P.mana,e:P.ene,ch:chVivo(P)};
- const al=C.alis||[],q=$("cbYo"),col=(n,g,c)=>`<div class="cb-pj${g.v<=0?" caido":""}"><b>${esc(n)}</b>${barraMini(g.v,c.vidaMax,"v","Vida ")}${c.manaMax?barraMini(g.m,c.manaMax,"m","Maná "):""}${c.eneMax?barraMini(g.e,c.eneMax,"e","En. "):""}<div class="chips">${chipsDe(g.ch)}</div></div>`;
- q.parentNode.classList.toggle("en-grupo",!!al.length);q.style.setProperty("--n",1+al.length);
- q.innerHTML=al.length?col(P.nombre,f,P)+al.map((A,i)=>col(A.nombre.split(" ")[0],(C.alFoto||[])[i]||fotoC(A),A)).join(""):`<b>${esc(P.nombre)}</b> <small>nivel ${P.N}</small><label>Vida</label>${barraMini(f.v,P.vidaMax,"v")}<label>Maná</label>${barraMini(f.m,P.manaMax,"m")}<label>Energía</label>${barraMini(f.e,P.eneMax,"e")}<div class="chips">${chipsDe(f.ch)}</div>`}
+ // Solo tus barras: las de los compañeros van sobre sus cabezas. Sus estados sí se listan aquí, porque arriba no se dibujan.
+ const otros=(C.alis||[]).map((A,i)=>{const ch=((C.alFoto||[])[i]||fotoC(A)).ch;return ch&&ch.length?`<div class="chips"><small>${esc(A.nombre.split(" ")[0])}</small>${chipsDe(ch)}</div>`:""}).join("");
+ $("cbYo").innerHTML=`<b>${esc(P.nombre)}</b> <small>nivel ${P.N}</small><label>Vida</label>${barraMini(f.v,P.vidaMax,"v")}<label>Maná</label>${barraMini(f.m,P.manaMax,"m")}<label>Energía</label>${barraMini(f.e,P.eneMax,"e")}<div class="chips">${chipsDe(f.ch)}</div>`+otros}
 function pintarCartas(){const C=CB;if(!C)return;if(C.enem[C.sel]&&(C.enem[C.sel].vida<=0||C.enem[C.sel].fuera))C.sel=C.enem.findIndex(m=>m.vida>0&&!m.fuera);
  $("cbCartas").innerHTML=C.enem.map((m,i)=>{const a=actorDe(C,m);if(!a)return"";const f=C.foto?C.foto.e[i]:null,v=f?f.v:m.vida,fuera=f?f.f:(m.vida<=0||m.fuera),b=bestDe(m.esp);if(fuera)return"";
   return`<button class="carta${i===C.sel?" sel":""}" data-i="${i}" style="left:${100*a.x/W_ESC}%;top:${100*(a.y-(a.img.height-a.vacio)*a.s-30)/H_ESC}%"><b>${esc(m.nombre)}</b>${b.derrotados?`<div class="mini v"><i style="width:${Math.max(0,100*v/m.vidaMax)}%"></i></div>`:""}<div class="chips">${chipsDe(f?f.ch:chVivo(m))}</div></button>`}).join("");
