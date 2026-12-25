@@ -21,7 +21,12 @@ function meseta(m,x,y,w,h,o){const b=y+h-2;if(y>0)for(let i=x;i<x+w;i++)m.suelo[
  for(let j=y>0?y+1:0;j<b;j++){m.suelo[j][x]="risco_o";m.suelo[j][x+w-1]="risco_e"}cortado(m,b,{...o,x0:x,x1:x+w-1})}
 
 // Casilla a la que lleva un paso del jugador, o null si no se puede. (x,y) es la casilla de delante; libre(x,y) dice si está libre.
-function destinoPaso(m,x,y,dir,libre){if(libre(x,y))return[x,y];
+// Rampa de lado (dir "ne" sube hacia la derecha, "no" hacia la izquierda): casillas en diagonal dentro de w×h desde {x,y}; k cuenta columnas desde abajo.
+const enLateral=(e,x,y)=>{const k=e.dir==="ne"?x-e.x:e.x+e.w-1-x,fila=k=>e.y+e.h-1-Math.round(Math.min(k,e.w-1)*(e.h-1)/(e.w-1));return k>=0&&k<e.w&&(y===fila(k)||y===fila(k+1))};
+// En ella, andar de lado sube o baja un peldaño en diagonal.
+function pasoLateral(m,x,y,dir){const dx=dir==="der"?1:dir==="izq"?-1:0;if(!dx)return null;
+ for(const e of(m.formas||{}).escaleras||[])if(e.dir==="ne"||e.dir==="no"){const ny=y+((e.dir==="ne")===(dx>0)?-1:1);if(enLateral(e,x-dx,y)&&enLateral(e,x,ny))return[x,ny]}return null}
+function destinoPaso(m,x,y,dir,libre){const d=pasoLateral(m,x,y,dir);if(d&&libre(...d))return d;if(libre(x,y))return[x,y];
  return dir==="abajo"&&(m.suelo[y]||[])[x]==="escalon"&&libre(x,y+1)?[x,y+1]:null}
 const esSalto=(m,x0,y0,x,y)=>x===x0&&y-y0===2&&(m.suelo[y0+1]||[])[x]==="escalon";
 // Cuánto dura un paso respecto a uno en llano.
