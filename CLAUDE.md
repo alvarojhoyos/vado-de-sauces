@@ -52,6 +52,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Misiones, oficios, cripta | `misiones.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
+| Jefes de zona (especies, ficha y sitio) | `jefes.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
 | Diálogos | `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
