@@ -19,14 +19,20 @@
  // El contorno ondula hasta 28 px: el ruido solo se calcula cerca del borde, que es donde decide.
  const dentro=(o,X,Y)=>{for(const[cx,cy,rx,ry]of o){const a=(X/64-cx)/rx,b=(Y/64-cy)/ry,r=a*a+b*b;if(r>4)continue;const s=(1-Math.sqrt(r))*Math.min(rx,ry)*64;
   if(s>28||s>-28&&s+(suave(X,Y,70,51)-.5)*44+(suave(X,Y,16,52)-.5)*12>0)return true}return false};
+ // Donde una escalera cruza una pared, el propio contorno entra hacia el norte: los lados de la muesca son la misma pared, que dobla hacia dentro.
+ // Centro del hueco abajo y arriba: la de lado es la misma escalera, torcida a lo largo de la subida.
+ const bocaEscalera=e=>{const a=e.x*64+44,b=(e.x+e.w)*64-44;return e.dir==="ne"?[a,b]:e.dir==="no"?[b,a]:[(a+b)/2,(a+b)/2]};
+ const HONDO=46,muesca=(E,X)=>{let b=0;for(const{e,cx}of E){const v=Math.max(0,Math.min(1,(100-Math.abs(X-cx)+(suave(X,e.y*64,11,95)-.5)*18)/52));b=Math.max(b,HONDO*v*v*(3-2*v))}return Math.round(b)};
  // Qué hay en cada punto, mirando uno de cada p píxeles: clase, capa y distancia al borde de arriba.
  function clasifica(m,p){const F=m.formas,w=m.w*64/p,h=m.h*64/p,R={w,h,p,que:new Uint8Array(w*h),capa:new Uint8Array(w*h),d:new Uint8Array(w*h)},q=p>>1;
   const salta=(X,k)=>F.saltos.some(([a,n,c=1])=>c===k&&X>=a*64&&X<(a+n)*64);
-  const pasa=(f,hueco,k)=>{const lim=(c,r,s)=>Math.round((c+s*r)*64/p)+s*(32/p+1),x0=Math.max(0,Math.min(...f.o.map(o=>lim(o[0],o[2],-1)))),x1=Math.min(w,Math.max(...f.o.map(o=>lim(o[0],o[2],1)))),y0=Math.max(0,Math.min(...f.o.map(o=>lim(o[1],o[3],-1)))),y1=Math.min(h,Math.max(...f.o.map(o=>lim(o[1],o[3],1)))+Math.ceil(f.alto/p));
-   for(let x=x0|0;x<x1;x++){let ult=-1e6;for(let y=y0|0;y<y1;y++){const i=y*w+x,si=dentro(f.o,x*p+q,y*p+q);
+  const pasa=(f,hueco,k)=>{const lim=(c,r,s)=>Math.round((c+s*r)*64/p)+s*(32/p+1),x0=Math.max(0,Math.min(...f.o.map(o=>lim(o[0],o[2],-1)))),x1=Math.min(w,Math.max(...f.o.map(o=>lim(o[0],o[2],1)))),y0=Math.max(0,Math.min(...f.o.map(o=>lim(o[1],o[3],-1)))),y1=Math.min(h,Math.max(...f.o.map(o=>lim(o[1],o[3],1)))+Math.ceil((f.alto+HONDO)/p));
+   // las escaleras al norte que cruzan la pared de esta forma
+   const E=hueco||p>=16?[]:F.escaleras.filter(e=>e.dir[0]==="n").map(e=>({e,cx:bocaEscalera(e)[1]})).filter(({e,cx})=>dentro(f.o,cx,e.y*64)&&!dentro(f.o,cx,(e.y+e.h)*64));
+   for(let x=x0|0;x<x1;x++){const b=E.length?muesca(E,x*p+q):0;let ult=-1e6;for(let y=y0|0;y<y1;y++){const i=y*w+x,si=dentro(f.o,x*p+q,y*p+q)&&(!b||dentro(f.o,x*p+q,y*p+q+b));
     if(si!==!!hueco)ult=y;const d=(y-ult)*p;
     if(hueco){if(si&&R.que[i]===PISO){R.que[i]=d<=f.alto?DENTRO:FONDO;R.capa[i]=k;R.d[i]=Math.min(255,d)}}
-    else if(si){R.que[i]=PISO;R.capa[i]=k;R.d[i]=0}else if(d<=(f.alto>34&&!hueco&&salta(x*p+q,k)?34:f.alto)){R.que[i]=PARED;R.capa[i]=k;R.d[i]=Math.min(255,d)}}}};
+    else if(si){R.que[i]=PISO;R.capa[i]=k;R.d[i]=0}else if(d<=(f.alto>34&&!hueco&&salta(x*p+q,k)?34:f.alto+b)){R.que[i]=PARED;R.capa[i]=k;R.d[i]=Math.min(255,d)}}}};
   F.capas.forEach((f,k)=>pasa(f,0,k));F.huecos.forEach((f,k)=>pasa(f,1,k));
   // Al dibujar (p<16), la pared sigue entera por detrás de las que suben al norte: la escalera se talla encima, siguiendo su curva.
   F.escaleras.forEach((e,k)=>{if(e.dir[0]==="n"&&p<16)return;const lado=e.dir==="ne"||e.dir==="no",c=64/p;
@@ -59,10 +65,19 @@
  const plano=t=>{const a=new Uint8Array(64*64*3);t.g.forEach((f,j)=>f.forEach((c,i)=>a.set(RGB[c]||rgb(c),(j*64+i)*3)));return a};
  window.pintaFormas=(m,ctx)=>{const F=m.formas,R=clasifica(m,2),{w,h,que,capa,d}=R,top=F.capas.length-1,rocas={},fondos={};
   const roca=(x,y)=>rocas[(x&7)+","+(y&3)]=rocas[(x&7)+","+(y&3)]||plano(rocaRelieve(m,x,y)),fondo=(k,x,y)=>{const q=arteDe("suelo_"+k)?k:k+x+","+y;return fondos[q]=fondos[q]||plano(SUELO[k](x,y,0))}; // un suelo con PNG es igual en todas las casillas
+  // Peldaños: píxeles de la propia pared que pasan a ser huella (se ve el suelo del mapa, sombreado) o canto de piedra.
+  // esc: 0 pared normal; si no, 1+sombra de la huella (0-100), 120 contrahuella, 121 filo, 122 pared al fondo de la repisa, 123 frente de la repisa.
+  const esc=new Uint8Array(w*h);for(const e of F.escaleras){if(e.dir[0]!=="n")continue;const[abajo,arriba]=bocaEscalera(e),lado=e.dir!=="n";
+   for(let x=Math.max(0,e.x*32);x<Math.min(w,(e.x+e.w)*32);x++){const X=x*2;
+    for(let y=Math.max(0,(e.y-1)*32);y<Math.min(h,(e.y+e.h+1)*32);y++){const i=y*w+x,Y=y*2;if(que[i]!==PARED)continue;const tot=F.capas[capa[i]].alto+HONDO,z=d[i],v=Math.min(1,z/tot),
+      cx=arriba+(abajo-arriba)*v,medio=(lado?31+10*v:36+16*v)+(suave(X,Y,11,96)-.5)*12;if(Math.abs(X-cx)>medio)continue;
+     const u=(z+(lado?0:((X-cx)/medio)**2*5)+(suave(X,Y,13,97)-.5)*4)/(tot/6),fr=u-Math.floor(u),pegado=X-(cx-medio);
+     esc[i]=fr>.68?120:fr>.58?121:1+Math.round(Math.min(100,10+34*v+(fr<.2?30:0)+(pegado<14?(14-pegado)*3:0)))}}}
+
   // Luz del suelo: arriba a la izquierda. Lo alto da sombra al pie de su pared y hacia el este; cuanto más bajo, más oscuro.
   const luz=new Float32Array(w*h).fill(1);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(que[i]!==PISO)continue;let l=1-.07*(top-capa[i]);
-   for(let s=1;s<14;s++){if(y>=s&&que[i-s*w]===PARED&&capa[i-s*w]>capa[i]){l*=.56+.034*s;break}}
+   for(let s=1;s<14;s++){if(y>=s&&que[i-s*w]===PARED&&capa[i-s*w]>capa[i]){if(!(esc[i-s*w]&&esc[i-s*w]<120))l*=.56+.034*s;break}}
    for(let s=2;s<20;s+=2){const j=i-s-(s>>1)*w;if(x>=s&&y>=s&&(que[j]===PISO||que[j]===PARED)&&capa[j]>capa[i]){l*=.7+.015*s;break}}
    const n=y>5?i-5*w:i,o=x>3?i-3:i,e=x<w-3?i+3:i; // canto de la meseta: claro donde da la luz, oscuro al este
    if(capa[n]<capa[i]&&que[n]===PISO||que[n]===NADA||capa[o]<capa[i]&&que[o]!==PASO||que[o]===NADA)l*=1.28;else if(capa[e]<capa[i]&&que[e]!==PASO||que[e]===NADA)l*=.8;
@@ -83,7 +98,10 @@
     if(q===FONDO){const k=F.huecos[capa[i]].fondo;if(k){const t=tF[k]=tF[k]||fondo(k,u,y),n=(j*64+(X&63))*3;D[o]=t[n];D[o+1]=t[n+1];D[o+2]=t[n+2]}D[o+3]=255;continue}
     const f=(q===PARED?F.capas:F.huecos)[capa[i]],z=d[i],t=tR=tR||roca(u,y),n=(j*64+(X&63))*3,v=z/f.alto,nx=centro(f,X);
     // pared: canto claro, sombra bajo el canto, vetas que siguen la curva y un lado más oscuro que el otro, que es lo que la hace parecer redonda
+    const k=esc[(Y>>1)*w+(X>>1)];
+    if(k&&k<120){D[o]=D[o+1]=D[o+2]=12;D[o+3]=Math.round((k-1)*2.1);continue} // huella: el suelo de siempre, con su sombra
     l=z<5?1.35:z<12?.62:1-.38*v;l*=1-(q===PARED?.34:-.3)*nx;if((z+Math.round(suave(X,Y,22,61)*10))%34<4)l*=.74;
+    if(k===121)l=1.55;else if(k===120)l=.5;
     let r=t[n]*l,g=t[n+1]*l,b=t[n+2]*l;
     if(q===DENTRO&&f.fondo==="lava"){r+=150*v*v;g+=52*v*v}else if(q===DENTRO&&!f.piso)r*=1-.6*v,g*=1-.6*v,b*=1-.6*v;
     if(q===PARED&&!capa[i]&&F.lejos&&v>.35)borra.push(o,Math.round(255*(v-.35)/.65)); // la pared que da al vacío se pierde en la bruma
@@ -92,7 +110,7 @@
    // primero se quita el suelo de donde manda la roca o el vacío, y luego se pinta
    const ag=tx.createImageData(w*2,64);for(let k=0;k<borra.length;k+=2)ag.data[borra[k]+3]=255;tx.putImageData(ag,0,0);ctx.globalCompositeOperation="destination-out";ctx.drawImage(tira,0,y*64);ctx.globalCompositeOperation="source-over";
    tx.clearRect(0,0,w*2,64);tx.putImageData(im,0,0);ctx.drawImage(tira,0,y*64)}
-  F.escaleras.forEach((e,k)=>(e.dir==="n"?subida:e.dir==="ne"||e.dir==="no"?subidaLado:escalera)(ctx,m,e,roca,R,fondo))};
+  F.escaleras.forEach(e=>{if(e.dir==="o"||e.dir==="e")escalera(ctx,m,e)})};
 
  // Escalera tallada en la misma roca que la pared: sus colores, sus juntas y su luz, con peldaños gastados y sin barandillas.
  const PAL={},palRoca=m=>{const k=TINTES_ROCA[m&&m.risco]?m.risco:"gris";return PAL[k]=PAL[k]||TINTES_ROCA[k].map(rgb)};
@@ -100,67 +118,6 @@
  const peldano=(P,a,s,t,n)=>{const largo=26+(rz(s,3,74)*14|0),u=a+(rz(s,1,73)*30|0),pie=t>=n-5,junta=u%largo<1&&!pie,b=rz(u/largo|0,s,75);
   let k=pie?1.3:t<2?2.2:t>=n-7?4.5:3.1+b*.7;if(junta)k=1.6;if(!pie&&t<n-7)k+=(suave(a,s*40+t,5,76)-.5)*1.6;if(pie)k+=(rz(a>>2,s,77)-.5)*.8;
   k=Math.max(0,Math.min(5,k));const i=Math.min(4,k|0),v=k-i;return P[i].map((c,j)=>c+(P[i+1][j]-c)*v)};
- // Escalera tallada en el propio acantilado: entra un poco en el borde de arriba, los peldaños siguen la curva de la pared
- // y están hechos con la misma roca que ella y la misma tierra que pisan. Sin bordes rectos ni contorno propio.
- // Por columna (cada 2 px) de la escalera: dónde empieza (T) y acaba (B) la pared, y con qué se pinta.
- function talla(m,e,roca,R,fondo){const{w:rw,que,p}=R,X0=e.x*64,W=e.w*64,arriba=[],abajo=[];
-  for(let i=0;i<W;i+=2){let a=null,b=null;for(let Y=Math.max(0,e.y*64-64);Y<Math.min(m.h*64,(e.y+e.h)*64+32);Y+=p){const q=que[(Y/p|0)*rw+((X0+i)/p|0)];if(q===PARED||q===DENTRO){if(a===null)a=Y;b=Y+p}else if(a!==null)break}arriba.push(a);abajo.push(b)}
-  const llena=l=>{let v=l.find(q=>q!==null);return v===undefined?null:l.map(q=>q===null?v:(v=q))},T=llena(arriba),B=llena(abajo);if(!T)return null;
-  const suelo=fila=>{let k=sueloVisto(m,e.x,Math.max(0,Math.min(m.h-1,fila)));if(k==="flores")k="pasto";return SUELO[k]&&!RELIEVE.has(k)&&!SUELO_SOLIDO.has(k)?k:m.formas.base};
-  const alto=suelo(e.y-1),bajo=suelo(e.y+e.h),de=(f,X,Y)=>{const t=f(Math.max(0,Math.min(m.w-1,X>>6)),Math.max(0,Y>>6)),n=((Y&63)*64+(X&63))*3;return[t[n],t[n+1],t[n+2]]};
-  const piedra=(X,Y)=>de(roca,X,Y),tierra=(k,X,Y)=>de((u,v)=>fondo(k,u,v),X,Y),mezcla=(a,b,v)=>[a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v,a[2]+(b[2]-a[2])*v];
-  return{X0,W,T,B,alto,bajo,piedra,tierra,mezcla}}
-
- // Las escaleras de una pared son un camino de tierra que la rompe, con peldaños, y a los lados las mismas rocas que hay sueltas por el mapa:
- // así usan el dibujo del resto del juego y no se ven como una pieza puesta encima.
- function rocas(ctx,lista){const img=arteDe("obj_roca");if(!img)return;ctx.imageSmoothingEnabled=false;
-  for(const[X,Y,k,esp]of lista.sort((a,b)=>a[1]-b[1])){const w=Math.round(img.width*k),h=Math.round(img.height*k);ctx.save();ctx.translate(Math.round(X),Math.round(Y));ctx.scale(esp?-1:1,1);
-   ctx.fillStyle="rgba(10,6,8,.3)";ctx.beginPath();ctx.ellipse(4,-3,w*.48,7,0,0,7);ctx.fill();ctx.drawImage(img,-w>>1,-h,w,h);ctx.restore()}}
- function lienzo(X0,Y0,W,H){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),im=x.createImageData(W,H),D=im.data;
-  return{p(i,j,q,l=1,a=255){if(i<0||j<0||i>=W||j>=H)return;const o=(j*W+i)*4;D[o]=q[0]*l;D[o+1]=q[1]*l;D[o+2]=q[2]*l;D[o+3]=a},pinta(ctx){x.putImageData(im,0,0);ctx.drawImage(c,X0,Y0)}}}
- // Tierra pisada: la del camino, deshecha por los bordes para que se funda con el suelo.
- function huella(L,G,X0,Y0,cx,cy,rx,ry){for(let j=cy-ry|0;j<cy+ry;j++)for(let i=cx-rx|0;i<cx+rx;i++){const X=X0+i,Y=Y0+j,d=((i-cx)/rx)**2+((j-cy)/ry)**2+(suave(X,Y,9,87)-.5)*.9;
-   if(d<.75&&(d<.4||rz(X>>2,Y>>2,88)>(d-.4)*2.8))L.p(i,j,G.tierra("tierra",X,Y))}}
-
- function subida(ctx,m,e,roca,R,fondo){const G=talla(m,e,roca,R,fondo);if(!G)return;const{X0,W,T,B,piedra,tierra,mezcla}=G;
-  const media=T.reduce((s,v)=>s+v,0)/T.length,pie=B.reduce((s,v)=>s+v,0)/B.length,M=48,alta=media-26,baja=pie+10,n=Math.max(5,Math.round((baja-alta)/19)),ph=(baja-alta)/n;
-  const Y0=Math.floor(alta)-50,H=Math.ceil(baja)+54-Y0,L=lienzo(X0-M,Y0,W+M*2,H),cx=M+W/2,ancho=v=>W*(.29+.1*v*v);
-  huella(L,G,X0-M,Y0,cx,alta-Y0-4,W*.33,26);huella(L,G,X0-M,Y0,cx,baja-Y0+8,W*.44,26);
-  for(let j=Math.floor(alta-Y0);j<baja-Y0;j++){const Y=Y0+j,v=Math.max(0,Math.min(1,(Y-alta)/(baja-alta)));
-   for(let i=0;i<W+M*2;i++){const X=X0-M+i,dx=(i-cx)/ancho(v),borde=Math.abs(dx)+(suave(X,Y,8,72)-.5)*.16;if(borde>1.08)continue;
-    const u=Y-alta+dx*dx*5+(suave(X,Y,13,76)-.5)*3,s=Math.floor(u/ph),f=u/ph-s,t=tierra("tierra",X,Y);let q=t,l=1.04-.14*v;
-    if(f>.68){q=mezcla(piedra(X+s*29,Y),t,.2);l*=f>.9?.45:.72}else if(f>.5)l*=1.3;else if(f<.14)l*=.78;
-    if(borde>.72)l*=1-(borde-.72)*1.3;
-    L.p(i,j,q,l)}}
-  L.pinta(ctx);
-  const P=[];for(const q of[-1,1])for(let k=0,Y=alta+4;Y<baja+8;k++,Y+=23){const v=Math.min(1,(Y-alta)/(baja-alta)),r=rz(e.x+k,e.y+q,91),grande=Y+23>=baja+8;
-    P.push([X0+W/2+q*(ancho(v)+17+r*7),Y+10+r*5,grande?1.25:k?.9+r*.2:.75,(k+(q>0))%2])}
-  rocas(ctx,P)}
-
- // La de lado: una rampa de peldaños arrimada a la pared, maciza hasta el suelo y con rocas en el canto de fuera.
- function subidaLado(ctx,m,e,roca,R,fondo){const G=talla(m,e,roca,R,fondo);if(!G)return;const{X0,W,T,B,piedra,tierra,mezcla}=G;
-  const der=e.dir==="ne",M=48,N=6,A=14,Z=W-26,HUELLA=42,col=a=>T[Math.max(0,Math.min(T.length-1,a>>1))],col2=a=>B[Math.max(0,Math.min(B.length-1,a>>1))];
-  const Y0=Math.floor(Math.min(...T))-72,H=Math.ceil(Math.max(...B))+52-Y0,L=lienzo(X0-M,Y0,W+M*2,H),X=a=>X0+(der?a:W-a);
-  const pie=col2(A)+12,cima=col(Z)+6,altura=u=>pie+(cima-pie)*Math.max(0,Math.min(1,u)); // canto de fuera de la rampa
-  huella(L,G,X0-M,Y0,X(A-8)-X0+M,pie-Y0-6,42,30);huella(L,G,X0-M,Y0,X(Z+6)-X0+M,col(Z)-Y0-22,40,28);
-  // cada peldaño es llano: huella de tierra arriba y, debajo, la misma roca que la pared hasta el suelo
-  for(let a=0;a<Z+18;a++){const i=(X(a)-X0)+M,x=X(a),u=(a-A)/(Z-A),q0=u*N+(suave(x,e.y*31,11,89)-.5)*.12,s=Math.max(-1,Math.min(N,Math.floor(q0))),f=q0-Math.floor(q0),
-     alt=k=>altura((k+1)/N),canto=alt(s)+(suave(x,e.y*71,7,82)-.5)*3,antes=alt(s-1),suela=Math.max(col2(a)+4,pie-4)+(suave(x,e.y*13,9,83)-.5)*9,
-     funde=Math.min(1,a/10,(Z+18-a)/14),dentro=u>0&&u<1;
-   for(let j=0;j<H;j++){const Y=Y0+j;if(funde<1&&rz(x>>2,Y>>2,94)>funde)continue;
-    if(Y>=canto-HUELLA&&Y<canto){const t=tierra("tierra",x,Y);let l=1.1;if(Y>canto-4)l=1.45;else if(Y<canto-HUELLA+7)l=.7;if(dentro&&f<.1&&s>0)l*=.78;L.p(i,j,t,l)}
-    else if(Y>=canto&&Y<suela){const d=(Y-canto)/(suela-canto+1),h=Y-canto;let l=1.3-.5*d,q=piedra(x+31,Y);
-      if(h<18){q=mezcla(piedra(x+s*23,Y*3),tierra("tierra",x,Y),.3);l=h<3?.5:h>14?.55:f<.08||f>.93?.6:1.12} // el canto de cada peldaño, una piedra
-      if(a<5||a>Z+13||suela-Y<3)l*=.45;L.p(i,j,q,l)}
-    else if(dentro&&f<.14&&s>0&&Y>=antes-HUELLA&&Y<canto-HUELLA)L.p(i,j,piedra(x,Y),.6)
-    else if(Y>=suela&&Y<suela+14&&canto<suela)L.p(i,j,[10,6,8],1,Math.round(130*(1-(Y-suela)/14)))}
-   for(let j=0;j<H;j++){const Y=Y0+j;if(Y>col(a)+4&&Y<canto-HUELLA)for(const d of[0,1]){if(a>Z-8)break;const k=(X(a)-X0)+M;if(Y>canto-HUELLA-20)L.p(k,j,[10,6,8],1,Math.round(120*(1-(canto-HUELLA-Y)/20)));break}}}
-  L.pinta(ctx);
-  const P=[];
-  for(let k=0;k<3;k++){const u=.3+k*.3,a=A+u*(Z-A),r=rz(e.y+k,e.x,93);P.push([X(a)+(der?14:-14),Math.max(col2(a|0)+10,pie)+r*6,k<2?.7+r*.25:.9,(k+1)%2])}
-  P.push([X(A-20),pie-34,.8,der?0:1],[X(Z+24),col(Z)-4,.9,der?1:0]);
-  rocas(ctx,P)}
-
  // De lado (lados de una hondonada): peldaños de tierra, hechos con el mismo suelo que pisan.
  function escalera(ctx,m,e){const X0=e.x*64,Y0=e.y*64,W=e.w*64,H=e.h*64,G=12;
   const c=document.createElement("canvas"),w=c.width=W+G*2,h=c.height=H+G*2,x=c.getContext("2d"),im=x.createImageData(w,h),D=im.data;
