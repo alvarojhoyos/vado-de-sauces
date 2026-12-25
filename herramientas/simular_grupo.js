@@ -13,7 +13,7 @@ await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p
 const R=await p.evaluate(([N,equipos,porClase,porSauce,porNivel,porEstilo,porLugar])=>{let talento="Buen Descanso",ropa="tienda",retoque=null;const D=_dbg,al=l=>l[Math.random()*l.length|0];
  // personaje entrenado de un nivel: puntos en su atributo de ataque y Vitalidad, habilidades aprendidas y equipo de tienda
  const personaje=(clase,nivel)=>{const pj=migrarPJ(crearPersonaje({nombre:clase,raza:"humano",clase,talento,aspecto:{},personalidad:"",rasgos:[],azar:["vit","vel","vol"]})),A=CLASES[clase].ataca;
-  while(pj.nivel<nivel)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);let i=0;while(pj.libres)ponerLibre(pj,[A,"vit",A,clase==="custodio"?"dff":"vit","des"][i++%5]);
+  while(pj.nivel<nivel)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);let i=0;if(clase==="clerigo"){const q=reqDe(pieza("malla",nivel,"Común"));while(pj.libres&&pj.atr.fue<q.n)ponerLibre(pj,"fue")}while(pj.libres)ponerLibre(pj,[A,"vit",A,clase==="custodio"?"dff":"vit","des"][i++%5]);
   if(nivel>=12)asignarSubclase(pj,al(SUBCLASES[clase])[0]);
   const mias=Object.keys(HAB).filter(id=>HAB[id].c===clase&&!HAB[id].sub).sort((a,b)=>HAB[a].n-HAB[b].n);
   mias.forEach(id=>{if(!pj.hab[id])gastarHab(pj,id)});(PASIVAS[clase]||[]).forEach(x=>gastarPasiva(pj,x[0]));for(let k=0;k<2;k++)[...mias].reverse().forEach(id=>gastarHab(pj,id));
@@ -31,7 +31,7 @@ const R=await p.evaluate(([N,equipos,porClase,porSauce,porNivel,porEstilo,porLug
    const e=hs.find(([id,h])=>h.est&&!h.p&&["Marcado"].includes(h.est[0])&&!en[0][0].estados.Marcado);if(e)return{tipo:"hab",id:e[0],obj:en[0][1]}}
   const meta=en.sort((a,b)=>a[0].vida-b[0].vida)[0];let mejor={v:0,a:{tipo:"atacar",obj:meta[1]}};
   const est=(m,pw,atr,t,h)=>Math.min(m.vida,danioBase(yo,m,pw,atr,t)*.92*probAcierto(yo,m,h)/100);mejor.v=est(meta[0],10,yo.ataca,yo.base)*1.15;
-  for(const[id,h]of hs)if(h.p){const atr=h.atr||(h.g==="mana"&&!["paladin","explorador"].includes(pj.clase)?"mag":yo.ataca),v=(h.todos?en:[meta]).reduce((s,[m])=>s+Math.min(m.vida,est(m,h.p,atr,h.t||yo.base,h)*(h.golpes||1)),0);if(v>mejor.v)mejor={v,a:{tipo:"hab",id,obj:meta[1]}}}
+  for(const[id,h]of hs)if(h.p){const atr=atrHab(h,yo,pj.clase),v=(h.todos?en:[meta]).reduce((s,[m])=>s+Math.min(m.vida,est(m,h.p,atr,h.t||yo.base,h)*(h.golpes||1)),0);if(v>mejor.v)mejor={v,a:{tipo:"hab",id,obj:meta[1]}}}
   return mejor.a};
  const pelea=(clases,nivel,esp)=>{const pjs=clases.map(c=>personaje(c,nivel)),P=combatientePJ(pjs[0]),n=tamGrupo(esp),C={pj:P,pjBase:pjs[0].atr,enem:Array.from({length:n},()=>crearMonstruoNivel(esp,0,nivel)),rangos:pjs[0].hab,clase:pjs[0].clase,inv:pjs[0].inventario,ent:{esp},alis:pjs.slice(1).map((x,i)=>D.crearHumano(x,"j"+i))};
   if(clases.length>1){C.multi={id:"s",mapa:"x",ofertas:{}};C.accsH={};C.pendHum=[]}C.enem.forEach(m=>D.escalarGrupo(m,C.alis));

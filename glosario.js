@@ -16,7 +16,7 @@ const GLOSARIO={
  Flojera:["De 00:00 a 01:00, tras el Tirón: −20 % de Destreza y de defensas"],
  "Criaturas alteradas":["De 00:00 a 04:00 los monstruos son más fuertes y te ven desde más lejos"],
  Eficacia:["Muy eficaz: ×2 de daño o más. Eficaz: algo más de lo normal. Poco eficaz: menos. No le afecta: nada. Lo cura: recupera Vida","Muy eficaz|Poco eficaz|Eficaz|No le afecta|Lo cura"],
- Poder:["La fuerza de la habilidad. Tu ataque básico tiene Poder 10; con el doble de Poder haces el doble de daño. También cuentan tu atributo, tu arma y la defensa del rival","Poder(?= \\d)",1],
+ Poder:["Cuánto pega la habilidad: Poder 10 es un golpe normal y Poder 20, el doble. Multiplica el daño de tu arma (o la fuerza propia del hechizo, que crece con tu nivel) más la mitad del atributo con el que escala. Después se descuenta la defensa del rival","Poder(?= \\d)",1],
  Precisión:["Probabilidad de acertar, según tu Destreza contra la del rival (entre 25 y 100 %)","[Pp]recisión|(?<=% de )acierto",1],
  Energía:["La gastan las técnicas. Es 2 × Aguante + 3 × Nivel, y recuperas Aguante ÷ 5 cada turno","",1],
  Maná:["Lo gastan los hechizos. Es 2 × Magia + 3 × Nivel, y recuperas Voluntad ÷ 5 cada turno","",1]};

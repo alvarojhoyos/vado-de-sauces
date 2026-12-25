@@ -3,7 +3,7 @@
 // Reglas (05-decisiones, APROBADO 12-12): oficios de 0 a 100; prueba = 1d100 + oficio/3 + atributos/10;
 // menos de 25 sale defectuoso, 110 o más sale logrado. Las recetas se aprenden (te las enseña el maestro de la mesa)
 // o se descubren experimentando (si la mezcla no es una receta, se pierde 1 de cada material).
-// Las piezas no tienen números inventados: su fuerza sale de rareza y nivel (conEquipo) y su precio de precioEquipo.
+// Las piezas no tienen números inventados: su fuerza sale de rareza y nivel (danoArma y conEquipo) y su precio de precioEquipo.
 // Guardado: solo añade pj.oficios {herreria,alquimia,cocina} y pj.recetas [ids]. Las partidas viejas cargan igual.
 
 const icoK2=it=>typeof window.icoK==="function"?window.icoK(it):(it.tipo||it.id); // icono propio del objeto si lo tiene
@@ -142,8 +142,8 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
  const libre=(M.talento&&pj.talento===M.talento)||ctx.conf(M.npc)>=3,ch=chances(pj,mesa);
  const nom=id=>(itemBib(id)||{nombre:id}).nombre,ico=k=>`<canvas class="ico" width="32" height="32" data-i="${esc(k)}"></canvas>`;
  const ings=r=>r.pide.map(([m,n])=>{const t=tieneN(pj,m);return`<span style="color:${t>=n?"#7de07a":"#ff9a8a"}">${esc(nom(m))} ${t}/${n}</span>`}).join(" · ");
- // Lo que da cada pieza: el atributo depende del tipo (espada: Fuerza; daga y arco: Destreza; báculo: Magia).
- const bono=(r,t,e)=>{const m=piezaForjada(r,t,"normal",pj,"",e),k=m.atr;return`${ATR_NOMBRE[k]} +${(conEquipo(pj.atr[k],m)-pj.atr[k]).toFixed(1)}${m.dosManos?" (dos manos)":""}`};
+ // Lo que da cada pieza: las armas, su daño y con qué escala; lo demás, su atributo.
+ const bono=(r,t,e)=>{const m=piezaForjada(r,t,"normal",pj,"",e),k=m.atr;return m.ranura==="arma"?danoTxt(pj,m)+(m.dosManos?" (dos manos)":""):`${ATR_NOMBRE[k]} +${(conEquipo(pj.atr[k],m)-pj.atr[k]).toFixed(1)}${m.dosManos?" (dos manos)":""}`};
  const sale=r=>{const d=r.da;if(!d.pieza){const it=itemBib(d.objeto||d.material||d.equipo);return`${d.n||1} × ${esc(it.nombre)}${OBJ[it.id]?` (${esc(OBJ[it.id].d)})`:""}`}
   const g={};d.pieza.forEach(t=>(g[bono(r,t)]=g[bono(r,t)]||[]).push(SUST[t][0]));return`Una pieza a elegir · ${d.rareza.toLowerCase()} de nivel ${d.nivel} · ${Object.entries(g).map(([b,l])=>`${l.join(", ")}: <b>${b}</b>`).join(" · ")} · vale ${dinero(precioEquipo(d.rareza,d.nivel))}`};
  // T81: iconos de lo que sale, y nombre sin pistas de materiales (en Aprender no se dice qué pide la receta)

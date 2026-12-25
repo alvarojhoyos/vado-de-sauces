@@ -205,7 +205,7 @@ const horaJuego=()=>{const v=window.vivo&&window.vivo();return v?v.f.h:12};
  if(!(P[rec]<antes||costoHab(h,P.N)===0)||P.vida<=0&&vivoAntes>0&&h.vidaCosto)return;
  if(h.vidaCosto){const d=Math.min(P.vida-1,Math.round(P.vidaMax*h.vidaCosto));if(d>0){P.vida-=d;log(`${h.nombre}: pagas ${d} de Vida.`,{a:P,dano:d})}}
  const y=h.y;if(!y)return;let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=vivos(C.enem)[0];
- if(y.est&&obj&&obj.vida>0)ponerEstado(C,P,obj,y.est[0],y.est[1],h.atr||P.ataca,log,rnd,y.est[2]);
+ if(y.est&&obj&&obj.vida>0)ponerEstado(C,P,obj,y.est[0],y.est[1],atrHab(h,P,C.clase),log,rnd,y.est[2]);
  if(y.mej){P.mods=P.mods.filter(m=>m.id!==y.mej.id);P.mods.push({...y.mej})}
  if(y.limpia){const n=Object.keys(P.estados).length;P.estados={};log(n?"Quedas limpio de estados alterados.":"No tenías estados alterados.",{a:P,mejora:1,fx:h.mej||h.cura?undefined:acc.id})}
  if(y.debil&&obj&&C.best){const d=Object.entries(obj.debil||{}).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1])[0];
