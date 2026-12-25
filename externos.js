@@ -2,6 +2,9 @@
 const ARTE={};
 // Dibujo propio de una aldea: el mismo nombre acabado en _<id de la aldea> (suelo_pasto_0_hornalba, casa_gremio_hornalba, obj_pino_albanieve…). Si no existe, el común.
 const arteDe=k=>ARTE[k+"_"+ALDEA.id]||ARTE[k];
+// Mapas con el terreno pintado entero (arte/mapas/<id>.jpg, a 64 px por casilla). Sin archivo, el mapa se dibuja por código.
+const PINTURAS={},MAPAS_PINTADOS=["vidrio_1"];
+for(const id of MAPAS_PINTADOS){const i=new Image();i.onload=()=>{PINTURAS[id]=i;if(typeof MAPAS!=="undefined"&&MAPAS[id])MAPAS[id].listo=0};i.src="arte/mapas/"+id+".jpg"}
 // Los PNG llegan juntos en pocas hojas (arte/hojas/, hechas con herramientas/hacer_atlas.py); cada dibujo se recorta a su lienzo.
 // Un PNG de la lista que no esté en ninguna hoja (arte nuevo sin rehacer las hojas) se carga suelto, como antes.
 const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>{hecho(i);ok()};i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
