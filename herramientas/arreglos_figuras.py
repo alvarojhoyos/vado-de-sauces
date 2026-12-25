@@ -1,6 +1,7 @@
 """Arreglos de montaje de las figuras del creador (25-12-2026). Se aplica UNA vez sobre los PNG recién montados, desde la raíz del repo:
-  python3 -I herramientas/arreglos_figuras.py [escala] [orcos] [boca]     sin argumentos, todos. Después, hacer_atlas.py.
+  python3 -I herramientas/arreglos_figuras.py [escala] [boca] [cabeza] [orcos]     sin argumentos, todos. Después, hacer_atlas.py.
 escala: los cuadros de caminar de frente y de espaldas salían más grandes que la figura quieta (la cara «se estiraba» al andar).
+cabeza: aun así la cara salía alargada: esos cuadros llevan la cabeza de la figura quieta.
 orcos:  los peinados tenían tajos (se recortaban orejas de más) y la barba no caía en la boca y el mentón del orco.
 boca:   el dibujo de varias mujeres no la trae; se añaden dos píxeles de labio."""
 import sys, glob, numpy as np
@@ -53,6 +54,25 @@ def escala():
                     o = np.zeros_like(a); o[:, 32 - izq.shape[1]:32] = izq; o[:, 32:32 + der.shape[1]] = der
                     S(o, f)
                 print('escala', g, c, d, n, filas, cols)
+
+# ---------- cabeza ----------
+def primera_ropa(a):
+    """Primera fila con túnica: hasta ahí solo hay cabeza."""
+    r, b = a[..., 0], a[..., 2]
+    return np.nonzero((op(a) & (b > r + 25) & (b > 90)).sum(1) >= 4)[0][0]
+
+def cabeza():
+    """Al caminar de frente y de espaldas se usa la cabeza de la figura quieta: la de esos cuadros salía alargada."""
+    for g in 'mf':
+        for c in CUERPOS:
+            for d in ('frente', 'espalda'):
+                base = f'{P}maniqui_{g}_{c}_{d}'; q = A(base + '_0.png')
+                h = q[techo(q):primera_ropa(q)]
+                for f in [f'{base}_a{i}.png' for i in range(8)] + [base + '_1.png']:
+                    a = A(f); y = primera_ropa(a)
+                    assert y >= len(h), f
+                    a[:y] = 0; a[y - len(h):y] = h
+                    S(a, f)
 
 # ---------- orcos ----------
 def casar(h, a, filas=14):
@@ -119,4 +139,4 @@ def boca():
             a[y, x:x + 2] = LABIO; S(a, f)
 
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('escala', 'orcos', 'boca'): globals()[n]()
+    for n in sys.argv[1:] or ('escala', 'boca', 'cabeza', 'orcos'): globals()[n]()
