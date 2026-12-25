@@ -49,6 +49,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Forja, alquimia y cocina; forja a mano | `forja.js`; `fragua.js` |
 | Pesca | `pesca.js` |
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
+| Tiempo límite de la aventura (Tirón que crece, final malo) | `plazo.js` |
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Misiones, oficios, cripta | `misiones.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |

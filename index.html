@@ -589,6 +589,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="explorar.js"></script>
 <script src="continente.js"></script>
 <script src="cronica.js"></script>
+<script src="plazo.js"></script>
 <script src="forja.js"></script>
 <script src="fragua.js"></script>
 <script src="arbol.js"></script>
@@ -853,7 +854,7 @@ function reposoGrupo(tipo,min,fin){const otros=()=>E.multi.miembros.filter(m=>m.
    if(juntos&&!D.juntos)vel=Math.max(24,(hasta-E.min)/5);D.juntos=juntos;acum+=seg*(juntos?vel:RITMO_QUIETO);
    const tope=juntos?hasta:Infinity,meta=juntos&&D.fin<=hasta?hasta:D.fin,d=Math.min(tope,Math.max(E.min+acum,...l.map(R=>R?R.min:0)))-E.min;
    if(d>=(juntos?5:1)||d>0&&E.min+d>=Math.min(tope,meta)){acum=0;pasar(d)}
-   return E.min>=meta-.01?1:0},
+   return E.final||E.min>=meta-.01?1:0},
   txt:()=>D.juntos?"Descansáis todos: el tiempo pasa rápido…":(tipo==="dormir"?"Duermes":"Descansas")+" mientras los demás siguen…",
   nota:()=>`Faltan ${duracion(Math.ceil(D.fin-E.min))}.${D.juntos?"":" Si descansan todos, el tiempo pasa rápido."}`})}
 addEventListener("keydown",e=>{if(e.code==="KeyZ"&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!(e.target.closest&&e.target.closest("input,textarea")))descansoCorto()});
@@ -862,17 +863,27 @@ function recuperar(min){
  {const r=recursos(E.pj);E.regen=(E.regen||0)+min/60*regenVida(E.pj);const k=Math.floor(E.regen);if(k){E.regen-=k;E.pj.vida=Math.min(r.vida,E.pj.vida+k)}} // la Vida vuelve sola, despacio
  {const r=recursos(E.pj),a=E.pj.atr;E.regenM=(E.regenM||0)+min/60*(1+Math.floor(a.vol/5)+r.mana*.05);E.regenE=(E.regenE||0)+min/60*(1+Math.floor(a.agu/5)+r.energia*.05); // Maná (Voluntad) y Energía (Aguante) también vuelven con el tiempo, por hora de juego
   const km=Math.floor(E.regenM),ke=Math.floor(E.regenE);if(km){E.regenM-=km;E.pj.mana=Math.min(r.mana,E.pj.mana+km)}if(ke){E.regenE-=ke;E.pj.energia=Math.min(r.energia,E.pj.energia+ke)}}}
-function pasar(min){if(PROBADOR)return;const antes=E.min;E.min+=min;recuperar(min);
+function pasar(min){if(PROBADOR||E.final)return;const antes=E.min;E.min+=min;recuperar(min);
  for(let t=Math.floor(antes/60)+1;t<=Math.floor(E.min/60);t++){const h=fecha(t*60-1+1).h;
   if(h===22)aviso("Suena la Campana del Refugio. Es hora de buscar techo.");
   if(h===0){const r=recursos(E.pj);if(!E.bajoTecho){E.pj.mana=Math.max(0,E.pj.mana-Math.floor(r.mana/2));E.pj.energia=Math.max(0,E.pj.energia-Math.floor(r.energia/2));aviso("Medianoche. Sientes el Tirón: pierdes la mitad de tu Maná y tu Energía.");efectoTiron(false)}else{aviso("Medianoche. Bajo techo, el Tirón apenas te roza.");efectoTiron(true)}}
-  if(h===1)aviso("Pasa la Flojera.");if(h===4)aviso("Terminan las horas de las Criaturas alteradas.")}
+  const ti=horasTiron(E,fecha(t*60).diaAbs);if(h===ti.flojera)aviso("Pasa la Flojera.");if(h===ti.alteradas)aviso("Terminan las horas de las Criaturas alteradas.")}
  {const t=tramaDia(fecha(E.min).diaAbs);if((E.etapa||1)!==t.etapa){E.etapa=t.etapa}
-  for(const x of cronicaNueva(E,ALDEA.id,fecha(E.min).diaAbs)){evento("En el pueblo: "+x);registrar(x);aviso(x,1)}} // cronica.js
+  for(const x of cronicaNueva(E,ALDEA.id,fecha(E.min).diaAbs)){evento("En el pueblo: "+x);registrar(x);aviso(x,1)}
+  const hoy=fecha(E.min).diaAbs,se=horaAhora()>=tironHoy().alteradas?senalNueva(E,hoy):"";if(se){evento("En todo el mundo: "+se);registrar(se);aviso(se,1)}
+  if(plazoAgotado(E,hoy))E.final=hoy} // plazo.js: la partida se cierra (verFinal)
  {const nv=renovarTablon();if(nv.length&&E.gremio){nv.forEach(id=>{const m=MISIONES.find(x=>x.id===id);if(m)registrar(`Nuevo aviso en el tablón del gremio: «${m.titulo}».`)});
   aviso(nv.length===1?`Hay un aviso nuevo en el tablón del gremio: «${MISIONES.find(x=>x.id===nv[0]).titulo}».`:`Hay ${nv.length} avisos nuevos en el tablón del gremio.`,1)}}
  revisarHistorias();revisarGrupo();reaparecer();actualizarHUD();guardar()}
 const horaAhora=()=>fecha(E.min).h;
+const tironHoy=()=>horasTiron(E,fecha(E.min).diaAbs); // plazo.js
+const alteradasYa=()=>horaAhora()<tironHoy().alteradas;
+// Final malo (plazo.js): la partida ya no se puede jugar. Al volver a abrirla solo se ve este final.
+function verFinal(){teclas={};cerrarModal();bloqueo={};$("aviso").hidden=true;const c=document.createElement("div");c.id="finAv";c.className="cine";document.body.append(c);let i=0;
+ const pinta=()=>{const u=i>=FINAL_MALO.length;c.innerHTML=`<div class="cine-txt ver" style="bottom:auto;top:32vh">${u?`<h1 class="cine-clase" style="font-size:44px">La criatura ha despertado</h1><p class="cine-desc">Nadie llegó al norte a tiempo. La historia de ${esc(E.pj.nombre)} termina aquí, en el nivel ${E.pj.nivel}, tras ${PLAZO.fin} días.</p><p class="cine-desc">Esta partida ha terminado y no se puede continuar.</p><button class="cine-ok">Volver al menú principal</button>`:`<p>${esc(FINAL_MALO[i])}</p>`}</div>${u?"":`<button class="sec cine-saltar">Saltar</button><button class="cine-sig cine-ok">Siguiente ▸</button>`}`;
+  const b=c.querySelector(".cine-ok");b.onclick=e=>{e.stopPropagation();if(!u){i++;return pinta()}c.remove();bloqueo=null;volverAlMenu()};if(!u)c.querySelector(".cine-saltar").onclick=e=>{e.stopPropagation();i=FINAL_MALO.length;pinta()};b.focus()};
+ pinta()}
+setInterval(()=>{if(!E||!E.final||TITULO||CB||MJ.des||PROBADOR||document.querySelector(".activ"))return;if(!bloqueo)bloqueo={};if(!tiron&&!$("finAv"))verFinal()},300); // espera a que acabe el efecto del Tirón
 const esNoche=()=>{const h=horaAhora();return h>=20||h<5};
 
 // ---------- movimiento ----------
@@ -954,7 +965,7 @@ function bfs(tx,ty){if(tx<0||ty<0||tx>=mapa.w||ty>=mapa.h)return[];
 
 // ---------- monstruos ----------
 function moverMonstruos(dt){
- const noche=esNoche(),lobunas=horaAhora()<4,guia=mjGuia(),presas=[jugador,...ents.filter(j=>j.tipo==="jugador"&&!j.ocupado)];
+ const noche=esNoche(),lobunas=alteradasYa(),guia=mjGuia(),presas=[jugador,...ents.filter(j=>j.tipo==="jugador"&&!j.ocupado)];
  ents.forEach(e=>{if(e.tipo!=="monstruo")return;const S=ESPECIES[e.esp];e.q=(e.q||0)+dt; // e.q: reloj de la animación en su sitio
   e.oculto=e.spawn.noche&&!noche;if(e.oculto)return;
   if(e.mov){e.mov.t+=dt/(S.lenta?.45:.32);if(e.mov.t>=1)e.mov=null}
@@ -1261,7 +1272,7 @@ const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&accApoyo(acc));
 // Un jugador remoto es un aliado más (C.alis) con hum:1, jid y su propio contexto: rangos, clase, atributos base e inventario.
 function conCtx(C,H,fn){const s=[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best];C.pj=H;C.pjBase=H.pjBase;C.rangos=H.rangos;C.clase=H.clase;C.inv=H.inv;C.sauce=()=>H.talento==="Suerte del Sauce"&&H.sauceQ>0&&!!H.sauceQ--;C.best=()=>{}; // sus descubrimientos los apunta reproducir() en su propio juego
  try{return fn()}finally{[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best]=s}}
-function crearHumano(pj,jid,lobunas){const H=combatientePJ(pj,!!lobunas);H.hum=1;H.jid=jid;H.sauceQ=clamp(pj.sauceQ|0,0,3);H.rangos=pj.hab||{};H.clase=pj.clase;H.pjBase=pj.atr;H.habs=habilidadesDe(pj);
+function crearHumano(pj,jid,flojera){const H=combatientePJ(pj,!!flojera);H.hum=1;H.jid=jid;H.sauceQ=clamp(pj.sauceQ|0,0,3);H.rangos=pj.hab||{};H.clase=pj.clase;H.pjBase=pj.atr;H.habs=habilidadesDe(pj);
  H.inv=(pj.inventario||[]).filter(i=>i&&i.id).map(i=>({id:i.id,nombre:i.nombre,n:i.n||1}));H.inv0=H.inv.map(i=>({id:i.id,n:i.n}));return H}
 const finMulti=C=>{const hv=[C.pj,...C.alis.filter(a=>a.hum)];if(hv.every(x=>x.vida<=0))C.fin="derrota";else if(!vivos(C.enem).length)C.fin="victoria"};
 // acción recibida de la red -> acción válida para ese jugador
@@ -1539,7 +1550,7 @@ function remedioYsolde(){const H=histH(),d=histEstado().dia;if(H.flags.remedio_d
 function histDiarioHTML(){const H=E.hist;if(!H)return"";
  const p=H.pend.map(q=>HISTORIAS.find(b=>b.id===q.id)).filter(Boolean),m=Object.keys(H.mundo||{}).filter(mundoTxt),l=(H.log||[]).slice(-6).reverse();
  const hoy=fecha(E.min).diaAbs,T=temporadaDe(ALDEA.id,hoy),P=estadoPueblo(ALDEA.id,E,hoy),fila=(t,x,ef)=>`<li>${t?`<b>${esc(t)}</b>: `:""}${esc(x)}${textoEfecto(ef)?` <small>${esc(textoEfecto(ef))}</small>`:""}</li>`;
- return(P.texto||T?`<h3>Cómo está ${esc(ALDEA.nombre)}</h3><ul>${P.texto?fila("",P.texto,P.ef):""}${T?fila(T.titulo,T.texto,T.ef):""}</ul>`:"")+(p.length?`<h3>Alguien quiere hablar contigo</h3><ul>${p.map(b=>`<li><b>${esc(NPCS[b.npc].nombre)}</b>: ${esc(b.tema)}${b.busca?"":" (háblale)"}</li>`).join("")}</ul>`:"")+(eventoLista(E).length?`<h3>Está pasando ahora</h3><ul>${eventoLista(E).map(h=>`<li><b>${esc(h.tema)}</b> <small>(${esc(h.lugar)}${h.horas?`, de ${h.horas[0]}:00 a ${h.horas[1]}:00`:""}). ${h.quedan>=2880?`Quedan ${Math.floor(h.quedan/1440)} días.`:h.quedan>=120?`Quedan ${Math.floor(h.quedan/60)} horas.`:"Se acaba ya."}</small></li>`).join("")}</ul>`:"")+(eventoPerdido(E).length?`<h3>Lo que pasó sin ti</h3><ul>${eventoPerdido(E).map(h=>`<li><b>${esc(h.tema)}</b>: <small>${esc(h.que)}</small></li>`).join("")}</ul>`:"")+(hallazgoLista(E).length?`<h3>Lo que has encontrado</h3><ul>${hallazgoLista(E).map(h=>`<li><b>${esc(h.tema)}</b> <small>(${esc(h.lugar)}). Puedes hablarlo con ${esc(h.con.join(", "))}.</small></li>`).join("")}</ul>`:"")+(sucesoLista(E).length?`<h3>Lo que pasó por los caminos</h3><ul>${sucesoLista(E).map(h=>`<li><b>${esc(h.tema)}</b> <small>(${esc(h.lugar)})${h.que?`: «${esc(h.que)}»`:""}</small></li>`).join("")}</ul>`:"")+
+ const se=senalPlazo(E);return(se?`<h3>El Tirón</h3><ul>${fila("",se,{})}</ul>`:"")+(P.texto||T?`<h3>Cómo está ${esc(ALDEA.nombre)}</h3><ul>${P.texto?fila("",P.texto,P.ef):""}${T?fila(T.titulo,T.texto,T.ef):""}</ul>`:"")+(p.length?`<h3>Alguien quiere hablar contigo</h3><ul>${p.map(b=>`<li><b>${esc(NPCS[b.npc].nombre)}</b>: ${esc(b.tema)}${b.busca?"":" (háblale)"}</li>`).join("")}</ul>`:"")+(eventoLista(E).length?`<h3>Está pasando ahora</h3><ul>${eventoLista(E).map(h=>`<li><b>${esc(h.tema)}</b> <small>(${esc(h.lugar)}${h.horas?`, de ${h.horas[0]}:00 a ${h.horas[1]}:00`:""}). ${h.quedan>=2880?`Quedan ${Math.floor(h.quedan/1440)} días.`:h.quedan>=120?`Quedan ${Math.floor(h.quedan/60)} horas.`:"Se acaba ya."}</small></li>`).join("")}</ul>`:"")+(eventoPerdido(E).length?`<h3>Lo que pasó sin ti</h3><ul>${eventoPerdido(E).map(h=>`<li><b>${esc(h.tema)}</b>: <small>${esc(h.que)}</small></li>`).join("")}</ul>`:"")+(hallazgoLista(E).length?`<h3>Lo que has encontrado</h3><ul>${hallazgoLista(E).map(h=>`<li><b>${esc(h.tema)}</b> <small>(${esc(h.lugar)}). Puedes hablarlo con ${esc(h.con.join(", "))}.</small></li>`).join("")}</ul>`:"")+(sucesoLista(E).length?`<h3>Lo que pasó por los caminos</h3><ul>${sucesoLista(E).map(h=>`<li><b>${esc(h.tema)}</b> <small>(${esc(h.lugar)})${h.que?`: «${esc(h.que)}»`:""}</small></li>`).join("")}</ul>`:"")+
   ((m.length||l.length)?`<h3>Lo que ha cambiado en el pueblo</h3><ul>${m.map(k=>`<li>${esc(mundoTxt(k))}</li>`).join("")}${l.map(x=>`<li><small>${esc(x.t)}</small></li>`).join("")}</ul>`:"")}
 
 function hablarCon(id){const e=ents.find(x=>x.id===id);if(e)hablar(e);return e}
@@ -1569,7 +1580,7 @@ function llegar(){const v=E.viaje;if(!v)return;E.viaje=null;cerrarModal();E.bajo
 // ---------- HUD y panel ----------
 function barra(id,v,max){$(id).style.width=Math.max(0,100*v/max)+"%";$(id+"t").textContent=`${Math.round(v)}/${max}`}
 function actualizarHUD(){if(!E)return;const f=fecha(E.min),r=recursos(E.pj);
- $("fecha").textContent=`${f.dia} de ${f.mes} de ${f.anio} ER`;$("hora").textContent=`${f.hora} · ${fase(f.h)}${f.h<4&&f.h>=0?" · Criaturas alteradas":""}`;
+ $("fecha").textContent=`${f.dia} de ${f.mes} de ${f.anio} ER`;$("hora").textContent=`${f.hora} · ${fase(f.h)}${alteradasYa()?" · Criaturas alteradas":""}`;
  barra("bv",E.pj.vida,r.vida);barra("bm",E.pj.mana,r.mana);barra("be",E.pj.energia,r.energia);}
 // ---------- paneles a pantalla completa (se abren con teclas o con la barra de abajo) ----------
 const PANELES=[["personaje","Personaje","KeyC","C"],["habilidades","Habilidades","KeyH","H"],["inventario","Inventario","KeyI","I"],["misiones","Misiones","KeyJ","J"],["bestiario","Bestiario","KeyB","B"],["mapa","Mapa","KeyM","M"],["registro","Registro","KeyR","R"],["relaciones","Relaciones","KeyN","N"]];
@@ -1817,8 +1828,8 @@ function ponerPerro(C){if(mjActivo()||E.pj.talento!=="Amigo de Bestias")return;c
  const A={aliado:1,mascota:1,nombre:"Perro pastor",clase:"guerrero",N,a,vida:v,vidaMax:v,mana:0,manaMax:0,ene:0,eneMax:0,dm:1,ataca:K.ataca,base:"Cortante",poder:6,debil:{},estados:{},mods:[]};
  C.alis.push(A);C.actAli.push({c:A,img:ARTE.perro_pastor_lado_0||sprMonstruo("lobo",0,false),x:295,y:272,s:1.3,dx:-320,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C)}
 function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].nombre}:ESPECIES[e.esp];if(bloqueo)return;teclas={};ruta=[];
- const h=horaAhora(),n=rem?rem.enem.length:S.jefe?1:e.n||tamGrupo(e.esp);
- const C={pj:du?rem.pj:combatientePJ(E.pj,h===0),pjBase:E.pj.atr,enem:rem?rem.enem:Array.from({length:n},()=>crearMonstruoNivel(e.esp,h<4?1:0,E.pj.nivel)),rangos:E.pj.hab,clase:E.pj.clase,inv:E.pj.inventario,ent:e,sel:0,menu:"principal",lobunas:h<4&&!du,ocupado:1};
+ const alt=alteradasYa(),flo=horaAhora()<tironHoy().flojera,n=rem?rem.enem.length:S.jefe?1:e.n||tamGrupo(e.esp);
+ const C={pj:du?rem.pj:combatientePJ(E.pj,flo),pjBase:E.pj.atr,enem:rem?rem.enem:Array.from({length:n},()=>crearMonstruoNivel(e.esp,alt?1:0,E.pj.nivel)),rangos:E.pj.hab,clase:E.pj.clase,inv:E.pj.inventario,ent:e,sel:0,menu:"principal",lobunas:alt&&!du,flojera:flo,ocupado:1};
  if(du){C.duelo=du;C.alis=[];C.ali=null;C.inv=C.pj.inv;C.invR=C.inv.map(i=>({...i}))}
  else if(rem){C.remoto=1;C.alis=rem.alis;C.ali=C.alis[0]||null;C.invR=E.pj.inventario.map(i=>({...i}))}
  else{const ids=grupoIds();C.alis=ids.map(id=>({...combatienteCompanero(id,C.pj.vidaMax),id}));C.ali=C.alis[0]||null; // grupo: los enemigos ganan Vida según cuántos sois
@@ -2176,7 +2187,7 @@ const usarMesa=m=>()=>abrirMesa(m,{E,abrirModal,cerrarModal,aviso,guardar,pasar:
 // ---------- arranque ----------
 // ---------- zonas de la fase 2: misiones, historias y objetos (sin IA) ----------
 window.pjTablon=()=>E&&E.pj?{nivel:E.pj.nivel,vencidos:E.vencidos||[]}:null;
-window.vivo=()=>E&&E.pj?{pj:E.pj,f:fecha(E.min)}:null; // T39: los códices miran tu personaje y la hora (botín, Faro en la noche)
+window.vivo=()=>E&&E.pj?{pj:E.pj,f:fecha(E.min),alteradas:alteradasYa()}:null; // T39: los códices miran tu personaje y la hora (botín, Faro en la noche)
 const cuantos=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n;
 {const he=histEstado;histEstado=function(){const S=he();S.vencido=esp=>(E.vencidos||[]).includes(esp)&&(!E.multi||S.mat(esp)>0);S.tiene=cuantos;S.min=E.min;S.favores=(E.encargos||[]).filter(x=>x.hecho==="cumplido").length;S.pez=id=>((E.peces||{})[id]||{n:0}).n;S.peces=Object.values(E.peces||{}).reduce((a,x)=>a+x.n,0);S.grupo=nivelGrupo();
  S.fue=id=>!!(E.visto||{})[id];S.hecha=id=>!!E.hist.hechas[id];S.eligio=(id,t)=>((E.hist.hechas[id]||{}).eleccion||"").startsWith(t);S.mia=id=>{const h=E.hist.hechas[id];return!!h&&(!E.multi||!h.por||h.por===E.multi.jid)};S.mio=f=>!!E.hist.flags[f]&&mjMio("f:"+f);S.vive=k=>vivido(E,k);S.cayo=esp=>(E.vencidos||[]).includes(esp);return S}}
@@ -2283,7 +2294,7 @@ const tramoConf=c=>c<=-2?0:c<=1?1:c<=5?2:3;
 const charlaHoy=(id,k)=>{const C=E.charlas=E.charlas||{},d=fecha(E.min).diaAbs,r=C[id]=C[id]||{};if(r[k]===d)return false;r[k]=d;return true};
 const nivelMat=()=>{const r={};Object.keys(FICHA).forEach(e=>{const F=FICHA[e];(F.mat||[]).concat(F.extra?[F.extra]:[]).forEach(m=>{if(m&&ESPECIES[e]&&r[m[0]]===undefined)r[m[0]]=ESPECIES[e].nivel})});return r};
 function rumoresDe(id){const pj=E.pj,l=[],H=histH(),v=E.vencidos||[];
- l.push(...hallazgoRumores(E,histEstado()));l.push(...textosPueblo(ALDEA.id,E,fecha(E.min).diaAbs));l.push(...mazmorraRumores(E));
+ l.push(...hallazgoRumores(E,histEstado()));l.push(...textosPueblo(ALDEA.id,E,fecha(E.min).diaAbs),senalPlazo(E));if(!l[l.length-1])l.pop();l.push(...mazmorraRumores(E));
  const M=E.misiones||{};(M.tablon||[]).filter(p=>M.activas&&M.activas[p.id]===undefined).slice(0,3).forEach(p=>{const m=MISIONES.find(x=>x.id===p.id);if(m)l.push(`En el tablón del gremio hay un aviso: «${m.titulo}». Paga bien, dicen.`)});
  // Lo que se cuenta de las zonas de Vado; las demás aldeas ponen lo suyo en «pistas» de su ficha.
  if(ALDEA.id!==ALDEA_BASE){Object.keys(H.mundo||{}).forEach(k=>{const t=mundoTxt(k);if(t)l.push("¿Te has enterado? "+t)});l.push(...(ALDEA.pistas||[]));return l}
@@ -2805,7 +2816,7 @@ function cbEntran(C){if(C.fin||!C.pendHum.length||C.ocupado&&!C.esperandoH)retur
  C.tReq=Date.now();C.alFoto=fotosAli(C);pintarYo();pintarCartas();cbEnviarRonda(C,[])}
 function cbMeter(C,p){if(!C.alis.some(a=>a.jid===p.jid)&&!cbAgregar(C,p.jid,p,0))mjEnviar("cb_x",{a:p.jid,id:C.multi.id,motivo:"No queda sitio en ese combate."})}
 function cbAgregar(C,jid,d,inicial){if(C.alis.length>=3||!d||typeof d.pj!=="object"||!d.pj)return false;let Hm;
- try{const pj=JSON.parse(JSON.stringify(d.pj));if(!CLASES[pj.clase]||!pj.atr||!pj.equipo||!Number.isFinite(+pj.nivel))return false;Hm=crearHumano(pj,jid,C.lobunas);Hm.nombre=mjNombre(jid)||Hm.nombre;Hm.ap=d.ap}catch(e){return false}
+ try{const pj=JSON.parse(JSON.stringify(d.pj));if(!CLASES[pj.clase]||!pj.atr||!pj.equipo||!Number.isFinite(+pj.nivel))return false;Hm=crearHumano(pj,jid,C.flojera);Hm.nombre=mjNombre(jid)||Hm.nombre;Hm.ap=d.ap}catch(e){return false}
  let img;try{img=spritePJ(d.ap,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}
  const i=C.actAli.length,p=POS_ALI[i]||POS_ALI[0];C.alis.push(Hm);C.enem.forEach(m=>escalarGrupo(m,C.alis));C.actAli.push({c:Hm,img,x:p[0],y:p[1],s:1.3,dx:inicial?-320:0,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C);return true}
 function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm:c.vidaMax,m:Math.round(c.mana||0),mm:c.manaMax||0,e:Math.round(c.ene||0),em:c.eneMax||0,f:c.fuera||c.vida<=0?1:0,ch:chVivo(c)});
@@ -3079,7 +3090,7 @@ function mostrarTitulo(){
   <h3>Combate</h3><p>Si un monstruo te alcanza, la pelea es por turnos: Atacar, Técnicas (gastan Energía), Hechizos (gastan Maná), Objetos, Defender o Huir. Haz clic en un enemigo para apuntarle. Pasa el ratón por una acción para ver qué hace y cuánto daño estimas. Los estados (veneno, aturdido, enredado…) tienen color y explican su efecto.</p>
   <h3>Subir de nivel</h3><p>Con experiencia subes de nivel. Cada nivel te da <b>5 puntos de atributo</b> para repartir a tu gusto (pestaña Personaje) y <b>2 puntos de habilidad</b> (pestaña Habilidades). Los atributos clave de tu clase suben solos.</p>
   <h3>Si caes</h3><p>Despiertas en la posada con un cuarto de tu Vida. Pierdes el 10 % del dinero y la mitad de la experiencia que pide tu nivel. Si no tienes tanta, lo que falta se descuenta del nivel anterior y bajas de nivel. No pierdes atributos, pero al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos: solo al superar tu nivel más alto. Si un objeto exige un nivel que ya no tienes, se desequipa.</p>
-  <h3>El tiempo</h3><p>El reloj del juego avanza con lo que haces. A las 22 h suena la Campana del Refugio. A medianoche llega el <b>Tirón</b>: si no estás bajo techo pierdes la mitad de tu Maná y tu Energía. De 0 a 4 h las criaturas están alteradas (<b>Criaturas alteradas</b>): son más fuertes y te ven desde más lejos. Duerme en tu casa o en una posada para recuperarte del todo. La Vida, el Maná y la Energía también vuelven poco a poco con las horas.</p>
+  <h3>El tiempo</h3><p>El reloj del juego avanza con lo que haces. A las 22 h suena la Campana del Refugio. A medianoche llega el <b>Tirón</b>: si no estás bajo techo pierdes la mitad de tu Maná y tu Energía. Normalmente, de 0 a 4 h las criaturas están alteradas (<b>Criaturas alteradas</b>): son más fuertes y te ven desde más lejos. Duerme en tu casa o en una posada para recuperarte del todo. La Vida, el Maná y la Energía también vuelven poco a poco con las horas.</p>
   <h3>Hablar con la gente</h3><p>Los vecinos responden con frases fijas, te cuentan sus historias y te dan encargos. Recuerdan lo que haces, y eso cambia cómo te tratan. En <b>Conversar</b>, cada vecino tiene sus propias opciones, y los temas van apareciendo según lo que descubras: los que llevan ✦ son nuevos o han cambiado.</p>
   <h3>Partidas</h3><p>El juego se guarda solo en este navegador. En «Cargar o importar partida» puedes tener varios personajes, exportarlos a un archivo y llevarlos a otro equipo.</p>${volver}`;
  const controles=`<h2>Controles</h2>
