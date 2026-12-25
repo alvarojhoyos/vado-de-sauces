@@ -1,28 +1,31 @@
 {
 const $=id=>document.getElementById(id);
-const OPC={genero:["masculino","femenino"],raza:Object.keys(RAZAS),piel:Object.keys(PIEL),altura:["baja","media","alta"],rostro:["cuadrado","redondo","ovalado","alargado"],pelo:["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"],barba:["no","corta","larga"],peloColor:Object.keys(PELO),ropa:["azul","rojo","verde","morado","ocre","negro"],piernas:["pantalon","falda"],pantalon:Object.keys(PANT)};
-const NOM={genero:"Género",barba:"Barba",piernas:"Piernas",pantalon:"Color del pantalón",raza:"Raza",piel:"Piel",altura:"Altura",rostro:"Rostro",pelo:"Peinado",peloColor:"Color de pelo",ropa:"Color de la ropa"};
+const OPC={genero:["masculino","femenino"],raza:Object.keys(RAZAS),piel:Object.keys(PIEL),pelo:["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"],barba:["no","corta","larga"],peloColor:Object.keys(PELO),ropa:["azul","rojo","verde","morado","ocre","negro"],piernas:["pantalon","falda"],pantalon:Object.keys(PANT)};
+const NOM={genero:"Género",barba:"Barba",piernas:"Piernas",pantalon:"Color del pantalón",raza:"Raza",piel:"Piel",pelo:"Peinado",peloColor:"Color de pelo",ropa:"Color de la ropa"};
 const bonito=(k,v)=>k==="raza"?RAZAS[v].nombre:({castano:"castaño",marron:"marrón",mono:"moño",pantalon:"pantalón",no:"sin barba"}[v]||v);
-let a={genero:"masculino",barba:"no",piernas:"pantalon",pantalon:"marron",raza:"humano",piel:"media",complexion:"mediano",altura:"media",rostro:"cuadrado",pelo:"corto",peloColor:"castano",ropa:"rojo",armadura:"tela",arma:"nada",escudo:"no"},dir=0,rasgos=[];
+let a={genero:"masculino",barba:"no",piernas:"pantalon",pantalon:"marron",raza:"humano",piel:"media",complexion:"mediano",altura:"media",rostro:"ovalado",pelo:"corto",peloColor:"castano",ropa:"rojo",armadura:"tela",arma:"nada",escudo:"no"},dir=0,rasgos=[];
 const DIRS=["abajo","der","arriba","izq"];
 window.iniciarCreador=()=>{$("crear").hidden=false;$("hayPartidas").hidden=false;$("verPartidas").textContent=window.listaPartidas().length?"Continuar o importar una partida guardada":"Importar una partida";$("verPartidas").onclick=e=>{e.preventDefault();window.abrirPartidas()};
  const COL={piel:PIEL,peloColor:PELO,ropa:ROPA,pantalon:PANT};
- for(const p in GRUPOS)$("cr_"+p).innerHTML=GRUPOS[p].map(k=>`<fieldset><legend>${NOM[k]}</legend><div class="cr-ops">${OPC[k].map(v=>`<label><input type="radio" name="cr_${k}" data-k="${k}" value="${v}"><span>${COL[k]&&COL[k][v]?`<i style="background:${COL[k][v]}"></i>`:["raza","genero","rostro","pelo","barba"].includes(k)?`<canvas width="32" height="32" data-k="${k}" data-v="${v}"></canvas>`:""}${bonito(k,v)}</span></label>`).join("")}</div></fieldset>`).join("");
+ for(const p in GRUPOS)$("cr_"+p).innerHTML=GRUPOS[p].map(k=>`<fieldset><legend>${NOM[k]}</legend><div class="cr-ops">${OPC[k].map(v=>`<label><input type="radio" name="cr_${k}" data-k="${k}" value="${v}"><span>${COL[k]&&COL[k][v]?`<i style="background:${COL[k][v]}"></i>`:["raza","genero","pelo","barba"].includes(k)?`<canvas width="32" height="32" data-k="${k}" data-v="${v}"></canvas>`:""}${bonito(k,v)}</span></label>`).join("")}</div></fieldset>`).join("");
  $("rasgos").innerHTML=RASGOS.map(r=>`<button aria-pressed="false" data-r="${r}">${r}</button>`).join("");
  pestana("raza");sync();if(window.ARTE_PRONTO)window.ARTE_PRONTO.then(draw)};
-const GRUPOS={raza:["raza","genero"],cuerpo:["altura","piel"],rostro:["rostro"],pelo:["pelo","peloColor","barba"],ropa:["ropa","piernas","pantalon"]};
-const sync=()=>{document.querySelectorAll("#crear input[data-k]").forEach(x=>x.checked=a[x.dataset.k]===x.value);draw()};
+const GRUPOS={raza:["raza","genero"],cuerpo:["piel"],pelo:["pelo","peloColor","barba"],ropa:["ropa","piernas","pantalon"]};
+// Las mujeres no eligen barba (ni conservan la que hubiera antes de cambiar de género).
+const sync=()=>{const fem=a.genero==="femenino",bf=document.querySelector("#cr_pelo input[data-k=barba]");if(fem)a.barba="no";
+ document.querySelectorAll("#crear input[data-k]").forEach(x=>x.checked=a[x.dataset.k]===x.value);if(bf)bf.closest("fieldset").hidden=fem;
+ document.querySelector("#crear [data-t=pelo]").textContent=fem?"Pelo":"Pelo y barba";draw()};
 function draw(){const c=$("big").getContext("2d");c.clearRect(0,0,64,80);c.drawImage(spritePJ(a,DIRS[dir],0),0,0);
  document.querySelectorAll("#crear .cr-pan:not([hidden]) canvas[data-k]").forEach(m=>{const x=m.getContext("2d");x.clearRect(0,0,32,32);x.drawImage(spritePJ({...a,[m.dataset.k]:m.dataset.v},"abajo",0),16,8,32,32,0,0,32,32)})}
 function pestana(t){document.querySelectorAll("#crear [data-t]").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));document.querySelectorAll("#crear .cr-pan").forEach(p=>p.hidden=p.id!=="cr_"+t);draw()}
 const gira=n=>{dir=(dir+n+4)%4;draw()};
 document.querySelectorAll("#crear [data-t]").forEach(b=>b.addEventListener("click",()=>pestana(b.dataset.t)));
-$("apa").addEventListener("change",e=>{const k=e.target.dataset.k;if(k){a[k]=e.target.value;draw()}});
+$("apa").addEventListener("change",e=>{const k=e.target.dataset.k;if(k){a[k]=e.target.value;k==="genero"?sync():draw()}});
 document.querySelectorAll("#crear [data-g]").forEach(b=>b.addEventListener("click",()=>gira(b.dataset.g==="der"?1:3)));
 $("big").addEventListener("keydown",e=>{if(e.key==="ArrowRight")gira(1);if(e.key==="ArrowLeft")gira(3)});
 let px=null;$("big").onpointerdown=e=>{px=e.clientX;$("big").setPointerCapture(e.pointerId)};$("big").onpointermove=e=>{if(px!==null&&Math.abs(e.clientX-px)>40){gira(e.clientX>px?1:3);px=e.clientX}};$("big").onpointerup=$("big").onpointercancel=()=>px=null;
 $("rasgos").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=b.dataset.r;if(rasgos.includes(r))rasgos=rasgos.filter(x=>x!==r);else if(rasgos.length<3)rasgos.push(r);document.querySelectorAll("[data-r]").forEach(x=>x.setAttribute("aria-pressed",rasgos.includes(x.dataset.r)))});
-$("azar").addEventListener("click",()=>{for(const k in OPC)a[k]=OPC[k][Math.random()*OPC[k].length|0];if(a.genero==="femenino")a.barba="no";sync()});
+$("azar").addEventListener("click",()=>{for(const k in OPC)a[k]=OPC[k][Math.random()*OPC[k].length|0];sync()});
 RASGOS.push(...["disciplinado","protector","solitario","rebelde","místico","devoto","bromista","salvaje","ambicioso","tranquilo","observador","apasionado"].filter(r=>!RASGOS.includes(r)));
 const AFIN2={disciplinado:["monje","guerrero","paladin"],protector:["custodio","paladin","clerigo"],solitario:["explorador","brujo","druida"],rebelde:["picaro","hechicero","barbaro"],"místico":["brujo","hechicero","druida"],devoto:["clerigo","paladin","monje"],bromista:["bardo","picaro"],salvaje:["barbaro","druida","explorador"],ambicioso:["hechicero","brujo","mago"],tranquilo:["monje","druida","clerigo"],observador:["explorador","mago","picaro"],apasionado:["hechicero","bardo","barbaro"]};
 // Palabras de «cuéntanos de ti» que inclinan hacia cada clase (sin IA: el motor busca raíces en el texto).
