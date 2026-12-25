@@ -230,10 +230,10 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
  window.oficioUtil={oficio,nivelOficio,usos,subir,estado}; // los usa la pesca
  function minar(o,c){const E=c.E,pj=E.pj,u=usos(E,c,2);if(!u)return c.aviso(o.texto+" Ya has sacado de esta veta lo que se podía hoy.",1);
   if(pj.energia<6)return c.aviso("Estás sin fuerzas para golpear la piedra. Descansa o come algo.",1);
-  pj.energia-=6;u.n++;c.pasar(25);const niv=nivelOficio(oficio(E,"mineria").xp);
+  pj.energia-=6;u.n++;c.tarea("mineria",25,()=>{const niv=nivelOficio(oficio(E,"mineria").xp);
   if(Math.random()<Math.max(.1,.38-niv*.035))return c.contarZona([`${o.texto} Golpeas con fuerza, pero solo sale grava. Minería: ${estado(E,"mineria")}.`]);
   const m=elegir(MENAS.map(x=>[x[0],x[1],x[6],x[7],x]),niv),d=m[4],n=1+(Math.random()<Math.min(.5,niv*.05)?1:0),sube=subir(E,"mineria",d[7]*n,"minero");
-  return c.contarZona([`${o.texto} Tu golpe abre la piedra.`,c.darZona({id:d[1],nombre:d[2],tipo:d[3],n,material:1,valor:d[4],rareza:d[5]}),`Minería: ${estado(E,"mineria")}.`,sube].filter(Boolean))}
+  return c.contarZona([`${o.texto} Tu golpe abre la piedra.`,c.darZona({id:d[1],nombre:d[2],tipo:d[3],n,material:1,valor:d[4],rareza:d[5]}),`Minería: ${estado(E,"mineria")}.`,sube].filter(Boolean))})}
  const decorarOficios=()=>{
   ["ribera_1","ribera_2","ribera_3"].forEach(id=>((MAPAS[id]||{}).objs||[]).filter(o=>o.tipo==="juncos"&&!o.usar).forEach(o=>{o.usar="pescar";o.texto=o.texto||"Aguas tranquilas entre los juncos."}));
   ["faldas_1","faldas_2","mina_1","mina_2"].forEach(id=>{const M=MAPAS[id];if(!M)return;(M.objs||[]).filter(o=>o.tipo==="roca"&&!o.usar&&o.x>=3&&o.x<=M.w-4&&o.y>=3&&o.y<=M.h-4).forEach(o=>{o.usar="minar";o.texto=o.texto||"Una veta asoma en la roca."})})};
