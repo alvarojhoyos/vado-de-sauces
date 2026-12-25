@@ -193,6 +193,9 @@ body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1p
 button.mas{min-height:0;padding:0 7px;font-size:14px;margin-left:6px;line-height:20px}
 #serv:empty{display:none}
 /* ---- parte 2b: escena de combate ---- */
+/* Lo que te dan y los encargos nuevos: flota arriba, también sobre la conversación */
+#premios{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:41;display:grid;gap:6px;width:min(560px,92%);pointer-events:none}
+#premios p{margin:0;background:rgba(14,10,6,.94);border:2px solid #d8b45a;border-radius:8px;padding:8px 14px;font-weight:700;text-align:center;color:#f3e2b8;animation:cineIn .25s}
 #aviso{bottom:max(96px,var(--cbBar,0px))!important;position:fixed!important;z-index:40!important} /* N12: los avisos van por encima de cualquier menú abierto (la forja, el inventario…) */
 #dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:linear-gradient(#5a3e26,#3e2a18);border:3px solid #2a1c10;border-radius:10px;box-shadow:0 4px 0 #1a120a,0 8px 20px rgba(0,0,0,.5)}
 #dock button{display:grid;justify-items:center;gap:1px;background:linear-gradient(#7a5634,#5a3e26);border:2px solid #2a1c10;color:#f3e2b8;min-width:78px;padding:4px 8px;font-size:13px;position:relative;border-radius:6px}
@@ -1103,7 +1106,7 @@ function interactuar(){
  const rj=ents.find(e=>e.tipo==="jugador"&&e.x===tx&&e.y===ty);if(rj)return menuJugador(rj.jid);
  const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return visita&&npc===visita.e&&visita.fase==="va"?visitaEntregar():hablar(npc);
  const mon=ents.find(e=>e.tipo==="monstruo"&&!e.oculto&&!e.pelea&&e.x===tx&&e.y===ty);if(mon)return encuentro(mon);
- const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"?abrirMisiones():o.usar?usarZona(o):aviso(o.texto+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":""),1);
+ const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"?abrirMisiones():o.usar?usarZona(o):leer([o.texto+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":"")]);
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu)return entrarEdificio(pu);
 }
 function bfs(tx,ty){if(tx<0||ty<0||tx>=mapa.w||ty>=mapa.h)return[];
@@ -1165,7 +1168,7 @@ function dibujar(){
   else{const o=e.tipo==="pj"?aspectoPJ(E.pj):e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m))marcaHist(x-cam.x,y-cam.y,m)}}})}});
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
  if(E.guia&&E.mapa===ALDEA.centro){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
@@ -1212,7 +1215,7 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
 
 // ---------- entrada ----------
 const TECLA={ArrowUp:"arriba",KeyW:"arriba",ArrowDown:"abajo",KeyS:"abajo",ArrowLeft:"izq",KeyA:"izq",ArrowRight:"der",KeyD:"der"};
-addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;if(bloqueo){if(e.code==="Escape"&&bloqueo.cerrable)cerrarModal();return}
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;if(bloqueo){if(bloqueo.cerrable&&(e.code==="Escape"||bloqueo.lectura&&e.code==="KeyE"&&!e.repeat))cerrarModal();return}
  if(e.code==="Escape"&&E){abrirOpciones();return}
  if(e.key==="Shift")teclas.correr=1;if(TECLA[e.code]){teclas[TECLA[e.code]]=1;if(!e.repeat)toque=TECLA[e.code];e.preventDefault()}if(e.code==="KeyE"||e.code==="Space"){interactuar();e.preventDefault()}});
 addEventListener("keyup",e=>{if(e.key==="Shift")teclas.correr=0;if(TECLA[e.code])teclas[TECLA[e.code]]=0});
@@ -1248,9 +1251,14 @@ cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingC
 
 // ---------- ventanas ----------
 function abrirModal(html,cerrable){bloqueo={cerrable};teclas={};$("modal").className="";$("modal").innerHTML=html;$("capa").hidden=false;const b=$("modal").querySelector("button,textarea,input");b&&b.focus()}
-function cerrarModal(){charla=null;sucesoAbierto="";$("modal").className="";bloqueo=null;$("capa").hidden=true;$("modal").innerHTML=""}
+function cerrarModal(){charla=null;sucesoAbierto="";$("modal").className="";const leido=bloqueo&&bloqueo.lectura;bloqueo=null;$("capa").hidden=true;$("modal").innerHTML="";if(leido)refrescarMapa()}
 $("capa").addEventListener("click",e=>{if(e.target.id==="capa"&&bloqueo&&bloqueo.cerrable)cerrarModal()});
 let tAviso;function aviso(t,larga){const a=$("aviso");a.textContent=t;a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>a.hidden=true,larga?6000:3500)}
+// Textos de los objetos del mapa: se quedan hasta que el jugador pulsa el botón (A en el mando).
+function leer(lineas){abrirModal(`${lineas.map(t=>`<p>${esc(t)}</p>`).join("")}<div class="botones"><button id="ok">Continuar</button></div>`,1);bloqueo.lectura=1;$("ok").onclick=cerrarModal}
+// Mensaje flotante de recompensas, encargos nuevos y demás notas del juego; se apilan y no los pisa un aviso corriente.
+function flotante(t,sello){let c=$("premios");if(!c){c=document.createElement("div");c.id="premios";c.setAttribute("role","status");document.body.append(c)}
+ const p=document.createElement("p");p.textContent=sello?`${sello}: ${t}`:t;c.append(p);while(c.children.length>6)c.firstChild.remove();setTimeout(()=>p.remove(),9000)}
 // ---------- conversación con NPCs (motor, sin IA): saludo, opciones, historias, servicios y encargos ----------
 let charla=null; // conversación abierta: {id, ocupado, rechazos}
 const nuevaRel=()=>({confianza:0,recuerdos:[],promesas:[],favores:[]});
@@ -1614,12 +1622,10 @@ function entregarEncargo(x){const id=x.npc,out={lineas:[]},err=accionMision({acc
  linea("yo",texto);linea(id,fijo);notas(out);pasar(TIEMPO.charla);E.memoria.ultimos=[...E.memoria.ultimos,{jugador:`(a ${N.nombre}) ${texto}`,master:fijo}].slice(-4);
  guardar();actualizarHUD();pintarRel(id);opciones(opcionesBase(id))}
 // Una línea del historial. quien: id de NPC, "yo" o "" (nota del juego).
-function linea(quien,texto,sello){const h=$("hist");if(!h)return;
+function linea(quien,texto,sello){if(!quien)return flotante(texto,sello);const h=$("hist");if(!h)return;
  if(quien==="yo"){$("chYo").textContent=texto;$("hist").textContent="";$("chAcc").textContent="";return}
  if(quien==="narr")return decir({narracion:texto});
- if(quien)return decir({narracion:"—"+String(texto).replace(/^—/,""),gesto:"sonrie"});
- const p=document.createElement("p");p.className="nota-j";p.textContent=texto;if(sello){const s=document.createElement("span");s.className="sello";s.textContent=sello;p.append(s)}
- $("chLog").append(p);setTimeout(()=>p.remove(),9000);return p}
+ decir({narracion:"—"+String(texto).replace(/^—/,""),gesto:"sonrie"})}
 function opciones(lista){const o=$("opc");if(!o)return;o.innerHTML="";lista.forEach(([t,f])=>{const b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=f;o.append(b)})}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function aceptarMision(mid,out){const M=E.misiones=E.misiones||{activas:{},hechas:[]},m=MISIONES.find(x=>x.id===mid);
@@ -2435,7 +2441,7 @@ function nivelGrupo(){const l=[E.pj.nivel];if(mjActivo())E.multi.miembros.forEac
 // Usos de los objetos de las zonas: una vez al día (diario) o una sola vez (unico). Clave: mapa:x,y.
 const zonaUsos=()=>(E.zona=E.zona||{dia:{},hecho:{}});
 const clavObj=o=>E.mapa+":"+o.x+","+o.y;
-function contarZona(lineas){lineas.forEach(t=>registrar(t));aviso(lineas.join(" "),1);guardar();actualizarHUD();actualizarPanel()}
+function contarZona(lineas){lineas.forEach(t=>registrar(t));guardar();actualizarHUD();actualizarPanel();leer(lineas)}
 function darZona(it){if(aBolsa(E.pj,it))return`Recoges ${it.nombre}${it.n>1?" ×"+it.n:""}.`;return"Tu bolsa está llena."}
 // Un trabajo corto: a solas pasan sus minutos de golpe; en red dura lo que su pantalla, con el reloj de todos corriendo.
 function tarea(tipo,min,fn){if(!mjActivo()){pasar(min);return fn()}animarActividad(tipo,MIN_TAREA,fn);bloqueo.corre=1}
@@ -2443,18 +2449,18 @@ function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(
  if(o.usar==="perla"&&Z.hecho["ribera_3:perla"])o={...o,usar:"pescar",texto:"Juncos espesos junto al agua negra. Ya no brilla nada."}; // sin la perla, el Remanso queda como sitio de pesca
  if(o.usar.startsWith("casa_"))return usarCasa(o);
  switch(o.usar){
-  case"redes":if(!diario())return aviso(o.texto+" Hoy ya miraste las redes.",1);pasar(TIEMPO.charla);return contarZona([`${o.texto} Sacas algo de lo que cayó.`,darZona(material("cangrejo","extra",1))]);
-  case"setas":if(!diario())return aviso(o.texto+" Ya recogiste las buenas; mañana habrá más.",1);pasar(TIEMPO.charla);return contarZona([darZona(consumible("seta_bosque",2))]);
-  case"tronco":if(!unico())return aviso(o.texto+" Ya no queda nada dentro.",1);E.pj.cobre+=18;return contarZona(["Dentro del tronco hueco alguien escondió un hatillo: vendas y unas monedas.",darZona(consumible("vendas",2)),`Recibes ${dinero(18)}.`]);
+  case"redes":if(!diario())return leer([o.texto+" Hoy ya miraste las redes."]);pasar(TIEMPO.charla);return contarZona([`${o.texto} Sacas algo de lo que cayó.`,darZona(material("cangrejo","extra",1))]);
+  case"setas":if(!diario())return leer([o.texto+" Ya recogiste las buenas; mañana habrá más."]);pasar(TIEMPO.charla);return contarZona([darZona(consumible("seta_bosque",2))]);
+  case"tronco":if(!unico())return leer([o.texto+" Ya no queda nada dentro."]);E.pj.cobre+=18;return contarZona(["Dentro del tronco hueco alguien escondió un hatillo: vendas y unas monedas.",darZona(consumible("vendas",2)),`Recibes ${dinero(18)}.`]);
   case"perla":Z.hecho["ribera_3:perla"]=1;return contarZona(["Apartas los juncos y sacas del lodo una perla de río.",darZona(material("cangrejo",2,1))]);
-  case"cajas_contra":if(!unico())return aviso(o.texto+" Ya las abriste.",1);H.flags.cajas_sello=1;E.pj.cobre+=30;
+  case"cajas_contra":if(!unico())return leer([o.texto+" Ya las abriste."]);H.flags.cajas_sello=1;E.pj.cobre+=30;
    return contarZona(["Abres una caja: especias, pólvora y un sello de lacre igual al de la casa Merlán. Te guardas el sello y lo que hay suelto.",`Recibes ${dinero(30)}.`]);
-  case"vagoneta_faldas":if(!unico())return aviso(o.texto,1);H.flags.mineros_noche=1;return contarZona(["En la vagoneta hay un pico con la marca de la casa Merlán y un jornal sin cobrar a nombre de «J. Brenn». Alguien trabaja aquí de noche."]);
-  case"vagoneta_mina":if(!unico())return aviso(o.texto+" Ya la revisaste.",1);H.flags.jonas_pista=1;
+  case"vagoneta_faldas":if(!unico())return leer([o.texto]);H.flags.mineros_noche=1;return contarZona(["En la vagoneta hay un pico con la marca de la casa Merlán y un jornal sin cobrar a nombre de «J. Brenn». Alguien trabaja aquí de noche."]);
+  case"vagoneta_mina":if(!unico())return leer([o.texto+" Ya la revisaste."]);H.flags.jonas_pista=1;
    return contarZona(["Bajo la vagoneta volcada hay un casco de minero y una nota rayada en la madera: «Jonás Brenn. Subo por la galería este. No dejéis que Corvin baje a nadie más.» Quizá siga vivo."]);
-  case"cristal":if(!diario())return aviso("El cristal late. Ya le diste bastante hoy.",1);{const r=recursos(E.pj),q=Math.max(1,Math.round(r.vida*.15));E.pj.vida=Math.max(1,E.pj.vida-q);
+  case"cristal":if(!diario())return leer(["El cristal late. Ya le diste bastante hoy."]);{const r=recursos(E.pj),q=Math.max(1,Math.round(r.vida*.15));E.pj.vida=Math.max(1,E.pj.vida-q);
    return contarZona([`Arrancas una esquirla. El cristal te bebe ${q} de Vida.`,darZona(material("engendro",0,1))])}
-  case"veta":return veta(o);default:if(sucesoPor(o.usar))return abrirSuceso(sucesoPor(o.usar),o);if(window.usarExtra)return window.usarExtra(o,{E,k,diario,unico,darZona,contarZona,aviso,pasar,tarea,TIEMPO,evento,refrescar:refrescarMapa})}}
+  case"veta":return veta(o);default:if(sucesoPor(o.usar))return abrirSuceso(sucesoPor(o.usar),o);if(window.usarExtra)return window.usarExtra(o,{E,k,diario,unico,darZona,contarZona,aviso:t=>leer([t]),pasar,tarea,TIEMPO,evento,refrescar:refrescarMapa})}}
 // Sucesos de zona (explorar.js): se cuenta lo que pasa, se elige una vez y queda para todos. El brillo mira el estado como mucho una vez por segundo.
 let sucesoAbierto="",sucT=0,sucS=null;
 const sucesoPend=o=>{const s=sucesoPor(o.usar);if(!s)return false;if(Date.now()-sucT>1000){sucT=Date.now();sucS=histEstado()}return!!sucS&&(sucesoToca(s,sucS)||sucesoAjeno(s,sucS))};
@@ -2462,9 +2468,9 @@ const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
 function abrirSuceso(s,o){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
  if(sucesoAjeno(s,S)){histViv()[id]=1;const x=s.op.find(o=>H.flags[o[1].flag])||s.op[0];(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:1});return}
- if(H.flags[id])return aviso(sucesoYa(s,S),1);
- if(!sucesoToca(s,S))return aviso(s.antes||o.texto,1);
- {const q=mjHistOcupada(id);if(q)return aviso(`${q} está con esto. Espera a ver qué decide.`,1)}
+ if(H.flags[id])return leer([sucesoYa(s,S)]);
+ if(!sucesoToca(s,S))return leer([s.antes||o.texto]);
+ {const q=mjHistOcupada(id);if(q)return leer([`${q} está con esto. Espera a ver qué decide.`])}
  const op=s.op.filter(x=>!x[3]||x[3](S));sucesoAbierto=id;mjTick();
  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
  $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
@@ -2478,7 +2484,7 @@ function abrirSuceso(s,o){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
 function revisarSucesos(){revisarEventos();const H=histH(),V=H.sucVistas=H.sucVistas||{},D=H.sucesos=H.sucesos||{},hoy=histEstado().dia;
  SUCESOS.forEach(s=>{if(vivido(E,"suc_"+s.id)&&!D[s.id])D[s.id]={dia:hoy,que:""}});
  for(const x of sucesoDespues(histEstado(),V,s=>D[s.id].dia)){V[x.k]=1;const mio=mjMio("f:suc_"+x.s.id),{flag,mundo,quitar,...suyo}=x.ef||{},out={lineas:[]};
-  histEfectos({flag,mundo,...(mio?suyo:{})},{id:"suc_"+x.s.id,npc:suyo.de||""},out);if(!suyo.evento||!mio)evento(x.t);registrar(x.t);out.lineas.forEach(([t])=>registrar(t));aviso(x.t,1);return guardar()}} // de una en una
+  histEfectos({flag,mundo,...(mio?suyo:{})},{id:"suc_"+x.s.id,npc:suyo.de||""},out);if(!suyo.evento||!mio)evento(x.t);registrar(x.t);out.lineas.forEach(([t,s])=>{registrar(t);flotante(t,s)});aviso(x.t,1);return guardar()}} // de una en una
 // Eventos (explorar.js): empiezan por lo que haces, la hora o el día; tienen plazo y, si nadie va, terminan solos. No se avisan: se descubren yendo al sitio o hablando con la gente. H.eventos guarda cuándo empezó cada uno (dicho = empezó en esta partida; visto = el jugador lo ha visto).
 const eventoSemilla=()=>E.multi?String(E.multi.codigo):E.semilla=E.semilla||Math.random().toString(36).slice(2,10);
 function revisarEventos(){let fin=0;const H=histH(),R=H.eventos=H.eventos||{},f=H.flags;
@@ -2503,9 +2509,9 @@ function refrescarMapa(){if(!mapa||bloqueo||charla||CB||PROBADOR||!jugador)retur
   if(!s.cuando()){if(hay.length)ents=ents.filter(e=>!hay.includes(e)||e.pelea)}else for(let i=hay.length+muertos;i<s.n;i++)nacer(s,si,9)})}
 // La piedra sed: tres finales. Solo cuando el Engendro ha caído y Hagen te lo ha pedido.
 function veta(o){const H=histH();
- if(H.flags.veta_sellada||H.flags.veta_explotada||H.flags.veta_destruida)return aviso(H.flags.veta_sellada?"Piedra y cera del gremio cubren la Veta. Ya no late.":H.flags.veta_destruida?"Cristal roto y gris. La Veta está muerta.":"Marcas de pico por todas partes: los hombres de Corvin trabajan aquí.",1);
- if(!(E.vencidos||[]).includes("engendro"))return aviso(o.texto+" Algo enorme respira detrás de los cristales.",1);
- if(!H.flags.veta_pendiente)return aviso(o.texto+" Quizá deberías hablar antes con Hagen.",1);
+ if(H.flags.veta_sellada||H.flags.veta_explotada||H.flags.veta_destruida)return leer([H.flags.veta_sellada?"Piedra y cera del gremio cubren la Veta. Ya no late.":H.flags.veta_destruida?"Cristal roto y gris. La Veta está muerta.":"Marcas de pico por todas partes: los hombres de Corvin trabajan aquí."]);
+ if(!(E.vencidos||[]).includes("engendro"))return leer([o.texto+" Algo enorme respira detrás de los cristales."]);
+ if(!H.flags.veta_pendiente)return leer([o.texto+" Quizá deberías hablar antes con Hagen."]);
  const agua=cuantos("agua_bendita");
  abrirModal(`<h2>La Veta</h2><p>El corazón de la piedra sed late ante ti. Lo que hagas ahora cambiará el Vado.</p>
  <div class="mision"><b>Sellarla</b><p>Tapiar la galería con piedra y el sello del gremio, como quiere Hagen. La Veta queda dormida, no muerta. El gremio te paga ${dinero(100)}.</p><button data-v="sellar">Sellar la Veta</button></div>
@@ -2573,7 +2579,7 @@ const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fech
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioDescanso,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
+window._dbg={HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioDescanso,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
