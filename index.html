@@ -310,8 +310,20 @@ canvas.ico.grande{width:48px;height:48px}
 #contenido svg.valle circle{fill:#b84a3a;stroke:#4a2a10;stroke-width:.5}#contenido svg.valle text{fill:#3a2210;font-family:"Alegreya Sans"}#contenido svg.valle text.h{fill:#6a4a28}#contenido svg.valle .aqui circle{fill:#8e2f2a;stroke:#fff}#contenido svg.valle .oidas circle{fill:none}
 #contenido svg .rosa{fill:#4a2a10;font-size:4px;font-weight:700;text-anchor:middle}
 #contenido canvas.mloc{max-height:62vh;border:2px solid #8a6a3a;filter:sepia(.25)}
-#modal.tablon-m{background:#ead6a6;color:#2a1c10;border:6px solid #6a4a2c;box-shadow:inset 0 0 40px #b8955a,0 10px 40px rgba(0,0,0,.6);width:min(720px,94vw)}
-#modal.tablon-m h2,#modal.tablon-m h3{color:#4a2a10}#modal.tablon-m .nota{color:#6a5236}.tablon-m .mision{border-bottom:2px dashed #b8955a}
+/* tablón del gremio: muro de tablas con carteles clavados que se despliegan */
+#modal.tablon-m{background:repeating-linear-gradient(90deg,#0000 0 96px,#2a170a 96px 99px,#ffffff14 99px 101px),repeating-linear-gradient(178deg,#6b4426 0 7px,#75492a 7px 12px,#613c21 12px 21px);color:#f3e2b8;border:10px solid #3d2413;border-radius:8px;box-shadow:inset 0 0 0 3px #a5793f,inset 0 0 50px #0009,0 10px 40px #0009;width:min(820px,94vw)}
+#modal.tablon-m h2{width:fit-content;margin:0 auto 8px;padding:4px 26px;background:#3d2413;border:2px solid #c99a4e;border-radius:6px;color:#f6e3ac;box-shadow:0 3px 6px #0008}
+#modal.tablon-m h3{color:#f6e3ac;text-shadow:0 2px 3px #000}#modal.tablon-m>.nota{color:#f3e2b8;text-shadow:0 1px 3px #000;text-align:center}
+.muro{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 16px;align-items:start;padding:8px 4px}
+#modal .cartel{position:relative;background:radial-gradient(ellipse at 50% 40%,#f2e2b6,#e3cb93 75%,#c9a768);color:#2a1c10;border:0;border-radius:2px 5px 3px 6px;padding:0;box-shadow:2px 5px 9px #0008;rotate:-1.2deg}
+#modal .cartel:nth-child(3n){rotate:1.1deg}#modal .cartel:nth-child(3n+2){rotate:.4deg}#modal .cartel.abierto{rotate:none;grid-column:1/-1}
+.cartel::before{content:"";position:absolute;z-index:1;left:calc(50% - 8px);top:-7px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8e0d0,#8b7f6c 45%,#3b3328);box-shadow:1px 3px 4px #0009}
+#modal button.cartel-cab{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;background:none;color:#2a1c10;border:0;padding:18px 12px 12px;text-align:center;font:700 17px/1.25 "Alegreya Sans",sans-serif}
+.cartel-cab small{font-weight:400;font-size:15px;color:#6a5236}#modal .cartel-cab .sello{position:static;font-size:16px;padding:0 8px}
+#modal button.cartel-cab:focus-visible,body.mando #modal button.cartel-cab:focus{outline:4px solid #ffe27a;outline-offset:2px}
+.cartel-mas{margin:0 14px;padding:4px 0 14px;border-top:2px dashed #8a6a3a}#modal .cartel p{margin:8px 0}#modal .cartel .nota{color:#5a4329}
+#modal .cartel-mas button{background:#7a2a1a;color:#fbeccb;border:2px solid #4a160c}#modal .cartel-mas button.sec{background:#d9bd84;color:#3a2412;border-color:#8a6a3a}#modal .cartel-mas button:disabled{opacity:.5;cursor:default}
+#modal.tablon-m>.botones{justify-content:center}#modal.tablon-m>.botones button{background:#d9bd84;color:#3a2412;border:2px solid #3d2413}
 /* ---- tema medieval: madera, cuero, pergamino y oro. Las ventanas nuevas usan estas variables y clases, no colores sueltos ---- */
 :root{--oro:#d8b45a;--oro-osc:#8a6a2a;--borde-osc:#140c06;--vino:#8e2f2a;--pergamino:#f0e0b8;--tinta:#2a1c10;--fuente-titulo:"Cinzel",Georgia,serif;--fuente:"Alegreya Sans",system-ui,sans-serif}
 body{font-variant-numeric:lining-nums}
@@ -972,8 +984,7 @@ function pasar(min){if(PROBADOR)return;const antes=E.min;E.min+=min;recuperar(mi
   if(h===1)aviso("Pasa la Flojera.");if(h===4)aviso("Terminan las horas de las Criaturas alteradas.")}
  {const t=tramaDia(fecha(E.min).diaAbs);if((E.etapa||1)!==t.etapa){E.etapa=t.etapa}
   for(const x of cronicaNueva(E,ALDEA.id,fecha(E.min).diaAbs)){evento("En el pueblo: "+x);registrar(x)}} // cronica.js
- {const nv=renovarTablon();if(nv.length&&E.gremio){nv.forEach(id=>{const m=MISIONES.find(x=>x.id===id);if(m)registrar(`Nuevo aviso en el tablón del gremio: «${m.titulo}».`)});
-  aviso(nv.length===1?`Hay un aviso nuevo en el tablón del gremio: «${MISIONES.find(x=>x.id===nv[0]).titulo}».`:`Hay ${nv.length} avisos nuevos en el tablón del gremio.`,1)}}
+ renovarTablon(); // los avisos nuevos no se anuncian: se ven al mirar el tablón
  revisarHistorias();revisarGrupo();reaparecer();actualizarHUD();guardar()}
 const horaAhora=()=>fecha(E.min).h;
 const esNoche=()=>{const h=horaAhora();return h>=20||h<5};
@@ -2339,14 +2350,19 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  const listo=m=>m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n>=m.n:M.activas[m.id]>=m.n;
  const quien=m=>{const N=NPCS[m.pide];return N?`${esc(N.nombre)} · ${esc(papelDe(m.pide))}`:"El pueblo"};
  const cad=p=>{if(p.hasta-dia>1e6)return"sin fecha límite";const u=p.hasta-1,d=u-dia,f=fecha((u-1)*1440);return d<=0?"fecha límite: hoy":d===1?`fecha límite: mañana (${f.dia} de ${f.mes})`:`fecha límite: ${f.dia} de ${f.mes} (en ${d} días)`};
- const fila=m=>{const pr=mjParte(premioMision(m)),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1;
-  return`<div class="mision">${dibMision(m)}<b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small>${nuevo?' <span class="sello">Nuevo</span>':""}<p>${esc(m.desc)}</p>${origenMision(m)}<p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
-   ${act?(listo(m)?`<span class="nota">¡Cumplido! Ve a entregárselo a ${recN()} en el mostrador.</span>`:`<button class="sec" data-x="${m.id}">Abandonar</button><span class="nota"> Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</span>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a ${recN()}</button><span class="nota"> Solo puedes llevar un encargo a la vez.</span>`:`<button data-a="${m.id}">Pedírselo a ${recN()}</button>`}</div>`};
+ const fila=m=>{const pr=mjParte(premioMision(m)),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1,hecho=act&&listo(m),sello=hecho?"Cumplido":act?"Aceptado":nuevo?"Nuevo":"";
+  return`<article class="mision cartel"><button class="cartel-cab" data-c="${m.id}" aria-expanded="false">${dibMision(m)}<b>${esc(m.titulo)}</b><small>nivel ${m.nivel}</small>${sello?`<span class="sello">${sello}</span>`:""}</button>
+   <div class="cartel-mas" hidden><p>${esc(m.desc)}</p>${origenMision(m)}<p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
+   ${act?(hecho?`<p class="nota">¡Cumplido! Ve a entregárselo a ${recN()} en el mostrador.</p>`:`<button class="sec" data-x="${m.id}">Abandonar</button><p class="nota">Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</p>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a ${recN()}</button><p class="nota">Solo puedes llevar un encargo a la vez.</p>`:`<button data-a="${m.id}">Pedírselo a ${recN()}</button>`}</div></article>`};
  const activas=MISIONES.filter(m=>M.activas[m.id]!==undefined),
   libres=M.tablon.filter(p=>M.activas[p.id]===undefined).sort((x,y)=>y.desde-x.desde||x.hasta-y.hasta).map(p=>MISIONES.find(m=>m.id===p.id)).filter(Boolean);
- abrirModal(`<h2>Tablón del gremio</h2><p class="nota">Aquí se apuntan las necesidades del pueblo. Elige un aviso y pídeselo a ${recN()}; solo puedes llevar un encargo a la vez y, al cumplirlo, vuelves con ella a cobrar. Los avisos que nadie toma caducan y con los días llegan otros nuevos.</p>${activas.length?`<h3>Aceptadas</h3>${activas.map(fila).join("")}`:""}<h3>Disponibles</h3>${libres.length?libres.map(fila).join(""):'<p class="nota">No queda trabajo en el tablón por ahora. Vuelve en unos días.</p>'}<div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
+ const muro=l=>`<div class="muro">${l.map(fila).join("")}</div>`;
+ abrirModal(`<h2>Tablón del gremio</h2><p class="nota">Toca un cartel para desplegarlo. Solo puedes llevar un encargo a la vez y, al cumplirlo, se lo entregas a ${recN()}.</p>${activas.length?`<h3>Aceptadas</h3>${muro(activas)}`:""}<h3>Disponibles</h3>${libres.length?muro(libres):'<p class="nota">No queda trabajo en el tablón por ahora. Vuelve en unos días.</p>'}<div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
  $("modal").classList.add("tablon-m");
  const q=s=>$("modal").querySelectorAll(s);
+ q("[data-c]").forEach(b=>b.onclick=()=>{const abrir=b.getAttribute("aria-expanded")!=="true";
+  q("[data-c]").forEach(o=>{const si=abrir&&o===b;o.setAttribute("aria-expanded",si);o.nextElementSibling.hidden=!si;o.parentElement.classList.toggle("abierto",si)});
+  b.parentElement.scrollIntoView({block:"nearest"})});
  q("[data-a]").forEach(b=>b.onclick=()=>{cerrarModal();pedirMision(MISIONES.find(x=>x.id===b.dataset.a))});
  q("[data-x]").forEach(b=>b.onclick=()=>{const id=b.dataset.x,p=M.tablon.find(x=>x.id===id);abandonarMision(id);if(p)p.hasta=Math.max(p.hasta,dia+2);guardar();actualizarPanel();abrirMisiones()});
  $("ok").onclick=cerrarModal}
