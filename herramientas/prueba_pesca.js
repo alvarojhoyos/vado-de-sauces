@@ -5,7 +5,7 @@ const raiz=path.join(__dirname,'..'),{PECES,AGUAS,PescaMotor:M,PEZ_RATO,PEZ_SIEM
 const at=n=>({nivel:n,fue:10+n*1.5,des:10+n*1.5,per:10+n*1.5});
 // Juega una pelea como alguien que mira al pez y tarda `reac` segundos en cambiar de botón (lo borroso y las fintas no se leen).
 const lee=(C,v)=>PECES[C.id].m==='calambre'&&C.seguido>1.6&&v==='descansa'?'bajar':M.BUENA[v];
-const juega=(C,bot=lee,reac=.6)=>{const h=[];let acc=null,mal=0;while(!C.fin){h.push(C.niebla>0||C.finta>0?null:C.hace);const v=h[h.length-1-Math.round(reac/.05)];if(v)acc=bot(C,v);M.paso(C,acc,.05);if(C.t>C.aguante+1||C.tension<0||C.tension>100)throw Error('pelea rota: '+C.id)}return C};
+const juega=(C,bot=lee,reac=.7)=>{const h=[];let acc=null,mal=0;while(!C.fin){h.push(C.niebla>0||C.finta>0?null:C.hace);const v=h[h.length-1-Math.round(reac/.05)];if(v)acc=bot(C,v);M.paso(C,acc,.05);if(C.t>C.aguante+1||C.tension<0||C.tension>100)throw Error('pelea rota: '+C.id)}return C};
 const tasa=(id,n,bot,reac)=>{let k=0;for(let i=0;i<1500;i++){const C=juega(M.crear(id,at(n),i%2),bot,reac);if(!C.dist0||C.kg>PECES[id].kg[1]||C.kg<PECES[id].kg[0])return NaN;k+=C.fin==='pescado'}return k/1500};
 for(const id in PECES){const n=PECES[id].nivel,b=tasa(id,n),r=tasa(id,n,()=>'tirar');ok(b>.5&&r<b,`${id}: leyendo bien ${Math.round(b*100)} %, solo tirando ${Math.round(r*100)} %`)}
 {let mal=0;for(let i=0;i<20000;i++){const n=1+i%10,id=M.elegirPez({nivel:n,mapa:'ribera_'+(1+i%3),fase:i%2?'noche':'tarde',cebo:i%5?'migas':'lombrices'});if(PECES[id].nivel>n)mal++}ok(!mal,'ningún pez pica por encima del nivel de oficio')}
