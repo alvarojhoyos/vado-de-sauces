@@ -35,15 +35,15 @@ r=await p.evaluate(()=>{const mal=[],men={},raro=/undefined|NaN|\[object|null/;
    E.eventos=[{fecha:"3 de Brote",texto:"Prueba venció a Grukk."}];E.registro=[{t:"Vences a 3 × rata de campo: +9 XP."}]}
   _dbg.hablarCon(id);if(!_dbg.charla){const n=Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id===id)),q=MAPAS[n].npcs.find(n=>n.id===id);_dbg.entrarMapa(n,q.x,q.y+1);_dbg.hablarCon(id)}
   if(!_dbg.charla){mal.push("no se pudo hablar con "+id+" "+_dbg.E.min+" "+_dbg.ents.map(e=>e.id||e.tipo).join());continue}
-  _dbg.charlaMenu(id);const bs=()=>[...document.querySelectorAll('button')].filter(x=>x.offsetParent&&!x.closest('#dock'));men[id+fase]=bs().map(x=>x.textContent.trim()).filter(t=>/Volver/.test(t)?0:1);
-  const pro=OPCIONES_NPC[id].propia[0];for(let k=0;k<6;k++){const x=bs().find(x=>x.textContent.trim()===pro);if(!x){mal.push(id+": falta «"+pro+"»");break}x.click()}
-  _dbg.temasMenu(id);const n=_dbg.temasDe(id);for(const t of n){const x=bs().find(x=>x.textContent.trim()==="✦ "+t.t.tema);if(!x)mal.push(id+": no sale nuevo «"+t.t.tema+"»");else x.click()}
-  if(_dbg.temasDe(id).some(t=>t.nuevo&&!t.t.t))mal.push(id+": un tema sigue como nuevo");const u=n.find(t=>t.t.v);if(u){bs().find(x=>x.textContent.trim()===u.t.tema).click()}
+  const T=()=>_dbg.HILO_CHARLA.temasCharla(id),otra=()=>{_dbg.charla.hilo=null},di=t=>{const x=T().find(x=>x[1]===t);if(x)x[2]();return!!x};men[id+fase]=T().map(x=>x[1]);
+  const pro=OPCIONES_NPC[id].propia[0];for(let k=0;k<6;k++){otra();if(!di(pro)){mal.push(id+": falta «"+pro+"»");break}}
+  otra();const n=_dbg.temasDe(id),bt=t=>t.t.pregunta||t.t.tema;for(const t of n)if(!di("✦ "+bt(t)))mal.push(id+": no sale nuevo «"+t.t.tema+"»");
+  if(_dbg.temasDe(id).some(t=>t.nuevo&&!t.t.t))mal.push(id+": un tema sigue como nuevo");const u=n.find(t=>t.t.v);if(u){otra();di(bt(u))}
   const txt=document.body.innerText;if(u&&!txt.includes(u.luego.slice(0,25)))mal.push(id+": al repetir no recuerda «"+u.t.tema+"»");if(raro.test(txt))mal.push(id+" "+fase+": texto raro "+raro.exec(txt)+txt.slice(raro.exec(txt).index-60,raro.exec(txt).index+30))}
  return{mal,men}});
 ok(!r.mal.length,'los vecinos responden en tres momentos de la partida '+r.mal.join('; '));
 {const l=Object.entries(r.men).filter(([k])=>k.endsWith('0')).map(([,v])=>v.join('|'));ok(new Set(l).size===l.length&&l.length>=24,`los ${l.length} menús son distintos`);ok(!r.men.hagen0.join().match(/chisme|se cuenta/)&&r.men.lia0.some(t=>/chisme/.test(t)),'Hagen no cuenta chismes y Lía sí');
- ok(r.men.brokk1.some(t=>/tema.*\d+ nuevo/.test(t)),'el botón dice cuántos temas nuevos hay: '+r.men.brokk1.find(t=>/tema/.test(t)));if(process.env.VER)console.log(r.men)}
+ ok(r.men.brokk1.slice(0,3).some(t=>/✦/.test(t)),'lo nuevo sale de lo primero: '+r.men.brokk1.slice(0,3).join(' | '));if(process.env.VER)console.log(r.men)}
 // 4) saludos: suceso una sola vez, último tema otro día, días sin verte
 r=await p.evaluate(()=>{const E=nueva(),H=_dbg.H,S=id=>_dbg.saludoNPC(id);E.relaciones.hagen={confianza:1,recuerdos:[]};E.relaciones.teo={confianza:2,recuerdos:[]};const o=[S("hagen")];E.vencidos=["grukk"];o.push(S("hagen"),S("hagen"));
  H.hechas.teo_derrumbe={dia:1};S("teo");const x=_dbg.temasDe("teo").find(x=>x.t.id==="v_teo_derrumbe");_dbg.E.charlas.teo.ult={id:x.t.id,dia:1};E.min+=1440;o.push(S("teo"),S("teo"));E.min+=1440*7;o.push(S("teo"));E.vencidos.push("juncia","corteza");H.flags.veta_sellada=1;o.push(S("hagen"),S("hagen"));return o});
@@ -60,6 +60,5 @@ ok(r[0]<r[1]&&r[1]<r[2],`historias abiertas en dos días a nivel 1, 5 y 12: ${r.
 // 8) con la Veta decidida, de cualquier forma, la trama de fondo no sigue (lo que viene después lo prueba prueba_cronica.js)
 r=await p.evaluate(()=>{const f=v=>{const E=nueva();E.cronica=undefined;_dbg.H.flags[v]=1;E.min=1440*46;E.etapa=2;E.min-=1;_dbg.pasar(5);return[E.etapa,E.eventos.filter(e=>/^En el pueblo/.test(e.texto)).length].join()};return[f("veta_sellada"),f("veta_explotada")]});
 ok(r[0]==='3,0'&&r[1]==='3,0','con la Veta decidida no llega la trama de la mina sin resolver: '+r.join(' / '));
-if(capt){await p.evaluate(()=>{const E=nueva(),H=_dbg.H;["nilo_ojos","hagen_verdad"].forEach(h=>H.hechas[h]={dia:1});E.pj.nivel=9;E.visto={mina_1:"1"};H.flags.cajas_sello=1;E.relaciones.hagen={confianza:3,recuerdos:[]};const n=Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id==="hagen")),q=MAPAS[n].npcs.find(n=>n.id==="hagen");_dbg.entrarMapa(n,q.x,q.y+1);_dbg.hablarCon("hagen");_dbg.charlaMenu("hagen")});await p.waitForTimeout(700);await p.screenshot({path:path.join(capt,'menu.png')});
- await p.evaluate(()=>_dbg.temasMenu("hagen"));await p.waitForTimeout(400);await p.screenshot({path:path.join(capt,'temas.png')})}
+if(capt){await p.evaluate(()=>{const E=nueva(),H=_dbg.H;["nilo_ojos","hagen_verdad"].forEach(h=>H.hechas[h]={dia:1});E.pj.nivel=9;E.visto={mina_1:"1"};H.flags.cajas_sello=1;E.relaciones.hagen={confianza:3,recuerdos:[]};const n=Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id==="hagen")),q=MAPAS[n].npcs.find(n=>n.id==="hagen");_dbg.entrarMapa(n,q.x,q.y+1);_dbg.hablarCon("hagen")});await p.waitForTimeout(700);await p.screenshot({path:path.join(capt,'menu.png')});}
 errs.forEach(e=>A.push('FALLA error de página: '+e));console.log(A.join('\n'));await b.close();srv.close();if(A.some(x=>x.startsWith('FALLA')))process.exitCode=1})().catch(e=>{console.log(A.join('\n'));console.error(e.message);process.exit(1)});

@@ -1,7 +1,7 @@
 // Explorar abre historias (cualquier aldea). Cuatro campos opcionales de la ficha de cada aldea, todos con datos (se carga después de los contenidos aldeas/<id>-*.js):
 // hallazgos: [{id, mapa, tipo, x, y, nivel, tema, cita, pregunta, cuenta:[líneas al encontrarlo], ya:"texto después", da:[[objeto,n]], cobre, pista:"rumor que lleva hasta él", hasta:[marcas con las que ese rumor ya no se cuenta], dicen:{npc:[[condición o 0, frase, gesto, frase al repetir]]}}]
 //   Se pone sobre el objeto del mapa de ese tipo más cercano a (x, y) que no tenga ya otro uso. Cada jugador encuentra los suyos (marca hallo_<id>, personal); lo que hay de valor (da, cobre) es del primero que llega.
-//   «dicen» añade el tema a «Hablar de un tema» de esos vecinos, con las mismas reglas que TEMAS_VIVOS (conversaciones.js).
+//   «dicen» añade el tema a la charla de esos vecinos, con las mismas reglas que TEMAS_VIVOS (conversaciones.js).
 // explora: {historia: [claves]}. Con una sola clave cumplida la historia se abre sin esperar días ni pedir confianza (salvo que le caigas mal a ese vecino).
 //   Una clave es un hallazgo, «mapa:<id>» (has estado allí) o cualquier marca de historia. Lo que la historia exige aparte (jefe, encargo, nivel) se mantiene. La usa historiaLista (combate.js).
 // cambios: [{mundo, mapa, tipo, x, y, texto}]. Cuando el pueblo tiene ese cambio (H.mundo), el objeto aparece en el mapa al entrar.

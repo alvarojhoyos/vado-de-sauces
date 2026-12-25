@@ -580,6 +580,8 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="lugares/torre_calma.js"></script>
 <script src="lugares/oncellaves.js"></script>
 <script src="encargos.js"></script>
+<script src="pedidos.js"></script>
+<script src="hilo.js"></script>
 <script src="aldeas/vado_de_sauces-encargos.js"></script>
 <script src="aldeas/prado_hondo-encargos.js"></script>
 <script src="aldeas/pena_del_sauce-encargos.js"></script>
@@ -1220,7 +1222,7 @@ function escoltaTick(){if(!E.escolta)return;const x=escoltaDe();if(!x){E.escolta
  if(E.min>x.limite)return escoltaFin(x,false,`Se hizo tarde y ${primerNombre(x.npc)} siguió sola.`);
  const D=x.destino,e=ents.find(z=>z.tipo==="npc"&&z.id===x.npc);
  if(E.mapa===D.mapa&&e&&Math.max(Math.abs(jugador.x-D.x),Math.abs(jugador.y-D.y))<=D.r&&Math.max(Math.abs(e.x-D.x),Math.abs(e.y-D.y))<=D.r+2)escoltaFin(x,true)}
-function ofrecerEscolta(id){const C0=ESCOLTAS[id];linea("yo","¿Necesitas que te acompañe a algún sitio?");linea(id,C0.pide);
+function ofrecerEscolta(id){const C0=ESCOLTAS[id];linea(id,C0.pide);
  opciones([["Te acompaño",()=>aceptarEscolta(id)],["Ahora no puedo",()=>{linea("yo","Ahora no puedo, lo siento.");linea(id,"—Otro día, entonces.");opciones(opcionesBase(id))}]])}
 function aceptarEscolta(id){const C0=ESCOLTAS[id],D=C0.destino,f=fecha(E.min+C0.horas*60);
  const x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:C0.titulo,objetivo:`Lleva a ${primerNombre(id)} hasta ${D.lugar}. Tiene que ir contigo todo el camino y llegar antes de las ${f.hora}.`,K:C0.K,nivel:E.pj.nivel,tipo:"escolta",prog:0,dia:fecha(E.min).diaAbs,destino:D,limite:E.min+C0.horas*60};
@@ -1376,7 +1378,7 @@ function hablar(npc){const N=NPCS[npc.id];
   <div class="escribir"><button id="cerrar" class="sec">Despedirse</button></div></div></div>`,1);
  $("modal").className="m-charla";
  charla={id:npc.id,saludo:saludoNPC(npc.id)};contar("charlas");escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:gestoSaludo,t0:performance.now()};
- serviciosNPC(npc.id).forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;$("serv").append(b)});
+ [...serviciosNPC(npc.id),...(DIALOGO[npc.id]?[["Ofrecerle un regalo",()=>regaloMenu(npc.id)]]:[])].forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;$("serv").append(b)});
  opciones(opcionesBase(npc.id));pintarRel(npc.id);
  $("cerrar").onclick=()=>{charla=null;cerrarModal()};
  }
@@ -1420,7 +1422,7 @@ function pruebaMision(m){if(!m||!m.esp||!ESPECIES[m.esp]||!(m.n===1||ESPECIES[m.
  return[...E.pj.inventario,...Object.values(E.pj.equipo||{})].find(i=>i&&(i.prueba===m.esp||(i.id&&ids.includes(i.id))||String(i.nombre||"").toLowerCase().includes(nom)))||null}
 function mostrarPrueba(m,it){E.misiones.activas[m.id]=m.n;linea("yo",`Ya está hecho. Mira: ${it.nombre}.`);setTimeout(()=>entregarMision(m),900)}
 function opcionesBase(id){const m=esRecep(id)&&E.gremio&&misionActiva(),pr=m&&!misionLista(m)&&pruebaMision(m);
- return[...histOpciones(id),...opcionesCompania(id),...opcionesEscolta(id),...(m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]),...(pr?[[`Ya lo hice: mostrarle ${pr.nombre}`,()=>mostrarPrueba(m,pr)]]:[]),...listosDe(id).map(x=>[`Vengo a entregar «${x.titulo}»`,()=>entregarEncargo(x)])]}
+ return[...(m&&misionLista(m)?[["Vengo a entregar el encargo",()=>entregarMision(m)]]:[]),...(pr?[[`Ya lo hice: mostrarle ${pr.nombre}`,()=>mostrarPrueba(m,pr)]]:[]),...listosDe(id).map(x=>[`Vengo a entregar «${x.titulo}»`,()=>entregarEncargo(x)])]}
 const listosDe=id=>encargosVivos().filter(x=>x.npc===id&&x.tipo!=="recado"&&encListo(x));
 // Entregar un encargo de la gente: frase fija, paga el motor y queda en la memoria.
 function entregarEncargo(x){const id=x.npc,out={lineas:[]},err=accionMision({accion:"completar",id:x.id},id,out),N=NPCS[id];
@@ -1538,7 +1540,8 @@ function histEfectos(ef,b,out){if(!ef)return;const H=histH(),pj=E.pj;
 // Cumplir (o fallar) un encargo que nació de una historia deja una marca y puede cambiar el pueblo.
 function histEncargo(x,ok){if(!x||!x.beat||!E)return;const H=histH(),b=HISTORIAS.find(y=>y.id===x.beat);H.flags[x.beat+(ok?"_ok":"_fallo")]=1;
  if(b&&ok&&b.alCumplir){const out={lineas:[]};histEfectos(b.alCumplir,b,out);notas(out);if(b.alCumplir.mundo)aviso(MUNDO[b.alCumplir.mundo]||"",1)}}
-function histOpciones(id){const E_=E.hist;if(!E_)return[];return E_.pend.map(p=>HISTORIAS.find(b=>b.id===p.id)).filter(b=>b&&b.npc===id).map(b=>[`💬 ${b.tema}`,()=>abrirHist(b.id)])}
+// Solo las de quien te busca: las demás asoman al hablar (hilo.js). todas=1 para quien no tiene conversación.
+function histOpciones(id,todas){const E_=E.hist;if(!E_)return[];return E_.pend.map(p=>HISTORIAS.find(b=>b.id===p.id)).filter(b=>b&&b.npc===id&&(todas||b.busca)).map(b=>[`💬 ${b.tema}`,()=>abrirHist(b.id)])}
 function histSaludo(id){const H=E.hist;if(!H)return"";const r=MUNDO_SALUDO.find(([f,n])=>n===id&&(H.flags[f]&&mjMio("f:"+f)||H.mundo[f]&&mjMio("m:"+f)));return r?r[2]:""}
 function marcaHist(x,y){const b=Math.round(Math.sin(reloj*5)*2);ctx.fillStyle="#1a1410";ctx.beginPath();ctx.arc(x+16,y-14+b,8,0,7);ctx.fill();ctx.fillStyle="#f6d860";ctx.beginPath();ctx.arc(x+16,y-14+b,6,0,7);ctx.fill();ctx.fillStyle="#1a1410";ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",x+16,y-14+b+.5)}
 function remedioYsolde(){const H=histH(),d=histEstado().dia;if(H.flags.remedio_dia===d){linea("ysolde","—Hoy ya te di lo que tenía. Mañana, criatura.");return}
@@ -2308,49 +2311,11 @@ function rumoresDe(id){const pj=E.pj,l=[],H=histH(),v=E.vencidos||[];
  return l}
 function sigRumor(id){const l=rumoresDe(id),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{};r.rum=((r.rum===undefined?fecha(E.min).diaAbs:r.rum)+1)%l.length;if(l[r.rum]==="PISTA_ROCAS"){histH().flags.pista_rocas=1;return"Revisa lo que queda oculto entre las rocas de los Llanos. Dicen que algunos trabajadores escondían ahí lo que no querían perder."}return l[r.rum]}
 function decirN(id,t,g){decir({dice:t,gesto:g||"neutral"})}
-function charlaMenu(id){const D=DIALOGO[id];if(!D)return opciones(opcionesBase(id));const c=confDe(id);
- const O=OPCIONES_NPC[id]||{},sin=O.sin||[],S=histEstado(),nuevos=temasDe(id).filter(t=>t.nuevo).length;
- const nomZ=z=>(ALDEA.zonas.find(x=>x.id===z)||{}).nombre||z,zonas=Object.keys(D.zona||{}).filter(z=>!S.vencido({ribera:"juncia",bosque:"corteza",mina:"engendro"}[z]||(ALDEA.zonas.find(x=>x.id===z)||{}).jefe)); // a quien ya venció al jefe de la zona no hace falta advertirle
- opciones([
-  ["¿Qué tal todo?",()=>{linea("yo","¿Qué tal todo?");pasar(TIEMPO.charla);const t=tramoConf(c);decirN(id,D.tal[t],["serio","neutral","sonrie","sonrie"][t]);
-   if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa",1);if(d)linea("",aprecia(id,d))}
-   guardar();pintarRel(id);charlaMenu(id)}],
-  ...(O.propia?[[O.propia[0],()=>{linea("yo",O.propia[0]);pasar(TIEMPO.charla);const C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},f=fecha(E.min);
-   if(c<=-2)decirN(id,"Hoy no me apetece.","serio");else{const[t,g]=O.propia[1]({E,S,pj:E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});decirN(id,t,g)}
-   guardar();charlaMenu(id)}]]:[]),
-  [`Hablar de un tema…${nuevos?` (${nuevos} ${nuevos>1?"nuevos":"nuevo"})`:""}`,()=>temasMenu(id)],
-  ...(sin.includes("rumores")?[]:[[O.rumor||"¿Qué se cuenta por ahí?",()=>{linea("yo",O.rumor||"¿Qué se cuenta por ahí?");pasar(TIEMPO.charla);decirN(id,c<=-2?"No tengo nada que contarte.":sigRumor(id),c<=-2?"serio":"pensativo");guardar();charlaMenu(id)}]]),
-  [O.ti||"Háblame de ti",()=>{linea("yo",O.ti||"Háblame de ti.");pasar(TIEMPO.charla);
-   if(c<=-2)decirN(id,"No te conozco tanto.","serio");else if(D.sec&&c>=D.sec[0]){const R=E.relaciones[id],C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},ya=O.tras&&(r.sec||((R||{}).recuerdos||[]).includes("Le confió un secreto"));r.sec=1;decirN(id,ya?O.tras:D.sec[1],ya?"pensativo":"triste");if(R&&!(R.recuerdos||[]).includes("Le confió un secreto")){R.recuerdos=[...(R.recuerdos||[]),"Le confió un secreto"].slice(-8)}}
-   else decirN(id,D.ti+(D.sec?" …Algún día, quizá, te cuente más.":""),"neutral");guardar();charlaMenu(id)}],
-  ...(zonas.length?[[O.consejo||"Pedir consejo sobre los alrededores",()=>{opciones([...zonas.map(z=>[{ribera:"La Ribera",bosque:"El Bosque",faldas:"Las Faldas",mina:"La Mina Honda"}[z]||nomZ(z),()=>{linea("yo",`¿Qué sabes de ${{ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"}[z]||nomZ(z)}?`);pasar(TIEMPO.charla);decirN(id,c<=-2?"Pregúntale a otro.":D.zona[z],"pensativo");charlaMenu(id)}]),["◀ Volver",()=>charlaMenu(id)]])}]]:[]),
-  ...(sin.includes("halago")?[]:[[O.halago?`Decirle: «${O.halago}»`:"Decirle algo amable",()=>{linea("yo",O.halago||"Me alegra verte. Se nota que aquí haces falta.");pasar(TIEMPO.charla);
-   if(!charlaHoy(id,"halago")){decirN(id,"Ya me lo dijiste hoy. No lo gastes.","sonrie");return charlaMenu(id)}
-   const h=D.halago,[t,g]=HALAGO[h];decirN(id,t,g);if(h){const d=cambiarRel(id,h,h>0?"Le dijo algo amable":"Le soltó un halago que no le gustó",1);if(d)linea("",aprecia(id,d))}guardar();pintarRel(id);charlaMenu(id)}]]),
-  ["Ofrecerle un regalo",()=>regaloMenu(id)],
-  [O.ayuda||"¿Necesitas ayuda con algo?",()=>pedirFavor(id)],
-  ["◀ Volver",()=>opciones(opcionesBase(id))]])}
 // T02: temas repetibles por NPC (BIB.charlas en biblioteca.js). La respuesta depende de la confianza y, si hay palabra clave, de lo que el NPC recuerda de ti.
 // Los temas vivos (TEMAS_VIVOS, conversaciones.js) aparecen al descubrir cosas. temas[id] guarda la versión que ya oíste: si la partida la cambia, vuelve a salir como nuevo (✦).
 function temasDe(id){const c=confDe(id),S=histEstado(),T=(((E.charlas||{})[id])||{}).temas||{},oido=(t,ver)=>T[t.id]===1||T[t.id]===ver;
  return[...(TEMAS_VIVOS[id]||[]).filter(t=>c>=-1&&t.si(S)).map(t=>{const i=t.v.findIndex(v=>!v[0]||v[0](S)),v=t.v[i];return{t,ver:"v"+i,nuevo:!oido(t,"v"+i),txt:v[1],g:v[2],luego:v[3]}}),
   ...(((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]||[]).filter(t=>!t.retirado&&c>=(t.min===undefined?-1:t.min)).map(t=>{const tr=tramoConf(c),ver="t"+tr;return{t,ver,nuevo:!oido(t,ver),txt:Array.isArray(t.t)?t.t[tr]:t.t,g:t.g?t.g[tr]:["serio","neutral","sonrie","sonrie"][tr]}})]}
-function temasMenu(id){const l=temasDe(id),c=confDe(id),ocultos=(((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]||[]).filter(t=>!t.retirado&&c<(t.min===undefined?-1:t.min)).length;
- opciones([...l.map(x=>[(x.nuevo?"✦ ":"")+x.t.tema,()=>hablarTema(id,x)]),["¿Recuerdas lo que he hecho?",()=>recordarNPC(id)],["◀ Volver",()=>charlaMenu(id)]]);
- if(ocultos>0)linea("",`Hay temas de los que ${primerNombre(id)} aún no te habla.`);
- else if(!l.length)linea("",`Cuando descubras más cosas del valle, tendrás de qué hablar con ${primerNombre(id)}.`)}
-function hablarTema(id,x){const t=x.t;linea("yo",t.pregunta||`Cuéntame sobre ${t.tema.toLowerCase()}.`);pasar(TIEMPO.charla);
- const tr=tramoConf(confDe(id)),rec=(E.relaciones[id]||{}).recuerdos||[],C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},T=r.temas=r.temas||{},antes=T[t.id];
- let txt=x.txt;const m=(t.mem||[]).find(([k])=>rec.some(r=>r.includes(k)));if(m)txt=m[1]+txt;
- if(!x.nuevo)txt=x.luego||(YA_DICHO[id]||"Ya te lo conté, pero va otra vez. ")+txt;
- decirN(id,txt,x.g);T[t.id]=x.ver;if(t.cita)r.ult={id:t.id,dia:fecha(E.min).diaAbs};
- if(!antes&&tr>=2){const d=cambiarRel(id,1,"Le escuchó hablar de "+t.tema.toLowerCase(),1);if(d)linea("",aprecia(id,d))}
- guardar();pintarRel(id);temasMenu(id)}
-function recordarNPC(id){linea("yo","¿Recuerdas lo que he hecho por aquí?");pasar(TIEMPO.charla);
- const R=E.relaciones[id]||{},rec=(R.recuerdos||[]).slice(-3),tr=tramoConf(confDe(id));
- if(!rec.length)decirN(id,"Poco, todavía. Dame motivos para recordarte.","neutral");
- else{decirN(id,["Lo recuerdo todo, aunque preferiría olvidarlo.","Algo recuerdo.","Claro que me acuerdo. Cosas que se agradecen.","Cómo olvidarlo. Contigo no hace falta apuntar nada."][tr],["serio","neutral","sonrie","sonrie"][tr]);linea("",`${primerNombre(id)} recuerda: ${rec.join(" · ")}.`)}
- temasMenu(id)}
 function regaloMenu(id){const pj=E.pj,l=pj.inventario.map((it,i)=>[it,i]).filter(([it])=>it.id&&(it.material||OBJ[it.id])).slice(0,10);
  if(!l.length){decirN(id,"No llevas nada que regalar. No pasa nada.","neutral");return charlaMenu(id)}
  opciones([...l.map(([it])=>[`${it.nombre}${it.n>1?" (×"+it.n+")":""}`,()=>darRegalo(id,it)]),["◀ Volver",()=>charlaMenu(id)]])}
@@ -2363,21 +2328,14 @@ function darRegalo(id,it){const D=DIALOGO[id],pj=E.pj;
  else{d=valor>=10?1:0;t=d?"—Qué detalle. Gracias.":"—Eh… gracias. Lo pondré en algún sitio.";g=d?"sonrie":"neutral"}
  decirN(id,t,g);if(d){const c=cambiarRel(id,d,d>0?`Le regaló ${it.nombre}`:`Le regaló ${it.nombre}, que no le gustó`,1);if(c)linea("",aprecia(id,c))}
  registrar(`Regalas ${it.nombre} a ${NPCS[id].nombre}.`);guardar();actualizarPanel();pintarRel(id);charlaMenu(id)}
-function pedirFavor(id){const D=DIALOGO[id],pj=E.pj,c=confDe(id);linea("yo",(OPCIONES_NPC[id]||{}).ayuda||"¿Necesitas ayuda con algo?");pasar(TIEMPO.charla);
- if(c<=-2){decirN(id,"De ti, no.","serio");return charlaMenu(id)}
- if(encargosVivos().some(x=>x.npc===id)){decirN(id,"Primero termina lo que ya te pedí.","neutral");return charlaMenu(id)}
- const pista=pistaEncargo(id,histH(),histEstado()),C=E.charlas=E.charlas||{},r=C[id]=C[id]||{},hoy=fecha(E.min).diaAbs;if(r.favor!==undefined&&hoy-r.favor<3){decirN(id,...(pista?[pista,"pensativo"]:["Por ahora no, gracias. Vuelve en unos días.","sonrie"]));return charlaMenu(id)}
- const nm=nivelMat(),niv=f=>f[0]==="cazar"?(ESPECIES[f[1]]||{}).nivel:nm[f[1]];
- const l=(D.pide||[]).filter(f=>{const n=niv(f);return n&&n<=pj.nivel+1});if(!l.length){decirN(id,...(pista?[pista,"pensativo"]:["Nada que puedas hacer aún. Cuando tengas más oficio, quizá.","neutral"]));return charlaMenu(id)}
- const f=l.reduce((a,b)=>Math.abs(niv(b)-pj.nivel)<Math.abs(niv(a)-pj.nivel)?b:a),out={lineas:[]};
- const err=crearEncargo({meta:f[0],especie:f[0]==="cazar"?f[1]:undefined,material:f[0]==="entregar"?f[1]:undefined,cantidad:f[2],K:f[3],titulo:f[4],objetivo:f[5]},id,out);
- if(err){decirN(id,err.startsWith("ya lleva")?"Ya cargas con muchos encargos. Termina alguno y vuelve.":"Ahora mismo no puedo pedirte eso.","neutral");return charlaMenu(id)}
- r.favor=hoy;decirN(id,"Pues mira, sí. "+f[5],"asiente");notas(out);guardar();actualizarPanel();charlaMenu(id)}
-{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]?[...l,["💬 Conversar",()=>charlaMenu(id)]]:l}}
+// Lo que se puede decir en cada momento lo decide hilo.js. Quien no tiene frases (DIALOGO) solo ofrece lo suyo.
+function charlaMenu(id){opciones(opcionesBase(id))}
+const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,opcionesCompania,enGrupo,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu});
+{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]&&charla?HILO_CHARLA.opcionesCharla(id,l):[...histOpciones(id,1),...opcionesCompania(id),...opcionesEscolta(id),...l]}}
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
+window._dbg={HILO_CHARLA,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,descansoCorto,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]}};
@@ -3090,7 +3048,7 @@ function mostrarTitulo(){
   <h3>Subir de nivel</h3><p>Con experiencia subes de nivel. Cada nivel te da <b>5 puntos de atributo</b> para repartir a tu gusto (pestaña Personaje) y <b>2 puntos de habilidad</b> (pestaña Habilidades). Los atributos clave de tu clase suben solos.</p>
   <h3>Si caes</h3><p>Despiertas en la posada con un cuarto de tu Vida. Pierdes el 10 % del dinero y la mitad de la experiencia que pide tu nivel. Si no tienes tanta, lo que falta se descuenta del nivel anterior y bajas de nivel. No pierdes atributos, pero al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos: solo al superar tu nivel más alto. Si un objeto exige un nivel que ya no tienes, se desequipa.</p>
   <h3>El tiempo</h3><p>El reloj del juego avanza con lo que haces. A las 22 h suena la Campana del Refugio. A medianoche llega el <b>Tirón</b>: si no estás bajo techo pierdes la mitad de tu Maná y tu Energía. De 0 a 4 h las criaturas están alteradas (<b>Criaturas alteradas</b>): son más fuertes y te ven desde más lejos. Duerme en tu casa o en una posada para recuperarte del todo. La Vida, el Maná y la Energía también vuelven poco a poco con las horas.</p>
-  <h3>Hablar con la gente</h3><p>Los vecinos responden con frases fijas, te cuentan sus historias y te dan encargos. Recuerdan lo que haces, y eso cambia cómo te tratan. En <b>Conversar</b>, cada vecino tiene sus propias opciones, y los temas van apareciendo según lo que descubras: los que llevan ✦ son nuevos o han cambiado.</p>
+  <h3>Hablar con la gente</h3><p>Los vecinos responden con frases fijas, te cuentan sus historias y te dan encargos. Recuerdan lo que haces, y eso cambia cómo te tratan. Lo que puedes decir cambia según lo que descubras y lo que vayáis hablando: lo que lleva ✦ es nuevo. Nadie te pide ayuda nada más verte. Habla un rato, escucha y, si le pasa algo, acabará saliendo.</p>
   <h3>Partidas</h3><p>El juego se guarda solo en este navegador. En «Cargar o importar partida» puedes tener varios personajes, exportarlos a un archivo y llevarlos a otro equipo.</p>${volver}`;
  const controles=`<h2>Controles</h2>
   <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto) o el botón ⚙ Menú. Desde ahí se vuelve al menú principal.</li></ul>
