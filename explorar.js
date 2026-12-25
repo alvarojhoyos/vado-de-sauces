@@ -64,7 +64,7 @@ const sucesoAjeno=(s,S)=>!!(S.flags["suc_"+s.id]&&S.vive&&!S.vive("suc_"+s.id)&&
 const sucesoYa=(s,S)=>typeof s.ya==="string"?s.ya:(s.ya.find(([c])=>!c||(typeof c==="function"?c(S):S.flags[c]))||["",""])[1];
 // Consecuencias que ya tocan: [clave, texto, efecto]. vistas = claves ya contadas en esta partida; dia(suceso) = día en que se decidió.
 const sucesoDespues=(S,vistas,dia)=>SUCESOS.filter(s=>S.vive("suc_"+s.id)).flatMap(s=>(s.despues||[]).map(([m,d,t,ef],i)=>({k:s.id+":"+i,t,ef,s,toca:S.flags[m]&&S.dia>=dia(s)+d}))).filter(x=>x.toca&&!vistas[x.k]);
-const sucesoLista=E=>SUCESOS.filter(s=>vivido(E,"suc_"+s.id)).map(s=>({tema:s.tema,lugar:MAPAS[s.mapa].nombre,que:((E.hist.sucesos||{})[s.id]||{}).que||""}));
+const sucesoLista=E=>SUCESOS.filter(s=>vivido(E,"suc_"+s.id)).map(s=>({tema:s.tema,mapa:s.mapa,lugar:MAPAS[s.mapa].nombre,que:((E.hist.sucesos||{})[s.id]||{}).que||""}));
 // Rumores que llevan a lo que falta por encontrar cerca de tu nivel (dos como mucho).
 // Visto: estuviste en el sitio mientras pasaba o alguien te lo contó. Solo lo visto sale en el diario.
 const eventoVisto=(E,s)=>!!(((E.hist&&E.hist.eventos||{})[s.id]||{}).visto||Object.values(E.charlas||{}).some(c=>c.temas&&c.temas["s_"+s.id]));
@@ -73,7 +73,7 @@ const eventoPerdido=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.evento
 const hallazgoRumores=(E,S)=>{const cerca=l=>l.filter(h=>h.pista&&aldeaDeMapa(h.mapa)===ALDEA.id&&h.nivel<=E.pj.nivel+1).slice(-2).map(h=>h.pista);
  return[...cerca(HALLAZGOS.filter(h=>!hallado(E,h)&&!(h.hasta||[]).some(f=>E.hist&&E.hist.flags[f]))),...(S?cerca(SUCESOS.filter(s=>!s.cuando&&sucesoToca(s,S))):[]),...(S?EVENTOS.filter(s=>eventoVivo(s,S.flags)&&aldeaDeMapa(s.mapa)===ALDEA.id).map(s=>s.pista||s.anuncia):[])]};
 const nombreCorto=id=>NPCS[id].corto||NPCS[id].nombre.split(" ")[0];
-const hallazgoLista=E=>HALLAZGOS.filter(h=>hallado(E,h)).map(h=>({tema:h.tema,lugar:MAPAS[h.mapa].nombre,con:Object.keys(h.dicen||{}).map(nombreCorto)}));
+const hallazgoLista=E=>HALLAZGOS.filter(h=>hallado(E,h)).map(h=>({tema:h.tema,mapa:h.mapa,lugar:MAPAS[h.mapa].nombre,con:Object.keys(h.dicen||{}).map(nombreCorto)}));
 // Deja en el mapa los objetos que tocan según los cambios del pueblo de esta partida. Se llama antes de entrar.
 // cabe: con el jugador ya dentro, qué casillas están lejos de la gente.
 function cambiosMapa(E,id,solidosDe,S,cabe){const M=MAPAS[id];if(!M)return;
