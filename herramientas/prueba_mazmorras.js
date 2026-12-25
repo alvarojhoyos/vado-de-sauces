@@ -52,7 +52,7 @@ const R=await p.evaluate(()=>{const D=_dbg,E=D.E,r={datos:[],andar:[],llaves:[],
   limpia();for(const k of pasos.filter(k=>L.usos[k].clase==="cofre")){const u=L.usos[k],mia=()=>E.mazm&&E.mazm.c&&E.mazm.c[L.id+":"+k];
    if((u.pide||[]).length){usar(L,k);if(mia())r.cofres.push(k+" se abre con el jefe en pie");E.vencidos=[L.jefe]}
    E.pj.inventario=Array.from({length:BOLSA_MAX},(_,i)=>({id:"x"+i,n:1}));const c0=E.pj.cobre;usar(L,k);if(((u.da||[]).length||u.pieza)&&(mia()||E.pj.cobre!==c0))r.cofres.push(k+" se vacía con la bolsa llena");
-   E.pj.inventario=[];if(!mia()){usar(L,k)}if(!mia()||E.pj.cobre!==c0+(u.cobre||0)||E.pj.inventario.length!==(u.da||[]).length+(u.pieza?1:0))r.cofres.push(k+" no da lo suyo");
+   E.pj.inventario=[];if(!mia()){usar(L,k)}if(!mia()||E.pj.cobre!==c0+(u.cobre||0)||E.pj.inventario.length!==(u.da||[]).length+(u.pieza?1:0)+(u.unicas||[]).length)r.cofres.push(k+" no da lo suyo");
    const n=E.pj.inventario.length,c1=E.pj.cobre;usar(L,k);if(E.pj.cobre!==c1||E.pj.inventario.length!==n)r.cofres.push(k+" se abre dos veces");
    const mz=E.mazm;E.mazm=undefined;E.pj.inventario=[];usar(L,k);if(!mia())r.cofres.push(k+": otro personaje no puede abrir el suyo");E.mazm=mz}
   for(const c of Object.keys(CLASES)){const pj=crearPersonaje({nombre:c,raza:"humano",clase:c,talento:"",aspecto:{},personalidad:"",rasgos:[]});for(const u of Object.values(L.usos))if(u.pieza){const it=UTIL_LUGAR.premio(u.pieza,pj);if(!it||!it.nombre||/undefined/.test(it.nombre))r.cofres.push("premio malo para "+c)}}
