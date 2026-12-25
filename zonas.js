@@ -142,7 +142,7 @@ const arboles=(x,y,i)=>i%3?["pino",{}]:["arbol",{v:i%3}];
 const salida=(x,y,w,h,destino,llegada,dir)=>({x,y,w,h,destino,horas:0,llegada,dir,parte:1});
 const zonaN=(m,zona,fondo)=>{m.zona=zona;m.fondo=fondo;return m};
 // Arboleda: un árbol cada 3 casillas, movido un poco al azar, salvo donde libre(x,y) diga que hay camino o claro.
-const arboleda=(m,sem,libre)=>{for(let y=2;y<m.h-2;y+=3)for(let x=2;x<m.w-2;x+=3){const r=ruido(x,y,sem),tx=x+(r*3|0)%2,ty=y+(r*7|0)%2;if(libre(tx,ty)||r<.15)continue;obj(m,r<.35?"roble":r<.7?"pino":"arbol",tx,ty,{v:(r*10|0)%3,solido:[[tx,ty]]})}};
+const arboleda=(m,sem,libre)=>{for(let y=2;y<m.h-2;y+=3)for(let x=2;x<m.w-2;x+=3){const r=ruido(x,y,sem),tx=x+(r*3|0)%2,ty=y+(r*7|0)%2;if(libre(tx,ty)||r<.15||RELIEVE.has(m.suelo[ty][tx]))continue;obj(m,r<.35?"roble":r<.7?"pino":"arbol",tx,ty,{v:(r*10|0)%3,solido:[[tx,ty]]})}};
 const salpica=(m,suelo,semilla,umbral,base)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if((!base||m.suelo[y][x]===base)&&ruido(x,y,semilla)<umbral)m.suelo[y][x]=suelo};
 
 // Ribera del Serena (niveles 4-9): Puente de Piedra → Cañaveral → Remanso de la Bruja.
@@ -187,6 +187,7 @@ MAPAS.ribera_3=(()=>{const m=zonaN(mapaVacio(40,30,"barro"),"ribera","ribera");m
 // Bosque Hondaverde (niveles 8-13): Linde → Espesura → Corazón del bosque.
 MAPAS.bosque_1=(()=>{const m=zonaN(mapaVacio(40,30),"bosque","bosque");m.nombre="Bosque Hondaverde · Linde";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(x<26||ruido(x,y,51)<.5)m.suelo[y][x]="bosque";
+ m.inicio=[38,15];montana(m,{base:"bosque",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,5.5,6.5,4.8]],alto:64}],escaleras:[{x:6,y:10,w:2,h:2,dir:"n"}]});
  salpica(m,"hojarasca",53,.3,"bosque");rect(m,"sendero_bosque",20,15,20,1);rect(m,"sendero_bosque",20,0,2,16);
  cerco(m,arboles,[[39,15],[20,0],[21,0]]);
  [[4,4],[10,3],[15,6],[3,11],[9,9],[14,12],[5,19],[11,17],[16,21],[4,26],[12,25],[25,5],[30,8],[35,4],[26,22],[33,24]].forEach(([x,y],i)=>obj(m,i%3?"pino":"roble",x,y,{solido:[[x,y]]}));
@@ -208,6 +209,8 @@ MAPAS.bosque_2=(()=>{const m=zonaN(mapaVacio(40,30,"bosque"),"bosque","bosque");
 MAPAS.bosque_3=(()=>{const m=zonaN(mapaVacio(40,30,"bosque"),"bosque","bosque");m.nombre="Bosque Hondaverde · Corazón del bosque";
  salpica(m,"hojarasca",67,.45);for(let y=0;y<30;y++)for(let x=0;x<40;x++)if((x-16)**2/64+(y-14)**2/36<1)m.suelo[y][x]="pasto";
  rect(m,"sendero_bosque",22,12,18,1);
+ // el claro queda hundido: se baja por el sendero o por el lado de poniente
+ m.inicio=[38,12];montana(m,{base:"bosque",capas:[{o:[[20,15,60,60]],alto:0}],huecos:[{o:[[16,14,9,7]],alto:64,piso:1}],escaleras:[{x:23,y:12,w:3,h:1,dir:"e",alto:10},{x:6,y:14,w:3,h:1,dir:"o",alto:10}]});
  cerco(m,(x,y,i)=>i%2?["pino",{}]:["roble",{solido:[[x,y]]}],[[39,12]]);
  arboleda(m,71,(x,y)=>(x-16)**2/81+(y-14)**2/49<1||Math.abs(y-12)<2&&x>20);
  obj(m,"roble",16,9,{solido:[[16,9]]});[[12,16],[20,17],[11,11]].forEach(([x,y])=>obj(m,"setas",x,y));[[9,14],[23,14]].forEach(([x,y])=>obj(m,"tocon",x,y));
@@ -219,37 +222,24 @@ MAPAS.bosque_3=(()=>{const m=zonaN(mapaVacio(40,30,"bosque"),"bosque","bosque");
 MAPAS.faldas_1=(()=>{const m=zonaN(mapaVacio(40,30,"hierba_seca"),"faldas","faldas");m.nombre="Faldas de los Dientes Grises · Sendero";
  salpica(m,"roca",77,.3);salpica(m,"grava",79,.08);
  rect(m,"tierra",23,22,2,8);rect(m,"tierra",17,22,8,1);rect(m,"tierra",17,13,1,10);rect(m,"tierra",17,13,10,1);rect(m,"tierra",26,6,1,8);rect(m,"tierra",18,6,9,1);rect(m,"tierra",18,0,2,7);
- // Dos cortados cruzan la zona de lado a lado y abajo a la derecha hay una meseta con una roca que picar. Cada cortado se sube por dos cuestas y se baja también saltando un escalón (letras: relieve.js).
- relieve(m,7,[
-  "............>#############==#####...####",
-  "............>#############==#####vvv####",
-  "............>...........................",
-  "####==#######...........................",
-  "####==#######..........................."]);
- relieve(m,19,[
-  ".........>#######==##############...####",
-  ".........>#######==##############vvv####",
-  ".........>..............................",
-  "######==##..............................",
-  "######==##..................^^^^^^^^",
-  "............................<......>",
-  "............................<......>",
-  "............................##==####",
-  "............................##==####"]);
+ // Dos alturas con el borde en curvas cruzan la zona, y abajo a la derecha hay un cerro con una roca que picar. Cada cortado se sube por dos escaleras y se baja también saltando un escalón (formas.js).
+ m.inicio=[23,28];montana(m,{base:"hierba_seca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,8,11,13.5],[18,8,9,11.7],[32,6,13,13.5],[32.5,24,4.2,2.5]],alto:84},{o:[[5,0,9,10.5],[18,0,9,7.2],[30,-1,13,8.7]],alto:84}],
+  escaleras:[{x:17,y:19,w:2,h:2,dir:"n"},{x:6,y:21,w:2,h:2,dir:"n"},{x:26,y:7,w:2,h:2,dir:"n"},{x:4,y:10,w:2,h:2,dir:"n"},{x:31,y:26,w:2,h:2,dir:"n"}],saltos:[[32,3,1],[31,3,2]]});
  cerco(m,(x,y,i)=>i%3?["roca",{}]:["pino",{}],[[23,29],[24,29],[18,0],[19,0]]);
- [[5,5],[9,12],[4,20],[12,25],[30,4],[34,12],[31,22],[36,26],[12,4],[28,17]].forEach(([x,y],i)=>obj(m,i%2?"roca_grande":"pino",x,y,{solido:i%2?[[x,y],[x+1,y]]:[[x,y]]}));
+ [[5,5],[9,12],[4,20],[12,25],[30,4],[34,12],[26,23],[37,22],[12,4],[28,17]].forEach(([x,y],i)=>obj(m,i%2?"roca_grande":"pino",x,y,{solido:i%2?[[x,y],[x+1,y]]:[[x,y]]}));
  [[21,18],[14,9],[30,9],[8,17],[33,24]].forEach(([x,y])=>obj(m,"roca",x,y));
- obj(m,"cartel",25,27,{texto:"Sur: Llanos de Trigoalto. Norte: el Pedregal y la vieja Mina Honda, cerrada desde el Derrumbe. Los cortados se suben por las cuestas; los escalones bajos solo se saltan hacia abajo."});
+ obj(m,"cartel",25,27,{texto:"Sur: Llanos de Trigoalto. Norte: el Pedregal y la vieja Mina Honda, cerrada desde el Derrumbe. Los cortados se suben por las escaleras; los escalones bajos solo se saltan hacia abajo."});
  m.salidas.push(salida(23,29,2,1,"llanos_3",[23,1],"abajo"),salida(18,0,2,1,"faldas_2",[18,28],"arriba"));
  m.spawns=[{especie:"arpia",area:[2,2,15,12],n:2},{especie:"arpia",area:[28,14,37,27],n:1},{especie:"gnoll",area:[28,2,37,12],n:2},{especie:"gnoll",area:[2,15,14,27],n:2},{especie:"lobo",area:[2,2,37,27],n:2,noche:1}];
  m.inicio=[23,28];return m})();
 MAPAS.faldas_2=(()=>{const m=zonaN(mapaVacio(40,30,"roca"),"faldas","faldas");m.nombre="Faldas de los Dientes Grises · Pedregal de la Mina";
  salpica(m,"grava",83,.3);salpica(m,"hierba_seca",85,.15);rect(m,"risco",0,0,40,3);rect(m,"tierra",19,3,4,1);rect(m,"tierra",20,0,2,3);
  rect(m,"tierra",18,4,2,26);rect(m,"vias_v",20,4,1,10);
- cortado(m,16,{cuestas:[18,3],escalones:[27]});meseta(m,27,4,11,6,{cuestas:[31]});
+ m.inicio=[18,28];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,6,10,11.5],[14,7,5,10],[19,5,8,11.6],[32,5,12,12.8]],alto:84},{o:[[32.5,6.5,5,3]],alto:70}],huecos:[{o:[[9,22.5,2.6,1.6]],alto:110}],
+  escaleras:[{x:18,y:16,w:2,h:2,dir:"n"},{x:4,y:16,w:2,h:3,dir:"n"},{x:31,y:9,w:2,h:2,dir:"n"}],saltos:[[27,3]]});
  cerco(m,(x,y,i)=>i%2?["roca",{}]:["pino",{}],[[18,29],[19,29]].concat(Array.from({length:40},(_,x)=>[x,0])));
  obj(m,"entrada_mina",20,2,{solido:[[19,2],[22,2]],orden:1.5});obj(m,"antorcha",19,3);obj(m,"antorcha",22,3);obj(m,"vagoneta",21,6);
- [[5,6],[11,10],[30,7],[34,15],[6,18],[28,23],[12,25],[35,25]].forEach(([x,y])=>obj(m,"roca_grande",x,y));
+ [[5,6],[11,10],[30,7],[34,14],[7,19],[28,23],[12,25],[35,25]].forEach(([x,y])=>obj(m,"roca_grande",x,y));
  [[25,11],[14,15],[24,19],[8,13]].forEach(([x,y])=>obj(m,"roca",x,y));
  obj(m,"cartel",16,5,{texto:"MINA HONDA. Cerrada por orden del gremio tras el Derrumbe. Quien entre, que no espere ayuda."});
  m.salidas.push(salida(18,29,2,1,"faldas_1",[18,1],"abajo"),salida(20,0,2,1,"mina_1",[20,28],"arriba"));
@@ -279,7 +269,8 @@ MAPAS.mina_2=(()=>{const m=zonaN(mapaVacio(40,30,"pared_mina"),"mina","mina");m.
 MAPAS.llanos_1=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Campos de Trigo";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(ruido(x,y,31)<.04)m.suelo[y][x]="flores";
  rect(m,"tierra",23,0,2,30);rect(m,"tierra",8,14,15,1);
- rect(m,"trigo",4,17,12,8);rect(m,"trigo",28,14,10,8);rect(m,"arado",28,22,10,3);
+ rect(m,"trigo",4,17,12,8);rect(m,"trigo",28,14,10,8);rect(m,"arado",28,22,10,3);m.inicio=[23,28];
+ montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[33,5.5,5.6,4.4]],alto:60}],escaleras:[{x:32,y:9,w:2,h:2,dir:"n"}]});
  edificio(m,null,5,12,5,4,{techo:"paja",puerta:2,chimenea:1});edificio(m,null,12,12,5,4,{techo:"rojo",pared:"madera",puerta:2});
  obj(m,"espantapajaros",9,21);obj(m,"espantapajaros",32,18);obj(m,"heno",18,16);obj(m,"heno",19,18);obj(m,"heno",27,25);obj(m,"carro",19,12);
  for(let x=4;x<16;x++)obj(m,"valla_h",x,26);for(let x=28;x<38;x++)obj(m,"valla_h",x,13);
@@ -293,8 +284,9 @@ MAPAS.llanos_1=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  m.spawns=[{especie:"rata",area:[3,16,20,28],n:3},{especie:"rata",area:[26,13,38,28],n:3},{especie:"jabali",area:[27,2,38,10],n:1},{especie:"chupasangre",area:[3,3,38,27],n:2,noche:1}];
  m.inicio=[23,28];return m})();
 MAPAS.llanos_2=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Estanque y Cerros";
- for(let y=0;y<30;y++)for(let x=0;x<40;x++){const r=ruido(x,y,32);if(r<.04)m.suelo[y][x]="flores";if(y<13&&x<18&&ruido(x>>2,y>>2,5)<.6)m.suelo[y][x]="colina"}
- rect(m,"tierra",23,0,2,30);rect(m,"tierra",8,22,15,1);rect(m,"arena",28,11,9,6);rect(m,"agua",29,12,7,4);meseta(m,0,0,19,15,{cuestas:[8,14],escalones:[3]});
+ for(let y=0;y<30;y++)for(let x=0;x<40;x++){const r=ruido(x,y,32);if(r<.04)m.suelo[y][x]="flores";if((((x-6)/13)**2+((y-4)/9.5)**2<.95||((x-15.5)/4.6)**2+((y-10)/4)**2<.9)&&ruido(x>>2,y>>2,5)<.6)m.suelo[y][x]="colina"}
+ rect(m,"tierra",23,0,2,30);rect(m,"tierra",8,22,15,1);rect(m,"arena",28,11,9,6);rect(m,"agua",29,12,7,4);m.inicio=[23,28];
+ montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,4,13,9.5],[15.5,10,4.6,4]],alto:70},{o:[[6,2.8,7,3.5]],alto:60}],escaleras:[{x:8,y:13,w:2,h:2,dir:"n"},{x:18,y:9,w:3,h:2,dir:"o",alto:50},{x:9,y:5,w:2,h:3,dir:"n"}],saltos:[[3,3]]});m.suelo[12][18]="risco_c";m.formas.bajo["18,12"]="colina"; // rincón entre el molino y el borde
  [[6,5],[11,8],[15,3],[3,11],[17,10],[33,4],[36,22],[29,8],[12,24],[4,26]].forEach(([x,y])=>obj(m,"roca",x,y));
  for(let i=0;i<12;i++)obj(m,"arbusto",30+(i%4)*2-(i>>2)%2,19+(i>>2)*3+(i%2));
  [[20,15],[28,8],[6,16],[34,26],[3,22],[17,26]].forEach(([x,y],i)=>obj(m,"arbol",x,y,{v:i%3}));
@@ -306,7 +298,8 @@ MAPAS.llanos_2=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  m.inicio=[23,28];return m})();
 MAPAS.llanos_3=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Torre del Vigía";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(ruido(x,y,33)<.04)m.suelo[y][x]="flores";
- rect(m,"tierra",23,0,2,30);rect(m,"tierra",21,13,14,1);
+ rect(m,"tierra",23,0,2,30);rect(m,"tierra",21,13,14,1);m.inicio=[23,28];
+ montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[34,8,6,7.5]],alto:70}],escaleras:[{x:28,y:13,w:3,h:2,dir:"e",alto:50}],saltos:[[33,3]]});
  m.puertas.push({x:34,y:12,destino:"torre",nombre:"Torre del Vigía"});
  obj(m,"ruina",34,12,{orden:12.5,solido:[[32,12],[33,12],[35,12],[36,12],[32,11],[33,11],[34,11],[35,11],[36,11],[33,10],[34,10],[35,10]]}); // torre de Alvaro (arte/objetos/ruina.png): la puerta queda en 34,12 y el camino llega por debajo
  [[6,5],[11,8],[15,3],[3,11],[17,10],[29,4],[12,24],[4,26],[36,22],[30,25]].forEach(([x,y])=>obj(m,"roca",x,y));
