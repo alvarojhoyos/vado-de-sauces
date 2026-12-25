@@ -96,7 +96,7 @@ partial class Taller {
     }
 }
 
-class Ventana : Form {
+partial class Ventana : Form {
     [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
     Taller ta = new Taller(); readonly string fAj; Dic aj = new Dic(); Codex cx;
     readonly TextBox tCarpeta = new TextBox { ReadOnly = true, Dock = DockStyle.Fill }, tReg = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.White };
@@ -119,8 +119,9 @@ class Ventana : Form {
         ta.Carpeta = Aj("carpeta", Path.Combine(ta.Casa, "dibujos")); tCarpeta.Text = ta.Carpeta;
 
         var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(8) };
-        var vivo = new Vivo(ta.Casa); var pMio = new TabPage("Mis dibujos"); var pVivo = new TabPage("En vivo"); pMio.Controls.Add(t); pVivo.Controls.Add(vivo); var tabs = new TabControl { Dock = DockStyle.Fill }; tabs.TabPages.Add(pMio); if (Lote.Hay(ta.Casa)) tabs.TabPages.Add(pVivo); Controls.Add(tabs);
-        vivo.Cambio += s => { if (pVivo.Text != s) pVivo.Text = s; }; Shown += (s, e) => { if (pVivo.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pVivo; }; // --ver: abre en «En vivo»
+        var vivo = new Vivo(ta.Casa); var pAhora = new TabPage("En vivo"); var pMio = new TabPage("Mis dibujos"); var pLotes = new TabPage("Lotes aparte"); pAhora.Controls.Add(PanelAhora()); pMio.Controls.Add(t); pLotes.Controls.Add(vivo);
+        var tabs = new TabControl { Dock = DockStyle.Fill }; tabs.TabPages.Add(pAhora); tabs.TabPages.Add(pMio); if (Lote.Hay(ta.Casa)) tabs.TabPages.Add(pLotes); Controls.Add(tabs);
+        vivo.Cambio += s => { s = s.Replace("En vivo", "Lotes aparte"); if (pLotes.Text != s) pLotes.Text = s; }; Shown += (s, e) => { if (pLotes.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pLotes; }; // --ver: abre en «Lotes aparte»
         for (int i = 0; i < 6; i++) t.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : i == 5 ? new RowStyle(SizeType.Absolute, 92) : new RowStyle(SizeType.AutoSize));
         t.Controls.Add(Fila(lCodex, B("Comprobar", (s, e) => Comprobar())), 0, 0);
         var fc = new TableLayoutPanel { ColumnCount = 5, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -137,15 +138,8 @@ class Ventana : Form {
         arbol.AfterSelect += (s, e) => Ensenar(); bIr.Click += (s, e) => Boton();
         bRep.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est == "dibujando") return; x.Est = ""; x.Nota = ""; ta.Guardar(); x.Nodo.Checked = true; Pintar(x); Ensenar(); Anotar("Se repetirá: " + x.T); };
         bBien.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est != "revisar") return; x.Est = "hecho"; ta.Guardar(); Pintar(x); Ensenar(); };
-        Shown += (s, e) => { Comprobar(); if (Environment.GetCommandLineArgs().Contains("--prueba")) { Marcar(x => ta.Prueba.Contains(x.Id)); Boton(); } }; // --prueba: hace solo los 3 de prueba
-        Shown += (s, e) => { // --dibujar <id,id…>: hace o repite solo esos
-            var p = Environment.GetCommandLineArgs(); int i = Array.IndexOf(p, "--dibujar"); if (i < 0 || i + 1 >= p.Length) return;
-            var ids = p[i + 1].Split(','); foreach (var x in ta.Por.Values.Where(z => ids.Contains(z.Id))) { x.Est = ""; x.Nota = ""; Pintar(x); }
-            ta.Guardar(); Marcar(x => ids.Contains(x.Id)); Boton();
-        };
-        Shown += (s, e) => { var p = Environment.GetCommandLineArgs(); int i = Array.IndexOf(p, "--tanda"); if (i > 0 && i + 1 < p.Length) Anadir(p[i + 1]); }; // --tanda <zip>: añade tareas nuevas
-        Shown += (s, e) => { if (Environment.GetCommandLineArgs().Contains("--todo")) { Marcar(x => !x.Ya && Pendiente(x)); Boton(); } }; // --todo: marca todo lo que falta y empieza
-        FormClosing += Cerrar; barra.Minimum = 0;
+        Shown += (s, e) => { Mostrar(); Comprobar(); Ejecutar(Environment.GetCommandLineArgs().Skip(1).ToArray()); Ordenes.Vigilar(this, () => Atender(false)); };
+        FormClosing += Cerrar; barra.Minimum = 0; Icono();
     }
     string Aj(string k, string por) { object o; return aj != null && aj.TryGetValue(k, out o) && o != null ? o.ToString() : por; }
     void GuardarAj() {
@@ -190,7 +184,11 @@ class Ventana : Form {
         }
         return b;
     }
-    void Anotar(string s) { tReg.AppendText(DateTime.Now.ToString("HH:mm") + "  " + s + Environment.NewLine); }
+    void Anotar(string s) {
+        tReg.AppendText(DateTime.Now.ToString("HH:mm") + "  " + s + Environment.NewLine);
+        // copia en taller.log, para saber qué pasa sin mirar la ventana
+        try { var f = Path.Combine(ta.Casa, "taller.log"); if (File.Exists(f) && new FileInfo(f).Length > 500000) File.Delete(f); File.AppendAllText(f, DateTime.Now.ToString("dd/MM HH:mm") + "  " + s + Environment.NewLine, new UTF8Encoding(false)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
     void UI(Action a) { if (cerrando || !IsHandleCreated) return; try { BeginInvoke(a); } catch (InvalidOperationException) { } }
     void Decir(string s, bool anotar) { UI(() => { lEst.Text = s; if (anotar) Anotar(s); }); }
 
@@ -200,15 +198,14 @@ class Ventana : Form {
     }
     void Armar() { arbol.Nodes.Clear(); foreach (var g in ta.Gs) { g.Nodo = arbol.Nodes.Add(g.N); g.Nodo.Tag = g; foreach (var x in g.Ts) { x.Nodo = g.Nodo.Nodes.Add(x.T); x.Nodo.Tag = x; } } }
     void Anadir() {
-        if (hilo != null) { MessageBox.Show(this, "Pausa primero el trabajo."); return; }
-        using (var d = new OpenFileDialog { Title = "Elige el ZIP con las tareas nuevas", Filter = "Tareas del taller|*.zip;*.json" }) if (d.ShowDialog(this) == DialogResult.OK) Anadir(d.FileName);
+        using (var d = new OpenFileDialog { Title = "Elige el ZIP con las tareas nuevas", Filter = "Tareas del taller|*.zip;*.json" }) if (d.ShowDialog(this) == DialogResult.OK) { if (hilo == null) Anadir(d.FileName); else { Ordenes.Enviar(ta.Casa, new[] { "--tanda", d.FileName }); Anotar("Las añado al acabar este dibujo."); } }
     }
     void Anadir(string archivo) {
         try {
             var antes = new HashSet<string>(ta.Por.Keys); var sel = new HashSet<string>(ta.Por.Values.Where(x => x.Nodo.Checked).Select(x => x.Id));
             ta.Traer(archivo); ta = new Taller { Carpeta = ta.Carpeta }; Armar(); Cargar(); Marcar(x => sel.Contains(x.Id) || !antes.Contains(x.Id) && !x.Ya && Pendiente(x)); Ensenar(); GuardarAj();
             int n = ta.Por.Values.Count(x => !antes.Contains(x.Id) && !x.Ya && Pendiente(x)); Anotar(n == 0 ? "Ese archivo no trae tareas que no tuvieras." : n + " tareas nuevas añadidas y marcadas. Pulsa Empezar."); lEst.Text = n + " tareas nuevas";
-        } catch (Exception e) { MessageBox.Show(this, "No pude añadirlas: " + e.Message); }
+        } catch (Exception e) { Anotar("No pude añadir las tareas de " + Path.GetFileName(archivo) + ": " + e.Message); lEst.Text = "No pude añadir las tareas nuevas (mira abajo, en «Mis dibujos»)"; }
     }
     void Zip() {
         try { int n = ta.Empaquetar(); if (n == 0) { MessageBox.Show(this, "No hay dibujos nuevos desde los últimos ZIP."); return; } Anotar(n + " dibujos montados en hojas, en «para subir». Cada ZIP lleva su mensaje para Claude."); Process.Start(Path.Combine(ta.Carpeta, "para subir")); } catch (Exception e) { MessageBox.Show(this, "No pude hacer el ZIP: " + e.Message); }
@@ -231,7 +228,7 @@ class Ventana : Form {
         GuardarAj(); parar = false; modelo = Aj("modeloExacto", null) ?? (cModelo.SelectedIndex == 0 ? "gpt-6-luna" : ""); reserva = (int)nRes.Value; cModelo.Enabled = nRes.Enabled = false; bIr.Text = "Pausar";
         var saltar = new HashSet<string>(); hilo = new Thread(() => {
             string fin; try { fin = Trabajar(saltar); } catch (Exception e) { fin = "Me paré por un error: " + e.Message; }
-            UI(() => { hilo = null; bIr.Text = "Empezar"; bIr.Enabled = cModelo.Enabled = nRes.Enabled = true; lEst.Text = fin; if (fin.StartsWith("Terminado")) barra.Value = barra.Maximum; Anotar(fin); Comprobar(); });
+            UI(() => { hilo = null; bIr.Text = "Empezar"; bIr.Enabled = cModelo.Enabled = nRes.Enabled = true; lEst.Text = fin; if (fin.StartsWith("Terminado")) barra.Value = barra.Maximum; Anotar(fin); if (salir) Close(); else { Avisar(fin); Comprobar(); } });
         }) { IsBackground = true }; hilo.Start();
     }
     static void Despierto(bool si) { try { SetThreadExecutionState(si ? 0x80000001u : 0x80000000u); } catch (Exception) { } }
@@ -242,6 +239,8 @@ class Ventana : Form {
         int malos = 0, hechos = 0; bool cedido = false; Despierto(true);
         try {
             while (!parar) {
+                Pedir(() => Atender(true)); // entre dibujo y dibujo: aquí se puede cambiar la lista sin pisar nada
+                if (parar) break;
                 var cola = Pedir(() => ta.Por.Values.Where(z => z.Nodo.Checked && Pendiente(z) && !saltar.Contains(z.Id)).ToList()); if (cola.Count == 0) break;
                 int van = hechos, quedan = cola.Count; UI(() => { barra.Maximum = van + quedan; barra.Value = van; });
                 var e = cx.Mirar(); UI(() => Cuenta(e)); if (!e.Conectado && e.Error == null) return "Codex no tiene tu cuenta. Entra con ChatGPT y vuelve a empezar.";
@@ -250,7 +249,7 @@ class Ventana : Form {
                 if (e.Plan == "free") return "Tu cuenta de Codex sale como gratuita, y esa no puede generar imágenes.";
                 var llenas = e.V.Where(v => v.Usado >= (v.Minutos >= 10000 ? 100 - reserva : 100)).ToList(); // la reserva es solo de la semana; las 5 horas se gastan enteras
                 if (llenas.Count > 0 || e.Permitido == false) { Esperar(llenas.Count > 0 ? llenas.Max(v => v.Vuelve) : DateTime.Now.AddMinutes(30), "Límite gastado. Sigo solo "); continue; }
-                var otro = Lote.EnMarcha(ta.Casa); if (otro != null) { if (!cedido) Decir("Espero a que acabe el lote «" + otro.Nombre + "», que va primero (pestaña «En vivo»).", true); cedido = true; despertar.WaitOne(20000); continue; } cedido = false;
+                var otro = Lote.EnMarcha(ta.Casa); if (otro != null) { if (!cedido) Decir("Espero a que acabe el lote «" + otro.Nombre + "», que va primero (pestaña «En vivo»).", true); cedido = true; despertar.WaitOne(5000); continue; } cedido = false;
                 Tarea x = null; List<string> adj = null; string falta = null;
                 foreach (var y in cola) { adj = ta.Adjuntos(y, out falta); if (adj != null) { x = y; break; } if (!cola.Any(z => z.Arch.Contains("arte/retratos/" + falta) || z.Arch.Contains("arte/pintura/" + falta))) { saltar.Add(y.Id); y.Nota = "falta " + falta + ": dibújalo antes, o dale a «Está bien»"; var y2 = y; Decir("Salto «" + y2.T + "»: falta tener bien " + falta, true); } }
                 if (x == null) { if (cola.All(y => saltar.Contains(y.Id))) break; continue; }
@@ -278,10 +277,10 @@ class Ventana : Form {
     /// Espera hasta esa hora; mira el límite cada media hora por si vuelve antes.
     void Esperar(DateTime hasta, string por) {
         hasta = hasta.AddMinutes(1); Decir(por + Hora(hasta) + ". Deja esta ventana abierta.", true); var tope = DateTime.Now.AddMinutes(30); if (hasta < tope) tope = hasta;
-        while (!parar && DateTime.Now < tope) despertar.WaitOne(5000);
+        while (!parar && DateTime.Now < tope) { despertar.WaitOne(5000); if (!parar) Pedir(() => Atender(true)); }
     }
     void Cerrar(object s, FormClosingEventArgs e) {
-        if (hilo != null && e.CloseReason == CloseReason.UserClosing && MessageBox.Show(this, "Está trabajando. Si cierras, se pierde solo el dibujo a medias; lo demás sigue guardado. ¿Cerrar?", Text, MessageBoxButtons.YesNo) != DialogResult.Yes) { e.Cancel = true; return; }
+        if (Esconder(e)) return; // trabajando, la X solo esconde la ventana
         GuardarAj(); cerrando = parar = true; if (cx != null) cx.Cortar();
     }
 
@@ -298,7 +297,7 @@ class Ventana : Form {
         }
         bool uno; using (new Mutex(true, "TallerSpritesEredia", out uno)) {
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-            if (!uno) { MessageBox.Show("El taller ya está abierto."); return 0; }
+            if (!uno) { Ordenes.Pasar(AppDomain.CurrentDomain.BaseDirectory, a); return 0; } // ya abierto: esa ventana recibe la orden
             try { Application.Run(new Ventana()); } catch (Exception e) { MessageBox.Show("Error: " + e.Message); return 1; }
         }
         return 0;
