@@ -61,8 +61,8 @@ function celda(x,i,j){const k=m.suelo[j][i];let t=cuadroRelieve(m,i,j);if(t)retu
    if((PRIO[vb]??0)>(PRIO[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
  sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
 function hornear(){bg=document.createElement("canvas");bg.width=m.w*T*2;bg.height=m.h*T*2;const x=bg.getContext("2d");
- for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)celda(x,i,j)}
-function repintar(cs){const x=bg.getContext("2d"),vistos=new Set();
+ for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)celda(x,i,j);if(m.formas)pintaFormas(m,x)}
+function repintar(cs){if(m.formas)return hornear();const x=bg.getContext("2d"),vistos=new Set();
  cs.forEach(([i,j])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const u=i+a,v=j+b,k=u+","+v;if(u<0||v<0||u>=m.w||v>=m.h||vistos.has(k))return;vistos.add(k);celda(x,u,v)}))}
 function preparar(){
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)if(m.suelo[o.y+j])m.suelo[o.y+j][o.x+i]="alfombra"});

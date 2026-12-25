@@ -68,6 +68,7 @@ header .t{display:grid;line-height:1.2}header .t b{font-family:"Pixelify Sans";f
 #mapa{display:block;cursor:pointer}
 #mjBtn{position:fixed;right:10px;bottom:10px;z-index:60;font-size:20px;padding:4px 10px;border-radius:8px;opacity:.85}#mjBtn[hidden]{display:none}.mj-l{list-style:none;padding:0}.mj-l li{margin:6px 0}.tr-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tr-l{list-style:none;padding:0;max-height:200px;overflow:auto}.tr-oro{display:flex;gap:6px}.tr-oro input{width:56px}.tr-q{width:48px}@media(max-width:600px){.tr-cols{grid-template-columns:1fr}}
 #pausaRed{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(5,8,6,.82)}.pr-caja{background:#1c1a14;border:1px solid #6a5a30;padding:24px 32px;border-radius:10px;text-align:center;color:#f3e7c4;max-width:80vw}.pr-caja p{font-size:20px;margin:0 0 14px}.pr-caja .campo{text-align:left;margin-bottom:10px}.mj-dir{color:#f6e39a;user-select:all}.mj-op{display:block;margin:8px 0}.mj-op input{width:auto;display:inline-block;margin:0 6px 0 0}
+.mirador{position:fixed;inset:0;z-index:70;background:#0c0f0c;transition:opacity .45s;animation:mirar .7s;cursor:pointer}@keyframes mirar{from{opacity:0}}.mirador.fuera{opacity:0;pointer-events:none}.mirador canvas{width:100%;height:100%;object-fit:cover;object-position:50% 100%;image-rendering:pixelated;display:block}.mirador div{position:absolute;left:0;top:0;right:0;padding:22px 28px 46px;color:#f3e7c4;background:linear-gradient(rgba(12,10,8,.72),transparent);text-align:center}.mirador h2{margin:0 0 6px}.mirador p{margin:3px auto;max-width:60ch;font-size:18px}.mirador button{margin-top:10px}
 .activ{position:fixed;inset:0;z-index:70;background:#0c0f0c;display:grid;place-content:center;justify-items:center;gap:8px;color:#f3e7c4;transition:opacity .35s}.activ.fuera{opacity:0;pointer-events:none}.activ canvas{width:min(86vw,640px);image-rendering:pixelated;border:2px solid #6a5a30;border-radius:8px}.activ p{margin:0;font:700 22px "Pixelify Sans",sans-serif}.activ b{font-size:20px;color:#f6e39a}.activ.larga{background:#0c0f0ccc}.activ.larga canvas{width:min(70vw,420px)}.activ small{font-size:16px}body:has(.activ.larga) #cbBar{z-index:71}
 #tiron{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 #tirBan{position:fixed;left:50%;top:28%;transform:translateX(-50%);text-align:center;color:#d6ecff;z-index:41;pointer-events:none;text-shadow:0 2px 10px #000;animation:tirBan 3.4s both}
@@ -541,6 +542,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="estilos.js"></script>
 <script src="laud.js"></script>
 <script src="relieve.js"></script>
+<script src="formas.js"></script>
 <script src="zonas.js"></script>
 <script src="aldeas/prado_hondo-mapas.js"></script>
 <script src="aldeas/pena_del_sauce-mapas.js"></script>
@@ -574,6 +576,7 @@ function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.a
 <script src="aldeas/hornalba-eventos.js"></script>
 <script src="aldeas/albanieve-eventos.js"></script>
 <script src="mazmorras.js"></script>
+<script src="miradores.js"></script>
 <script src="lugares/torre_calma.js"></script>
 <script src="lugares/oncellaves.js"></script>
 <script src="encargos.js"></script>
@@ -663,10 +666,11 @@ function prepararMapa(id){
     if(vb&&vb!==base&&base!=="pared"&&vb!=="pared"&&vb!=="felpudo"&&base!=="felpudo"){const prio={agua:0,arena:1,puente:5,tierra:2,adoquin:4,pasto:3,colina:3,trigo:3,arado:3,madera:1,piedra_int:1,alfombra:1};
      if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
    sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
+  if(m.formas&&!fr)pintaFormas(m,x); // montañas redondas, agujeros y vacío (formas.js)
   m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
   if(!fr)m.fondos0=c;return c});
  m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:objArte(o)}));
- m.luces=[];m.objs.filter(o=>o.tipo!=="alfombra").forEach(o=>{const a=objArte(o);if(a.luz)m.luces.push([o.x*T+a.ox+a.luz[0],o.y*T+a.oy+a.luz[1],a.fuego?90:o.tipo==="ventana_int"?50:70])});
+ m.luces=m.formas?lucesFormas(m):[];m.objs.filter(o=>o.tipo!=="alfombra").forEach(o=>{const a=objArte(o);if(a.luz)m.luces.push([o.x*T+a.ox+a.luz[0],o.y*T+a.oy+a.luz[1],a.fuego?90:o.tipo==="ventana_int"?50:70])});
  if(!m.interior)m.objs.filter(o=>o.tipo==="casa").forEach(o=>{for(let vx=T/2;vx<o.w*T-T/2;vx+=T*2)m.luces.push([o.x*T+vx+12,o.y*T+29,34])});
  m.listo=1;
  // cada mapa pintado ocupa de 20 a 70 MB: solo se guardan los ocho últimos; los demás se pintan otra vez al volver
@@ -989,7 +993,7 @@ function dibujar(){
  cam.x=Math.round(Math.max(0,Math.min(mapa.w*T-W,jx+16-W/2)));cam.y=Math.round(Math.max(0,Math.min(mapa.h*T-H,jy+16-H/2)));
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
- dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
+ if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
  const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{dib(ctx,a.img,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y);
   if(o.usar&&o.usar.startsWith("rec_")&&window.zarzaLista&&zarzaLista(E,o)){ // T80: brillo en las zarzas que aún tienen algo que recoger hoy
    const bx=o.x*T-cam.x,by=o.y*T-cam.y;ctx.save();ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(bx+16,by+16,2,bx+16,by+16,20),p=.35+.2*Math.sin(reloj*3+o.x);g.addColorStop(0,`rgba(255,240,150,${p})`);g.addColorStop(1,"rgba(255,240,150,0)");ctx.fillStyle=g;ctx.fillRect(bx-6,by-6,44,44);ctx.restore();

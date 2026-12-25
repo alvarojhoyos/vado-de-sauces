@@ -25,7 +25,7 @@ function destinoPaso(m,x,y,dir,libre){if(libre(x,y))return[x,y];
  return dir==="abajo"&&(m.suelo[y]||[])[x]==="escalon"&&libre(x,y+1)?[x,y+1]:null}
 const esSalto=(m,x0,y0,x,y)=>x===x0&&y-y0===2&&(m.suelo[y0+1]||[])[x]==="escalon";
 // Cuánto dura un paso respecto a uno en llano.
-const ritmoPaso=(m,x0,y0,x,y)=>esSalto(m,x0,y0,x,y)?1.5:y<y0&&(m.suelo[y]||[])[x]==="cuesta"?1.7:1;
+const ritmoPaso=(m,x0,y0,x,y)=>(m.suelo[y]||[])[x]==="escalera"?1.4:esSalto(m,x0,y0,x,y)?1.5:y<y0&&(m.suelo[y]||[])[x]==="cuesta"?1.7:1;
 // Altura (en píxeles del mundo) de quien está a mitad de un salto.
 const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(Math.sin(Math.min(1,e.mov.t)*Math.PI)*12):0;
 
@@ -46,6 +46,7 @@ const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(
   cada(t,x0,y0,(X,Y)=>{const u=X+(suave(X,Y,9,41)-.5)*7,col=Math.floor(u/13),l=((u%13)+13)%13,v=Y+rz(col,5,42)*40,blo=Math.floor(v/27),h=((v%27)+27)%27;
    if(l<1.4)return ROCA[0];if(h<1.5)return ROCA[1];
    let k=l<4?4:l<9?3:2;k+=rz(col,blo,43)<.35?-.6:.2;if(h<4)k+=.8;if(h>23)k-=.7;if(suave(X,Y,3,44)>.72)k-=.8;return ROCA[Math.max(1,Math.min(5,Math.round(k)))]});HECHAS[k]=t.g.map(f=>f.slice());return t};
+ window.rocaRelieve=roca; // la usa formas.js
  const onda=(i,x,y,s)=>Math.round((suave(i,x*7+y*3+s,7,31)-.5)*8);
  // El terreno de al lado queda alto si por debajo tiene su propio desnivel.
  const baja=(m,x,y)=>{const k=en(m,x,y);return k!==undefined&&!RELIEVE.has(k)&&!["risco","escalon"].includes(en(m,x,y+1))};
