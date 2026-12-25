@@ -3,9 +3,6 @@
 // Si la lista está vacía o un archivo falta, el juego usa el dibujo por código.
 const ARTE_LISTA=[
  "equipo/eq_u_casco_vigia_espalda.png",
-"equipo/mano_espalda.png",
-"equipo/mano_frente.png",
-"equipo/mano_lado.png",
  "equipo/eq_u_casco_vigia_frente.png",
  "equipo/eq_u_casco_vigia_lado.png",
  "equipo/eq_u_escudo_sauce.png",
