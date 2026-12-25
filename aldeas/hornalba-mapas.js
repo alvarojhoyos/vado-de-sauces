@@ -67,12 +67,23 @@ const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
  m.salidas.push(salida(39,14,1,2,"ho_plaza",[1,12],"der"),salida(19,0,2,1,"laderas_2",[19,28],"arriba"));
  m.spawns=[{especie:"rata",area:[14,16,24,27],n:3},{especie:"diablillo_brasa",area:[22,2,37,12],n:2},{especie:"diablillo_brasa",area:[12,2,18,12],n:1},{especie:"rata",area:[25,18,37,27],n:2},{especie:"murcielago_ceniza",area:[22,18,37,27],n:1,noche:1}];m.inicio=[38,15]}
 {const m=campo("laderas_2","Laderas de Ceniza · La Boca Tapada","laderas","llanos_2","faldas","ceniza");
- salpica(m,"roca",435,.05);rect(m,"tierra",19,14,2,16);rect(m,"tierra",0,14,21,2);rect(m,"risco",10,0,20,4);rect(m,"lava",18,4,4,3);m.risco="ceniza";cortado(m,17,{cuestas:[19,6,32],escalones:[25]});meseta(m,28,5,11,6,{cuestas:[31]});
+ salpica(m,"roca",435,.05);rect(m,"tierra",19,14,2,16);rect(m,"tierra",0,14,21,2);rect(m,"risco",10,0,20,4);rect(m,"lava",18,4,4,3);m.risco="ceniza";cortado(m,17,{cuestas:[19,6,32],escalones:[25]});meseta(m,28,5,11,6,{cuestas:[31]});rect(m,"escalera",13,0,2,4); // sube a la corona
  obj(m,"tumba_poeta",31,20,fijo(31,20));obj(m,"huevo_piedra",26,9,{...fijo(26,9),texto:"Una piedra redonda y lisa. Está fría. A su alrededor, la ceniza forma un nido."});pon(m,"arbol_muerto",[[8,8],[34,11],[12,24]],fijo);pon(m,"roca",[[14,9],[30,6],[24,24],[6,20],[36,26]]);pon(m,"roca_grande",[[33,16],[7,26]]);pon(m,"arbusto",[[28,24],[15,20],[36,21]]);obj(m,"fogata",9,11);
  cerco(m,borde,[[0,14],[0,15],[19,29],[20,29],...Array.from({length:20},(_,i)=>[10+i,0])]);
  obj(m,"cartel",22,26,{texto:"Sur: Hornalba. Oeste: Costa de Vidrio. Arriba no hay nada. Arriba es el volcán."});
- m.salidas.push(salida(19,29,2,1,"laderas_1",[19,1],"abajo"),salida(0,14,1,2,"vidrio_1",[38,15],"izq"));
+ m.salidas.push(salida(19,29,2,1,"laderas_1",[19,1],"abajo"),salida(0,14,1,2,"vidrio_1",[38,15],"izq"),salida(13,0,2,1,"laderas_3",[21,42],"arriba"));
  m.spawns=[{especie:"diablillo_brasa",area:[22,8,37,18],n:2},{especie:"diablillo_brasa",area:[4,17,17,27],n:2},{especie:"cabra_risco",area:[23,18,37,27],n:2},{especie:"salamandra",area:[4,6,16,12],n:1}];m.inicio=[19,28]}
+// La corona del volcán: montaña redonda de tres terrazas con el cráter arriba (formas.js) y un mirador (miradores.js). PROPUESTO.
+{const m=UTIL_MAPA.zonaN(mapaVacio(44,44,"ceniza"),"laderas","faldas");MAPAS.laderas_3=m;m.nombre="Laderas de Ceniza · La Corona";m.como="llanos_2";m.risco="ceniza";m.clima="ascuas";m.inicio=[21,42];
+ montana(m,{lejos:"costa",manchas:[{suelo:"grava",semilla:437,de:.7},{suelo:"roca",semilla:443,de:.71}],
+  capas:[{o:[[22,21,19.5,16.5],[21.5,40,4.2,6],[6,30,5,4]],alto:190},{o:[[22,18.5,14.5,12]],alto:84},{o:[[22,15.5,9.8,7.8]],alto:84}],
+  huecos:[{o:[[22,14,5.6,3.6]],alto:92,fondo:"lava"},{o:[[33,31,1.7,1.1]],alto:46,fondo:"lava"}],
+  escaleras:[{x:14,y:28,w:2,h:3,dir:"n"},{x:31,y:15,w:3,h:2,dir:"o",alto:84}]});
+ obj(m,"banco",22,20,{...fijo(22,20),usar:"mirador:corona",texto:"Un banco de piedra, mirando hacia fuera. Alguien lo subió hasta aquí."});
+ obj(m,"cartel",18,37,{texto:"La Corona. Se ruega no tirar nada dentro. Debajo, con otra letra: «Ya lo hemos tirado»."});
+ pon(m,"roca",[[5,24],[28,33],[36,27],[12,33],[17,28],[15,13]]);pon(m,"roca_grande",[[37,20],[14,23]]);pon(m,"arbol_muerto",[[7,29],[27,27]],fijo);
+ m.salidas.push(salida(20,43,3,1,"laderas_2",[13,4],"abajo"));
+ m.spawns=[{especie:"diablillo_brasa",area:[24,31,36,36],n:2},{especie:"cabra_risco",area:[4,18,12,30],n:1},{especie:"salamandra",area:[17,26,28,30],n:2}]}
 
 // ---------- Baños Viejos (niveles 4-9) ----------
 {const m=campo("banos_1","Baños Viejos · Las Pozas","banos","ribera_1","ribera","pasto");
