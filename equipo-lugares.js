@@ -111,8 +111,39 @@ for(const[a,jefe,mapa,x,y,tipo,nombre,rs,cuenta]of TESOROS){const id="te_"+a;uni
  epicas.forEach(([id,tipo,nombre,rs])=>unica(id,tipo,nombre,N,"Épico",rs));unica(leg[0],leg[1],leg[2],l==="oncellaves"?38:30,"Legendario",leg[3]);
  Object.assign(L.usos[cofre],{unicas:epicas.map(e=>e[0]),legendaria:leg[0]})});
 
+// ---------- 6. legendarias de aventura (aprobadas por Alvaro 25-12): una por historia de zona, con cualquiera de sus finales ----------
+// Cada personaje da sus propios pasos (pj.aventura). Los sitios solo aparecen cuando la historia ya está decidida y en orden.
+const marcas=E=>(E&&E.hist&&E.hist.flags)||{},dado=(E,id)=>!!(E&&E.pj&&(E.pj.aventura||{})[id]),alguna=(E,l)=>l.some(f=>marcas(E)[f]),deNoche=E=>{const h=Math.floor(E.min/60)%24;return h>=20||h<6};
+unica("av_candil","amuleto","Candil de los que no subieron",20,"Legendario",[{mod:{sue:.1}},{mod:{dfm:.08}},{res:{Rayo:-.2}},{n:"Luz en lo hondo",mod:{mag:.08},res:{"Psíquico":-.2}}]);
+unica("av_nuno","cometa","Escudo sin nombre de Nuño Cascoalto",20,"Legendario",[{def:.14},{mod:{fue:.08}},{res:{Luz:-.2}},{n:"De aquí no me mueven",def:.1,res:{Contundente:-.15}}]);
+unica("av_pertiga","lanza","La pértiga del último barquero",18,"Legendario",[{acierto:8},{perfora:12},elemDe("Hielo",18),{n:"Agua que frena",est:{Ralentizado:30}}]);
+// [historia, nivel, cuándo se abre, pieza, pasos:[mapa, x, y, tipo, lo que se cuenta, solo de noche]]
+const AVENTURAS=[
+ ["candil",20,E=>alguna(E,["veta_sellada","veta_explotada","veta_destruida"]),"av_candil","Nombres en la mina",
+  "Dicen que en la mina hay señales de gente que no llegó a salir.",[
+  ["mina_1",20,14,"lapida","En un puntal hay un nombre grabado a cuchillo y tres rayas. Lo apuntas. Más adentro tiene que haber más."],
+  ["mina_2",20,14,"lapida","Un segundo nombre, junto a una fiambrera oxidada. Falta uno."],
+  ["faldas_2",18,14,"lapida","El tercero no llegó ni a la boca de la mina: su nombre está en una piedra, mirando al pueblo. Ahora hay que llevarlos a casa."],
+  ["pueblo",20,4,"lapida","Dices los tres nombres en voz alta junto a la piedra del pueblo. Alguien que pasaba se quita el gorro. Al pie de la piedra queda un candil encendido que nadie ha traído."]]],
+ ["nuno",20,E=>alguna(E,["ph_final_devolver","ph_final_callar","ph_final_pactar"]),"av_nuno","Las cosas de Nuño Cascoalto",
+  "Del jinete quedaron cosas sueltas por la llanura, dicen los pastores.",[
+  ["dehesa_1",20,14,"lapida","Medio enterrado junto a una piedra hay un estribo con dos letras: N. C."],
+  ["tumulos_1",20,14,"lapida","En un túmulo sin nombre alguien dejó una hebilla de cinturón con las mismas letras."],
+  ["catacumba_2",20,14,"cofre","Un escudo grande, con el blasón raspado a conciencia. Ya tienes las tres cosas: falta devolverle el dibujo, a la vista de todos."],
+  ["ph_plaza",27,15,"lapida","Repintas el blasón en mitad de la plaza. Nadie dice nada, pero nadie te lo impide. El escudo ya no suena a hueco."]]],
+ ["pertiga",18,E=>alguna(E,["au_final_abre","au_final_verdad","au_final_calla"]),"av_pertiga","El último barquero",
+  "Un viejo del lago jura que la barca del último barquero sigue bajo el barro, en la orilla.",[
+  ["alto_2",17,19,"redes","Entre los juncos asoma la proa de una barca. Se puede achicar. Del otro lado está Redeluna la Vieja, y el viejo barquero solo cruzaba de noche."],
+  ["alto_3",19,14,"lapida","Atas la barca en lo que fue el muelle. Clavada en el fondo, derecha todavía, está la pértiga.",1]]]];
+for(const[id,nivel,abre,pieza,tema,pista,pasos]of AVENTURAS)pasos.forEach(([mapa,x,y,tipo,cuenta,noche],i)=>{const hid=`av_${id}_${i}`,antes=i?`av_${id}_${i-1}`:null;
+ HALLAZGOS.push({id:hid,mapa,x,y,tipo,pone:1,propio:1,nivel,tema,cuenta:[cuenta],ya:"Aquí ya hiciste lo tuyo.",dicen:{},...(i?{}:{pista}),toca:E=>abre(E)&&(!antes||dado(E,antes)),noche,da_pieza:i===pasos.length-1?pieza:null})});
+
 // ---------- entrega ----------
 {const ue=window.usarExtra;window.usarExtra=(o,c)=>{const h=hallazgoPor(o.usar),E=c.E,pj=E.pj;
+  if(h&&h.propio){if(hallado(E,h))return c.aviso(h.ya,1);if(!h.toca(E))return c.aviso("Nada que hacer aquí todavía.",1);
+   if(h.noche&&!deNoche(E))return c.aviso("De día no se puede cruzar: el barquero solo iba de noche.",1);
+   if(h.da_pieza&&pj.inventario.length>=BOLSA_MAX)return c.aviso("No te cabe lo que hay aquí. Haz sitio en la bolsa y vuelve.",1);
+   (pj.aventura=pj.aventura||{})[h.id]=1;c.pasar(c.TIEMPO.charla);const lin=[...h.cuenta,...(h.da_pieza?[c.darZona(piezaNombrada(h.da_pieza))]:[])];c.refrescar&&c.refrescar();return c.contarZona(lin)}
   if(h&&h.unica){const k="hallo_"+h.id;if((pj.unicas||{})[h.unica])return c.aviso(h.ya,1);
    if(!(E.vencidos||[]).includes(h.jefe))return c.aviso(`Un cofre cerrado. Mientras ${ESPECIES[h.jefe].nombre} siga en pie, no hay quien lo abra con calma.`,1);
    if(pj.inventario.length>=BOLSA_MAX)return c.aviso("No te cabe lo que hay dentro. Haz sitio en la bolsa y vuelve a abrirlo.",1);

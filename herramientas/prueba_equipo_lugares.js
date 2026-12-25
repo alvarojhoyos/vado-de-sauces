@@ -22,6 +22,14 @@ const {chromium}=require('playwright'),path=require('path');
   // tesoros: mapa, sitio y jefe
   for(const t of TESOROS){const M=MAPAS[t[2]];ok(M&&M.spawns.some(s=>s.especie===t[1]),"jefe de "+t[0]);ok(!M.objs.some(o=>o.x===t[3]&&o.y===t[4]&&o.tipo!=="cofre"),"sitio ocupado "+t[0])}
   for(const l of["torre_calma","oncellaves"])ok(Object.values(LUGARES[l].usos).some(u=>u.legendaria),"cofre de "+l);
+  // aventuras: cada paso aparece solo cuando toca, se recorre con el mapa real y entrega una legendaria
+  {const av=HALLAZGOS.filter(h=>h.propio);R.pasos=av.length;const fin={candil:"veta_sellada",nuno:"ph_final_callar",pertiga:"au_final_verdad"};
+   for(const[id,flag]of Object.entries(fin)){const E={hist:{flags:{}},pj:{inventario:[],equipo:{}},min:12*60,plazo:0},ps=av.filter(h=>h.id.startsWith("av_"+id+"_"));
+    ok(!hallazgoToca(E,ps[0]),id+" aparece antes de tiempo");E.hist.flags[flag]=1;
+    ps.forEach((h,i)=>{ok(MAPAS[h.mapa]&&hallazgoToca(E,h),id+" paso "+i+" no toca");if(ps[i+1])ok(!hallazgoToca(E,ps[i+1]),id+" se salta un paso");
+     E.min=h.noche?12*60:E.min;const c={E,aviso:()=>"aviso",pasar:()=>{},TIEMPO:{charla:5},contarZona:l=>l,darZona:it=>(E.pj.inventario.push(it),it.nombre),refrescar:()=>{}},o={usar:"hallo_"+h.id};
+     if(h.noche){window.usarExtra(o,c);ok(!hallado(E,h),id+" se hace de día");E.min=23*60}window.usarExtra(o,c);ok(hallado(E,h),id+" paso "+i+" no queda hecho")});
+    ok(E.pj.inventario.length===1&&E.pj.inventario[0].rareza==="Legendario",id+" no da su legendaria")}}
   ok(esMaterialDeJefe(itemBib(FICHA.corteza.mat[2][0])),"material raro no reconocido");
   return{f,R}});
  console.log(r.R,r.f.slice(0,15),err.slice(0,8));await b.close();process.exit(r.f.length||err.length?1:0)})();

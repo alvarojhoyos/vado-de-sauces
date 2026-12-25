@@ -24,8 +24,8 @@
 // Reglas: no cambiar ni borrar un id publicado.
 const HALLAZGOS=Object.values(ALDEAS).flatMap(A=>A.hallazgos||[]),CAMBIOS=Object.values(ALDEAS).flatMap(A=>A.cambios||[]),EXPLORA=juntarAldeas("explora"),SUCESOS=Object.values(ALDEAS).flatMap(A=>A.sucesos||[]);
 const hallazgoPor=u=>u&&u.startsWith("hallo_")?HALLAZGOS.find(h=>"hallo_"+h.id===u):undefined;
-const hallado=(E,h)=>!!(E&&E.hist&&E.hist.flags&&E.hist.flags["hallo_"+h.id]);
-const hallazgoToca=(E,h)=>!h.mes||(E&&E.plazo||0)>=h.mes; // los indicios de senales.js solo existen desde su mes
+const hallado=(E,h)=>h.propio?!!(E&&E.pj&&(E.pj.aventura||{})[h.id]):!!(E&&E.hist&&E.hist.flags&&E.hist.flags["hallo_"+h.id]); // propio: los pasos de una aventura son de cada personaje
+const hallazgoToca=(E,h)=>(!h.toca||!!h.toca(E))&&(!h.mes||(E&&E.plazo||0)>=h.mes); // los indicios de senales.js solo existen desde su mes
 const hallazgoPend=(E,o)=>{const h=hallazgoPor(o.usar);return!!h&&!hallado(E,h)}; // para el brillo del mapa
 const sucesoPor=u=>u&&u.startsWith("suc_")?SUCESOS.find(h=>"suc_"+h.id===u):undefined;
 // ---- subtramas de cada jugador, consecuencias de todos ----
