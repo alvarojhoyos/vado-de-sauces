@@ -39,6 +39,11 @@
   return R}
 
  const casillas=c=>{const l=[c[0]];for(let i=1;i<c.length;i++){let[x,y]=c[i-1];const[X,Y]=c[i];while(x!==X||y!==Y){x+=Math.sign(X-x);y+=Math.sign(Y-y);l.push([x,y])}}return l};
+ // Relieve de un mapa pintado: por dónde se anda se calca de la pintura, columna a columna desde x=0.
+ // cols[x]=[última fila de arriba, primera fila de abajo]: entre las dos está la pared. paso: casillas de rampas y escaleras que la cruzan.
+ window.calcaPintura=(m,cols,paso)=>{const F=m.formas,si=new Set(paso.map(String));
+  cols.forEach(([a,b],x)=>{for(let y=0;y<=b;y++){const k=m.suelo[y][x],bajo=RELIEVE.has(k)?(F.bajo||{})[x+","+y]||F.base:k;
+    if(y<=a||y>=b)m.suelo[y][x]=bajo;else{F.bajo[x+","+y]=bajo;m.suelo[y][x]=si.has(x+","+y)?"escalera":"risco_c"}}})};
  window.montana=(m,f)=>{const F=m.formas={base:"ceniza",huecos:[],manchas:[],saltos:[],escaleras:[],caminos:[],...f},R=clasifica(m,16),niv=m.suelo.map(l=>l.map(()=>-1)),V=[[1,0],[-1,0],[0,1],[0,-1]];
   F.bajo={}; // suelo que había en las casillas que ahora son roca o escalera: se ve por donde la roca no tapa
   const pon=(x,y,k)=>{if(k!=="vacio"&&!RELIEVE.has(m.suelo[y][x]))F.bajo[x+","+y]=m.suelo[y][x];m.suelo[y][x]=k};
