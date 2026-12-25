@@ -6,7 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 const A=[];
 (async()=>{await new Promise(ok=>srv.listen(0,ok));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),errs=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+t),foto=async n=>{if(process.env.FOTOS)await p.screenshot({path:`${process.env.FOTOS}/${n}.png`})};
 p.on('pageerror',e=>errs.push(e.stack.split('\n').slice(0,3).join(' ')));p.on('dialog',d=>d.dismiss());p.setDefaultTimeout(15000);
-const url=`http://localhost:${srv.address().port}/index.html`,guardado=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/^vado_p/.test(k)).map(([k,v])=>{try{const o=JSON.parse(v);delete o.t;return[k,JSON.stringify(o)]}catch(e){return[k,v]}}).sort()));
+const url=`http://localhost:${srv.address().port}/index.html`,guardado=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/^vado_p/.test(k)).map(([k,v])=>{try{const o=JSON.parse(v);delete o.t;delete o.semilla;/* sorteo de equipo: se añade sola a partidas sin ella */return[k,JSON.stringify(o)]}catch(e){return[k,v]}}).sort()));
 const ir=async k=>{await p.click(`[data-ad=${k}]`);await p.waitForFunction(k=>_dbg.PROBADOR.tab===k,k)},escenas=()=>p.locator('#escena').count(),menu=()=>p.waitForFunction(()=>document.querySelector('#pzMenu [data-k]'));
 // partida guardada de verdad
 await p.addInitScript(()=>{if(!localStorage.getItem('ya')){sessionStorage.setItem('vado_sin_titulo','1');localStorage.setItem('ya','1')}});

@@ -328,7 +328,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
   if(JP.mjActivo())for(const z of E.multi.miembros)if(z.jid!==E.multi.jid&&JP.mjViva(z.jid))m=Math.max(m,MJ.rem[z.jid].min);
   const g=ya?seg:m-E.min;if(ya?g>0:g>=1){seg=0;JP.pasar(Math.min(g,Math.max(15,g/4)))}};
  const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches;
- const cuadro=now=>{if(!V.vivo&&!d.isConnected)return;requestAnimationFrame(cuadro);const dt=Math.min(.1,(now-antes)/1000);antes=now;
+ const cuadro=now=>{if(!V.vivo&&!d.isConnected)return;requestAnimationFrame(cuadro);const dt=Math.max(0,Math.min(.1,(now-antes)/1000));antes=now;
   if(V.vivo&&!JP.pausa()){reloj(dt);V.t+=dt;V.golpe+=dt;V.bien=Math.max(0,V.bien-dt*1.6);V.mal=Math.max(0,V.mal-dt*1.6);
    if(V.fase==="trabajo"){const r=FraguaMotor.tic(C,dt);if(r)resultado(r);else barras()}if(V.fase==="temple"&&V.t>9)templar()}pinta(now/1000,dt)};
  const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const T=V.golpe,fuego=V.hizo==="fuego"&&T<1&&(V.fase.includes("trabajo")||V.fase==="tuto-hace"),px=506,pie=262,s=1.5;
@@ -359,7 +359,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
    x.restore();
    if(sev>0&&!quieto)for(let i=0;i<8;i++){const m=(t*.7+i/8)%1;x.globalAlpha=(1-m)*.45*sev;x.fillStyle="#191410";x.beginPath();x.arc(a-w*.3+ruido(i,2,2)*w*.6,b-m*70,5+m*9,0,7);x.fill()}x.globalAlpha=1;
    // acierto: un aro dorado que se abre; fallo: una marca roja; a punto de perderse la señal: parpadea
-   const marco=(c,al,r)=>{x.globalAlpha=al;x.strokeStyle=c;x.lineWidth=5;x.beginPath();x.ellipse(a,b,r*(cerca?2.6:1.5),r,0,0,7);x.stroke();x.globalAlpha=1};
+   const marco=(c,al,r)=>{r=Math.max(0,r);x.globalAlpha=al;x.strokeStyle=c;x.lineWidth=5;x.beginPath();x.ellipse(a,b,r*(cerca?2.6:1.5),r,0,0,7);x.stroke();x.globalAlpha=1};
    if(V.bien){marco("#ffe08a",V.bien,30+(1-V.bien)*55);if(V.prisa)marco("#fff",V.bien,16+(1-V.bien)*90)}if(V.mal){marco("#e0463a",V.mal,52);x.globalAlpha=V.mal;x.strokeStyle="#e0463a";x.lineWidth=9;x.beginPath();x.moveTo(a-18,b-70);x.lineTo(a+18,b-40);x.moveTo(a+18,b-70);x.lineTo(a-18,b-40);x.stroke();x.globalAlpha=1}
    if(apura&&Math.sin(t*(14+14*apura))>0)marco(sev?"#e0463a":"#fff",.5*apura,56);
    if((V.fase==="trabajo"||V.fase==="tuto")&&C.calor<FRIO)for(let i=0;i<10;i++){const m=(t*.35+ruido(i,3,3))%1;x.globalAlpha=Math.sin(m*Math.PI)*.9;x.fillStyle="#bfe4ff";const sx=a-90+ruido(i,8,1)*180,sy=b-45+m*60;x.fillRect(sx-4,sy,9,3);x.fillRect(sx-1,sy-3,3,9)}x.globalAlpha=1;
