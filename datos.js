@@ -1,16 +1,17 @@
 // Canon que usa el código (resumen de la biblia y del motor). La IA no lo reescribe.
 const ATR=["fue","des","mag","sue","vel","dff","dfm","vit","agu","vol","int","car","per"];
 const ATR_NOMBRE={fue:"Fuerza",des:"Destreza",mag:"Magia",sue:"Suerte",vel:"Velocidad",dff:"Defensa física",dfm:"Defensa mágica",vit:"Vitalidad",agu:"Aguante",vol:"Voluntad",int:"Inteligencia",car:"Carisma",per:"Perspicacia"};
+// Lo que hace cada rasgo en el juego: vista = fracción de la oscuridad que se ve y radio = luz propia; oculto = puntos al buscar lo escondido; forja = puntos a la prueba de cada mesa; trato = multiplica el aprecio que ganas.
 const RAZAS={
  humano:{nombre:"Humano",bono:Object.fromEntries(ATR.map(a=>[a,1])),rasgo:"Versátil: aprende una habilidad extra al empezar"},
- elfo:{nombre:"Elfo",bono:{des:2,per:1},rasgo:"Sentidos élficos: ve en la penumbra y nota lo oculto"},
- enano:{nombre:"Enano",bono:{dff:2,fue:1},rasgo:"Sangre de piedra: resiste veneno; bono en Herrería"},
+ elfo:{nombre:"Elfo",bono:{des:2,per:1},rasgo:"Sentidos élficos: ve en la penumbra y nota lo oculto",vista:.55,radio:70,oculto:25},
+ enano:{nombre:"Enano",bono:{dff:2,fue:1},rasgo:"Sangre de piedra: resiste veneno; bono en Herrería (+10)",forja:{herreria:10}},
  mediano:{nombre:"Mediano",bono:{sue:2,des:1},rasgo:"Afortunado: una vez por combate repite un fallo"},
- gnomo:{nombre:"Gnomo",bono:{int:2,mag:1},rasgo:"Ingenio: bono en Alquimia y al crear objetos"},
- semielfo:{nombre:"Semielfo",bono:{car:2,vol:1,per:1},rasgo:"Entre dos mundos: bono al trato con NPCs"},
+ gnomo:{nombre:"Gnomo",bono:{int:2,mag:1},rasgo:"Ingenio: bono en Alquimia (+10) y al crear objetos (+5)",forja:{alquimia:10,herreria:5,cocina:5}},
+ semielfo:{nombre:"Semielfo",bono:{car:2,vol:1,per:1},rasgo:"Entre dos mundos: bono al trato con NPCs (+20 % de aprecio)",trato:1.2},
  orco:{nombre:"Orco",bono:{fue:2,vit:1},rasgo:"Furia tenaz: una vez por combate queda en 1 de Vida en vez de caer"},
  draconido:{nombre:"Dracónido",bono:{fue:2,car:1},rasgo:"Aliento: habilidad de aliento de un elemento"},
- tiflin:{nombre:"Tiflin",bono:{car:2,vol:1},rasgo:"Herencia ígnea: resiste fuego; ve en la oscuridad"}};
+ tiflin:{nombre:"Tiflin",bono:{car:2,vol:1},rasgo:"Herencia ígnea: resiste fuego; ve en la oscuridad",vista:.35,radio:100}};
 const CLASES={
  barbaro:{nombre:"Bárbaro",don:"Don de la Furia",clave:["fue","vit","agu"],ataca:"fue"},
  bardo:{nombre:"Bardo",don:"Don de la Voz",clave:["car","mag","vel"],ataca:"mag"},
