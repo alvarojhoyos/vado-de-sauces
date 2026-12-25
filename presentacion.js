@@ -21,7 +21,9 @@ function presentacion(sauce,fin){
  const cap=document.createElement("div");cap.className="cine presenta";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="sec cine-saltar">Saltar</button><button class="cine-sig">Siguiente ▸</button>`;document.body.append(cap);
  const cv2=cap.querySelector("canvas"),x=cv2.getContext("2d"),txt=cap.querySelector(".cine-txt"),sig=cap.querySelector(".cine-sig");
  const img=src=>{const i=new Image();i.src=src;return i},lista=i=>i.complete&&i.naturalWidth>0;
- const mapaM=img("arte/intro/mapamundi.jpg"),criatura=img("arte/intro/criatura.png");
+ const mapaM=img("arte/intro/mapamundi.png"),criatura=img("arte/intro/criatura.png");
+ // El mapa en pixel art (.png, mismo encuadre 3:2) sustituye al de referencia (.jpg) en cuanto exista.
+ mapaM.onerror=()=>{mapaM.onerror=null;mapaM.src="arte/intro/mapamundi.jpg"};
  let paso=0,t=0,antes=performance.now(),vivo=true,vista=P.vistas[0].slice();
  const poner=()=>{txt.innerHTML=`<p class="cine-f">${P.textos[paso]}</p>${paso===ult?`<button class="cine-ok">Ir al rito</button>`:""}`;sig.hidden=paso===ult;t=0;txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")};
  const soltar=()=>{vivo=false;removeEventListener("keydown",tecla,true)};
@@ -37,7 +39,7 @@ function presentacion(sauce,fin){
  function dibujarMapa(W,H,dt){
   const meta=P.vistas[paso],k=Math.min(1,dt*2.2);vista=vista.map((v,i)=>v+(meta[i]-v)*k);
   const[vx,vy,vw,vh]=vista,alto=H*.76,s=Math.min(W/vw,alto/vh),ox=W/2-(vx+vw/2)*s,oy=alto/2-(vy+vh/2)*s;
-  if(lista(mapaM)){x.imageSmoothingEnabled=true;x.drawImage(mapaM,ox,oy,1536*s,1024*s);x.imageSmoothingEnabled=false}
+  if(lista(mapaM)){x.imageSmoothingEnabled=!mapaM.src.endsWith(".png");x.drawImage(mapaM,ox,oy,1536*s,1024*s);x.imageSmoothingEnabled=false}
   if(paso===2||paso===3){const n=paso===2?Math.floor(t*14):P.sauces.length;
    P.sauces.slice(0,n).forEach(([px,py],i)=>{const cx=ox+px*s,cy=oy+py*s,r=(9+2*Math.sin(t*3+i))*Math.max(1,s),g=x.createRadialGradient(cx,cy,0,cx,cy,r*2);
     g.addColorStop(0,"#eaffb0");g.addColorStop(.35,"#8ad860aa");g.addColorStop(1,"transparent");x.fillStyle=g;x.fillRect(cx-r*2,cy-r*2,r*4,r*4)})}
@@ -47,21 +49,31 @@ function presentacion(sauce,fin){
    x.globalAlpha=1}
  }
 
- // Silueta de la criatura: una masa sin rasgos (el canon no define su aspecto) que bebe la luz de la tierra.
- // Si existe arte/intro/criatura.png, se usa ese dibujo en lugar de la masa.
- function dibujarCriatura(W,H){
-  const suelo=H*.66,cx=W/2,a=Math.min(1,t/2.5),R=Math.min(W*.3,H*.3);
-  const g=x.createLinearGradient(0,0,0,suelo);g.addColorStop(0,"#0a0610");g.addColorStop(1,"#4a1830");x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.globalAlpha=a;x.fillStyle="#000";
-  if(lista(criatura)){const w=Math.min(W*.9,suelo*.95*criatura.naturalWidth/criatura.naturalHeight),h=w*criatura.naturalHeight/criatura.naturalWidth;x.drawImage(criatura,cx-w/2,suelo-h+R*.25,w,h)}
-  else{const cy=suelo-R*1.05;
-   x.beginPath();for(let i=0;i<=48;i++){const an=i/48*Math.PI*2,r=R*(1+.13*Math.sin(an*5+t*.7)+.08*Math.sin(an*9-t));x[i?"lineTo":"moveTo"](cx+Math.cos(an)*r*1.15,cy+Math.sin(an)*r*.8)}x.fill();
-   x.strokeStyle="#000";x.lineCap="round";
-   for(let i=0;i<7;i++){const d=(i-3)/3,x0=cx+d*R*.8,x1=cx+d*R*1.7+Math.sin(t+i)*8;x.lineWidth=R*(.14-.07*Math.abs(d));x.beginPath();x.moveTo(x0,cy+R*.3);x.quadraticCurveTo(x0+d*R*.9,suelo-R*.55,x1,suelo+8);x.stroke()}}
-  x.fillStyle="#0c0a0e";x.beginPath();x.moveTo(0,H);x.lineTo(0,suelo+H*.04);x.quadraticCurveTo(cx,suelo-H*.04,W,suelo+H*.04);x.lineTo(W,H);x.fill();
-  for(let i=0;i<90;i++){const f=(t*(.16+(i%5)*.03)+i*.0731)%1,d=((i*37)%90)/45-1,px=cx+d*W*.46*(1-f*f*.85),py=suelo+H*.03-f*f*R*1.05;
-   x.fillStyle=i%3?"#8ae07a":"#e8ffb0";x.globalAlpha=a*Math.sin(f*Math.PI);x.fillRect(px,py,3,6)}
+ // La criatura, estrellada en la tierra (descripción de Alvaro): masa redondeada con protuberancias y tentáculos,
+ // unos clavados en el suelo y otros por fuera. arte/intro/criatura.png es la escena entera y sustituye a este dibujo.
+ function luces(x0,y0,ancho,alto){ // la energía de la tierra, que sube hacia la criatura
+  const a=Math.min(1,t/2.5);
+  for(let i=0;i<90;i++){const f=(t*(.16+(i%5)*.03)+i*.0731)%1,d=((i*37)%90)/45-1;x.fillStyle=i%3?"#8ae07a":"#e8ffb0";x.globalAlpha=a*Math.sin(f*Math.PI);x.fillRect(x0+d*ancho*(1-f*f*.85),y0-f*f*alto,3,6)}
   x.globalAlpha=1
+ }
+ function dibujarCriatura(W,H){
+  const cx=W/2,a=Math.min(1,t/2.5);
+  if(lista(criatura)){const s=Math.min(W/criatura.naturalWidth,H*.76/criatura.naturalHeight),w=criatura.naturalWidth*s,h=criatura.naturalHeight*s,oy=(H*.76-h)/2;
+   x.globalAlpha=a;x.drawImage(criatura,cx-w/2,oy,w,h);luces(cx,oy+h*.85,w*.45,h*.35);return}
+  const suelo=H*.62,R=Math.min(W*.22,H*.22),cy=suelo-R*.45;
+  const g=x.createLinearGradient(0,0,0,suelo);g.addColorStop(0,"#0a0610");g.addColorStop(1,"#4a1830");x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle="#0c0a0e";x.fillRect(0,suelo,W,H-suelo);
+  x.globalAlpha=a;x.fillStyle=x.strokeStyle="#000";x.lineCap="round";
+  const tentaculo=(x0,y0,mx,my,x1,y1,g)=>{x.lineWidth=g;x.beginPath();x.moveTo(x0,y0);x.quadraticCurveTo(mx,my,x1,y1);x.stroke()};
+  // clavados en la tierra
+  for(const d of[-1,-.55,.6,1.05])tentaculo(cx+d*R*.7,cy,cx+d*R*1.8,cy-R*.5,cx+d*R*2.1,suelo+R*.2,R*.16);
+  // por fuera, ondeando
+  [-2.5,-1.9,-1.1,-.6].forEach((an,i)=>{const c=Math.cos(an),n=Math.sin(an),v=Math.sin(t*1.3+i*2)*R*.25;tentaculo(cx+c*R*.8,cy+n*R*.7,cx+c*R*1.7+v,cy+n*R*1.2,cx+c*R*1.6-v,cy+n*R*1.9+v,R*.09)});
+  x.beginPath();x.ellipse(cx,cy,R*1.15,R*.85,0,0,Math.PI*2);x.fill();
+  for(let i=0;i<11;i++){const an=i/11*Math.PI*2;x.beginPath();x.arc(cx+Math.cos(an)*R*1.08,cy+Math.sin(an)*R*.78,R*(.16+.09*(i*5%3)/2+.015*Math.sin(t*2+i)),0,Math.PI*2);x.fill()}
+  // borde del cráter, por delante
+  x.fillStyle="#170f14";x.beginPath();x.moveTo(0,H);x.lineTo(0,suelo+R*.2);x.lineTo(cx-R*2.2,suelo+R*.15);x.lineTo(cx-R*1.6,suelo-R*.12);x.quadraticCurveTo(cx,suelo+R*.75,cx+R*1.6,suelo-R*.12);x.lineTo(cx+R*2.2,suelo+R*.15);x.lineTo(W,suelo+R*.2);x.lineTo(W,H);x.fill();
+  x.globalAlpha=1;luces(cx,suelo+R*.6,W*.4,R*1.1)
  }
 
  function cuadro(now){if(!vivo)return;if(!cap.isConnected)return soltar();requestAnimationFrame(cuadro);
