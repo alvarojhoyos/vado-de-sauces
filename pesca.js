@@ -120,6 +120,14 @@ function fondoPesca(noche){const{W_ESC,H_ESC}=JP;const c=document.createElement(
   const J=ARTE.obj_juncos;if(J)[[-8,150],[24,142],[600,214],[566,232]].forEach(([a,b])=>x.drawImage(J,a,b))}
  if(noche){x.fillStyle="rgba(8,14,50,.5)";x.fillRect(0,0,W_ESC,H_ESC)}return c}
 
+// Cada pez lleva su propio icono en la bolsa: icono_<id>.png si existe; si no, su dibujo reducido a 32×32.
+if(typeof window!=="undefined"&&window.ARTE_TARDE)window.ARTE_TARDE.then(()=>{for(const id in PECES){if(ARTE["icono_"+id])continue;
+ const I=dibujoPez(id),a=document.createElement("canvas");a.width=I.width;a.height=I.height;const g=a.getContext("2d");g.drawImage(I,0,0);
+ const d=g.getImageData(0,0,a.width,a.height).data;let x0=a.width,y0=a.height,x1=0,y1=0; // recorte al pez
+ for(let y=0;y<a.height;y++)for(let x=0;x<a.width;x++)if(d[(y*a.width+x)*4+3]>8){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1)}
+ if(x1<=x0)continue;const w=x1-x0,h=y1-y0,k=32/Math.max(w,h),c=document.createElement("canvas");c.width=c.height=32;
+ c.getContext("2d").drawImage(a,x0,y0,w,h,Math.round((32-w*k)/2),Math.round((32-h*k)/2),Math.round(w*k),Math.round(h*k));ARTE["icono_"+id]=c}});
+
 // ---------- la ventana ----------
 const SENAL={descansa:["descansa","El sedal se queda quieto: el pez descansa."],tira:["tira","El sedal zumba: el pez tira río adentro."],salta:["va a saltar","El sedal sube deprisa: el pez va a saltar."],fondo:["busca el fondo","El sedal se hunde: el pez busca las raíces del fondo."]};
 const ACC_PESCA={recoger:["Recoger","Trae el pez hacia ti. Hazlo cuando descansa; si está luchando, avanzas poco y el sedal se tensa mucho.","↙"],
