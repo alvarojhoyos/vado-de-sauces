@@ -95,6 +95,8 @@ let nTip=-1,capaTip=null;function explicar(c){const l=[...c.querySelectorAll("[d
  const q=l[nTip];acercar(q);ponerTip(q.dataset.tip?escGlo(q.dataset.tip):tipDe(q),q)}
 function boton(b,c,l){
  if(tec&&(b===B.X||b===B.Y))return teclear(b===B.X?"borrar":"mayus");
+ // Acciones en vivo (forja): cada botón de la ventana tiene su botón del mando y no hace falta mover el foco.
+ const directo=c&&c.querySelector(`[data-mando="${b}"]`);if(directo)return directo.click();
  if(c||sobreMapa){
   if(b===B.A){if(c&&c.matches(".cine")){if(foco&&foco.matches(".cine-saltar"))return foco.click();const ok=c.querySelector(".cine-ok");return ok?ok.click():c.click()}return foco&&pulsar(foco)}
   if(b===B.B)return atras(c);if(!c)return b===B.LT?atras(c):0;
