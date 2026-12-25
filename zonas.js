@@ -125,6 +125,11 @@ function huellaObj(o,objArte){if(SIN_PISAR.has(o.tipo))return[];if(SIN_HUELLA.ha
  const tx0=Math.floor(x0/T),tx1=Math.floor((x0+W/2-1)/T),ty0=casa?Math.floor(y0/T):o.y;
  for(let ty=ty0;ty<=o.y;ty++)for(let tx=tx0;tx<=tx1;tx++)if(cubre(tx,ty)>=(casa?.5:.4))out.push([tx,ty]);
  return out.length?out:null}
+// El pie del sauce (tronco, raíces y piedras) no se atraviesa. Cada dibujo ocupa lo suyo: [fila, desde, hasta] respecto a la casilla del sauce.
+// Manda sobre el «solido» del mapa, así vale también para los mapas guardados con el editor.
+const HUELLA_SAUCE={comun:[[0,-1,1]],prado_hondo:[[0,-2,1],[-1,-2,0]],pena_del_sauce:[[0,-2,1],[-1,-1,1]],oasis_salobre:[[0,-2,2],[-1,-1,1]]};
+function huellaSauce(o){const id=Object.keys(MAPAS).find(k=>MAPAS[k].objs.includes(o));
+ return(HUELLA_SAUCE[aldeaDeMapa(id)]||HUELLA_SAUCE.comun).flatMap(([f,a,b])=>Array.from({length:b-a+1},(_,i)=>[o.x+a+i,o.y+f]))}
 const pngProp=(k,fb,extra={})=>()=>{const c=arteDe("obj_"+k);if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
 Object.assign(PROP,{
  roble:pngProp("roble",()=>arbol(0),{dy:4}),arbol_muerto:pngProp("arbol_muerto",()=>arbol(2),{dy:4}),setas:pngProp("setas",PROP.arbusto),tocon:pngProp("tocon",PROP.roca),
