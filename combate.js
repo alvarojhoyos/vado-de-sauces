@@ -679,7 +679,7 @@ function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=caja
  if(d>0){const paso=Math.ceil(base/5)*d;c.c=c.c<base?Math.min(base,c.c+paso):Math.max(base,c.c-paso);c.dia=dia}return c}
 function descuento(pj){return(pj.talento==="Ojo de Mercader"?.1:0)+(pj.talento==="Labia de Feria"?.1:0)+(talentoSauce(pj)&&talentoSauce(pj).regateo||0)}
 const precioCompra=(pj,it)=>Math.max(1,Math.round(valor(it)*(1-descuento(pj))));
-const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))));
+const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))*(typeof mermaPez==="function"?mermaPez(pj,it):1)));
 // XP = K × 3N, oro = K × 2V (Parte 3).
 const MISIONES=[
  {id:"ratas",titulo:"Ratas en el granero",nivel:1,K:1,plazo:4,esp:"rata",n:6,pide:"nilo",desc:"Las ratas se comen el granero de los Trigal, en los Llanos. Nilo pide que alguien acabe con 6."},

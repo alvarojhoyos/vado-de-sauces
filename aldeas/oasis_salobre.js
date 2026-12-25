@@ -110,7 +110,7 @@
 
  tiendas:{
   os_tienda:{tipo:"almacen",npc:"rashid",nombre:"Sal y Compañía",vende:[
-   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices","larvas","cebo_oasis","cana_mar"]},
    {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
    {piezas:["tela"],niveles:[5],rareza:"Común"},
    {piezas:["baculo","amuleto","tela"],niveles:[9],rareza:"Poco común",si:"os_familia"}]},

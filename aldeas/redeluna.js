@@ -80,7 +80,7 @@
 
  tiendas:{
   rl_tienda:{tipo:"almacen",npc:"bartolo",nombre:"Cebos Nasa",capital:2000,vende:[
-   {objetos:["pocion_menor","pocion","tonico_mana","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {objetos:["pocion_menor","pocion","tonico_mana","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices","grillos","masa","larvas","cana_fresno"]},
    {piezas:["arco","baculo","amuleto","tela"],niveles:[9],rareza:"Poco común"}]},
   rl_herreria:{tipo:"herreria",npc:"ginebra",nombre:"Anzuelería de Ginebra",capital:2000,vende:[
    {piezas:["lanza","daga","hacha","cuero","malla","redondo"],niveles:[9],rareza:"Poco común"}]}},
