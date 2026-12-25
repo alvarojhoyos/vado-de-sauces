@@ -30,6 +30,7 @@ index.html
 juego.js
 laud-dibujo.js
 laud.js
+mando.js
 mapas.js
 mazmorras.js
 misiones.js
