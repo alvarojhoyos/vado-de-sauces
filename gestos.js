@@ -12,8 +12,10 @@ const GESTO_HAB=Object.fromEntries(Object.entries({
  embate:"embestida golpe_de_escudo embate_de_escudo empujon muro interponerse bastion postura_defensiva sub_baluarte esquiva esquiva_asombrosa cod_vigia_11 cod_vigia_12 cod_garra_12 cod_forja_31 cod_forja_33",
  disparo:"disparo_certero lluvia_de_flechas flecha_de_escarcha disparo_doble sub_montero"}).flatMap(([g,l])=>l.split(" ").map(i=>[i,g])));
 const GESTO_ARMA={espada:"tajo",hacha:"tajo",maza:"mazazo",baculo:"mazazo",laud:"mazazo",daga:"estocada",lanza:"estocada",arco:"disparo"};
+// Lo que sale de la boca (alientos, escupitajos, pullas): sin gesto de la mano, y el efecto nace en la cara (boca() en index.html).
+const FX_BOCA=new Set(["aliento_draconido","sub_sangre_de_brasa","burla_hiriente","cod_juncia_31"]);
 // Gesto de una acción según su efecto y el arma que se ve. "" = sin gesto (pociones, guardia).
-function gestoDe(fx,arma,magico){if(!fx)return"";const a=nadaEq(arma)?"":arma;
+function gestoDe(fx,arma,magico){if(!fx||FX_BOCA.has(fx))return"";const a=nadaEq(arma)?"":arma;
  if(fx.startsWith("com_"))return["com_curarse","com_animo","com_guardia"].includes(fx)?"":fx==="com_garras"?"tajo":magico?"conjuro":GESTO_ARMA[a]||"punetazo";
  const g=GESTO_HAB[fx]||"conjuro";return["tajo","mazazo","estocada"].includes(g)?a==="arco"?"disparo":a?g:"punetazo":g}
 // Arco tensado: la cuerda va de las dos puntas a la mano de atrás (cx, cy), con la flecha puesta.
