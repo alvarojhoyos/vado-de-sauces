@@ -22,8 +22,6 @@ function presentacion(sauce,fin){
  const cv2=cap.querySelector("canvas"),x=cv2.getContext("2d"),txt=cap.querySelector(".cine-txt"),sig=cap.querySelector(".cine-sig");
  const img=src=>{const i=new Image();i.src=src;return i},lista=i=>i.complete&&i.naturalWidth>0;
  const mapaM=img("arte/intro/mapamundi.png"),criatura=img("arte/intro/criatura.png");
- // El mapa en pixel art (.png, mismo encuadre 3:2) sustituye al de referencia (.jpg) en cuanto exista.
- mapaM.onerror=()=>{mapaM.onerror=null;mapaM.src="arte/intro/mapamundi.jpg"};
  let paso=0,t=0,antes=performance.now(),vivo=true,vista=P.vistas[0].slice();
  const poner=()=>{txt.innerHTML=`<p class="cine-f">${P.textos[paso]}</p>${paso===ult?`<button class="cine-ok">Ir al rito</button>`:""}`;sig.hidden=paso===ult;t=0;txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")};
  const soltar=()=>{vivo=false;removeEventListener("keydown",tecla,true)};
@@ -39,7 +37,7 @@ function presentacion(sauce,fin){
  function dibujarMapa(W,H,dt){
   const meta=P.vistas[paso],k=Math.min(1,dt*2.2);vista=vista.map((v,i)=>v+(meta[i]-v)*k);
   const[vx,vy,vw,vh]=vista,alto=H*.76,s=Math.min(W/vw,alto/vh),ox=W/2-(vx+vw/2)*s,oy=alto/2-(vy+vh/2)*s;
-  if(lista(mapaM)){x.imageSmoothingEnabled=!mapaM.src.endsWith(".png");x.drawImage(mapaM,ox,oy,1536*s,1024*s);x.imageSmoothingEnabled=false}
+  if(lista(mapaM)){x.imageSmoothingEnabled=false;x.drawImage(mapaM,ox,oy,1536*s,1024*s);x.imageSmoothingEnabled=false}
   if(paso===2||paso===3){const n=paso===2?Math.floor(t*14):P.sauces.length;
    P.sauces.slice(0,n).forEach(([px,py],i)=>{const cx=ox+px*s,cy=oy+py*s,r=(9+2*Math.sin(t*3+i))*Math.max(1,s),g=x.createRadialGradient(cx,cy,0,cx,cy,r*2);
     g.addColorStop(0,"#eaffb0");g.addColorStop(.35,"#8ad860aa");g.addColorStop(1,"transparent");x.fillStyle=g;x.fillRect(cx-r*2,cy-r*2,r*4,r*4)})}
