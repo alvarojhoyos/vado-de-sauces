@@ -57,6 +57,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Jefes de zona (especies, ficha y sitio) | `jefes.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
+| Quién viene andando a hablarte | `visitas.js` (motivos); `visitaTick` en `index.html` (paseo) |
 | Diálogos | `hilo.js` (qué se puede decir), `pedidos.js` (favores), `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
 | Dibujo por código; personajes; PNG externos | `arte.js`; `sprite.js`; `externos.js`, `arte-png.js`, `arte/lista.js` |
