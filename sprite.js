@@ -75,7 +75,11 @@ function arma64(t,tipo,hx,hy,z){
  if(tipo==="baculo"){for(let y=hy-30;y<=hy+14;y++){t.pon(hx,y,MADERA,y%7?3:1,z);t.pon(hx+1,y,MADERA,2,z)}t.forma(elip(hx+.5,hy-34,3.6,4),GEMA,z+1,()=>.2);t.col(hx-1,hy-36,"#ffffff",z+2);t.pon(hx-2,hy-30,MADERA,2,z+1);t.pon(hx+3,hy-30,MADERA,2,z+1)}
  if(tipo==="daga"){hoja(0,hy-10,hy-3,2);t.pon(hx,hy-11,ACERO,3,z);for(let i=-2;i<=3;i++)t.pon(hx+i,hy-2,ORO_R,3,z+1);for(let y=hy-1;y<=hy+2;y++){t.pon(hx,y,MADERA,3,z);t.pon(hx+1,y,MADERA,2,z)}}
 }
-function escudo64(t,tipo,sx,sy,z,deCanto){
+function escudo64(t,tipo,sx,sy,z,deCanto,reves){
+ if(reves){const red=tipo==="redondo";if(!red&&tipo!=="cometa")return;
+  const forma=red?elip(sx,sy+2,9.5,9.5):(x,y)=>{const d=y-(sy-8);if(d<0||d>24)return null;const w=d<10?9:9*(24-d)/14;return Math.abs(x-sx)<=w?[(x-sx)/10,-.2,.9]:null};
+  t.forma(forma,red?ACERO:ACERO2,z);const dentro=(x,y)=>forma(x-1.6,y)&&forma(x+1.6,y)&&forma(x,y-1.6)&&forma(x,y+1.6)?[0,0,1]:null;
+  t.forma(dentro,MADERA,z+1,(x,y)=>x%4===0?-.55:-.25);t.forma((x,y)=>(y===sy-2||y===sy-1||y===sy+5||y===sy+6)&&dentro(x,y)?[0,0,1]:null,CINTO,z+2);return}
  if(tipo==="redondo"){if(deCanto){t.forma(tronco(sx,sy-8,sy+10,4,4),MADERA,z);return}
   t.forma(elip(sx,sy+2,9.5,9.5),ACERO,z);t.forma(elip(sx,sy+2,8,8),MADERA,z+1,(x,y)=>((x+y)%6<1?-.4:0));t.forma(elip(sx,sy+2,2.4,2.4),ACERO2,z+2)}
  if(tipo==="cometa"){if(deCanto){t.forma(tronco(sx,sy-8,sy+14,4,3),ACERO2,z);return}
@@ -252,8 +256,10 @@ function dibujarPJ64(o,dir="abajo",paso=0){
  t.pega(cabeza64(o,dir,P),0,oy,0);
  // ---- equipo delante
  if(dir==="abajo"){escudo64(t,o.escudo||"no",Math.round(hxL-2),hom+11-sw,20);arma64(t,o.arma,Math.round(hxR),Math.round(hy-sw),19)}
- if(dir==="arriba")escudo64(t,o.escudo||"no",Math.round(hxR+1),hom+9+sw,20);
+ if(dir==="arriba")escudo64(t,o.escudo||"no",Math.round(hxR-3),hom+9+sw,0,false,true); // detrás del cuerpo, enseñando el reverso
  if(lado)arma64(t,o.arma,Math.round(cx+sw*1.7),Math.round(hom+18.5),9);
+ // el puño se cierra por encima del mango
+ if(o.arma!=="no"){if(dir==="abajo")mano(cx+(tw/2+1)-1.5*1,hom+19.5-sw*.5,30);else if(lado)mano(cx+1+sw*1.7,hom+18.5,30)}
  return t.contorno()}
 function vestir(o){const[a,w,e]=EQUIPO_CLASE[o.clase]||["tela","no","no"];return{capa:"no",armadura:a,arma:w,escudo:e,...o}}
 // Convierte la grilla en un lienzo (se guarda en caché).

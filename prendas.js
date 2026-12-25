@@ -52,8 +52,16 @@ function pintarArmaPNG(x,o,mx,my){const im=o.armaArte&&ARTE["eq_"+o.armaArte];if
  const ax=g===undefined?(m.x0+m.x1)/2:m.pie,ay=g===undefined?(m.y0+m.y1)/2:m.y1-g;
  x.drawImage(im,Math.round(mx-ax),Math.round(my-ay));return true}
 const escudoPNG=o=>o.escudoArte&&ARTE["eq_"+o.escudoArte];
+// Reverso de un escudo propio, sacado de su silueta: conserva el canto del dibujo y por dentro lleva tablas y dos correas. No pide dibujo aparte.
+const _reversos=new Map();
+function reversoPNG(im){let c=_reversos.get(im);if(c)return c;c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
+ const m=medidaPNG(im),d=x.getImageData(0,0,c.width,c.height).data,W=c.width,hay=(X,Y)=>X>=0&&Y>=0&&X<W&&Y<c.height&&d[(Y*W+X)*4+3]>0;
+ const dentro=(X,Y)=>[[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,1],[-1,1],[1,-1]].every(([a,b])=>hay(X+a,Y+b));
+ for(let Y=m.y0;Y<=m.y1;Y++)for(let X=m.x0;X<=m.x1;X++)if(dentro(X,Y)){const f=(Y-m.y0)/m.h,correa=Math.abs(f-.36)<.07||Math.abs(f-.66)<.07;
+  x.fillStyle=correa?"#3b2716":(X-m.x0)%4===0?"#4a2f1c":"#6e4a2b";x.fillRect(X,Y,1,1)}
+ _reversos.set(im,c);return c}
 // Escudo propio centrado en (cx,cy).
-function pintarEscudoPNG(x,o,cx,cy){const im=escudoPNG(o);if(!im)return false;const m=medidaPNG(im);x.drawImage(im,Math.round(cx-(m.x0+m.x1)/2),Math.round(cy-(m.y0+m.y1)/2));return true}
+function pintarEscudoPNG(x,o,cx,cy,reves){let im=escudoPNG(o);if(!im)return false;const m=medidaPNG(im);if(reves)im=reversoPNG(im);x.drawImage(im,Math.round(cx-(m.x0+m.x1)/2),Math.round(cy-(m.y0+m.y1)/2));return true}
 
 // La armadura se estira hasta la caja del torso de su talla: [ancho de frente y espalda, ancho de lado, bajo de la prenda desde la coronilla].
 const TALLA={enano:"ancho",halfling:"bajo",gnomo:"bajo"},CAJA={medio:["mediano",28,19,48],ancho:["enano",33,24,42],bajo:["halfling",23,17,39]},HOMBRO=18,PIES=77;
@@ -75,4 +83,5 @@ function prendasDe(o,n,d){if(!o.cuerpoArte&&!o.cascoArte||!ARTE[n])return null;c
 // La figura con sus prendas encima; conserva las marcas que usan las cachés (_k, _m).
 const _vestidas={};
 function conPrendas(im,n,o,d){const p=prendasDe(o,n,d);if(!p)return im;const k=(im._k||n)+clavePrendas(o)+o.raza;if(_vestidas[k])return _vestidas[k];
- const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");x.drawImage(im,0,0);x.drawImage(p,0,0);c._k=k;c._m=im._m;return _vestidas[k]=c}
+ const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");x.drawImage(im,0,0);x.drawImage(p,0,0);for(const h of manosPJ(n))for(const j of h.px)x.drawImage(im,j%64,j>>6,1,1,j%64,j>>6,1,1); // la armadura no tapa las manos
+ c._k=k;c._m=im._m;return _vestidas[k]=c}

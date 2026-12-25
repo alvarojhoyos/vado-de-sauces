@@ -34,7 +34,8 @@ function gestoPJ(o,gesto,dir="der"){if(!o||o.arte||!gesto)return null;const{g,c,
   const X=mx+16,Y=my+32,alFrente=gesto==="embate"&&!nadaEq(o.escudo),capa=n=>x.drawImage(tenirVarios(n,cols),48+dx,48+dy);
   if(!nadaEq(o.escudo)&&!alFrente)x.drawImage(escudoSolo(o.escudo,true),48+22-32+dx,48+42-30+dy);
   x.drawImage(tenirVarios(n,cols),16,32);L.encima.forEach(capa);const pr=prendasDe(o,`maniqui_${g}_${c}_lado_0`,"lado");if(pr)x.drawImage(pr,48+dx,48+dy);
-  if(!nadaEq(o.arma)&&!alFrente){x.save();x.translate(X,Y);x.rotate(ang*Math.PI/180);if(!pintarArmaPNG(x,o,0,0))x.drawImage(armaSola(tenso?"arco_tenso":o.arma),-48,-48);x.restore();if(tenso)flecha(x,X,Y,D.c[k][5]+16,D.c[k][6]+32)}
+  if(!nadaEq(o.arma)&&!alFrente){x.save();x.translate(X,Y);x.rotate(ang*Math.PI/180);if(!pintarArmaPNG(x,o,0,0))x.drawImage(armaSola(tenso?"arco_tenso":o.arma),-48,-48);x.restore();{const h=document.createElement("canvas");h.width=G_AN;h.height=G_AL;const g2=h.getContext("2d"),b=tenirVarios(n,cols),D2=b.getContext("2d").getImageData(0,0,b.width,b.height).data; // los dedos, encima del mango
+   for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){const bx=X+u-16,by=Y+v-32,i=(by*b.width+bx)*4;if(bx<0||by<0||bx>=b.width||by>=b.height||!D2[i+3]||grupoMatiz(D2[i],D2[i+1],D2[i+2])!==0)continue;x.drawImage(b,bx,by,1,1,X+u,Y+v,1,1)}}if(tenso)flecha(x,X,Y,D.c[k][5]+16,D.c[k][6]+32)}
   if(alFrente&&!pintarEscudoPNG(x,o,X,Y))x.drawImage(escudoSolo(o.escudo,false),X-32,Y-32);
   return _gesto[K]=cv};
  return{n:D.c.length,golpe:Math.max(1,Math.min(D.golpe,D.c.length-1)),img}}
