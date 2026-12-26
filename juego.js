@@ -152,7 +152,7 @@ function visitaTick(dt){
 let rutAcum=0;
 function moverNPCs(dt){
  if(!E||!mapa||!dt)return;
- escoltaTick();visitaTick(dt);
+ escoltaTick();if(!antesDelRito())visitaTick(dt);
  rutAcum+=dt;const chequeo=rutAcum>=1;if(chequeo)rutAcum=0;
  const hablando=typeof charla!=="undefined"&&charla&&charla.id;
  if(chequeo)ponerAmbulantes();
@@ -301,6 +301,7 @@ function puedeDescansar(){
  if(!planComida(E.pj.inventario,DESCANSO_CORTO).usa.length)return aviso("Para descansar necesitas comida, y no llevas nada en la bolsa.",1),false;
  return true}
 function abrirDescanso(){
+ if(antesDelRito())return aviso(RITO_PRIMERO);
  if(!E||!mapa||CB||bloqueo||TITULO||!puedeDescansar())return;
  const inv=E.pj.inventario,corto=planComida(inv,DESCANSO_CORTO),largo=planComida(inv,DESCANSO_LARGO),cama=mapa.interior&&!enCasa();
  const gasta=p=>"Comes "+p.usa.map(([it,n])=>`${esc(it.nombre)}${n>1?" ×"+n:""}`).join(", ")+".",falta=corto.horas<DESCANSO_CORTO;
@@ -382,6 +383,7 @@ function intentarPaso(d){
  jugador.mov={x0:jugador.x,y0:jugador.y,t:0,ritmo};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*ritmo*(corriendo()?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
  return true}
 function usarSalida(s){
+ if(antesDelRito())return aviso(RITO_PRIMERO);
  if(s.cerrada){aviso(s.cerrada);return}
  if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
  if(s.destino&&!s.horas){pasar(s.min||(s.parte?TIEMPO.paso*4:TIEMPO.zona));cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
@@ -425,10 +427,11 @@ function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACT
   if(tipo==="dormir"||tipo==="descanso"){x.fillStyle="#f3e7c4";x.font="700 16px 'Cinzel',monospace";for(let i=0;i<3;i++){const s=(t*.6+i/3)%1;x.globalAlpha=1-s;x.fillText("z",150+i*8+s*14,92-s*46)}x.globalAlpha=1}
   if(p>=1)acabar()};
  const iv=setInterval(cuadro,50);cuadro()}
-function entrarEdificio(p){const c=casaDe(p.destino);if(c&&!casaAbierta(c))return aviso(c.centro===ALDEAS[E.aldea].centro?"Casa cerrada. El concejo la guarda para quien llegue.":"Casa cerrada. Aquí vive gente de la aldea.");E.bajoTecho=true;pasar(TIEMPO.puerta);entrarMapa(p.destino,6,7,"arriba");
+function entrarEdificio(p){if(antesDelRito())return aviso(RITO_PRIMERO);const c=casaDe(p.destino);if(c&&!casaAbierta(c))return aviso(c.centro===ALDEAS[E.aldea].centro?"Casa cerrada. El concejo la guarda para quien llegue.":"Casa cerrada. Aquí vive gente de la aldea.");E.bajoTecho=true;pasar(TIEMPO.puerta);entrarMapa(p.destino,6,7,"arriba");
  if(E.guia===p.destino){E.guia=null;guardar();actualizarPanel();aviso(recN()+" te espera tras el mostrador. Habla con "+recN()+" (E) para inscribirte.",1)}}
 const esMostrador=(x,y)=>mapa.objs.some(o=>o.tipo==="mostrador"&&solidosDe(o).some(([a,b])=>a===x&&b===y));
 function interactuar(){
+ if(antesDelRito())return aviso(RITO_PRIMERO);
  const[dx,dy]=DIRS[jugador.dir],tx=jugador.x+dx,ty=jugador.y+dy;
  const rj=ents.find(e=>e.tipo==="jugador"&&e.x===tx&&e.y===ty);if(rj)return menuJugador(rj.jid);
  const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return visita&&npc===visita.e&&visita.fase==="va"?visitaEntregar():hablar(npc);
@@ -494,12 +497,12 @@ function dibujar(){
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
-  else{const o=e.tipo==="pj"?aspectoPJ(E.pj):e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
+  else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
- if(E.guia&&E.mapa===ALDEA.centro){const pu=mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
+ {const sc=antesDelRito()&&sauceAqui(),pu=sc?{x:sc.x,y:sc.y-3}:E.guia&&E.mapa===ALDEA.centro&&mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
   if(ax<M||ax>W-M||ay<M||ay>H-M){const cx=W/2,cy=H/2,dx=ax-cx,dy=ay-cy,k=Math.min((W/2-M)/Math.abs(dx||1),(H/2-M)/Math.abs(dy||1));ax=cx+dx*k;ay=cy+dy*k;ang=Math.atan2(dy,dx)-Math.PI/2}
   ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);
@@ -529,7 +532,8 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
   if(jugador.mov){jugador.mov.t+=dt/((corriendo()?T_PASO.correr:T_PASO.caminar)*(jugador.mov.ritmo||1));if(jugador.mov.t>=1)jugador.mov=null}
-  if(!jugador.mov){const h=teclas.arriba?"arriba":teclas.abajo?"abajo":teclas.izq?"izq":teclas.der?"der":null,d=h||toque;toque=null;
+  if(!jugador.mov&&antesDelRito())llegarAlSauce();
+  if(!jugador.mov&&!bloqueo){const h=teclas.arriba?"arriba":teclas.abajo?"abajo":teclas.izq?"izq":teclas.der?"der":null,d=h||toque;toque=null;
    if(d){ruta=[];
     // pulsación corta: solo gira; si la tecla sigue apretada (o ya mirabas hacia ahí) camina. Andando se cambia de rumbo sin parar.
     if(jugador.dir!==d){jugador.dir=d;giro=andando?0:reloj+T_GIRO;if(!h)giro=Infinity}else if(!h)giro=0;
@@ -1136,7 +1140,7 @@ function actualizarHUD(){if(!E)return;if(E.pj.guiso&&E.min>=E.pj.guiso.hasta)del
 // ---------- paneles a pantalla completa (se abren con teclas o con la barra de abajo) ----------
 const PANELES=[["personaje","Personaje","KeyC","C"],["habilidades","Habilidades","KeyH","H"],["inventario","Inventario","KeyI","I"],["misiones","Misiones","KeyJ","J"],["bestiario","Bestiario","KeyB","B"],["mapa","Mapa","KeyM","M"],["registro","Registro","KeyR","R"],["relaciones","Relaciones","KeyN","N"]];
 let pestana=null,pagBest=0,mapaAbierto=null,selInv=null;
-function abrirPanel(p){if(CB)return;if(bloqueo&&!bloqueo.panel)return;if(pestana===p){if(!PROBADOR)cerrarPanel();return}
+function abrirPanel(p){if(CB)return;if(antesDelRito())return aviso(RITO_PRIMERO);if(bloqueo&&!bloqueo.panel)return;if(pestana===p){if(!PROBADOR)cerrarPanel();return}
  const nuevo=!pestana;pestana=p;bloqueo={panel:1};teclas={};ruta=[];$("libro").hidden=false;$("libro").dataset.tema=p;if(nuevo){$("libro").classList.remove("abre");void $("libro").offsetWidth;$("libro").classList.add("abre")}
  if(p!=="mapa")mapaAbierto=null;actualizarPanel()}
 function cerrarPanel(){pestana=null;bloqueo=null;$("libro").hidden=true;selInv=null}
@@ -1910,14 +1914,28 @@ const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fech
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioDescanso,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
-window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
+window._dbg={HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioDescanso,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,set ruta(r){ruta=r},get E(){return E}}; // solo para pruebas
+window.empezarPartida=function(pj,camino){usarAldea(aldeaNueva());camino=camino&&ALDEA.sauce.mapa===ALDEA.centro; // sin sauce en la plaza de entrada (Aurelia, solo por ?aldea=) no hay paseo
+ if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
- E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]},semilla:Math.random().toString(36).slice(2,10)}; // la semilla va desde el principio: cargar la partida no la cambia
+ E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]},semilla:Math.random().toString(36).slice(2,10),...(camino&&{antesDelRito:1})}; // la semilla va desde el principio: cargar la partida no la cambia
  $("crear").hidden=true;$("juego").hidden=false;ajustarTamano();entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio,"abajo");actualizarPanel();
- bloqueo={};presentacion(objArte({tipo:"sauce"}).img,()=>rito(pj,invitarGremio))}; // presentación del mundo (presentacion.js) y después el rito
+ bloqueo={};presentacion(objArte({tipo:"sauce"}).img,camino?salirDeCasa:()=>rito(pj,invitarGremio))}; // presentación del mundo (presentacion.js) y después el paseo hasta el sauce (sin «camino», como en las pruebas, el rito va directo)
+// ---------- de casa al sauce, antes del rito ----------
+// La partida creada en el juego empieza frente a tu puerta; el rito empieza al llegar al sauce de la plaza. Mientras tanto (E.antesDelRito, se guarda)
+// no hay clase a la vista, ni menús, ni puertas, ni salidas, ni charlas.
+const antesDelRito=()=>!!(E&&E.antesDelRito),RITO_PRIMERO="Primero, el rito: te esperan bajo el sauce.";
+const miAspecto=()=>antesDelRito()?vestir({...E.pj.aspecto,clase:"ninguna"}):aspectoPJ(E.pj);
+const sauceAqui=()=>E.mapa===ALDEA.sauce.mapa&&mapa.objs.find(o=>o.tipo==="sauce");
+// Se llama después de la presentación: en red, E.multi (que decide cuál es tu casa) ya está puesto.
+function salirDeCasa(){const id=miCasa(),pu=MAPAS[ALDEA.centro].puertas.find(p=>p.destino===id);bloqueo=null;teclas={};
+ if(pu)entrarMapa(ALDEA.centro,pu.x,pu.y+1,"abajo");
+ aviso("Hoy es tu rito de los 16. Camina hasta el sauce de la plaza. "+(matchMedia("(pointer:coarse)").matches?"Toca el suelo para caminar.":"Muévete con WASD o las flechas, o haz clic."),1)}
+function llegarAlSauce(){const o=sauceAqui();if(!o||!solidosDe(o).some(([x,y])=>Math.max(Math.abs(x-jugador.x),Math.abs(y-jugador.y))<=1))return;
+ teclas={};toque=null;ruta=[];jugador.dir="arriba";$("aviso").hidden=true;rito(E.pj,()=>{delete E.antesDelRito;guardar();invitarGremio()})}
 // Tras el rito, un compañero del rito (bienvenida en la ficha; Pip, en Vado) se acerca y te lleva al gremio (objetivo marcado con una flecha).
-function invitarGremio(){const B=ALDEA.bienvenida,pip=ents.find(e=>e.id===B.npc);if(pip){pip.x=jugador.x-1;pip.y=jugador.y;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir="der"}jugador.dir="izq";
+function invitarGremio(){const B=ALDEA.bienvenida,pip=ents.find(e=>e.id===B.npc);const[dx,dy,dp,dj]=[[-1,0,"der","izq"],[1,0,"izq","der"],[0,1,"arriba","abajo"]].find(([a,b])=>libre(jugador.x+a,jugador.y+b,pip))||[-1,0,"der","izq"];
+ if(pip){pip.x=jugador.x+dx;pip.y=jugador.y+dy;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir=dp}jugador.dir=dj;
  const N=NPCS[B.npc],v={nombre:esc(E.pj.nombre),clase:esc(CLASES[E.pj.clase].nombre)};
  abrirModal(`<div class="charla"><div class="retratos"><canvas id="rA" width="64" height="80"></canvas><canvas id="rB" width="64" height="80"></canvas></div>
   <h2>${esc(N.nombre)}</h2><p class="papel">${esc(N.papel)}</p>
@@ -2042,10 +2060,10 @@ function pintarLobby(){if(!MULTI||!MULTI.lobby||!$("lobbyLista")||!MULTI.est)ret
  $("lobbyLista").innerHTML=`<p>Jugadores ${e.jugadores.length}/${e.n}</p><ul>${e.jugadores.map(j=>`<li>${esc(j.nombre||"…")} — ${!j.conectado?"sin conexión":j.listo?"listo ✔":"creando su personaje…"}</li>`).join("")}</ul>`;
  const b=$("lobbyIni");b.hidden=MULTI.rol!=="dueno";b.disabled=!e.puedeIniciar}
 {const ep0=window.empezarPartida;MULTI_EP=ep0;
- window.empezarPartida=function(pj){if(!MULTI||MULTI.jugando||MULTI.pj)return ep0(pj);
+ window.empezarPartida=function(pj,camino){if(!MULTI||MULTI.jugando||MULTI.pj)return ep0(pj,camino);
   pj.jid=MULTI.jid;MULTI.pj=pj;$("crear").hidden=true;abrirLobby();if(MULTI.sala)MULTI.sala.anunciar({nombre:pj.nombre,clase:pj.clase,listo:true})}}
 function empezarMulti(d){if(!MULTI||MULTI.jugando||!MULTI.pj)return;MULTI.jugando=true;MULTI.vistoTodos=true;MULTI.lobby=0;cerrarModal();
- MULTI_EP(MULTI.pj);E.multi={codigo:d.codigo,jid:MULTI.jid,host:MULTI.host,dueno:d.dueno,n:d.n,miembros:d.miembros.map(m=>({jid:m.jid,nombre:m.nombre,clase:m.clase}))};guardar();const b=$("bannerMulti");if(b)b.remove()}
+ MULTI_EP(MULTI.pj,true);E.multi={codigo:d.codigo,jid:MULTI.jid,host:MULTI.host,dueno:d.dueno,n:d.n,miembros:d.miembros.map(m=>({jid:m.jid,nombre:m.nombre,clase:m.clase}))};guardar();const b=$("bannerMulti");if(b)b.remove()}
 function reanudarMultiSiToca(){if(!E||!E.multi||MULTI||TITULO)return;const m=E.multi;
  mostrarPausaRed("Conectando con el mundo…",1);mjSinLista();
  abrirSala({rol:m.dueno===m.jid?"dueno":"cliente",codigo:m.codigo,jid:m.jid,nombre:E.pj.nombre,n:m.n,miembros:m.miembros,host:m.host,reanudar:1})}
@@ -2273,7 +2291,7 @@ function dormirMsg(m){const S=MJ.dormir,yo=E.multi.jid;
 function mjTick(){if(!mjActivo()){return}
  const ahora=Date.now(),d={mapa:E.mapa,x:jugador.x,y:jugador.y,dir:jugador.dir,min:E.min,g:mjGremioN(),b:bloqueo||CB?1:0,act:ahora<MJ.actT?MJ.act:"",cb:MJ.cbRem&&!MJ.cbRem.fin?MJ.cbRem.id+":"+(MJ.cbRem.sig||0):"",hi:charla&&charla.hist?charla.hist.id:sucesoAbierto,jf:mjMiJefe(),pe:mjPelea(),du:dueloEstado(),co:grupoIds(),...mjCompas(),des:MJ.des?Math.ceil(MJ.des.fin):0,c:teclas.correr||opc.correr?1:0};
  mjMundo();d.mh=MJ.mh;misionesUnir();d.ms=misionesEstado();
- if(ahora-MJ.tAsp>2000){MJ.tAsp=ahora;try{d.a=aspectoPJ(E.pj)}catch(e){}d.en=encargosEstado()}
+ if(ahora-MJ.tAsp>2000){MJ.tAsp=ahora;try{d.a=miAspecto()}catch(e){}d.en=encargosEstado()}
  mjEnviar("pos",d);mjSincEnts();mjCriaturas();mjRelojAlcanzar();mjBoton();
  if(mjLibre())grupoIds().forEach(id=>{const m=E.multi.miembros.slice(0,mjOrden(E.multi.jid)).find(m=>mjViva(m.jid)&&MJ.rem[m.jid].co.includes(id));if(m)irseDelGrupo(id,"va con "+mjNombre(m.jid))}); // lo llamaron dos a la vez
  const T=MJ.trato;if(T){if(T.fase==="esperando"&&ahora-T.t0>20000)tratoCancelar("No respondió.",1);else if(T.fase!=="esperando"&&T.fase!=="recibida"&&!mjViva(T.con,9000))tratoCancelar("Se perdió la conexión con "+mjNombre(T.con)+".",0);else if(T.conf.yo&&ahora-T.tConf>1500){T.tConf=ahora;mjEnviar("tr_conf",{a:T.con,v:T.suyo.v,id:T.id})}}
