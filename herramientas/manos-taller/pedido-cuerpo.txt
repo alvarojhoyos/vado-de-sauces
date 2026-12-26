@@ -1,0 +1,8 @@
+La imagen adjunta es un hombre en pixel art visto de frente, de perfil mirando a la derecha y de espaldas. Edita la imagen adjunta; no la redibujes desde cero.
+Vuelve a pintar la figura entera igual que está, pero ahora AGARRA cosas con las dos manos, con los brazos caídos como ahora (sin doblar los codos):
+- En la mano que queda a la DERECHA de la imagen de frente (a la izquierda de la imagen en la vista de espaldas, y la mano cercana en la de perfil) empuña el mango de una espada: un palo VERDE PURO #00ff00, recto y vertical, de 2 píxeles del dibujo de ancho, que asoma 8 píxeles por encima del puño y 4 por debajo. No dibujes hoja ni guarda.
+- En la otra mano (frente y espaldas) empuña el asa de un escudo: un palo CIAN PURO #00ffff, horizontal, de 2 píxeles de alto, que asoma 3 píxeles a cada lado del puño. No dibujes el escudo.
+Las manos son lo importante: anatómicamente correctas y proporcionadas, no más grandes que las actuales (como mucho 1 píxel más anchas), con la muñeca unida a la manga, el pulgar cerrado encima y los dedos rodeando el palo por delante, separados por líneas oscuras de 1 píxel que se lean claramente. De frente se ven pulgar y dedos; de perfil, el costado de la mano; de espaldas, el dorso con los nudillos. Nada de manos hinchadas, fundidas ni deformes.
+Todo lo demás queda exactamente igual y en el mismo sitio: cara, pelo VERDE, túnica AZUL, correa y botas GRISES, pantalón MAGENTA.
+Cada píxel del dibujo es un cuadrado de 10x10 píxeles de la imagen, en la misma rejilla que el adjunto. Contorno casi negro de un píxel. Mismos tonos de piel. Luz desde arriba a la izquierda. Nada borroso ni suavizado.
+Fondo AMARILLO puro #ffff00, liso, sin sombra en el suelo. Imagen final de 1536x1024, sin texto ni líneas.

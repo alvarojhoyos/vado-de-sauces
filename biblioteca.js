@@ -39,7 +39,7 @@ const BIB={
   "victoria_jefe:engendro":["El cristal se apaga poco a poco. Por primera vez en mucho tiempo, la mina está en calma."],
   "derrota":["Lo último que ves es el cielo girando. Después, nada.","El suelo sube a tu encuentro y todo se apaga. Quizá mañana haya otra oportunidad.","Caes de rodillas, luego de lado. Los ruidos se alejan, como si te hundieras en agua.","Te falla el último golpe. Lo demás es oscuridad y, muy lejos, una campana."]
  },
- // Temas de conversación repetibles (T02), en «Conversar → Hablar de un tema». npc: [{id, tema, pregunta, min, t:[frío, neutral, cordial, confianza], g:[4 gestos], mem:[[palabra de un recuerdo, frase]]}]
+ // Temas de conversación repetibles (T02), en la charla (hilo.js). npc: [{id, tema, pregunta, min, t:[frío, neutral, cordial, confianza], g:[4 gestos], mem:[[palabra de un recuerdo, frase]]}]
  // min = confianza mínima para que el tema aparezca. mem: si entre sus recuerdos de ti hay uno que contenga la palabra, antepone la frase. La 1.ª vez en tono cordial o mejor sube +1 la confianza.
  charlas:{
   lia:[

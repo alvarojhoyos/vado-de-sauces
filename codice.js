@@ -190,12 +190,12 @@ function vincularCodice(pj,cid,dia){if(pj.codice)return"Ya tienes un códice vin
 const codicesEnBolsa=pj=>(pj.inventario||[]).filter(i=>i.id&&OBJ[i.id]&&OBJ[i.id].codice).map(i=>OBJ[i.id].codice);
 
 // Rasgo en combate: se suman las pasivas del códice. noche = más daño de 00:00 a 04:00.
-const horaJuego=()=>{const v=window.vivo&&window.vivo();return v?v.f.h:12};
+const horasAlteradas=()=>{const v=window.vivo&&window.vivo();return!!v&&v.alteradas}; // normalmente de 00:00 a 04:00 (plazo.js)
 {const _rz=rzPJ;rzPJ=function(pj){const r=_rz(pj);ajustarCodice(pj);
  for(const id in pj.pas||{})if(CPAS[id]&&pj.pas[id])for(const[k,v]of Object.entries(pasRango(CPAS[id].rz,pj.pas[id])))r[k]=(r[k]||0)+v;
- if(r.noche&&horaJuego()<4)r.dmg=(r.dmg||0)+r.noche;return r}}
+ if(r.noche&&horasAlteradas())r.dmg=(r.dmg||0)+r.noche;return r}}
 // Faro en la noche / Velador: sin Flojera entre las 00:00 y las 04:00.
-{const _cpj=combatientePJ;combatientePJ=function(pj,flojera){if(flojera&&horaJuego()<4&&Object.keys(pj.pas||{}).some(id=>CPAS[id]&&CPAS[id].rz.noche))flojera=false;return _cpj(pj,flojera)}}
+{const _cpj=combatientePJ;combatientePJ=function(pj,flojera){if(flojera&&horasAlteradas()&&Object.keys(pj.pas||{}).some(id=>CPAS[id]&&CPAS[id].rz.noche))flojera=false;return _cpj(pj,flojera)}}
 // Último en pie: una vez por combate queda con 1 de Vida (10 % o 20 % de la máxima en los rangos II y III) (se suma a la furia orca, no la sustituye).
 {const _so=salvaOrco;salvaOrco=function(c,log){const s=_so(c,log);if(s)return s;
  if(c.pj&&(c.rz||{}).enPie&&!c.usado.enPie){c.usado.enPie=1;const v=enPieVida(c.rz.enPie,c.vidaMax);log(`Último en pie: el juramento del vigía te mantiene con ${v} de Vida.`);return v}return 0}}
@@ -205,7 +205,7 @@ const horaJuego=()=>{const v=window.vivo&&window.vivo();return v?v.f.h:12};
  if(!(P[rec]<antes||costoHab(h,P.N)===0)||P.vida<=0&&vivoAntes>0&&h.vidaCosto)return;
  if(h.vidaCosto){const d=Math.min(P.vida-1,Math.round(P.vidaMax*h.vidaCosto));if(d>0){P.vida-=d;log(`${h.nombre}: pagas ${d} de Vida.`,{a:P,dano:d})}}
  const y=h.y;if(!y)return;let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=vivos(C.enem)[0];
- if(y.est&&obj&&obj.vida>0)ponerEstado(C,P,obj,y.est[0],y.est[1],h.atr||P.ataca,log,rnd,y.est[2]);
+ if(y.est&&obj&&obj.vida>0)ponerEstado(C,P,obj,y.est[0],y.est[1],atrHab(h,P,C.clase),log,rnd,y.est[2]);
  if(y.mej){P.mods=P.mods.filter(m=>m.id!==y.mej.id);P.mods.push({...y.mej})}
  if(y.limpia){const n=Object.keys(P.estados).length;P.estados={};log(n?"Quedas limpio de estados alterados.":"No tenías estados alterados.",{a:P,mejora:1,fx:h.mej||h.cura?undefined:acc.id})}
  if(y.debil&&obj&&C.best){const d=Object.entries(obj.debil||{}).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1])[0];

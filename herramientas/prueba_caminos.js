@@ -6,7 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 (async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),errs=[],url=`http://localhost:${srv.address().port}/index.html`;
 const abrir=async x=>{const p=await x.newPage();p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(url);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:60000});return p};
 const probar=async(nombre,nube)=>{const x=await b.newContext({viewport:{width:1280,height:900}});if(nube)await x.addInitScript(nube);let p=await abrir(x);
- const hall=await p.evaluate(()=>HALLAZGOS.filter(h=>!MAPAS[h.mapa].objs.some(o=>o.x===h.x&&o.y===h.y)).map(h=>h.id));
+ const hall=await p.evaluate(()=>HALLAZGOS.filter(h=>!h.pone&&!MAPAS[h.mapa].objs.some(o=>o.x===h.x&&o.y===h.y)).map(h=>h.id));
  await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
  for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
  await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click()});
@@ -26,6 +26,16 @@ const probar=async(nombre,nube)=>{const x=await b.newContext({viewport:{width:12
  return{x,p}};
 const nube=fs.readFileSync(path.join(raiz,'mapas/nube.js'),'utf8');
 const[{x,p}]=await Promise.all([probar("mapas del repositorio"),probar("mapas del editor",nube).then(o=>o.x.close())]);
+// coherencia: en exteriores se llega por el lado contrario al que se sale, y seguir siempre el mismo rumbo nunca devuelve a un mapa ya pisado
+let c=await p.evaluate(()=>{const mal=[],lado=(m,x,y,q)=>y<q?"arriba":y>=m.h-q?"abajo":x<q?"izq":x>=m.w-q?"der":"",contra={arriba:"abajo",abajo:"arriba",izq:"der",der:"izq"},g={};
+ for(const[id,m]of Object.entries(MAPAS)){if(m.interior)continue;for(const s of m.salidas){const d=MAPAS[s.destino],l=lado(m,s.x,s.y,1);if(!d||d.interior||!l)continue;const al=lado(d,...s.llegada,3);
+   (g[l]=g[l]||{})[id]=[...(g[l][id]||[]),s.destino];if(al&&al!==contra[l]&&!/^(tv_|ol_|cripta)/.test(id+s.destino))mal.push(`${id} ${l} llega a ${s.destino} por ${al}`)}}
+ for(const[l,G]of Object.entries(g)){const visto={};const ver=(n,camino)=>{if(camino.includes(n))return mal.push(`bucle ${l}: ${[...camino,n].join(">")}`);if(visto[n])return;(G[n]||[]).forEach(q=>ver(q,[...camino,n]));visto[n]=1};Object.keys(G).forEach(n=>ver(n,[]))}
+ return mal});
+ok(!c.length,"conexiones coherentes "+c.join("; "));
+// pesca: todo punto está en el agua o en el hielo del lago, con orilla donde ponerse
+c=await p.evaluate(()=>Object.entries(MAPAS).flatMap(([id,m])=>m.objs.filter(o=>(o.usar==="pescar"||o.usar==="perla")&&!(["agua","hielo"].includes(m.suelo[o.y][o.x])&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>!["agua"].includes(m.suelo[o.y+j][o.x+i])&&!SUELO_SOLIDO.has(m.suelo[o.y+j][o.x+i])))).map(o=>id+" "+o.x+","+o.y)));
+ok(!c.length,"los puntos de pesca están en el agua "+c.join("; "));
 // 3) las siete aldeas quedan unidas
 let r=await p.evaluate(()=>{const v=new Set(["vado_de_sauces"]);for(let i=0;i<9;i++)RUTAS_CAMINO.VECINAS.forEach(([a,b])=>{if(v.has(a)||v.has(b)){v.add(a);v.add(b)}});return[v.size,Object.keys(ALDEAS).filter(a=>!v.has(a))]});ok(r[0]===9&&!r[1].length,"desde Vado se llega a todos los lugares "+r[1]);
 // 4) tablón por aldea: el encargo aceptado viaja contigo y el de casa espera

@@ -1,16 +1,17 @@
 // Canon que usa el código (resumen de la biblia y del motor). La IA no lo reescribe.
 const ATR=["fue","des","mag","sue","vel","dff","dfm","vit","agu","vol","int","car","per"];
 const ATR_NOMBRE={fue:"Fuerza",des:"Destreza",mag:"Magia",sue:"Suerte",vel:"Velocidad",dff:"Defensa física",dfm:"Defensa mágica",vit:"Vitalidad",agu:"Aguante",vol:"Voluntad",int:"Inteligencia",car:"Carisma",per:"Perspicacia"};
+// Lo que hace cada rasgo en el juego: vista = fracción de la oscuridad que se ve y radio = luz propia; oculto = puntos al buscar lo escondido; forja = puntos a la prueba de cada mesa; trato = multiplica el aprecio que ganas.
 const RAZAS={
  humano:{nombre:"Humano",bono:Object.fromEntries(ATR.map(a=>[a,1])),rasgo:"Versátil: aprende una habilidad extra al empezar"},
- elfo:{nombre:"Elfo",bono:{des:2,per:1},rasgo:"Sentidos élficos: ve en la penumbra y nota lo oculto"},
- enano:{nombre:"Enano",bono:{dff:2,fue:1},rasgo:"Sangre de piedra: resiste veneno; bono en Herrería"},
+ elfo:{nombre:"Elfo",bono:{des:2,per:1},rasgo:"Sentidos élficos: ve en la penumbra y nota lo oculto",vista:.55,radio:70,oculto:25},
+ enano:{nombre:"Enano",bono:{dff:2,fue:1},rasgo:"Sangre de piedra: resiste veneno; bono en Herrería (+10)",forja:{herreria:10}},
  mediano:{nombre:"Mediano",bono:{sue:2,des:1},rasgo:"Afortunado: una vez por combate repite un fallo"},
- gnomo:{nombre:"Gnomo",bono:{int:2,mag:1},rasgo:"Ingenio: bono en Alquimia y al crear objetos"},
- semielfo:{nombre:"Semielfo",bono:{car:2,vol:1,per:1},rasgo:"Entre dos mundos: bono al trato con NPCs"},
+ gnomo:{nombre:"Gnomo",bono:{int:2,mag:1},rasgo:"Ingenio: bono en Alquimia (+10) y al crear objetos (+5)",forja:{alquimia:10,herreria:5,cocina:5}},
+ semielfo:{nombre:"Semielfo",bono:{car:2,vol:1,per:1},rasgo:"Entre dos mundos: bono al trato con NPCs (+20 % de aprecio)",trato:1.2},
  orco:{nombre:"Orco",bono:{fue:2,vit:1},rasgo:"Furia tenaz: una vez por combate queda en 1 de Vida en vez de caer"},
  draconido:{nombre:"Dracónido",bono:{fue:2,car:1},rasgo:"Aliento: habilidad de aliento de un elemento"},
- tiflin:{nombre:"Tiflin",bono:{car:2,vol:1},rasgo:"Herencia ígnea: resiste fuego; ve en la oscuridad"}};
+ tiflin:{nombre:"Tiflin",bono:{car:2,vol:1},rasgo:"Herencia ígnea: resiste fuego; ve en la oscuridad",vista:.35,radio:100}};
 const CLASES={
  barbaro:{nombre:"Bárbaro",don:"Don de la Furia",clave:["fue","vit","agu"],ataca:"fue"},
  bardo:{nombre:"Bardo",don:"Don de la Voz",clave:["car","mag","vel"],ataca:"mag"},
@@ -25,6 +26,8 @@ const CLASES={
  paladin:{nombre:"Paladín",don:"Don del Juramento",clave:["fue","dff","mag"],ataca:"fue"},
  picaro:{nombre:"Pícaro",don:"Don del Filo Oculto",clave:["des","sue","vel"],ataca:"des"},
  custodio:{nombre:"Custodio",don:"Don del Muro",clave:["dff","dfm","vit"],ataca:"fue"}};
+const ROL={barbaro:"daño cuerpo a cuerpo, furia",bardo:"apoyo y control con la voz y la música",brujo:"magia oscura por un pacto",clerigo:"curación y fe en Aurel",druida:"magia de la naturaleza",explorador:"distancia y rastreo, arco",guerrero:"daño y aguante con armas",hechicero:"magia explosiva que nace de la sangre",mago:"magia versátil por el estudio",monje:"golpes rápidos sin armas, disciplina",paladin:"tanque sagrado, juramento",picaro:"sigilo y golpes críticos",custodio:"tanque que protege a los demás"};
+const descClase=c=>`${CLASES[c].nombre}: ${ROL[c]}. Atributos clave: ${CLASES[c].clave.map(k=>ATR_NOMBRE[k]).join(", ")}.`;
 const TALENTOS=["Sueño Ligero","Piel de Roble","Suerte del Sauce","Manos de Sanador","Don Prestado","Puño de Yunque","Muro Andante","Brazo de Leñador","Pulso de Cazador","Mano Zurda","Guardia del Vado","Pies de Junco","Voz de Pregonero","Labia de Feria","Lector de Piedras","Ojo de Pastor","Paso de Gato","Cortadones","Rastreador de Ruinas","Lomo Duro","Buen Descanso","Manos de Forja","Nariz de Alquimista","Ojo de Mercader","Amigo de Bestias"];
 const RASGOS=["valiente","cauto","impulsivo","paciente","curioso","compasivo","orgulloso","astuto","leal","agresivo","inteligente","alegre"];
 const ARMA_NOMBRE={espada:"Espada corta",hacha:"Hacha de mano",maza:"Maza",lanza:"Lanza",arco:"Arco corto",baculo:"Báculo de fresno",daga:"Daga",no:"Vendas de puño"};

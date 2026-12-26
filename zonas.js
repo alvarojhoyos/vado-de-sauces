@@ -125,6 +125,11 @@ function huellaObj(o,objArte){if(SIN_PISAR.has(o.tipo))return[];if(SIN_HUELLA.ha
  const tx0=Math.floor(x0/T),tx1=Math.floor((x0+W/2-1)/T),ty0=casa?Math.floor(y0/T):o.y;
  for(let ty=ty0;ty<=o.y;ty++)for(let tx=tx0;tx<=tx1;tx++)if(cubre(tx,ty)>=(casa?.5:.4))out.push([tx,ty]);
  return out.length?out:null}
+// El pie del sauce (tronco, raíces y piedras) no se atraviesa. Cada dibujo ocupa lo suyo: [fila, desde, hasta] respecto a la casilla del sauce.
+// Manda sobre el «solido» del mapa, así vale también para los mapas guardados con el editor.
+const HUELLA_SAUCE={comun:[[0,-1,1]],prado_hondo:[[0,-2,1],[-1,-2,0]],pena_del_sauce:[[0,-2,1],[-1,-1,1]],oasis_salobre:[[0,-2,2],[-1,-1,1]]};
+function huellaSauce(o){const id=Object.keys(MAPAS).find(k=>MAPAS[k].objs.includes(o));
+ return(HUELLA_SAUCE[aldeaDeMapa(id)]||HUELLA_SAUCE.comun).flatMap(([f,a,b])=>Array.from({length:b-a+1},(_,i)=>[o.x+a+i,o.y+f]))}
 const pngProp=(k,fb,extra={})=>()=>{const c=arteDe("obj_"+k);if(c)return{px:pxDePNG(c),ox:Math.round(16-c.width/4)+(extra.dx||0),oy:Math.round(32-c.height/2)+(extra.dy||0),luz:extra.luz};return fb()};
 Object.assign(PROP,{
  roble:pngProp("roble",()=>arbol(0),{dy:4}),arbol_muerto:pngProp("arbol_muerto",()=>arbol(2),{dy:4}),setas:pngProp("setas",PROP.arbusto),tocon:pngProp("tocon",PROP.roca),
@@ -224,7 +229,7 @@ MAPAS.faldas_1=(()=>{const m=zonaN(mapaVacio(40,30,"hierba_seca"),"faldas","fald
  rect(m,"tierra",23,22,2,8);rect(m,"tierra",17,22,8,1);rect(m,"tierra",17,13,1,10);rect(m,"tierra",17,13,10,1);rect(m,"tierra",26,6,1,8);rect(m,"tierra",18,6,9,1);rect(m,"tierra",18,0,2,7);
  // Dos alturas con el borde en curvas cruzan la zona, y abajo a la derecha hay un cerro con una roca que picar. Cada cortado se sube por dos escaleras y se baja también saltando un escalón (formas.js).
  m.inicio=[23,28];montana(m,{base:"hierba_seca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,8,11,13.5],[18,8,9,11.7],[32,6,13,13.5],[32.5,24,4.2,2.5]],alto:84},{o:[[5,0,9,10.5],[18,0,9,7.2],[30,-1,13,8.7]],alto:84}],
-  escaleras:[{x:17,y:19,w:2,h:2,dir:"n"},{x:6,y:21,w:2,h:2,dir:"n"},{x:26,y:7,w:2,h:2,dir:"n"},{x:4,y:10,w:2,h:2,dir:"n"},{x:31,y:26,w:2,h:2,dir:"n"}],saltos:[[32,3,1],[31,3,2]]});
+  escaleras:[{x:17,y:19,w:2,h:2,dir:"n"},{x:6,y:21,w:2,h:2,dir:"n"},{x:25,y:7,w:3,h:3,dir:"no"},{x:4,y:10,w:3,h:3,dir:"ne"},{x:31,y:26,w:2,h:2,dir:"n"}],saltos:[[32,3,1],[31,3,2]]});
  cerco(m,(x,y,i)=>i%3?["roca",{}]:["pino",{}],[[23,29],[24,29],[18,0],[19,0]]);
  [[5,5],[9,12],[4,20],[12,25],[30,4],[34,12],[26,23],[37,22],[12,4],[28,17]].forEach(([x,y],i)=>obj(m,i%2?"roca_grande":"pino",x,y,{solido:i%2?[[x,y],[x+1,y]]:[[x,y]]}));
  [[21,18],[14,9],[30,9],[8,17],[33,24]].forEach(([x,y])=>obj(m,"roca",x,y));
@@ -236,7 +241,7 @@ MAPAS.faldas_2=(()=>{const m=zonaN(mapaVacio(40,30,"roca"),"faldas","faldas");m.
  salpica(m,"grava",83,.3);salpica(m,"hierba_seca",85,.15);rect(m,"risco",0,0,40,3);rect(m,"tierra",19,3,4,1);rect(m,"tierra",20,0,2,3);
  rect(m,"tierra",18,4,2,26);rect(m,"vias_v",20,4,1,10);
  m.inicio=[18,28];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,6,10,11.5],[14,7,5,10],[19,5,8,11.6],[32,5,12,12.8]],alto:84},{o:[[32.5,6.5,5,3]],alto:70}],huecos:[{o:[[9,22.5,2.6,1.6]],alto:110}],
-  escaleras:[{x:18,y:16,w:2,h:2,dir:"n"},{x:4,y:16,w:2,h:3,dir:"n"},{x:31,y:9,w:2,h:2,dir:"n"}],saltos:[[27,3]]});
+  escaleras:[{x:18,y:16,w:2,h:2,dir:"n"},{x:4,y:16,w:2,h:3,dir:"n"},{x:31,y:9,w:3,h:3,dir:"ne"}],saltos:[[27,3]]});
  cerco(m,(x,y,i)=>i%2?["roca",{}]:["pino",{}],[[18,29],[19,29]].concat(Array.from({length:40},(_,x)=>[x,0])));
  obj(m,"entrada_mina",20,2,{solido:[[19,2],[22,2]],orden:1.5});obj(m,"antorcha",19,3);obj(m,"antorcha",22,3);obj(m,"vagoneta",21,6);
  [[5,6],[11,10],[30,7],[34,14],[7,19],[28,23],[12,25],[35,25]].forEach(([x,y])=>obj(m,"roca_grande",x,y));
@@ -286,7 +291,7 @@ MAPAS.llanos_1=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
 MAPAS.llanos_2=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Estanque y Cerros";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++){const r=ruido(x,y,32);if(r<.04)m.suelo[y][x]="flores";if((((x-6)/13)**2+((y-4)/9.5)**2<.95||((x-15.5)/4.6)**2+((y-10)/4)**2<.9)&&ruido(x>>2,y>>2,5)<.6)m.suelo[y][x]="colina"}
  rect(m,"tierra",23,0,2,30);rect(m,"tierra",8,22,15,1);rect(m,"arena",28,11,9,6);rect(m,"agua",29,12,7,4);m.inicio=[23,28];
- montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,4,13,9.5],[15.5,10,4.6,4]],alto:70},{o:[[6,2.8,7,3.5]],alto:60}],escaleras:[{x:8,y:13,w:2,h:2,dir:"n"},{x:14,y:13,w:2,h:3,dir:"n"},{x:9,y:5,w:2,h:3,dir:"n"}],saltos:[[3,3]]});m.suelo[12][18]="risco_c";m.formas.bajo["18,12"]="colina"; // rincón entre el molino y el borde
+ montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[6,4,13,9.5],[15.5,10,4.6,4]],alto:70},{o:[[6,2.8,7,3.5]],alto:60}],escaleras:[{x:8,y:13,w:2,h:2,dir:"n"},{x:13,y:13,w:3,h:3,dir:"no"},{x:9,y:5,w:2,h:3,dir:"n"}],saltos:[[3,3]]});m.suelo[12][18]="risco_c";m.formas.bajo["18,12"]="colina"; // rincón entre el molino y el borde
  [[6,5],[11,8],[15,3],[3,11],[17,10],[33,4],[36,22],[29,8],[12,24],[4,26]].forEach(([x,y])=>obj(m,"roca",x,y));
  for(let i=0;i<12;i++)obj(m,"arbusto",30+(i%4)*2-(i>>2)%2,19+(i>>2)*3+(i%2));
  [[20,15],[28,8],[6,16],[34,26],[3,22],[17,26]].forEach(([x,y],i)=>obj(m,"arbol",x,y,{v:i%3}));

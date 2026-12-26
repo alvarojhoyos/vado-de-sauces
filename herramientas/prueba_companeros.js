@@ -1,0 +1,26 @@
+// Prueba de cómo se unen los compañeros. Uso, desde la raíz del repo: node herramientas/prueba_companeros.js
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const raiz=path.join(__dirname,'..'),A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+t),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
+const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
+(async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),p=await b.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
+await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html?aldea=hornalba`);await p.waitForFunction(()=>window._dbg&&typeof empezarPartida==="function");
+await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]}))});
+await p.waitForTimeout(500);
+const r=await p.evaluate(()=>{const E=_dbg.E,R={},$=i=>document.getElementById(i),enGrupo=id=>(E.grupo||[]).includes(id),txt=()=>$("modal").textContent,botones=()=>[...document.querySelectorAll("#opc button")].map(x=>x.textContent),
+  pulsa=t=>{const b=[...document.querySelectorAll("#opc button")].find(x=>x.textContent.includes(t));b&&b.click();return!!b},
+  abre=id=>{_dbg.cerrarModal();if(!_dbg.ents.some(e=>e.id===id))_dbg.ents.push({tipo:"npc",id,x:1,y:1,px:0,py:0,dir:"abajo",ruta:[]});_dbg.hablarCon(id)};
+ E.pj.nivel=10;E.grupo=[];E.grupoDia=undefined;_dbg.pasar(24*60);R.solos=E.grupo.length;
+ abre("greta");R.sinInvitar=!botones().some(t=>/acompañarme|venir conmigo/i.test(t));
+ $("cerrar").click();R.propone=/te detiene/.test(txt())&&botones().includes("Ven conmigo")&&!enGrupo("greta");
+ pulsa("Ahora no");R.no=!enGrupo("greta");R.pendiente=botones().findIndex(t=>/venir conmigo/.test(t));R.n=botones().length;
+ $("cerrar").click();R.cierra=$("capa").hidden;
+ abre("greta");pulsa("venir conmigo");pulsa("Ven conmigo");R.une=enGrupo("greta")&&E.histGrupo===1;
+ // relación: sin confianza no se ofrece; con ella, sí
+ E.grupo=[];E.grupoSalio={};abre("tino");E.relaciones.tino.confianza=0;$("cerrar").click();R.frio=$("capa").hidden;
+ abre("tino");E.relaciones.tino.confianza=5;$("cerrar").click();R.rel=!$("capa").hidden&&pulsa("Ven conmigo")&&enGrupo("tino");
+ E.grupo=[];E.grupoPropuso={};E.pj.nivel=1;abre("tino");$("cerrar").click();R.nivel1=$("capa").hidden;
+ return R});
+ok(r.solos===0,'a nivel 10 nadie entra solo en el grupo');ok(r.sinInvitar,'no hay botón para invitar');ok(r.propone,'al despedirte lo propone y pide respuesta');
+ok(r.no&&r.cierra,'«Ahora no» no une y la segunda despedida cierra');ok(r.pendiente===r.n-1,'queda como tema al final ('+r.pendiente+' de '+r.n+')');ok(r.une,'aceptando se une');
+ok(r.frio,'sin confianza no se ofrece');ok(r.rel,'con confianza se ofrece');ok(r.nivel1,'a nivel 1 no se ofrece');
+A.forEach(l=>console.log(l));errs.forEach(e=>console.log('FALLA error de página: '+e));await b.close();srv.close();process.exit(A.some(l=>l.startsWith('FALLA'))||errs.length?1:0)})();

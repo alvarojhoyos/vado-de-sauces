@@ -25,7 +25,7 @@ Object.assign(GRUPO,{diablillo_brasa:[2,3],salamandra:[1,2],murcielago_ceniza:[2
 Object.assign(TAM,{diablillo_brasa:2.2,salamandra:2.8,murcielago_ceniza:2.2,babosa_lava:2.8,el_fuelle:5});
 
 // ---------- objetos ----------
-Object.assign(PROP,{campana_vidrio:pngProp("campana_vidrio",PROP.monolito),tumba_poeta:pngProp("tumba_poeta",PROP.lapida),caja_cuentas:pngProp("caja_cuentas",PROP.cajas),compuerta_nueva:pngProp("compuerta_nueva",PROP.cajas),tubo_bronce:pngProp("tubo_bronce",PROP.barril),bote_volcado:pngProp("bote_volcado",PROP.carro),mural_primero:pngProp("mural_primero",PROP.lapida),muda_gigante:pngProp("muda_gigante",PROP.heno),huevo_piedra:pngProp("huevo_piedra",PROP.roca),columna_vapor:pngProp("columna_vapor",PROP.pozo)});
+Object.assign(PROP,{campana_vidrio:pngProp("campana_vidrio",PROP.monolito),tumba_poeta:pngProp("tumba_poeta",PROP.lapida),caja_cuentas:pngProp("caja_cuentas",PROP.cajas),compuerta_nueva:pngProp("compuerta_nueva",PROP.cajas),tubo_bronce:pngProp("tubo_bronce",PROP.barril),bote_volcado:pngProp("bote_volcado",PROP.carro),mural_primero:pngProp("mural_primero",PROP.lapida),muda_gigante:pngProp("muda_gigante",PROP.heno),huevo_piedra:pngProp("huevo_piedra",PROP.roca),columna_vapor:pngProp("columna_vapor",PROP.pozo),columna_bano:pngProp("columna_bano",PROP.monolito),banco_piedra:pngProp("banco_piedra",PROP.banco)});
 
 // ---------- la aldea ----------
 MAPAS.ho_plaza=(()=>{const m=mapaVacio(40,30,"ceniza");m.nombre="Hornalba";m.zona="ho_plaza";m.como="pueblo";m.fondo="faldas";
@@ -58,17 +58,20 @@ dentro("ho_templo","templo","Templo de Aurel","piedra_int","piedra",[["altar",5,
 dentro("ho_tienda","almacen","Cenizas Elvira","madera","piedra",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["maniqui",10,3],["sacos",1,6],["sacos",2,7],["telar",9,5],["sacos",10,7]],[{id:"elvira",x:5,y:2,dir:"abajo"}]);
 
 const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
+const ovalo=(m,cx,cy,rx,ry,k,solo)=>{for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const g=Math.atan2(y-cy,x-cx);if(((x-cx)/rx)**2+((y-cy)/ry)**2+Math.sin(g*3+cx)*.1<1&&(!solo||solo.includes(m.suelo[y][x])))m.suelo[y][x]=k}};
 // ---------- Laderas de Ceniza (niveles 1-4) ----------
 {const m=campo("laderas_1","Laderas de Ceniza · El Barrido","laderas","llanos_1","faldas","ceniza");
- salpica(m,"grava",433,.04);rect(m,"tierra",19,14,21,2);rect(m,"tierra",19,0,2,16);rect(m,"lava",6,0,2,12);rect(m,"lava",6,12,6,2);rect(m,"lava",10,14,2,16);rect(m,"puente",10,20,2,2);m.risco="ceniza";meseta(m,22,1,17,13,{cuestas:[24,34],escalones:[28]});
- pon(m,"sacos",[[25,18],[27,19]]);pon(m,"arbol_muerto",[[15,6],[30,7],[34,22]],fijo);pon(m,"roca",[[13,10],[24,5],[28,25],[16,24],[36,10]]);pon(m,"arbusto",[[23,20],[31,18],[35,26],[26,9],[33,4],[17,20]]);obj(m,"carro",31,11);
+ salpica(m,"grava",433,.04);rect(m,"tierra",19,14,21,2);rect(m,"tierra",19,0,2,16);for(let y=0;y<12;y++)rect(m,"lava",6+Math.round(Math.sin(y/1.9)),y,2,1);rect(m,"lava",6,12,6,2);for(let y=14;y<30;y++)rect(m,"lava",10+(y>17&&y<24?0:Math.round(Math.sin((y-14)/2.1))),y,2,1);rect(m,"puente",10,20,2,2);m.risco="ceniza";
+ m.inicio=[38,15];montana(m,{base:"ceniza",capas:[{o:[[20,15,60,60]],alto:0},{o:[[31,6,9,6.5],[0,30,6,3.5],[40,30,5,3.5],[0,0,4,4]],alto:84}],escaleras:[{x:24,y:10,w:2,h:3,dir:"n"},{x:29,y:11,w:6,h:3,dir:"no"}],huecos:[{o:[[2.6,11,1.7,1.4]],alto:64,fondo:"lava"}]});
+ pon(m,"sacos",[[25,18],[27,19]]);pon(m,"arbol_muerto",[[15,6],[30,7],[34,22]],fijo);pon(m,"roca",[[13,10],[24,5],[28,25],[16,24],[36,10]]);pon(m,"arbusto",[[23,20],[31,18],[35,26],[26,9],[33,4],[17,20]]);obj(m,"carro",29,8);
  cerco(m,borde,[[39,14],[39,15],[19,0],[20,0],[6,0],[7,0],[10,29],[11,29]]);
  obj(m,"cartel",36,17,{texto:"Este: Hornalba. Norte: más ladera. Oeste: lava. No hay nada interesante en la lava. Siempre hay alguien que pregunta."});
  m.salidas.push(salida(39,14,1,2,"ho_plaza",[1,12],"der"),salida(19,0,2,1,"laderas_2",[19,28],"arriba"));
  m.spawns=[{especie:"rata",area:[14,16,24,27],n:3},{especie:"diablillo_brasa",area:[22,2,37,12],n:2},{especie:"diablillo_brasa",area:[12,2,18,12],n:1},{especie:"rata",area:[25,18,37,27],n:2},{especie:"murcielago_ceniza",area:[22,18,37,27],n:1,noche:1}];m.inicio=[38,15]}
 {const m=campo("laderas_2","Laderas de Ceniza · La Boca Tapada","laderas","llanos_2","faldas","ceniza");
- salpica(m,"roca",435,.05);rect(m,"tierra",19,14,2,16);rect(m,"tierra",0,14,21,2);rect(m,"risco",10,0,20,4);rect(m,"lava",18,4,4,3);m.risco="ceniza";cortado(m,17,{cuestas:[19,6,32],escalones:[25]});meseta(m,28,5,11,6,{cuestas:[31]});rect(m,"escalera",13,0,2,4); // sube a la corona
- obj(m,"tumba_poeta",31,20,fijo(31,20));obj(m,"huevo_piedra",26,9,{...fijo(26,9),texto:"Una piedra redonda y lisa. Está fría. A su alrededor, la ceniza forma un nido."});pon(m,"arbol_muerto",[[8,8],[34,11],[12,24]],fijo);pon(m,"roca",[[14,9],[30,6],[24,24],[6,20],[36,26]]);pon(m,"roca_grande",[[33,16],[7,26]]);pon(m,"arbusto",[[28,24],[15,20],[36,21]]);obj(m,"fogata",9,11);
+ salpica(m,"roca",435,.05);rect(m,"tierra",19,14,2,16);rect(m,"tierra",0,14,21,2);ovalo(m,20,5.4,2.4,1.7,"lava");m.risco="ceniza"; // arriba, la escalera sube a la corona
+ m.inicio=[19,28];montana(m,{base:"ceniza",capas:[{o:[[20,15,60,60]],alto:0},{o:[[20,0,11,4],[34,7,6,3.6],[0,0,7,5],[13,16.8,4,2],[28,16.8,4,2],[0,30,5,3.5],[40,30,4,3]],alto:84}],escaleras:[{x:13,y:2,w:2,h:3,dir:"n"},{x:32,y:9,w:3,h:3,dir:"no"},{x:11,y:17,w:2,h:3,dir:"n"},{x:29,y:17,w:2,h:3,dir:"n"}]});
+ obj(m,"tumba_poeta",31,20,fijo(31,20));obj(m,"huevo_piedra",26,9,{...fijo(26,9),texto:"Una piedra redonda y lisa. Está fría. A su alrededor, la ceniza forma un nido."});pon(m,"arbol_muerto",[[8,8],[34,13],[12,24]],fijo);pon(m,"roca",[[14,9],[30,6],[24,24],[6,20],[36,26]]);pon(m,"roca_grande",[[33,16],[7,26]]);pon(m,"arbusto",[[28,24],[15,20],[36,21]]);obj(m,"fogata",9,11);
  cerco(m,borde,[[0,14],[0,15],[19,29],[20,29],...Array.from({length:20},(_,i)=>[10+i,0])]);
  obj(m,"cartel",22,26,{texto:"Sur: Hornalba. Oeste: Costa de Vidrio. Arriba no hay nada. Arriba es el volcán."});
  m.salidas.push(salida(19,29,2,1,"laderas_1",[19,1],"abajo"),salida(0,14,1,2,"vidrio_1",[38,15],"izq"),salida(13,0,2,1,"laderas_3",[21,42],"arriba"));
@@ -86,31 +89,40 @@ const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
  m.spawns=[{especie:"diablillo_brasa",area:[24,31,36,36],n:2},{especie:"cabra_risco",area:[4,18,12,30],n:1},{especie:"salamandra",area:[17,26,28,30],n:2}]}
 
 // ---------- Baños Viejos (niveles 4-9) ----------
-{const m=campo("banos_1","Baños Viejos · Las Pozas","banos","ribera_1","ribera","pasto");
+{const m=campo("banos_1","Baños Viejos · Las Pozas","banos","ribera_1","ribera","pasto");m.risco="ceniza";
  salpica(m,"grava",437,.05,"pasto");rect(m,"adoquin",0,14,40,2);for(const[x,y,w,h]of[[6,5,6,5],[17,4,7,6],[29,5,6,5],[8,19,7,5],[25,19,6,6]]){rect(m,"piedra_int",x-1,y-1,w+2,h+2);rect(m,"agua",x,y,w,h)}
- obj(m,"caja_cuentas",20,25,fijo(20,25));pon(m,"ruina",[[3,8],[36,8],[17,20]]);pon(m,"arbusto",[[14,11],[26,11],[4,18],[22,18],[34,20],[35,26],[5,26]]);pon(m,"roca",[[15,26],[34,17],[26,3]]);pon(m,"juncos",[[16,8],[24,8]]);
+ m.inicio=[1,15];montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,4.5,3.5],[40,0,4.5,3.5],[0,30,6,4],[40,30,4,3.5],[20,30,5,3.5]],alto:84}]});
+ obj(m,"caja_cuentas",20,25,fijo(20,25));pon(m,"columna_bano",[[3,8],[36,8],[17,20]]);pon(m,"arbusto",[[14,11],[26,11],[4,18],[22,18],[34,20],[35,26],[5,26]]);pon(m,"roca",[[15,26],[34,17],[26,3]]);pon(m,"juncos",[[16,8],[24,8]]);
  cerco(m,borde,[[0,14],[0,15],[39,14],[39,15]]);
  obj(m,"cartel",3,16,{texto:"Oeste: Hornalba. Este: más baños. Se ruega entrar sin armas. Se comprende que no."});
  m.salidas.push(salida(0,14,1,2,"ho_plaza",[38,12],"izq"),salida(39,14,1,2,"banos_2",[1,15],"der"));
  m.spawns=[{especie:"salamandra",area:[2,17,18,27],n:2},{especie:"salamandra",area:[24,2,37,12],n:1},{especie:"sapo",area:[2,2,16,12],n:2},{especie:"cieno",area:[20,17,37,27],n:1}];m.inicio=[1,15]}
-{const m=campo("banos_2","Baños Viejos · El Canal Nuevo","banos","ribera_2","ribera","grava");
+{const m=campo("banos_2","Baños Viejos · El Canal Nuevo","banos","ribera_2","ribera","grava");m.risco="ceniza";
  salpica(m,"pasto",439,.05,"grava");rect(m,"adoquin",0,14,21,2);rect(m,"adoquin",19,14,2,16);rect(m,"agua",24,0,2,12);rect(m,"agua",24,10,14,2);for(const[x,y]of[[6,5],[7,20]]){rect(m,"piedra_int",x-1,y-1,8,6);rect(m,"agua",x,y,6,4)}
- obj(m,"compuerta_nueva",28,8,fijo(28,8));pon(m,"ruina",[[16,6],[30,20],[34,25]]);pon(m,"roca",[[12,11],[28,16],[35,5],[24,25],[15,25]]);pon(m,"roca_grande",[[34,16]]);pon(m,"arbusto",[[17,10],[27,22],[4,26],[36,21]]);pon(m,"cajas",[[31,6]]);obj(m,"fogata",32,4);
+ m.inicio=[1,15];montana(m,{base:"grava",capas:[{o:[[20,15,60,60]],alto:0},{o:[[0,0,4.5,3.5],[15,1,5,3],[40,0,5,4],[0,30,4,3.5],[40,30,6,3.5],[31,30,4.5,3]],alto:84}],escaleras:[{x:14,y:2,w:2,h:3,dir:"n"}]});
+ obj(m,"compuerta_nueva",28,8,fijo(28,8));pon(m,"columna_bano",[[16,6],[30,20],[34,25]]);pon(m,"roca",[[12,11],[28,16],[35,5],[24,25],[15,25]]);pon(m,"roca_grande",[[34,16]]);pon(m,"arbusto",[[17,10],[27,22],[4,26],[36,21]]);pon(m,"cajas",[[31,6]]);obj(m,"fogata",32,4);
  cerco(m,borde,[[0,14],[0,15],[19,29],[20,29],[24,0],[25,0]]);
  obj(m,"cartel",22,27,{texto:"Oeste: Las Pozas. Sur: Costa de Vidrio. El agua fría que viene del mar no es normal. Firmado: P. Brocal."});
  m.salidas.push(salida(0,14,1,2,"banos_1",[38,15],"izq"),salida(19,29,2,1,"vidrio_1",[19,1],"abajo"));
  m.spawns=[{especie:"cieno",area:[2,17,16,27],n:2},{especie:"salamandra",area:[27,13,37,27],n:2},{especie:"murcielago_ceniza",area:[27,2,37,9],n:2},{especie:"serpiente",area:[2,2,16,12],n:1}];m.inicio=[1,15]}
 
 // ---------- Costa de Vidrio (niveles 8-13): se llega por las laderas o por los baños ----------
-{const m=campo("vidrio_1","Costa de Vidrio · Donde se Arrepintió","vidrio","ribera_1","ribera","roca");
- salpica(m,"grava",441,.06);rect(m,"tierra",0,14,40,2);rect(m,"tierra",19,0,2,15);rect(m,"arena",0,22,40,3);rect(m,"agua",0,25,40,5);
- obj(m,"bote_volcado",30,23,{solido:[[30,23],[31,23]]});pon(m,"roca",[[8,6],[14,18],[27,8],[34,18],[5,20]]);pon(m,"roca_grande",[[10,10],[31,5],[24,19]]);pon(m,"juncos",[[8,24],[14,24],[22,24]]);pon(m,"cajas",[[35,23]]);pon(m,"arbol_muerto",[[35,10]],fijo);
+{const m=campo("vidrio_1","Costa de Vidrio · Donde se Arrepintió","vidrio","ribera_1","ribera","roca");m.risco="ceniza";
+ salpica(m,"grava",441,.06);rect(m,"tierra",0,14,40,2);rect(m,"tierra",19,0,2,15);for(let x=0;x<40;x++){const w=25+(x>6&&x<38&&!(x>24)?0:Math.max(0,Math.round(Math.sin(x/2.3)*1.4)));rect(m,"arena",x,w-3,1,3);rect(m,"agua",x,w,1,30-w)}
+ m.inicio=[38,15];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[10,2,8,4.6],[31,4.5,5,3],[0,0,3.5,4],[40,0,3.5,4]],alto:128}],escaleras:[{x:28,y:6,w:3,h:4,dir:"n",muro:1}],caminos:[{c:[[4,3],[4,4],[5,4],[5,5],[6,5],[6,6],[7,6],[7,7],[8,7],[8,8],[10,8],[10,9],[13,9]],linea:[[4.5,3.4],[4.45,4.9],[5.2,6],[6.3,6.9],[7.7,7.9],[9.1,8.75],[10.6,9.4],[13.2,9.6]],alto:140,ancho:36}]});
+ // arte/mapas/vidrio_1.jpg: acantilado, rampa y escalera de la izquierda están pintados, y esto calca sus sitios.
+ calcaPintura(m,[[3,6],[2,7],[2,7],[2,8],[2,9],[2,10],[4,10],[5,10],[5,10],[5,11],[5,11],[5,11],[5,10],[5,10],[4,11],[4,11],[4,10],[2,10],[0,5],
+   [0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[4,8],[2,8],[5,10,2],[5,10,2],[5,10,2],[5,10,1],[6,10,1],[6,10,1],[6,9,1],[5,9,2],[4,8,2,3],[-1,7],[-1,5],[-1,6],[-1,7]],
+  [[4,3],[4,4],[4,5],[5,5],[5,6],[6,6],[6,7],[7,7],[7,8],[8,8],[9,8],[9,9],[10,9],[11,9],[11,10],[12,10],...[3,4,5,6,7,8,9,10].flatMap(y=>[[14,y],[15,y]]),...[6,7,8,9].flatMap(y=>[[28,y],[29,y],[30,y]])],
+  [[4.4,3.1],[4.45,4.1],[4.7,5.15],[5.45,6.25],[6.25,7.05],[7.05,7.8],[7.95,8.45],[9.05,9],[10.15,9.4],[11.25,9.85],[11.9,10.6]]);
+ obj(m,"bote_volcado",30,23,{solido:[[30,23],[31,23]]});pon(m,"roca",[[8,4],[14,18],[24,12],[34,18],[5,20]]);pon(m,"roca_grande",[[11,12],[31,5],[24,19]]);pon(m,"juncos",[[8,24],[14,24],[22,24]]);pon(m,"cajas",[[35,23]]);pon(m,"arbol_muerto",[[35,10]],fijo);
  cerco(m,borde,[[0,14],[0,15],[39,14],[39,15],[19,0],[20,0],...[22,23,24,25,26,27,28,29].flatMap(y=>[[0,y],[39,y]]),...Array.from({length:40},(_,x)=>[x,29])]);
  obj(m,"cartel",22,12,{texto:"Este: laderas. Norte: baños. Oeste: más vidrio. No corra. No porque sea peligroso: porque sale muy caro en botas."});
  m.salidas.push(salida(39,14,1,2,"laderas_2",[1,15],"der"),salida(19,0,2,1,"banos_2",[19,28],"arriba"),salida(0,14,1,2,"vidrio_2",[38,15],"izq"));
  m.spawns=[{especie:"cangrejo",area:[3,20,18,24],n:3},{especie:"murcielago_ceniza",area:[3,2,17,12],n:3},{especie:"lagarto_pizarra",area:[22,2,37,12],n:1},{especie:"babosa_lava",area:[22,17,37,21],n:1}];m.inicio=[38,15]}
-{const m=campo("vidrio_2","Costa de Vidrio · Las Bocas","vidrio","ribera_2","ribera","roca");
- salpica(m,"ceniza",443,.05,"roca");rect(m,"tierra",19,14,21,2);rect(m,"tierra",18,0,4,16);rect(m,"agua",0,24,40,6);rect(m,"arena",0,22,40,2);rect(m,"lava",4,4,2,18);rect(m,"lava",4,20,2,4);rect(m,"lava",30,4,5,3);
+{const m=campo("vidrio_2","Costa de Vidrio · Las Bocas","vidrio","ribera_2","ribera","roca");m.risco="ceniza";
+ salpica(m,"ceniza",443,.05,"roca");rect(m,"tierra",19,14,21,2);rect(m,"tierra",18,0,4,16);for(let x=0;x<40;x++){const w=24+Math.max(0,Math.round(Math.sin(x/3.3)*1.6));rect(m,"arena",x,w-2,1,2);rect(m,"agua",x,w,1,30-w)}for(let y=4;y<24;y++)rect(m,"lava",4+Math.round(Math.sin(y/2.4)),y,2,1);ovalo(m,32,5,2.8,1.8,"lava");
+ m.inicio=[38,15];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[12,2.5,5,3],[40,0,6,4],[0,0,3.5,3]],alto:84}],escaleras:[{x:11,y:4,w:2,h:3,dir:"n"}]});
  obj(m,"tubo_bronce",12,10,fijo(12,10));pon(m,"columna_vapor",[[10,17],[26,19],[27,9]],(x,y)=>({...fijo(x,y),texto:"Una boca de vapor. Sopla, para, sopla. Cada vez tarda más en volver a soplar."}));pon(m,"roca",[[9,6],[15,19],[25,4],[36,10],[33,19]]);pon(m,"roca_grande",[[14,4],[36,17]]);pon(m,"antorcha",[[17,2],[22,2]]);
  cerco(m,borde,[[39,14],[39,15],[18,0],[19,0],[20,0],[21,0],...[22,23,24,25,26,27,28,29].flatMap(y=>[[0,y],[39,y]]),...Array.from({length:40},(_,x)=>[x,29])]);
  obj(m,"cartel",23,17,{texto:"Este: Hornalba, por la costa. Norte: Tubos de Lava. Golpee tres veces antes de entrar. Nadie recuerda por qué, pero golpee."});
@@ -130,7 +142,7 @@ const borde=(x,y,i)=>i%4?["roca",{}]:["roca_grande",{}];
  m.spawns=[{especie:"babosa_lava",area:[13,13,18,18],n:1},{especie:"diablillo_brasa",area:[22,12,27,19],n:3},{especie:"el_fuelle",area:[20,6,20,6],n:1,jefe:1}];m.inicio=[20,28]}
 
 // ---------- lo que se puede leer o recoger ----------
-leer("banos_1",{ruina:"Una columna de los primeros baños. Alguien grabó: «Aquí se le quitó el frío a Inés Brocal»."});leer("banos_2",{ruina:"Un banco de piedra gastado por trescientos años de espaldas cansadas."});
+leer("banos_1",{columna_bano:"Una columna de los primeros baños. Alguien grabó: «Aquí se le quitó el frío a Inés Brocal»."});leer("banos_2",{banco_piedra:"Un banco de piedra gastado por trescientos años de espaldas cansadas."});
 pescar(["banos_1"],"juncos","Peces de agua tibia. Tienen cara de estar de vacaciones.");pescar(["vidrio_1"],"juncos","El mar golpea el vidrio. Algo se mueve entre los juncos.");
 picar(["laderas_2","banos_2","vidrio_1","vidrio_2","tubos_1"]);
 for(const id of["laderas_1","banos_1"])MAPAS[id].objs.filter(o=>o.tipo==="arbusto").forEach((o,i)=>{o.usar=i%5<3?"rec_ruda":"rec_moras";o.texto=i%5<3?"Ruda silvestre. Crece donde la ceniza se ha enfriado del todo.":"Moras negras. O grises. Hay que soplarlas."});

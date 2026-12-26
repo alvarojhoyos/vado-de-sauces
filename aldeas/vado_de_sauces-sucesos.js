@@ -127,7 +127,7 @@ A.sucesos=[
    corvin:[[S=>S.flags.huido_testigo,"Un papel con dos firmas y tres manchas. He visto contratos peores. Los firmaba mi padre.","serio","Prefiero no hablar de papeles hoy."],[0,"¿Un minero, dices? La mina está cerrada. Un minero de una mina cerrada es… un señor con pico.","nervioso","No conozco a ningún señor con pico."]],
    teo:[[0,"Mi padre también dijo que no bajaba más. Al día siguiente bajó. Este ha hecho lo más difícil.","pensativo","Se lo conté a mi padre. Se quedó callado y luego sonrió."]]}},
 
- {id:"golpes_mina",mapa:"mina_1",tipo:"cajas",x:20,y:19,pone:1,nivel:14,tema:"Tres golpes en la piedra",cita:"los tres golpes",pregunta:"En la mina sonaban tres golpes detrás de un derrumbe. ¿Qué era?",
+ {id:"golpes_mina",mapa:"mina_1",tipo:"roca_grande",x:20,y:19,pone:1,nivel:14,tema:"Tres golpes en la piedra",cita:"los tres golpes",pregunta:"En la mina sonaban tres golpes detrás de un derrumbe. ¿Qué era?",
   pista:"Quien se acerca a la Mina Honda cuenta lo mismo: tres golpes, una pausa, tres golpes.",
   cuenta:["Tres golpes detrás de la piedra. Una pausa. Tres golpes. Apartas las rocas con las manos. No hay nadie.","Hay una fiambrera del año 392. Dentro, una carta con el nombre borrado por el agua: «Vuelvo para la cena. Guárdame sitio»."],
   op:[["Dársela a Doña Remedios",{flag:"carta_remedios",rel:[["remedios",2,"Le llevó la carta de uno de los catorce"]],mundo:"plato_de_mas"},"La lee una vez. Va a la cocina, vuelve con un plato limpio y lo pone en la mesa grande. No le sirve nada. Solo lo pone."],

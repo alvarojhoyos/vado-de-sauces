@@ -65,3 +65,5 @@ La comprobación reduce el riesgo de colisión, pero `localStorage` no ofrece un
 La app leerá y escribirá este mismo archivo. Las partidas del navegador pasan a la app exportándolas aquí e importándolas allá, porque la app no puede leer el `localStorage` de un sitio web.
 
 Desde el 18-12-2026 (T38) la partida puede llevar `cajas`: el dinero de cada tienda, `{ "<tienda>": { "c": cobre, "dia": día absoluto de la última cuenta } }`. Si falta (partida anterior), cada tienda empieza con su capital lleno. No sube `v`.
+
+Desde el 25-12-2026 (tiempo límite) la partida puede llevar `plazo` (de 0 a 6: última señal contada) y `final` (día en que se cerró por agotarse el plazo; con él, la partida ya no se puede jugar). Si faltan, la partida sigue como siempre. No sube `v`.

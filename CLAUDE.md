@@ -47,23 +47,32 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Árbol de habilidades y subclases | `arbol.js` |
 | Códices y glosario | `codice.js`, `glosario.js` |
 | Forja, alquimia y cocina; forja a mano | `forja.js`; `fragua.js` |
-| Pesca | `pesca.js` |
+| Pesca; concurso, encargo, récords y trofeos | `pesca.js`; `pesca-retos.js` |
+| Clima de los exteriores (también el de dentro de las torres) | `clima.js` |
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
+| Tiempo límite de la aventura (Tirón que crece, final malo) | `plazo.js`; frases de los vecinos e indicios del norte: `senales.js` |
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Montañas redondas, agujeros, escaleras y vacío; miradores | `formas.js`; `miradores.js` |
+| Movimiento del mapa: humo, viento, chispas (medidas del humo de cada casa en `HUMO`) | `ambiente.js` |
 | Lagos, ríos y bordes sin esquinas (lista `CONTORNO`) | `formas-mapas.js` |
 | Misiones, oficios, cripta | `misiones.js` |
+| Comerciantes ambulantes en los caminos | `ambulantes.js` |
+| Aviso de seguir camino hacia el nivel 16 y 21; criaturas 16-18 de cuatro aldeas | `rumbos.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
+| Jefes de zona (especies, ficha y sitio) | `jefes.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
-| Diálogos | `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
+| Quién viene andando a hablarte | `visitas.js` (motivos); `visitaTick` en `index.html` (paseo) |
+| Diálogos | `hilo.js` (qué se puede decir), `pedidos.js` (favores), `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
 | Dibujo por código; personajes; PNG externos | `arte.js`; `sprite.js`; `externos.js`, `arte-png.js`, `arte/lista.js` |
 | Gestos de combate | `gestos.js`, `arte/gestos.js` |
+| Piezas con nombre propio y su dibujo sobre el personaje | `prendas.js`, `arte/equipo/` |
+| Presentación del mundo (antes del rito) | `presentacion.js`, `arte/intro/` |
 | Control con mando | `mando.js` |
 | Red (sin DOM) | `red.js` |
 | Herramientas solo web | `admin.js`, `probador.js`, `editor-mapas.html`, `editor-mapas.js` |
 
-Cada aldea tiene su ficha en `aldeas/<id>.js`. Seis tienen además `-mapas`, `-historias` y `-eventos`; `vado_de_sauces` tiene `-mina`, `-sucesos` y `-eventos`.
+Cada aldea tiene su ficha en `aldeas/<id>.js`. Seis tienen además `-mapas`, `-historias` y `-eventos`; `vado_de_sauces` tiene `-mina`, `-sucesos` y `-eventos`. Los eventos de llegada de todos los lugares están en `aldeas/llegadas.js`.
 
 Lee el documento solo si la tarea lo toca: `docs/ficha-aldea.md` (aldeas), `docs/lugares-especiales.md` (mazmorras y torres), `docs/formato-partida.md` (guardar e importar), `docs/pixellab-*.md` y `docs/maniqui-capas.md` (sprites).
 

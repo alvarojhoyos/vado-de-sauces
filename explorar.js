@@ -1,7 +1,8 @@
 // Explorar abre historias (cualquier aldea). Cuatro campos opcionales de la ficha de cada aldea, todos con datos (se carga después de los contenidos aldeas/<id>-*.js):
 // hallazgos: [{id, mapa, tipo, x, y, nivel, tema, cita, pregunta, cuenta:[líneas al encontrarlo], ya:"texto después", da:[[objeto,n]], cobre, pista:"rumor que lleva hasta él", hasta:[marcas con las que ese rumor ya no se cuenta], dicen:{npc:[[condición o 0, frase, gesto, frase al repetir]]}}]
 //   Se pone sobre el objeto del mapa de ese tipo más cercano a (x, y) que no tenga ya otro uso. Cada jugador encuentra los suyos (marca hallo_<id>, personal); lo que hay de valor (da, cobre) es del primero que llega.
-//   «dicen» añade el tema a «Hablar de un tema» de esos vecinos, con las mismas reglas que TEMAS_VIVOS (conversaciones.js).
+//   Con pone:1 el objeto lo pone el hallazgo, y con mes:n solo existe desde ese mes de señales del plazo (senales.js).
+//   «dicen» añade el tema a la charla de esos vecinos, con las mismas reglas que TEMAS_VIVOS (conversaciones.js).
 // explora: {historia: [claves]}. Con una sola clave cumplida la historia se abre sin esperar días ni pedir confianza (salvo que le caigas mal a ese vecino).
 //   Una clave es un hallazgo, «mapa:<id>» (has estado allí) o cualquier marca de historia. Lo que la historia exige aparte (jefe, encargo, nivel) se mantiene. La usa historiaLista (combate.js).
 // cambios: [{mundo, mapa, tipo, x, y, texto}]. Cuando el pueblo tiene ese cambio (H.mundo), el objeto aparece en el mapa al entrar.
@@ -14,6 +15,8 @@
 //   En red decide quien lo abre primero y vale para todos; el dinero, los objetos y el aprecio son de quien decidió. Los demás se enteran al pasar por el sitio, y desde entonces siguen la subtrama.
 // eventos: un suceso con el campo «cuando» no está ahí esperando: lo desata lo que hace el jugador, una hora o un día fijo, puede no ocurrir en una partida, y si nadie va a tiempo termina solo.
 //   cuando:{si:S=>… lo que lo desata, prob:de cada 100 partidas, en cuántas ocurre (100), dias:[días del mes en que puede empezar], horas:[desde, hasta] en que se ve (puede cruzar la medianoche), dura:días de juego que espera}
+//     llegar:1 = empieza cuando un jugador llega a la región desde otra (o vuelve tras un día fuera), sin mirar la fecha ni la pausa entre eventos: uno por llegada, antes que los demás. Admite también si, prob y horas. En aldeas/llegadas.js.
+//   Al empezar se llama a window.alEmpezarEvento(suceso) en cada jugador conectado, si alguien la define: ahí se engancha quien quiera mover vecinos (el primero de «dicen» es el protagonista). No se repite al cargar la partida.
 //   anuncia:"texto al empezar", pasa:["qué ocurre si nadie va", efecto con rel y mundo],
 //   criaturas:[{mapa, especie, n, area, con:marca | nada = mientras dura, dias:cuántos días desde que se decidió o se pasó}]: criaturas de más en una zona. Van siempre al final de la lista del mapa.
 //   Marcas: ev_<id> al empezar y suc_<id>_pasa si se acaba el plazo. En «dicen», la última frase es la de mientras dura. Hay uno a la vez por aldea, desde el segundo día y con el gremio ya visto.
@@ -21,7 +24,8 @@
 // Reglas: no cambiar ni borrar un id publicado.
 const HALLAZGOS=Object.values(ALDEAS).flatMap(A=>A.hallazgos||[]),CAMBIOS=Object.values(ALDEAS).flatMap(A=>A.cambios||[]),EXPLORA=juntarAldeas("explora"),SUCESOS=Object.values(ALDEAS).flatMap(A=>A.sucesos||[]);
 const hallazgoPor=u=>u&&u.startsWith("hallo_")?HALLAZGOS.find(h=>"hallo_"+h.id===u):undefined;
-const hallado=(E,h)=>!!(E&&E.hist&&E.hist.flags&&E.hist.flags["hallo_"+h.id]);
+const hallado=(E,h)=>h.propio?!!(E&&E.pj&&(E.pj.aventura||{})[h.id]):!!(E&&E.hist&&E.hist.flags&&E.hist.flags["hallo_"+h.id]); // propio: los pasos de una aventura son de cada personaje
+const hallazgoToca=(E,h)=>(!h.toca||!!h.toca(E))&&(!h.mes||(E&&E.plazo||0)>=h.mes); // los indicios de senales.js solo existen desde su mes
 const hallazgoPend=(E,o)=>{const h=hallazgoPor(o.usar);return!!h&&!hallado(E,h)}; // para el brillo del mapa
 const sucesoPor=u=>u&&u.startsWith("suc_")?SUCESOS.find(h=>"suc_"+h.id===u):undefined;
 // ---- subtramas de cada jugador, consecuencias de todos ----
@@ -44,9 +48,13 @@ const eventoHora=(s,h)=>{const q=s.cuando.horas;return!q||(q[0]<q[1]?h>=q[0]&&h<
 const azarDe=t=>{let n=2166136261;for(const c of t)n=Math.imul(n^c.charCodeAt(0),16777619);n^=n>>>13;n=Math.imul(n,1540483477);return((n^n>>>15)>>>0)%100}; // 0-99, siempre igual para el mismo texto
 // El evento que empieza ahora en esta aldea, si alguno: S = estado, semilla = la de la partida, dm = día del mes, ult = minuto en que acabó el último.
 const eventoNuevo=(S,semilla,dm,ult,aldea)=>{const f=S.flags,de=EVENTOS.filter(s=>aldeaDeMapa(s.mapa)===aldea);
- if(!S.gremio||S.dia<2||de.some(s=>eventoVivo(s,f))||S.min-ult<EV_PAUSA)return;
- return de.filter(s=>{const c=s.cuando;return!f["ev_"+s.id]&&s.nivel<=S.grupo+1&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,S)&&(!c.dias||c.dias.includes(dm))&&(!c.si||!!c.si(S))&&azarDe(semilla+s.id)<(c.prob||100)})
-  .sort((a,b)=>azarDe(semilla+a.id+"o")-azarDe(semilla+b.id+"o"))[0]};
+ if(!S.gremio||S.dia<2||de.some(s=>eventoVivo(s,f)))return;const pausa=S.min-ult<EV_PAUSA;
+ return de.filter(s=>{const c=s.cuando;return(c.llegar?S.llegada===aldea:!pausa)&&!f["ev_"+s.id]&&s.nivel<=S.grupo+1&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,S)&&(!c.dias||c.dias.includes(dm))&&(!c.si||!!c.si(S))&&azarDe(semilla+s.id)<(c.prob||100)})
+  .sort((a,b)=>(b.cuando.llegar||0)-(a.cuando.llegar||0)||azarDe(semilla+a.id+"o")-azarDe(semilla+b.id+"o"))[0]};
+// H.llegada = {aqui: región, toca: región a la que se acaba de llegar y que aún debe su evento, de:{región: minuto en que se salió}}. Es de cada jugador. La primera región de la partida no cuenta como llegada.
+const llegadaAnota=(H,aldea,min)=>{if(!aldea)return;const L=H.llegada=H.llegada||{aqui:aldea,toca:"",de:{}};if(L.aqui===aldea)return;L.de[L.aqui]=min;L.aqui=aldea;L.toca=min-(L.de[aldea]??-1e9)>=1440?aldea:""};
+// Si ya hay aquí un evento de llegada en marcha (el mío o el que abrió un compañero), mi llegada está servida.
+const llegadaCubierta=H=>{const L=H.llegada;if(L&&L.toca&&EVENTOS.some(s=>s.cuando.llegar&&eventoVivo(s,H.flags)&&aldeaDeMapa(s.mapa)===L.toca))L.toca=""};
 // Las criaturas de más: van con su condición, que mira la partida abierta (window.eventoCriatura, en index.html).
 const ponerCriaturas=()=>EVENTOS.forEach(s=>(s.criaturas||[]).forEach((c,i)=>{const l=MAPAS[c.mapa].spawns,ev=s.id+":"+i;if(!l.some(q=>q.ev===ev))l.push({especie:c.especie,area:c.area,n:c.n||1,ev,cuando:()=>window.eventoCriatura(s,c)})}));
 ponerCriaturas();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerCriaturas()}} // también sobre los mapas del editor
@@ -58,25 +66,27 @@ const sucesoAjeno=(s,S)=>!!(S.flags["suc_"+s.id]&&S.vive&&!S.vive("suc_"+s.id)&&
 const sucesoYa=(s,S)=>typeof s.ya==="string"?s.ya:(s.ya.find(([c])=>!c||(typeof c==="function"?c(S):S.flags[c]))||["",""])[1];
 // Consecuencias que ya tocan: [clave, texto, efecto]. vistas = claves ya contadas en esta partida; dia(suceso) = día en que se decidió.
 const sucesoDespues=(S,vistas,dia)=>SUCESOS.filter(s=>S.vive("suc_"+s.id)).flatMap(s=>(s.despues||[]).map(([m,d,t,ef],i)=>({k:s.id+":"+i,t,ef,s,toca:S.flags[m]&&S.dia>=dia(s)+d}))).filter(x=>x.toca&&!vistas[x.k]);
-const sucesoLista=E=>SUCESOS.filter(s=>vivido(E,"suc_"+s.id)).map(s=>({tema:s.tema,lugar:MAPAS[s.mapa].nombre,que:((E.hist.sucesos||{})[s.id]||{}).que||""}));
+const sucesoLista=E=>SUCESOS.filter(s=>vivido(E,"suc_"+s.id)).map(s=>({tema:s.tema,mapa:s.mapa,lugar:MAPAS[s.mapa].nombre,que:((E.hist.sucesos||{})[s.id]||{}).que||""}));
 // Rumores que llevan a lo que falta por encontrar cerca de tu nivel (dos como mucho).
-const eventoLista=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>eventoVivo(s,f)&&R[s.id]).map(s=>({tema:s.tema,lugar:MAPAS[s.mapa].nombre,horas:s.cuando.horas,quedan:Math.max(0,R[s.id].fin-E.min)}))};
-const eventoPerdido=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>f["suc_"+s.id+"_pasa"]&&!f["suc_"+s.id]&&R[s.id]).map(s=>({tema:s.tema,que:s.pasa[0]}))};
+// Visto: estuviste en el sitio mientras pasaba o alguien te lo contó. Solo lo visto sale en el diario.
+const eventoVisto=(E,s)=>!!(((E.hist&&E.hist.eventos||{})[s.id]||{}).visto||Object.values(E.charlas||{}).some(c=>c.temas&&c.temas["s_"+s.id]));
+const eventoLista=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>eventoVivo(s,f)&&R[s.id]&&eventoVisto(E,s)).map(s=>({tema:s.tema,lugar:MAPAS[s.mapa].nombre,horas:s.cuando.horas,quedan:Math.max(0,R[s.id].fin-E.min)}))};
+const eventoPerdido=E=>{const f=E.hist&&E.hist.flags||{},R=E.hist&&E.hist.eventos||{};return EVENTOS.filter(s=>f["suc_"+s.id+"_pasa"]&&!f["suc_"+s.id]&&R[s.id]&&eventoVisto(E,s)).map(s=>({tema:s.tema,que:s.pasa[0]}))};
 const hallazgoRumores=(E,S)=>{const cerca=l=>l.filter(h=>h.pista&&aldeaDeMapa(h.mapa)===ALDEA.id&&h.nivel<=E.pj.nivel+1).slice(-2).map(h=>h.pista);
- return[...cerca(HALLAZGOS.filter(h=>!hallado(E,h)&&!(h.hasta||[]).some(f=>E.hist&&E.hist.flags[f]))),...(S?cerca(SUCESOS.filter(s=>!s.cuando&&sucesoToca(s,S))):[]),...(S?EVENTOS.filter(s=>eventoVivo(s,S.flags)&&aldeaDeMapa(s.mapa)===ALDEA.id).map(s=>s.pista||s.anuncia):[])]};
+ return[...cerca(HALLAZGOS.filter(h=>hallazgoToca(E,h)&&!hallado(E,h)&&!(h.hasta||[]).some(f=>E.hist&&E.hist.flags[f]))),...(S?cerca(SUCESOS.filter(s=>!s.cuando&&sucesoToca(s,S))):[]),...(S?EVENTOS.filter(s=>eventoVivo(s,S.flags)&&aldeaDeMapa(s.mapa)===ALDEA.id).map(s=>s.pista||s.anuncia):[])]};
 const nombreCorto=id=>NPCS[id].corto||NPCS[id].nombre.split(" ")[0];
-const hallazgoLista=E=>HALLAZGOS.filter(h=>hallado(E,h)).map(h=>({tema:h.tema,lugar:MAPAS[h.mapa].nombre,con:Object.keys(h.dicen||{}).map(nombreCorto)}));
+const hallazgoLista=E=>HALLAZGOS.filter(h=>hallado(E,h)).map(h=>({tema:h.tema,mapa:h.mapa,lugar:MAPAS[h.mapa].nombre,con:Object.keys(h.dicen||{}).map(nombreCorto)}));
 // Deja en el mapa los objetos que tocan según los cambios del pueblo de esta partida. Se llama antes de entrar.
 // cabe: con el jugador ya dentro, qué casillas están lejos de la gente.
 function cambiosMapa(E,id,solidosDe,S,cabe){const M=MAPAS[id];if(!M)return;
  const tapado=(x,y)=>!M.suelo[y]||!M.suelo[y][x]||[...(M.puertas||[]),...(M.npcs||[])].some(p=>p.x===x&&p.y===y)||M.objs.some(o=>!o.cambio&&solidosDe(o).some(([a,b])=>a===x&&b===y)); // en un mapa editado puede no haber sitio
  const puesto=s=>s.pone&&s.mapa===id&&S&&(S.flags["suc_"+s.id]?sucesoAjeno(s,S)||s.queda&&(s.queda===1||S.flags[s.queda]):sucesoToca(s,S));
- const son=[...CAMBIOS.filter(c=>c.mapa===id&&E.hist&&E.hist.mundo&&E.hist.mundo[c.mundo]),...SUCESOS.filter(puesto)].filter(c=>(!c.conArte||ARTE["obj_"+c.mundo])&&!tapado(c.x,c.y)&&(!cabe||M.objs.some(o=>o.cambio===c)||cabe(c.x,c.y))),hay=M.objs.filter(o=>o.cambio);
+ const son=[...CAMBIOS.filter(c=>c.mapa===id&&E.hist&&E.hist.mundo&&E.hist.mundo[c.mundo]),...SUCESOS.filter(puesto),...HALLAZGOS.filter(h=>h.pone&&h.mapa===id&&hallazgoToca(E,h))].filter(c=>(!c.conArte||ARTE["obj_"+c.mundo])&&!tapado(c.x,c.y)&&(!cabe||M.objs.some(o=>o.cambio===c)||cabe(c.x,c.y))),hay=M.objs.filter(o=>o.cambio);
  if(son.length===hay.length&&hay.every(o=>son.includes(o.cambio)))return;
- M.objs=M.objs.filter(o=>!o.cambio);son.forEach(c=>obj(M,c.tipo,c.x,c.y,c.cuenta?{texto:c.tema,usar:"suc_"+c.id,cambio:c}:{texto:c.texto,cambio:c}));M.listo=0}
+ M.objs=M.objs.filter(o=>!o.cambio);son.forEach(c=>obj(M,c.tipo,c.x,c.y,c.cuenta?{texto:c.op?c.tema:c.ya,usar:(c.op?"suc_":"hallo_")+c.id,cambio:c}:{texto:c.texto,cambio:c}));M.listo=0}
 // Dibujo propio de un suceso o de un cambio del pueblo: obj_<id del suceso> u obj_<clave de MUNDO>. Sin él se ve el objeto de su «tipo»; un cambio con «conArte» solo aparece cuando su dibujo existe.
 {const ta=window.tipoArte;window.tipoArte=o=>{const c=o.cambio,id=c&&(c.id||c.mundo),k="suc_"+id;if(!id||!ARTE["obj_"+id]||!PROP[o.tipo])return ta?ta(o):o.tipo;if(!PROP[k]){const im=ARTE["obj_"+id];PROP[k]=UTIL_MAPA.pngProp(id,PROP[o.tipo],{luz:PROP[o.tipo]().luz&&[im.width/4,im.height/4]})}return k}}
-{const ponerHallazgos=()=>[...HALLAZGOS.map(h=>[h,"hallo_"]),...SUCESOS.filter(s=>!s.pone).map(s=>[s,"suc_"])].forEach(([h,pre])=>{const M=MAPAS[h.mapa],u=pre+h.id;if(!M||M.objs.some(o=>o.usar===u))return;const lejos=o=>Math.abs(o.x-h.x)+Math.abs(o.y-h.y);
+{const ponerHallazgos=()=>[...HALLAZGOS.filter(h=>!h.pone).map(h=>[h,"hallo_"]),...SUCESOS.filter(s=>!s.pone).map(s=>[s,"suc_"])].forEach(([h,pre])=>{const M=MAPAS[h.mapa],u=pre+h.id;if(!M||M.objs.some(o=>o.usar===u))return;const lejos=o=>Math.abs(o.x-h.x)+Math.abs(o.y-h.y);
   const o=M.objs.filter(o=>o.tipo===h.tipo&&!o.usar).sort((a,b)=>lejos(a)-lejos(b))[0];if(o){o.usar=u;o.texto=pre==="suc_"?h.antes||o.texto||"Nada fuera de lo normal.":h.ya}else console.warn("explorar: no hay sitio para "+u)});
  ponerHallazgos();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerHallazgos()}} // también sobre los mapas del editor
  [[HALLAZGOS,"h_",h=>S=>!!S.flags["hallo_"+h.id]],[SUCESOS,"s_",h=>S=>(S.vive?S.vive("suc_"+h.id):!!S.flags["suc_"+h.id])||!!h.cuando&&(eventoVivo(h,S.flags)||!!S.flags["suc_"+h.id+"_pasa"])]].forEach(([l,p,si])=>l.forEach(h=>Object.entries(h.dicen||{}).forEach(([npc,v])=>(TEMAS_VIVOS[npc]=TEMAS_VIVOS[npc]||[]).push({id:p+h.id,tema:h.tema,cita:h.cita,pregunta:h.pregunta,si:si(h),v}))));

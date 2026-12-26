@@ -1,5 +1,5 @@
 // Conversaciones que cambian con la partida (sin IA): lo que cada vecino puede hablar contigo, lo que recuerda de lo ya hablado y cómo reacciona a los sucesos.
-// Aquí solo hay textos y condiciones; los usan charlaMenu, temasMenu y saludoNPC (index.html). Trama secundaria: textos PROPUESTOS hasta que Alvaro los apruebe.
+// Aquí solo hay textos y condiciones; los usan hilo.js y saludoNPC (index.html). Trama secundaria: textos PROPUESTOS hasta que Alvaro los apruebe.
 // S es el estado de la partida (histEstado) con estas ayudas: S.vencido(jefe) = lo venciste tú; S.mat(especie) = cuántos has derrotado; S.fue(mapa) = has estado allí;
 // S.hecha(historia) = ya pasó en el pueblo; S.mia(historia) = la viviste tú; S.flags[x] = marca del mundo; S.mio(x) = esa marca la dejaste tú (en red puede haberla dejado un compañero); S.rel(npc) = confianza.
 // Reglas: no cambiar ni borrar un id publicado (la partida recuerda lo hablado por id). Nada de la historia principal aquí.

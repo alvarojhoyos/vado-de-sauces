@@ -212,7 +212,7 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
  // Lo llama usarZona (juego.js) cuando el uso no es uno de los fijos. c: utilidades del juego (E, diario, unico, darZona, contarZona, aviso, pasar, TIEMPO, k).
  window.usarExtra=(o,c)=>{const r=RECOGER[(o.usar||"").replace("rec_","")];
   if(r&&/^rec_/.test(o.usar)){if(!c.diario())return c.aviso(o.texto+" "+r.vacio,1);c.pasar(c.TIEMPO.charla);return c.contarZona([`${o.texto} Recoges lo que hay.`,c.darZona(consumible(r.id,r.n))])}
-  if(o.usar==="hallazgo"){const h=HALLAZGOS[c.k];if(!h||!(c.E.pj.talento==="Ojo de Pastor"||c.E.hist&&c.E.hist.flags&&c.E.hist.flags.pista_rocas))return c.aviso("Una roca cubierta de liquen.",1);if(!c.unico())return c.aviso("Ya miraste debajo de esta piedra.",1);
+  if(o.usar==="hallazgo"){const h=HALLAZGOS[c.k];if(!h||!(c.E.pj.talento==="Ojo de Pastor"||(RAZAS[c.E.pj.raza]||{}).oculto||c.E.hist&&c.E.hist.flags&&c.E.hist.flags.pista_rocas))return c.aviso("Una roca cubierta de liquen.",1);if(!c.unico())return c.aviso("Ya miraste debajo de esta piedra.",1);
    c.E.pj.cobre+=h.cobre;return c.contarZona([h.txt,`Recibes ${dinero(h.cobre)}.`,...h.items.map(([id,n])=>c.darZona(consumible(id,n)))])}}}
 }
 
@@ -221,19 +221,19 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
 // Pesca: en los juncos de la Ribera; caña, peces y ventana en pesca.js. Minería: en las rocas de las Faldas y la Mina Honda.
 // Cada golpe cuesta 6 de Energía y tiempo; 2 golpes por veta y día. Cuanto más nivel, más y mejores piezas y menos fallos. Todo sin IA.
 {const MENAS=[[1,"mena_cobre","Mena de cobre","mena",4,"Común",.6,4],[2,"mena_hierro","Mena de hierro","mena",9,"Común",.35,7],[5,"mena_plata","Mena de plata","mena",24,"Poco común",.2,13],[7,"gema_bruta","Gema en bruto","gema",48,"Poco común",.1,20]];
- const nivelOficio=xp=>Math.min(10,1+Math.floor(Math.sqrt((xp||0)/6))),faltaXP=n=>6*n*n; // nivel n+1 desde 6·n² de XP
+ const TOPE_OFICIO={pesca:20},topeOficio=k=>TOPE_OFICIO[k]||10,nivelOficio=(xp,k)=>Math.min(topeOficio(k),1+Math.floor(Math.sqrt((xp||0)/6))),faltaXP=n=>6*n*n; // nivel n+1 desde 6·n² de XP
  const oficio=(E,k)=>{E.oficios=E.oficios||{};return E.oficios[k]=E.oficios[k]||{xp:0}};
  const usos=(E,c,max)=>{E.oficioUsos=E.oficioUsos||{};const dia=fecha(E.min).diaAbs,u=E.oficioUsos[c.k];if(!u||u.dia!==dia)E.oficioUsos[c.k]={dia,n:0};const r=E.oficioUsos[c.k];if(r.n>=max)return null;return r};
  const elegir=(lista,niv)=>{const ok=lista.filter(x=>x[0]<=niv),t=ok.reduce((s,x)=>s+x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1)),0);let r=Math.random()*Math.max(t,.01);for(const x of ok){r-=x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1));if(r<=0)return x}return ok[ok.length-1]};
- const subir=(E,k,xp,nom)=>{const o=oficio(E,k),a=nivelOficio(o.xp);o.xp+=xp;const b=nivelOficio(o.xp);return b>a?`Tu oficio de ${nom} sube al nivel ${b}.`:""};
- const estado=(E,k)=>{const o=oficio(E,k),n=nivelOficio(o.xp);return n>=10?"nivel 10 (máximo)":`nivel ${n} · ${o.xp}/${faltaXP(n)} XP`};
+ const subir=(E,k,xp,nom)=>{const o=oficio(E,k),a=nivelOficio(o.xp,k);o.xp+=xp;const b=nivelOficio(o.xp,k);return b>a?`Tu oficio de ${nom} sube al nivel ${b}.`:""};
+ const estado=(E,k)=>{const o=oficio(E,k),n=nivelOficio(o.xp,k);return n>=topeOficio(k)?`nivel ${n} (máximo)`:`nivel ${n} · ${o.xp}/${faltaXP(n)} XP`};
  window.oficioUtil={oficio,nivelOficio,usos,subir,estado}; // los usa la pesca
  function minar(o,c){const E=c.E,pj=E.pj,u=usos(E,c,2);if(!u)return c.aviso(o.texto+" Ya has sacado de esta veta lo que se podía hoy.",1);
   if(pj.energia<6)return c.aviso("Estás sin fuerzas para golpear la piedra. Descansa o come algo.",1);
-  pj.energia-=6;u.n++;c.pasar(25);const niv=nivelOficio(oficio(E,"mineria").xp);
+  pj.energia-=6;u.n++;c.tarea("mineria",25,()=>{const niv=nivelOficio(oficio(E,"mineria").xp);
   if(Math.random()<Math.max(.1,.38-niv*.035))return c.contarZona([`${o.texto} Golpeas con fuerza, pero solo sale grava. Minería: ${estado(E,"mineria")}.`]);
   const m=elegir(MENAS.map(x=>[x[0],x[1],x[6],x[7],x]),niv),d=m[4],n=1+(Math.random()<Math.min(.5,niv*.05)?1:0),sube=subir(E,"mineria",d[7]*n,"minero");
-  return c.contarZona([`${o.texto} Tu golpe abre la piedra.`,c.darZona({id:d[1],nombre:d[2],tipo:d[3],n,material:1,valor:d[4],rareza:d[5]}),`Minería: ${estado(E,"mineria")}.`,sube].filter(Boolean))}
+  return c.contarZona([`${o.texto} Tu golpe abre la piedra.`,c.darZona({id:d[1],nombre:d[2],tipo:d[3],n,material:1,valor:d[4],rareza:d[5]}),`Minería: ${estado(E,"mineria")}.`,sube].filter(Boolean))})}
  const decorarOficios=()=>{
   ["ribera_1","ribera_2","ribera_3"].forEach(id=>((MAPAS[id]||{}).objs||[]).filter(o=>o.tipo==="juncos"&&!o.usar).forEach(o=>{o.usar="pescar";o.texto=o.texto||"Aguas tranquilas entre los juncos."}));
   ["faldas_1","faldas_2","mina_1","mina_2"].forEach(id=>{const M=MAPAS[id];if(!M)return;(M.objs||[]).filter(o=>o.tipo==="roca"&&!o.usar&&o.x>=3&&o.x<=M.w-4&&o.y>=3&&o.y<=M.h-4).forEach(o=>{o.usar="minar";o.texto=o.texto||"Una veta asoma en la roca."})})};
@@ -283,13 +283,14 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
 
 // ---------- Secretos de la Cripta: pasadizos, trampas e inscripciones (talentos Rastreador de Ruinas, Ojo de Pastor y Lector de Piedras) ----------
 // Tres rocas tapan un pasadizo corto con algo dentro. Al tocarlas se busca una vez al día: 20 % + Perspicacia ÷ 2, +25 con Ojo de Pastor, +50 con Rastreador (tope 95 %).
-// Al entrar salta una trampa: 20 % de la Vida máxima (nunca mata), la mitad con Rastreador; con Ojo de Pastor, 50 % de verla a tiempo.
+// Al entrar salta una trampa: 20 % de la Vida máxima (nunca mata), la mitad con Rastreador; con Ojo de Pastor o siendo elfo (+25 como el Pastor), 50 % de verla a tiempo.
 // Las inscripciones solo las entiende un Lector de Piedras, y le enseñan los pasadizos de esa sala.
 {const PASADIZOS={"cripta_1:26,17":{cobre:40,items:[["pocion_menor",2]]},"cripta_2:27,14":{cobre:50,items:[["tonico_ene_menor",1],["tonico_mana_menor",1]]},"cripta_2:20,18":{cobre:60,items:[["pocion",1]]}};
  const INSCRIPCIONES={"cripta_1:13,15":["cripta_1:26,17","«Quien baje con sed, que mire tras la piedra del este»"],"cripta_2:12,14":["cripta_2:27,14","cripta_2:20,18","«Dos huecos dejó el albañil: uno frente a esta piedra, otro en mitad de la sala»"]};
  for(const k of [...Object.keys(PASADIZOS),...Object.keys(INSCRIPCIONES)]){const[m,p]=k.split(":"),[x,y]=p.split(",").map(Number),o=MAPAS[m].objs.find(o=>o.tipo==="roca"&&o.x===x&&o.y===y);
   o.usar=PASADIZOS[k]?"pasadizo":"inscripcion";o.texto=PASADIZOS[k]?"Una roca caída contra el muro.":"Una piedra con marcas gastadas, en una lengua antigua."}
- const chance=pj=>Math.min(95,20+pj.atr.per/2+(pj.talento==="Ojo de Pastor"?25:0)+(pj.talento==="Rastreador de Ruinas"?50:0));
+ const chance=pj=>Math.min(95,20+pj.atr.per/2+(pj.talento==="Ojo de Pastor"?25:0)+(pj.talento==="Rastreador de Ruinas"?50:0)+((RAZAS[pj.raza]||{}).oculto||0));
+ const avisaTrampa=pj=>pj.talento==="Ojo de Pastor"||!!(RAZAS[pj.raza]||{}).oculto;
  const ue=window.usarExtra;window.usarExtra=(o,c)=>{const E=c.E,pj=E.pj,S=E.secretos=E.secretos||{};
   if(o.usar==="inscripcion"){if(pj.talento!=="Lector de Piedras")return c.aviso(o.texto+" No la entiendes.",1);
    const l=INSCRIPCIONES[c.k],pistas=l.slice(0,-1);if(pistas.every(k=>S[k]==="visto"))return c.aviso("La inscripción dice: "+l[l.length-1]+".",1);
@@ -299,7 +300,7 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
   if(S[c.k]!=="visto"){if(S[c.k]===dia)return c.aviso(o.texto+" Hoy ya la miraste bien y no viste nada raro.",1);
    if(Math.random()*100>=chance(pj)){S[c.k]=dia;return c.contarZona([o.texto+" No ves nada raro."])}S[c.k]="visto"}
   c.unico();const lin=["Tras la roca hay un pasadizo estrecho."];
-  if(pj.talento==="Ojo de Pastor"&&Math.random()<.5)lin.push("Ves a tiempo un hilo tenso en el suelo y lo esquivas.");
+  if(avisaTrampa(pj)&&Math.random()<.5)lin.push("Ves a tiempo un hilo tenso en el suelo y lo esquivas.");
   else{const q=Math.min(pj.vida-1,Math.max(1,Math.round(recursos(pj).vida*(pj.talento==="Rastreador de Ruinas"?.1:.2))));pj.vida-=q;lin.push(`Pisas una losa suelta y salta una trampa: pierdes ${q} de Vida.`)}
   pj.cobre+=h.cobre;return c.contarZona([...lin,`Al fondo encuentras ${dinero(h.cobre)}.`,...h.items.map(([id,n])=>c.darZona(consumible(id,n)))])}}
 
