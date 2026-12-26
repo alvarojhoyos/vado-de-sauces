@@ -51,7 +51,7 @@ MAPAS.ph_plaza=(()=>{const m=mapaVacio(40,30);m.nombre="Prado Hondo";m.zona="ph_
  // corral: valla alrededor y hueco al sur
  for(let x=14;x<26;x++){obj(m,"valla_h",x,8);if(x<19||x>20)obj(m,"valla_h",x,15)}for(let y=9;y<15;y++){obj(m,"valla_v",14,y);obj(m,"valla_v",25,y)}
  obj(m,"yegua",17,11,fijo(17,11));obj(m,"yegua_torda",21,10,fijo(21,10));obj(m,"yegua",22,13,fijo(22,13));obj(m,"heno",16,14);obj(m,"heno",24,10);
- obj(m,"sauce",19,20,{solido:[[19,20],[20,20]],texto:"El Sauce del Viento. Todas sus ramas miran al sureste, y de cada una cuelgan cintas: una por cada niño nacido en Prado Hondo."});
+ alcorque(m,18,20);obj(m,"sauce",19,20,{solido:[[19,20],[20,20]],texto:"El Sauce del Viento. Todas sus ramas miran al sureste, y de cada una cuelgan cintas: una por cada niño nacido en Prado Hondo."});
  pon(m,"farol",[[13,17],[26,17],[13,22],[26,22]]);obj(m,"pozo",15,19);obj(m,"banco",23,22);obj(m,"banco",16,22);
  obj(m,"carro",36,16);obj(m,"yunque",35,20);pon(m,"barril",[[10,20],[2,27]]);obj(m,"cajas",36,27);obj(m,"heno",36,21);obj(m,"puesto_mercado",22,18);
  obj(m,"cartel",18,3,{texto:"Norte: Dehesa de las Yeguas. Más allá, las Colinas de los Túmulos."});obj(m,"cartel",37,12,{texto:"Este: Cañada del Carrizo. También se llega a las colinas siguiendo el arroyo."});

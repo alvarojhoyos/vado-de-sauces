@@ -78,7 +78,7 @@ MAPAS.rl_plaza=(()=>{const m=mapaVacio(40,30);m.nombre="Redeluna";m.zona="rl_pla
  edificio(m,"rl_tienda",3,26,6,4,{techo:"azul",pared:"madera",letrero:"saco",puerta:2},"Cebos Nasa");
  edificio(m,"rl_herreria",12,26,5,4,{techo:"rojo",pared:"piedra",letrero:"yunque",puerta:2,chimenea:3,letreroLado:"izq"},"Anzuelería de Ginebra");
  edificio(m,null,25,26,5,4,{techo:"paja",puerta:2});edificio(m,null,32,26,5,4,{techo:"rojo",pared:"madera",puerta:2});
- obj(m,"sauce",18,17,{solido:[[18,17],[19,17]],texto:"El sauce de Redeluna. Lo plantaron el primer día del pueblo nuevo, con un esqueje mojado que alguien traía en el puño."});
+ alcorque(m,18,17);obj(m,"sauce",18,17,{solido:[[18,17],[19,17]],texto:"El sauce de Redeluna. Lo plantaron el primer día del pueblo nuevo, con un esqueje mojado que alguien traía en el puño."});
  pon(m,"farol",[[16,13],[29,13],[25,19],[16,22]]);obj(m,"pozo",27,17,{texto:"Un pozo, a treinta pasos de un lago. «Es que del lago no bebemos», te explican. Nadie explica más."});pon(m,"banco",[[20,19],[27,14]]);
  pon(m,"red_colgada",[[19,3],[19,7],[25,3]],()=>({texto:"Una red colgada a la luna. Los nudos son distintos cada noche: así el agua no los aprende."}));
  obj(m,"barca",4,11);obj(m,"bote",12,11);obj(m,"puesto_mercado",24,16);pon(m,"barril",[[10,18],[35,10]]);obj(m,"cajas",24,8);obj(m,"yunque",18,26);
