@@ -93,7 +93,12 @@ class Codex {
         Directory.CreateDirectory(dir); cortado = false;
         var a = new List<string> { "exec", "--json", "--skip-git-repo-check", "--ignore-user-config", "--sandbox", "read-only", "--effort", "low", "-c", "approval_policy=\"never\"", "--no-subagents", "--cd", dir };
         if (!string.IsNullOrEmpty(modelo)) { a.Add("--model"); a.Add(modelo); }
-        foreach (var f in adjuntos) { a.Add("--image"); a.Add(f); }
+        // Codex parte --image por las comas: una ruta con coma (un grupo como «Redeluna, Lago Alto») se manda como copia en otra carpeta
+        for (int i = 0; i < adjuntos.Count; i++) {
+            string f = adjuntos[i];
+            if (f.Contains(",")) { var d = Path.Combine(Path.GetTempPath(), "taller-adjuntos"); Directory.CreateDirectory(d); var c = Path.Combine(d, i + "-" + Path.GetFileName(f).Replace(",", "")); File.Copy(f, c, true); f = c; }
+            a.Add("--image"); a.Add(f);
+        }
         a.Add("--color"); a.Add("never"); a.Add("-");
         string texto = prompt.StartsWith("Edita la PRIMERA") ? "$imagegen Genera UNA sola imagen con tu herramienta de generación de imágenes, pasándole TODAS las imágenes adjuntas, en el mismo orden, como imágenes de entrada para editar. No uses Python ni dibujes por código, ni la terminal, ni claves de API. Pásale el pedido de abajo entero, tal cual. Cuando salga la imagen, contesta solo «listo».\n\nPEDIDO:\n" + prompt : "$imagegen Usa UNA sola vez la herramienta integrada de generar imágenes, con las imágenes adjuntas como referencia de estilo o de personaje. " +
             "Pásale el pedido de abajo entero, tal cual, sin resumirlo ni añadir nada. Las imágenes adjuntas tienen que ir en la llamada como imágenes de referencia: si no van, el personaje sale distinto. No uses la terminal, no uses claves de API, no edites, copies ni muevas archivos y no repitas el dibujo. Cuando salga la imagen, contesta solo «listo».\n\nPEDIDO:\n" + prompt;
