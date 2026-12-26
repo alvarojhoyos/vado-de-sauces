@@ -30,7 +30,7 @@
  gremio:{mapa:"ho_gremio",recepcion:"cosme",maestro:"ignara",
   senas:"La Casa del Gremio es la grande de techo rojo que hay sobre el sauce. Tiene la puerta siempre abierta, para que salga la ceniza.",
   alta:"—Nombre, clase, firma. Perfecto. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Yo empezaría por los diablillos de la ladera. Son pequeños, muerden poco y riman con «cepillos». No sé por qué te cuento esto.",
-  consejo:"El concejo te ha dado una casa: cama, baúl y una escoba. La escoba es lo más importante. Barre cada mañana o la puerta no abre. Y a las diez, a cubierto: el Tirón apaga hasta las brasas."},
+  consejo:"El concejo ha puesto tu casa a tu nombre: cama, baúl y una escoba. La escoba es lo más importante. Barre cada mañana o la puerta no abre. Y a las diez, a cubierto: el Tirón apaga hasta las brasas."},
  tablon:["ho_diablillos","ho_ceniza","ho_ruda","ho_salamandras","ho_cangrejos"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"piedra",

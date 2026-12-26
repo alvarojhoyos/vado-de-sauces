@@ -30,7 +30,7 @@
  gremio:{mapa:"ps_gremio",recepcion:"fermin",maestro:"dorna",
   senas:"La Casa del Gremio es la de piedra con techo azul, en el barrio alto, a la izquierda.",
   alta:"—Ya está: tu nombre, en el libro. Aquí también lo grabamos en piedra, pero eso va con lista de espera. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Yo empezaría por las ratas de los bancales. Yo empezaría por irme a la playa, pero eso no está en el tablón.",
-  consejo:"Ah, y descansa. El concejo te ha dado una casa: cama, baúl y una pared que casi no cruje. Si te pilla la noche lejos, busca posada antes de las diez. El Tirón no perdona ni a los enanos."},
+  consejo:"Ah, y descansa. El concejo ha puesto tu casa a tu nombre: cama, baúl y una pared que casi no cruje. Si te pilla la noche lejos, busca posada antes de las diez. El Tirón no perdona ni a los enanos."},
  tablon:["ps_ratas","ps_zumba","ps_leche","ps_cabras","ps_lobos"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"piedra",

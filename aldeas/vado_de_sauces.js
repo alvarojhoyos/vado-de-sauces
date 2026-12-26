@@ -47,7 +47,7 @@
  gremio:{mapa:"gremio",recepcion:"lia",maestro:"hagen",
   senas:"La Casa del Gremio es la de piedra con techo azul, al noroeste de la plaza.",
   alta:"—¡Listo! Tu nombre ya está en el libro. Los trabajos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves aquí a cobrar. Empieza por algo fácil, ¿eh? Las ratas del granero de los Trigal no muerden tan fuerte.",
-  consejo:"Y un consejo de amiga: cuando acabes molido de pelear, duerme. El concejo te ha dado una casa aquí en la aldea, con su cama y su baúl. Y si andas lejos, busca una posada antes de las diez."},
+  consejo:"Y un consejo de amiga: cuando acabes molido de pelear, duerme. El concejo ha puesto tu casa a tu nombre, con su cama y su baúl. Y si andas lejos, busca una posada antes de las diez."},
  tablon:["ratas","chupa","carne","lobos","trasgos","grukk"],
  // Casas de los jugadores: usa las de la plaza que no tienen puerta y, hasta llegar a cuatro, levanta estas (x, y, ancho, alto, estilo). Ver casas.js.
  casas:[[2,14,5,4,{techo:"paja",pared:"madera",puerta:2,chimenea:3}],[14,25,5,4,{techo:"rojo",pared:"madera",puerta:2}]],
