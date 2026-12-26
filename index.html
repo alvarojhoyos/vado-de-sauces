@@ -110,7 +110,7 @@ canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixela
 .alerta{color:#f6b04a;font-weight:700}
 .barra{height:14px;background:#120b06;border-radius:4px;overflow:hidden}.barra i{display:block;height:100%;background:var(--acc);width:0}
 .duelo{display:flex;align-items:center;justify-content:center;gap:24px;background:#3a2a1a;border-radius:8px;padding:12px;margin:10px 0}.duelo canvas{width:96px;height:auto}
-.charla .retratos{display:flex;justify-content:space-around;background:#2a1f17;border-radius:8px;padding:10px;margin-bottom:10px}.charla .retratos canvas{width:112px;height:140px}
+.charla .retratos{display:flex;justify-content:space-around;background:#2a1f17;border-radius:8px;padding:10px;margin-bottom:10px}.charla .retratos canvas{width:144px;height:144px;image-rendering:pixelated}
 .papel{color:var(--mut);margin-top:-4px!important}
 .historial{background:var(--bg);border-radius:8px;padding:10px 12px;min-height:80px;max-height:260px;overflow:auto}
 .historial p{margin:6px 0;white-space:pre-line}.historial p.yo{text-align:right;color:#cfe3ff;font-style:italic}.historial p.nota-j{position:relative;color:var(--oro,#d8b45a);font-size:14px;padding-right:120px;min-height:34px}
@@ -147,7 +147,8 @@ body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1p
 .cine-ok{margin-top:10px}.cine-saltar{position:absolute;top:16px;right:16px}#modal.m-charla{position:fixed;inset:0;width:auto;max-height:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden}
 .ch-esc{position:relative;width:100%;height:100%;display:grid;place-items:center}
 .ch-caja{position:relative;width:min(100vw,177.7vh);aspect-ratio:16/9}.ch-caja canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.ch-pie{position:absolute;right:max(2vw,calc(50vw - 88.85vh + 2vh));bottom:2vh;width:min(720px,62vw);display:grid;gap:6px;animation:cineIn .3s}
+.ch-pie{position:absolute;left:50%;translate:-50% 0;bottom:2vh;width:min(720px,94vw);max-height:96vh;overflow:auto;display:grid;gap:6px;animation:cineIn .3s}
+#chRet{width:min(224px,34vh);height:auto;justify-self:center;image-rendering:pixelated}
 .ch-dialogo{background:linear-gradient(#2a1d12f0,#1a120af0);border:3px solid #6a4a2c;border-radius:10px;padding:10px 16px;color:#f3e2b8;min-height:96px}
 .ch-nom{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.ch-nom b{font:700 20px "Cinzel";color:#f6e39a}.ch-nom small{color:#cdb88a}.ch-nom .rel{margin-left:auto;font-size:13px}
 .ch-yo{margin:6px 0 0;color:#a8c8f0;font-style:italic;font-size:15px}.ch-yo:not(:empty)::before{content:"Tú: "}
@@ -236,7 +237,7 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .esc-menu .pag{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;white-space:nowrap}.esc-menu .pag button{padding:2px 12px;min-height:0}
 .pz-salir{position:absolute;top:12px;right:12px;z-index:3}.pesca .mini{height:17px;min-width:0}.pesca .mini span{font-size:12px;line-height:17px}.esc-yo .mini.ten i{background:#c98a2a}.esc-yo .mini.alta i{background:#d0453a}.esc-yo .mini.floja i{background:#7a8a94}.pesca .esc-yo .nota{grid-column:1/-1;margin:2px 0 0}.esc-menu .pz-tirar{grid-column:1/-1;font-size:clamp(18px,2vw,28px)}#escena.pesca.duelo .esc-info{visibility:hidden}#escena.pesca .ayuda-abrir{right:212px}body:has(#escena.pesca:not(.sale)):has(#cbBar) .pesca .ayuda-abrir{top:76px}.esc-menu .pz-acc{font-size:clamp(16px,1.7vw,24px);touch-action:manipulation}.esc-menu .pz-acc[aria-pressed=true]{background:#f0c860;color:#2a1c10;box-shadow:0 0 0 3px #fff6 inset}.pesca .esc-menu i img,.pesca .esc-yo img{width:24px;height:24px;vertical-align:middle;image-rendering:pixelated}body:has(#escena.pesca) #cbBar{bottom:auto;top:10px}body:has(#escena.pesca:not(.sale)):has(#cbBar) .pz-salir{top:76px}
 .fragua .esc-info .mal{color:#ff9a8a}.fragua .esc-menu>button span{display:flex;flex-direction:column;line-height:1.15}.fragua .esc-menu small{font-size:.75em;color:#f6e39a}.fragua .esc-menu>button:disabled{opacity:.35}.pz-fria{animation:pzfria .5s steps(2) infinite}@keyframes pzfria{50%{filter:brightness(1.9)}}body.mando [data-mando="0"] kbd,body.mando [data-mando="1"] kbd,body.mando [data-mando="2"] kbd,body.mando [data-mando="3"] kbd{font-size:0}body.mando [data-mando] kbd::after{font-size:13px}body.mando [data-mando="0"] kbd::after{content:"A"}body.mando [data-mando="1"] kbd::after{content:"B"}body.mando [data-mando="2"] kbd::after{content:"X"}body.mando [data-mando="3"] kbd::after{content:"Y"}
-.pz-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 20px}.pz-libro{max-width:1100px;margin:0 auto}.pz-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.pz-lista article{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:#e9d5a4;color:#2a1c10;border:2px solid #b8955a;border-radius:8px;padding:10px}.pz-lista article p{margin:3px 0}.pz-lista article .nota{color:#5a4226}.pz-lista .oculto{opacity:.8}.pz-lista canvas{image-rendering:pixelated}.pz-tabs{flex-wrap:wrap}.eq-t{margin:22px 0 8px}.eq-t small{font-weight:400;opacity:.85;margin-left:8px}.pz-lista.eq article{grid-template-columns:64px 1fr;align-items:start}.pz-lista.eq canvas{width:64px;height:64px}.eq-r{list-style:none;margin:4px 0;padding:0}.eq-r li::before{font-weight:700;margin-right:6px}.eq-r .si{color:#245a1c}.eq-r .si::before{content:"+"}.eq-r .no{color:#8a1f14}.eq-r .no::before{content:"−"}.pz-lista article .eq-tuya{color:#245a1c;font-weight:700}
+.pz-tabs{display:flex;justify-content:center;gap:8px;margin:0 0 20px}.pz-libro{max-width:1100px;margin:0 auto}.pz-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.pz-lista article{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:#e9d5a4;color:#2a1c10;border:2px solid #b8955a;border-radius:8px;padding:10px}.pz-lista article p{margin:3px 0}.pz-lista article .nota{color:#5a4226}.pz-lista .oculto{opacity:.8}.pz-lista canvas{image-rendering:pixelated}.pz-tabs{flex-wrap:wrap}.eq-t{margin:22px 0 8px}.eq-t small{font-weight:400;opacity:.85;margin-left:8px}
 .esc-fin{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(40px,7vw,90px) "Cinzel";color:#ffd060;text-shadow:0 5px 0 #000,0 0 30px #8e2f2a;z-index:6;animation:titulo 1.3s forwards;pointer-events:none}.esc-fin.derrota{color:#d0453a}.esc-fin.huida{color:#e4d6b4}
 /* ---- paneles a pantalla completa ---- */
 #libro{position:fixed;inset:0;z-index:12;background:rgba(5,4,2,.7);display:grid;place-items:center;padding:2vh 2vw}
@@ -267,26 +268,29 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 #contenido table.atr td{border-color:#5a4028}#contenido table.atr tr{cursor:help}#contenido table.atr tr:hover td{background:rgba(246,216,96,.08)}#contenido table.atr td small{color:#b8a47c;font-weight:400}
 [data-tip]{position:relative}[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:0;right:0;top:100%;z-index:5;background:#120c06;color:#f3e2b8;border:2px solid #d8b45a;border-radius:6px;padding:6px 10px;font-size:14px;font-weight:400;line-height:1.35;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.5)}
 #contenido .talento{background:rgba(0,0,0,.2)}
-.puntos{display:flex;align-items:center;gap:14px;margin-bottom:10px}.puntos b{font:700 48px "Cinzel";color:#f6d860;background:#120c06;border:3px solid #d8b45a;border-radius:50%;width:80px;height:80px;display:grid;place-items:center}
+.puntos{display:flex;align-items:center;gap:14px;margin-bottom:10px}.puntos b{font:700 48px "Cinzel";color:#f6d860;background:#120c06;border:3px solid #d8b45a;border-radius:50%;width:80px;height:80px;flex:none;display:grid;place-items:center}
 #contenido .habs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:10px;margin:8px 0 18px;list-style:none;padding:0}
 .hab{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:rgba(0,0,0,.25);border:2px solid #5a4028;border-radius:10px;padding:10px}
 .hab p{margin:4px 0 0!important;font-size:15px;color:#e8d8b0}.hab small{color:#b8a47c}.hab button{display:grid;font-size:14px;padding:6px 10px}.hab button small{font-size:12px;color:inherit;font-weight:400}.hab .max{color:#7de07a;font-size:13px}
 /* Árbol de habilidades en forma de sauce (T34) */
-.arbol-zona{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:16px;align-items:start}.arbol-zona .hoja-detalle{position:sticky;top:0}@media (max-width:760px){.arbol-zona{grid-template-columns:1fr}}
-.sauce-arbol{margin:0 auto 12px;width:100%;max-width:640px;container-type:inline-size}.sauce-lienzo{position:relative;margin-top:3cqw;aspect-ratio:1}
-.sauce-dib{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}.rama{display:contents}
-.rama header{position:absolute;transform:translate(-50%,0);width:19%;height:auto;min-height:0;margin:0;gap:0;align-content:start;display:grid;text-align:center;background:#1e140a;border:2px solid #5a4028;border-radius:8px;padding:.6cqw;line-height:1.25;z-index:1}
-.rama header b{font:700 clamp(10px,2.5cqw,16px) "Pixelify Sans",sans-serif;color:#f6d860;overflow-wrap:anywhere}.rama header small{font-size:clamp(9px,1.9cqw,12px);color:#b8a47c;overflow-wrap:anywhere}.rama header .cuenta{color:#a8d878}
-.hoja-h{--hoja:url(arte/arbol/hoja_viva.png);position:absolute;transform:translate(-50%,-50%);width:10%;aspect-ratio:1;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#d8e0c8;font:700 clamp(11px,3cqw,18px) "Pixelify Sans",sans-serif;cursor:pointer;z-index:2}
-.hoja-h::before{content:"";position:absolute;inset:0;background:var(--hoja) center/contain no-repeat;image-rendering:pixelated;z-index:-1}.hoja-h.volteada::before{transform:scaleX(-1)}
-.hoja-h canvas{width:50%;height:50%;image-rendering:pixelated}.hoja-h i{position:absolute;right:6%;bottom:6%;font:700 clamp(9px,1.7cqw,11px) "Pixelify Sans",sans-serif;font-style:normal;background:#120c06;color:#f6d860;border:1px solid #d8b45a;border-radius:6px;padding:0 3px}
-.hoja-h em{position:absolute;left:50%;top:82%;transform:translateX(-50%);font:400 clamp(9px,1.6cqw,10px) system-ui,sans-serif;font-style:normal;color:#e8dcc0;background:#120c06;border-radius:5px;padding:0 3px;white-space:nowrap}
-.hoja-h.puede{--hoja:url(arte/arbol/hoja_dorada.png);animation:brota 1.6s ease-in-out infinite}.hoja-h.abierta,.hoja-h.sellada,.hoja-h.dormida{--hoja:url(arte/arbol/hoja_dormida.png)}
-.hoja-h.abierta::before{filter:brightness(1.35)}.hoja-h.sellada::before{opacity:.85}.hoja-h.dormida::before{opacity:.5}
-.hoja-h.pasiva canvas{outline:2px dotted #f3e2b8;outline-offset:2px;border-radius:50%}
+#libro[data-tema=habilidades] .hoja{max-width:1900px}
+.arbol-zona{display:grid;grid-template-columns:clamp(190px,14vw,260px) minmax(0,1fr) clamp(220px,17vw,290px);gap:16px;align-items:start}.arbol-info,.arbol-zona .hoja-detalle{position:sticky;top:0}
+@media (max-width:1400px){.arbol-zona{grid-template-columns:minmax(0,1fr) minmax(220px,260px)}.arbol-zona .sauce-arbol{max-width:max(560px,calc((100vh - 270px)*1.6))}.arbol-info{display:contents}.arbol-info>*{grid-column:1/-1}.arbol-info>.nota{order:1}}@media (max-width:760px){.arbol-zona{grid-template-columns:1fr}.arbol-zona .hoja-detalle{position:static}}
+/* El árbol ocupa el ancho que haya sin que la copa se salga por abajo; las raíces (sin hojas) se funden. */
+.sauce-arbol{margin:0 auto;width:100%;max-width:max(560px,calc((100vh - 170px)*1.6));container-type:inline-size}.sauce-lienzo{position:relative;margin-top:max(48px,7.5cqw);margin-bottom:-15.5cqw;aspect-ratio:1.4}
+.sauce-dib{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;-webkit-mask-image:linear-gradient(#000 62%,transparent 78%);mask-image:linear-gradient(#000 62%,transparent 78%)}.rama{display:contents}
+.rama header{position:absolute;transform:translate(-50%,-100%);width:19%;height:auto;min-height:0;margin:0;gap:0;align-content:start;display:grid;text-align:center;background:#1e140a;border:2px solid var(--clase);border-radius:8px;padding:.6cqw;line-height:1.25;z-index:1}
+.rama header b{font:700 clamp(10px,2.5cqw,20px) "Pixelify Sans",sans-serif;color:var(--clase);overflow-wrap:anywhere}.rama header small{font-size:clamp(9px,1.7cqw,14px);color:#b8a47c;overflow-wrap:anywhere}.rama header .cuenta{color:#a8d878}
+.hoja-h{--hoja:url(arte/arbol/hoja_viva.png);position:absolute;transform:translate(-50%,-50%);width:6.25%;aspect-ratio:1;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#d8e0c8;font:700 clamp(11px,3cqw,18px) "Pixelify Sans",sans-serif;cursor:pointer;z-index:2}
+.hoja-h::before{content:"";position:absolute;inset:0;background:var(--hoja) center/contain no-repeat;image-rendering:pixelated;z-index:-1;transform:rotate(var(--giro,0deg))}
+.hoja-h canvas{width:50%;height:50%;image-rendering:pixelated;border-radius:50%;box-shadow:0 0 0 2px var(--clase),0 0 0 3px #120c06}.hoja-h>span{color:var(--clase);text-shadow:0 1px 2px #000}.hoja-h i{position:absolute;right:6%;bottom:6%;font:700 clamp(9px,1.7cqw,15px) "Pixelify Sans",sans-serif;font-style:normal;background:#120c06;color:#f6d860;border:1px solid #d8b45a;border-radius:6px;padding:0 3px}
+.hoja-h em{position:absolute;left:50%;top:82%;transform:translateX(-50%);font:400 clamp(9px,1.6cqw,14px) system-ui,sans-serif;font-style:normal;color:#e8dcc0;background:#120c06;border-radius:5px;padding:0 3px;white-space:nowrap}
+.hoja-h.puede{animation:brota 1.6s ease-in-out infinite}.hoja-h.puede::before{filter:brightness(1.15) drop-shadow(0 0 3px #f6d860)}
+.hoja-h.abierta::before{filter:saturate(.8) brightness(.85)}.hoja-h.sellada::before{filter:saturate(.6) brightness(.55)}.hoja-h.dormida::before{filter:saturate(.4) brightness(.45)}
 .hoja-h.sel{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #f3e2b8);z-index:3}.hoja-h:focus-visible{outline:3px solid #f6d860}
-.sauce-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}.sauce-mas .hoja-h{position:relative;transform:none;width:10%}
-@keyframes brota{50%{filter:drop-shadow(0 0 6px #f6d860)}}@media (prefers-reduced-motion:reduce){.hoja-h.puede{animation:none;filter:drop-shadow(0 0 4px #f6d860)}}
+.sauce-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}.sauce-mas{position:relative}.sauce-mas .hoja-h{position:relative;transform:none;width:6.25%}.sauce-leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px;font-size:14px}.sauce-leyenda span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--clase);border:1px solid #120c06}
+@keyframes brota{50%{filter:drop-shadow(0 0 6px #f6d860)}}@media (prefers-reduced-motion:reduce){.hoja-h.puede{animation:none}}
+@media (max-width:760px){.sauce-arbol .hoja-h{width:8.5%}.hoja-h canvas{width:60%;height:60%}}
 canvas.ico.grande{width:48px;height:48px}
 .inv3 .ranuras{display:grid;grid-template-areas:". a2 ." "b1 b2 b3" "c1 c2 c3" "d1 d2 d3";grid-template-columns:repeat(3,1fr);gap:8px}
 .inv3 #mini{width:100%;height:auto;max-height:130px;object-fit:contain;image-rendering:pixelated}
@@ -354,6 +358,30 @@ header{border-bottom:3px solid var(--oro-osc);box-shadow:0 2px 0 var(--borde-osc
 /* ---- celular (en PC no cambia nada) ---- */
 body{height:100dvh}
 #tactil{display:none}
+/* Rareza: borde del icono (gris, verde, azul, morado, amarillo) */
+[data-rar="0"]{--rar:#a8a8a8}[data-rar="1"]{--rar:#56c456}[data-rar="2"]{--rar:#4a90f0}[data-rar="3"]{--rar:#b066e6}[data-rar="4"]{--rar:#f5c530}
+canvas.ico[data-rar],.art[data-rar] canvas.ico,.det-cab[data-rar] canvas.ico,.esc-menu .fila-h[data-rar] canvas,.cb-ico[data-rar] canvas{border:2px solid var(--rar);box-shadow:0 0 6px -1px var(--rar)}
+.ranura[data-rar],.celda[data-rar],.pj-slot[data-rar],.inv3 .ranura[data-rar],.inv3 .celda[data-rar]{border:2px solid var(--rar)!important;box-shadow:inset 0 0 10px -3px var(--rar)}
+.inv3 .sel{outline:3px solid #fff3c4;outline-offset:1px}
+/* Los textos del juego no se seleccionan con el ratón; los campos donde se escribe o se copia, sí */
+body{user-select:none;-webkit-user-select:none}input,textarea,[contenteditable],.copiable{user-select:text;-webkit-user-select:text}
+/* Menús: que ocupen la pantalla en vez de dejar media en blanco */
+#modal.ancho{width:min(1300px,96vw)}.lista-t{max-height:60vh}
+.tienda .art{grid-template-columns:auto minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto}
+#contenido .pj3,#contenido .inv3{min-height:100%;align-items:stretch}
+@media(min-width:701px){#contenido .inv3{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)}}
+.inv3 .ranura,.inv3 .celda{min-height:56px}
+.inv3 .celda canvas.ico,.inv3 .ranura canvas.ico{width:58%;height:auto;max-width:64px}
+.inv3 #mini{max-height:220px}
+#contenido .pj-cuerpo{max-width:320px}
+#contenido .diario{max-width:none;min-height:100%;columns:2 420px;column-gap:40px}
+#contenido .diario>h2{column-span:all}#contenido .diario h3{break-after:avoid;margin-top:0}
+#contenido .diario .encargo,#contenido .diario li,#contenido .diario details{break-inside:avoid}
+#contenido .reg-p>ul{columns:2 420px;column-gap:40px}#contenido .reg-p>ul li{break-inside:avoid}
+#contenido .rel-l .rels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:10px;margin:0 0 12px}
+#contenido .rel-l .rels li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:start;margin:0;padding:10px;border:2px solid #5a4028;border-radius:8px;background:rgba(0,0,0,.22)}
+.rel-l canvas[data-ret]{width:88px;height:88px;image-rendering:pixelated;border:2px solid #a8844a;border-radius:8px;background:#120c06}
+.rel-l .rel{flex-wrap:wrap}
 @media(pointer:coarse){
  #dockMenu{display:none!important}#tactil{display:block}kbd{display:none}
  .cruz{position:absolute;left:10px;bottom:84px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);z-index:2}
@@ -391,7 +419,7 @@ body{height:100dvh}
 @media(orientation:portrait) and (max-width:700px){
  #escena{place-items:start center}
  #modal.m-charla{overflow:auto}.ch-esc{display:block}.ch-caja{width:100vw}
- .ch-pie{position:static;width:auto;padding:8px}.ch-dialogo{min-height:0}
+ .ch-pie{position:static;translate:none;width:auto;max-height:none;padding:8px}.ch-dialogo{min-height:0}
  .esc-pie{position:fixed;top:56.25vw;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);padding:8px;gap:8px;background:#140e08}
  .esc-menu{grid-column:1/-1;grid-row:2}
  .esc-yo,.esc-info,.esc-menu>button,.esc-menu .fila-h{font-size:14px}
@@ -562,6 +590,7 @@ pez_barbo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAA
 <script src="senales.js"></script>
 <script src="rumbos.js"></script>
 <script src="explorar.js"></script>
+<script src="ritmo.js"></script>
 <script src="jefes.js"></script>
 <script src="regreso.js"></script>
 <script src="escenas.js"></script>
@@ -587,6 +616,7 @@ pez_barbo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAA
 <script src="probador.js"></script>
 <script src="admin.js"></script>
 <script src="red.js"></script>
+<script src="despejar.js"></script>
 <script src="juego.js"></script>
 <script>
 // Sonido del juego (bloque propio, independiente de juego.js): ambiente por código, música opcional por área, volumen/silencio en ⚙ y el drone del Tirón.

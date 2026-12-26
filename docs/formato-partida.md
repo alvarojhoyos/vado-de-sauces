@@ -33,6 +33,8 @@ El importador exige: `pj` (objeto) con `nombre` (texto), `clase` (una de `CLASES
 
 `id` identifica la partida. Si falta, se crea uno al importar.
 
+`descanso` (opcional) es la última aldea donde el personaje descansó o durmió: al caer despierta en su posada. Sin él, despierta en la de su `aldea`.
+
 Desde el 18-12-2026 (T41) la partida guarda además `aldea` (aldea de origen; hoy siempre `"vado_de_sauces"`) y `v` (versión de los datos de la partida, hoy `1`). Una partida sin estos campos es anterior: al cargarla o importarla pasa a `aldea: "vado_de_sauces"` y `v: 1`. `v` es distinta de `version`: `version` es la del archivo de intercambio; `v`, la de la partida que guarda el juego.
 
 ## 3. Huella (integridad, no autenticación)

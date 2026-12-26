@@ -18,7 +18,7 @@
   alta:"—Número uno. Enhorabuena, es usted el número uno. De la segunda serie. Los encargos, en el tablón: elija, solicite, cumpla y vuelva a hacer cola para cobrar.",
   consejo:"Para dormir, Doña Úrsula. Lea las normas antes de sentarse. La norma primera es no sentarse."},
  tablon:["au_mastines","au_espantajos","au_desertores","au_paja","au_correo"],
- posada:{mapa:"au_posada",npc:"ursula",nombre:"Las Cuatro Camas",cuida:"Doña Úrsula te subió en brazos. Hay una norma que lo prohíbe.",despierta:[6,7]},
+ posada:{mapa:"au_posada",npc:"ursula",nombre:"Las Cuatro Camas",cuida:"Doña Úrsula te subió en brazos. Hay una norma que lo prohíbe.",despierta:[5,6]},
  comida:"clara",
  sello:" de Aurelia",
 

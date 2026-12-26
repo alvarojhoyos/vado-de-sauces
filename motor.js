@@ -120,7 +120,7 @@ function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secunda
  for(const[v,n]of Object.entries(m))if(e[v]){e[n]=e[v];delete e[v]}
  for(const[k,it]of Object.entries(e)){it.ranura=it.ranura||(k.startsWith("anillo")?"anillo":k);if(it.inicial===undefined&&it.nivel===1&&it.rareza==="Común"&&["arma","cuerpo","secundaria"].includes(k))it.inicial=1;if(k==="arma")it.dosManos=esDosManos(it);if(k==="cuello"&&!it.tipo)it.tipo="amuleto"}}
 function aBolsa(pj,it){if(it.unica)(pj.unicas=pj.unicas||{})[it.unica]=1; // ya la tuviste: la tienda no la vuelve a ofrecer
- if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1; // lo que ya has tenido en las manos: libro de armas y armaduras (estilos.js)
+ if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1; // lo que ya has tenido en las manos: la forja solo repite estilos conocidos
  const ig=it.id&&it.kg===undefined&&pj.inventario.find(i=>i.id===it.id&&i.kg===undefined);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
 // Devuelve un texto de error o null si se pudo.
 function quitar(pj,r){const it=pj.equipo[r];if(!it)return null;if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];return null}

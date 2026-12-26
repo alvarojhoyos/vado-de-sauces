@@ -28,6 +28,11 @@ const hallado=(E,h)=>h.propio?!!(E&&E.pj&&(E.pj.aventura||{})[h.id]):!!(E&&E.his
 const hallazgoToca=(E,h)=>(!h.toca||!!h.toca(E))&&(!h.mes||(E&&E.plazo||0)>=h.mes); // los indicios de senales.js solo existen desde su mes
 const hallazgoPend=(E,o)=>{const h=hallazgoPor(o.usar);return!!h&&!hallado(E,h)}; // para el brillo del mapa
 const sucesoPor=u=>u&&u.startsWith("suc_")?SUCESOS.find(h=>"suc_"+h.id===u):undefined;
+// ---- con qué se activa (Alvaro, 26-12-2026: nada de objetos porque sí) ----
+// Un árbol no aparece ni desaparece: el suceso usa uno que ya está en el mapa.
+SUCESOS.forEach(s=>{if(["pino","roble","palmera"].includes(s.tipo))delete s.pone});
+// Las llegadas, el correo y la campana no dejan objeto (s.anda): al entrar en su mapa viene andando un vecino a contarlo (visitaBuscar, juego.js). La yegua sí está: es un animal.
+SUCESOS.forEach(s=>{if(s.cuando&&s.id!=="lle_ph_yegua"&&(s.cuando.llegar||s.id.endsWith("_e_correo")||s.id==="rl_e_campana"))s.anda=Object.keys(s.dicen||{})});
 // ---- subtramas de cada jugador, consecuencias de todos ----
 // H.hechas y H.flags cuentan lo que ya ocurrió en el mundo; en red, H.viv dice qué historias y sucesos ha vivido este jugador. Solo o sin H.viv, es lo mismo.
 const vivido=(E,k)=>{const H=E&&E.hist;return!!H&&(E.multi&&H.viv?!!H.viv[k]:!!(H.hechas[k]||H.flags[k]))};
@@ -42,7 +47,7 @@ const estadoMio=S=>S.vive?{...S,flags:Object.fromEntries(Object.entries(S.flags)
 const estadoPleno=S=>({...S,nivel:Infinity,grupo:Infinity,dia:Infinity,etapa:Infinity,min:Infinity,combates:Infinity,noche:Infinity,oro:Infinity,favores:Infinity,peces:Infinity,pez:()=>Infinity,gremio:true,hechas:{includes:()=>true},rel:()=>Infinity,mat:()=>Infinity,fue:()=>true,tiene:()=>Infinity,
  flags:{...S.flags,...Object.fromEntries(HALLAZGOS.map(h=>["hallo_"+h.id,1]))}});
 // ---- eventos (sucesos con «cuando») ----
-const EVENTOS=SUCESOS.filter(s=>s.cuando),EV_PAUSA=720; // minutos de juego entre el final de un evento y el principio del siguiente
+const EVENTOS=SUCESOS.filter(s=>s.cuando),EV_PAUSA=1440; // minutos de juego entre el final de un evento y el principio del siguiente
 const eventoVivo=(s,f)=>!!f["ev_"+s.id]&&!f["suc_"+s.id]&&!f["suc_"+s.id+"_pasa"];
 const eventoHora=(s,h)=>{const q=s.cuando.horas;return!q||(q[0]<q[1]?h>=q[0]&&h<q[1]:h>=q[0]||h<q[1])};
 const azarDe=t=>{let n=2166136261;for(const c of t)n=Math.imul(n^c.charCodeAt(0),16777619);n^=n>>>13;n=Math.imul(n,1540483477);return((n^n>>>15)>>>0)%100}; // 0-99, siempre igual para el mismo texto
@@ -60,7 +65,7 @@ const ponerCriaturas=()=>EVENTOS.forEach(s=>(s.criaturas||[]).forEach((c,i)=>{co
 ponerCriaturas();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerCriaturas()}} // también sobre los mapas del editor
 // ¿Puede ocurrir ahora? S = estado de la partida (histEstado). Un jefe vencido vale para todos (S.cayo). Lo que se exige debe haberlo vivido este jugador; lo que lo impide mira el mundo entero.
 const sucesoReq=(s,M)=>(s.req||[]).every(k=>M.flags[k]||M.flags["hallo_"+k]||M.flags["suc_"+k]);
-const sucesoToca=(s,S0)=>{const S=S0.cayo?{...S0,vencido:S0.cayo}:S0,f=S.flags,M=estadoMio(S);return(!s.cuando||eventoVivo(s,f)&&eventoHora(s,S.h))&&!f["suc_"+s.id]&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,M)&&(!s.si||!!s.si(S)&&!!s.si(M))};
+const sucesoToca=(s,S0)=>{const S=S0.cayo?{...S0,vencido:S0.cayo}:S0,f=S.flags,M=estadoMio(S);return(!s.cuando||eventoVivo(s,f)&&eventoHora(s,S.h))&&turnoDe(S,s)&&!f["suc_"+s.id]&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,M)&&(!s.si||!!s.si(S)&&!!s.si(M))};
 // Lo decidió otro jugador y a mí me falta enterarme.
 const sucesoAjeno=(s,S)=>!!(S.flags["suc_"+s.id]&&S.vive&&!S.vive("suc_"+s.id)&&sucesoReq(s,estadoMio(S)));
 const sucesoYa=(s,S)=>typeof s.ya==="string"?s.ya:(s.ya.find(([c])=>!c||(typeof c==="function"?c(S):S.flags[c]))||["",""])[1];
@@ -80,7 +85,7 @@ const hallazgoLista=E=>HALLAZGOS.filter(h=>hallado(E,h)).map(h=>({tema:h.tema,ma
 // cabe: con el jugador ya dentro, qué casillas están lejos de la gente.
 function cambiosMapa(E,id,solidosDe,S,cabe){const M=MAPAS[id];if(!M)return;
  const tapado=(x,y)=>!M.suelo[y]||!M.suelo[y][x]||[...(M.puertas||[]),...(M.npcs||[])].some(p=>p.x===x&&p.y===y)||M.objs.some(o=>!o.cambio&&solidosDe(o).some(([a,b])=>a===x&&b===y)); // en un mapa editado puede no haber sitio
- const puesto=s=>s.pone&&s.mapa===id&&S&&(S.flags["suc_"+s.id]?sucesoAjeno(s,S)||s.queda&&(s.queda===1||S.flags[s.queda]):sucesoToca(s,S));
+ const puesto=s=>s.pone&&!s.anda&&s.mapa===id&&S&&(S.flags["suc_"+s.id]?sucesoAjeno(s,S)||s.queda&&(s.queda===1||S.flags[s.queda]):sucesoToca(s,S));
  const son=[...CAMBIOS.filter(c=>c.mapa===id&&E.hist&&E.hist.mundo&&E.hist.mundo[c.mundo]),...SUCESOS.filter(puesto),...HALLAZGOS.filter(h=>h.pone&&h.mapa===id&&hallazgoToca(E,h))].filter(c=>(!c.conArte||ARTE["obj_"+c.mundo])&&!tapado(c.x,c.y)&&(!cabe||M.objs.some(o=>o.cambio===c)||cabe(c.x,c.y))),hay=M.objs.filter(o=>o.cambio);
  if(son.length===hay.length&&hay.every(o=>son.includes(o.cambio)))return;
  M.objs=M.objs.filter(o=>!o.cambio);son.forEach(c=>obj(M,c.tipo,c.x,c.y,c.cuenta?{texto:c.op?c.tema:c.ya,usar:(c.op?"suc_":"hallo_")+c.id,cambio:c}:{texto:c.texto,cambio:c}));M.listo=0}

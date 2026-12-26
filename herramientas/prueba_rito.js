@@ -6,7 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 const abrir=async id=>{const p=await b.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>errs.push(e.message));await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));
  await p.goto(`http://localhost:${srv.address().port}/index.html?aldea=${id}`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida);return p};
 const p0=await abrir('vado_de_sauces');const ids=await p0.evaluate(()=>Object.keys(ALDEAS));await p0.close();
-await Promise.all(ids.map(async id=>{const p=await abrir(id);await p.click('[data-t=quien]');await p.fill('#nombre','Prueba');await p.evaluate(()=>document.querySelector('[data-r]').click());await p.click('#rito');await p.waitForSelector('.cine');
+await Promise.all(ids.map(async id=>{const p=await abrir(id);await p.click('[data-t=quien]');await p.fill('#nombre','Prueba');await p.evaluate(()=>document.querySelector('[data-r]').click());await p.click('#rito');await p.waitForSelector('.presenta');await p.click('.presenta .cine-saltar');await p.evaluate(()=>{const o=_dbg.E.antesDelRito&&_dbg.mapa.objs.find(o=>o.tipo==='sauce');if(o)_dbg.ruta=_dbg.bfs(o.x,o.y)});await p.waitForSelector('.cine');
  for(let i=0;i<30&&!await p.$('.cine-narr');i++){await p.evaluate(()=>{const c=document.querySelector('.cine-saltar');if(c)c.click()});await p.waitForTimeout(80)}
  const t=await p.evaluate(()=>(document.querySelector('.cine-narr')||{}).textContent||''),n=await p.evaluate(()=>NPCS[ALDEA.rito.oficia].nombre);
  ok(t.startsWith(n+' te mira')&&!t.includes('{'),`${id}: «${t.slice(0,60)}…»`);

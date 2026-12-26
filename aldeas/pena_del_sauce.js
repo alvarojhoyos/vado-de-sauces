@@ -30,11 +30,11 @@
  gremio:{mapa:"ps_gremio",recepcion:"fermin",maestro:"dorna",
   senas:"La Casa del Gremio es la de piedra con techo azul, en el barrio alto, a la izquierda.",
   alta:"—Ya está: tu nombre, en el libro. Aquí también lo grabamos en piedra, pero eso va con lista de espera. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Yo empezaría por las ratas de los bancales. Yo empezaría por irme a la playa, pero eso no está en el tablón.",
-  consejo:"Ah, y descansa. El concejo te ha dado una casa: cama, baúl y una pared que casi no cruje. Si te pilla la noche lejos, busca posada antes de las diez. El Tirón no perdona ni a los enanos."},
+  consejo:"Ah, y descansa. El concejo ha puesto tu casa a tu nombre: cama, baúl y una pared que casi no cruje. Si te pilla la noche lejos, busca posada antes de las diez. El Tirón no perdona ni a los enanos."},
  tablon:["ps_ratas","ps_zumba","ps_leche","ps_cabras","ps_lobos"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"piedra",
- posada:{mapa:"ps_posada",npc:"runa",nombre:"El Descansillo",cuida:"Runa te vendó sin decir una palabra y luego te riñó con tres.",despierta:[6,7]},
+ posada:{mapa:"ps_posada",npc:"runa",nombre:"El Descansillo",cuida:"Runa te vendó sin decir una palabra y luego te riñó con tres.",despierta:[5,6]},
  comida:"tome",
  sello:" de Zuncho",
 
@@ -128,7 +128,7 @@
  rutinas:{
   kili:{mapa:"ps_plaza",puesto:[16,19],radio:3,casa:[33,20]},
   vera:{mapa:"ps_plaza",puesto:[24,16],radio:5,casa:[14,8]},
-  pocho:{mapa:"ps_plaza",puesto:[15,16],radio:4,casa:[25,27],tarde:{desde:19,hasta:22,mapa:"ps_taberna",pos:[8,6]}}},
+  pocho:{mapa:"ps_plaza",puesto:[15,16],radio:4,casa:[25,27],tarde:{desde:19,hasta:22,mapa:"ps_taberna",pos:[7,5]}}},
  companeros:{
   dorna:{conf:4,favor:1,poder:12,si:"—Voy. Alguien tiene que mirar el techo mientras tú miras al frente.",no:"—Todavía no sé si aguantas peso.",favor:"—Primero un encargo. Luego hablamos de paredes.",adios:"—Me quedo aquí. Tengo una piedra que vigilar.",clase:{c:"custodio",arma:"maza",arm:"malla"}},
   runa:{conf:4,favor:1,poder:11,si:"—Por fin. Me estaba oxidando detrás del mostrador.",no:"—No te conozco lo suficiente para que me salves. Ni al revés.",favor:"—Hazme un favor antes y cierro la posada una tarde.",adios:"—Vuelvo a las camas. Alguien habrá roncado gratis.",clase:{c:"guerrero",arma:"hacha",arm:"cuero"}},
