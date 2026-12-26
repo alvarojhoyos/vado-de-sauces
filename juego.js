@@ -400,7 +400,7 @@ function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
  const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||ALDEA.centro):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
  if(aqui){const[px,py]=MAPAS[E.mapa].interior?(pfu?[pfu.x,pfu.y+1]:[0,0]):[jugador.x,jugador.y];
   x.fillStyle="#8e2f2a";x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.arc(px*T+16,py*T+16,13,0,7);x.fill();x.stroke()}
- $("contenido").innerHTML=`<div class="pergamino"><h2>${esc(m.nombre)}</h2>${navPartes(id,E.visto)}<canvas id="mloc" class="mloc"></canvas><p>Lo que aún no has recorrido sigue en sombra.${aqui?" El punto naranja eres tú.":""}</p><button id="ok" class="sec">◀ Volver al valle <kbd>Esc</kbd></button></div>`;
+ $("mapaCaja").innerHTML=`<div class="pergamino"><h2>${esc(m.nombre)}</h2>${navPartes(id,E.visto)}<canvas id="mloc" class="mloc"></canvas><p>Lo que aún no has recorrido sigue en sombra.${aqui?" El punto naranja eres tú.":""}</p><button id="ok" class="sec">◀ Volver al valle <kbd>Esc</kbd></button></div>`;
  const d=$("mloc");d.width=c.width;d.height=c.height;d.getContext("2d").drawImage(c,0,0);$("ok").onclick=()=>{mapaAbierto=null;actualizarPanel()};document.querySelectorAll("[data-parte]").forEach(b=>b.onclick=()=>{mapaAbierto=b.dataset.parte;actualizarPanel()})}
 // Pantalla de carga breve al cambiar de zona, para que no parezca congelado.
 function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.className="carga";d.innerHTML=`<p>${esc(nombre)}</p><div class="barra"><i></i></div>`;document.body.append(d);{const q=document.createElement("canvas");q.width=q.height=32;q.className="ico";q.getContext("2d").drawImage(ICONO("reloj_arena"),0,0);d.prepend(q)}
@@ -1135,11 +1135,11 @@ function actualizarHUD(){if(!E)return;if(E.pj.guiso&&E.min>=E.pj.guiso.hasta)del
  barra("bv",E.pj.vida,r.vida);barra("bm",E.pj.mana,r.mana);barra("be",E.pj.energia,r.energia);}
 // ---------- paneles a pantalla completa (se abren con teclas o con la barra de abajo) ----------
 const PANELES=[["personaje","Personaje","KeyC","C"],["habilidades","Habilidades","KeyH","H"],["inventario","Inventario","KeyI","I"],["misiones","Misiones","KeyJ","J"],["bestiario","Bestiario","KeyB","B"],["mapa","Mapa","KeyM","M"],["registro","Registro","KeyR","R"],["relaciones","Relaciones","KeyN","N"]];
-let pestana=null,pagBest=0,mapaAbierto=null,selInv=null;
+let pestana=null,pagBest=0,mapaAbierto=null,mapaPop=null,selInv=null; // mapaPop: aldea, pueblo o ciudad abierta sobre el mapa grande
 function abrirPanel(p){if(CB)return;if(bloqueo&&!bloqueo.panel)return;if(pestana===p){if(!PROBADOR)cerrarPanel();return}
  const nuevo=!pestana;pestana=p;bloqueo={panel:1};teclas={};ruta=[];$("libro").hidden=false;$("libro").dataset.tema=p;if(nuevo){$("libro").classList.remove("abre");void $("libro").offsetWidth;$("libro").classList.add("abre")}
- if(p!=="mapa")mapaAbierto=null;actualizarPanel()}
-function cerrarPanel(){pestana=null;bloqueo=null;$("libro").hidden=true;selInv=null}
+ if(p!=="mapa")mapaAbierto=mapaPop=null;actualizarPanel()}
+function cerrarPanel(){pestana=null;mapaAbierto=mapaPop=null;bloqueo=null;$("libro").hidden=true;selInv=null}
 $("dock").innerHTML=PANELES.map(([k,t,,l])=>`<button data-p="${k}"><canvas width="32" height="32" data-dk="${k}"></canvas><span>${t}</span><kbd>${l}</kbd></button>`).join("")+`<button id="dockMenu"><b aria-hidden="true">⚙</b><span>Menú</span><kbd>Esc</kbd></button>`;
 $("dockMenu").onclick=()=>{if(bloqueo&&bloqueo.panel)cerrarPanel();if(!bloqueo)abrirOpciones()};
 $("dock").querySelectorAll("canvas").forEach(c=>c.getContext("2d").drawImage(ICONO({personaje:"tela",habilidades:"baculo",inventario:"racion",misiones:"pergamino",bestiario:"libro",registro:"gema",mapa:"mapa",relaciones:"amuleto"}[c.dataset.dk]),0,0));
@@ -1148,7 +1148,7 @@ document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>
 $("libroX").onclick=cerrarPanel;
 addEventListener("keydown",e=>{if(!E||CB||e.target.closest("input,textarea"))return;const p=PANELES.find(x=>x[2]===e.code);
  if(p&&(!bloqueo||bloqueo.panel)){abrirPanel(p[0]);e.preventDefault();return}
- if(bloqueo&&bloqueo.panel){if(e.code==="Escape"){if(mapaAbierto){mapaAbierto=null;actualizarPanel()}else cerrarPanel()}
+ if(bloqueo&&bloqueo.panel){if(e.code==="Escape"){if(mapaAbierto||mapaPop){if(mapaAbierto)mapaAbierto=null;else mapaPop=null;actualizarPanel()}else cerrarPanel()}
   if(pestana==="bestiario"&&(e.code==="ArrowRight"||e.code==="ArrowLeft")){pagBest+=e.code==="ArrowRight"?1:-1;actualizarPanel()}}},true);
 const tip=t=>` data-tip="${esc(t)}"`;
 const relAbiertos=new Set();
@@ -1175,7 +1175,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
  if(pestana==="personaje"){const P=combatientePJ(pj);
   el.innerHTML=`<div class="pj3"><section class="pj-retrato"><h2>${esc(pj.nombre)}</h2>${figuraEquipoHTML(pj.equipo,"mini",true)}<p>${RAZAS[pj.raza].nombre} · ${C.nombre}${pj.subclase?` (${esc(pj.subclase)})`:""} · ${fecha(E.min).anio-pj.nacido} años</p>${pj.subclase?`<p class="nota"${tip("Rasgo de tu subclase")}>${esc((SUBCLASES[pj.clase].find(x=>x[0]===pj.subclase)||[])[2]||"")}</p>`:pj.nivel<20?`<p class="nota">Tu camino (subclase) puede revelarse desde el nivel 10 y seguro en el 20, según cómo juegues.</p>`:""}
    <p class="nivel">Nivel ${pj.nivel}</p><div class="xp"${tip(`Te faltan ${xpSubir(pj.nivel)-pj.xp} XP para el nivel ${pj.nivel+1}.`)}><i style="width:${100*pj.xp/xpSubir(pj.nivel)}%"></i><span>XP ${pj.xp}/${xpSubir(pj.nivel)}</span></div>
-   <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p><button id="borrar" class="sec">Borrar personaje</button></section>
+   <p class="dinero">${ico("moneda")} ${dinero(pj.cobre)}</p></section>
   <section><h3>Atributos</h3>${pj.libres?`<p class="alerta">Tienes ${pj.libres} punto${pj.libres>1?"s":""} para repartir. Pasa el ratón por un atributo para ver para qué sirve.</p>`:`<p class="nota">Pasa el ratón por un atributo para ver para qué sirve. Al subir de nivel ganas 2 puntos para repartir.</p>`}
    <table class="atr">${ATR.map(k=>{const f=atrFinal(pj,k),dif=f-pj.atr[k];return`<tr${C.clave.includes(k)?' class="clave"':""}${tip(ATR_DESC[k])}><td>${ATR_NOMBRE[k]}</td><td>${pj.atr[k]}${dif>.05?` <small>(${f.toFixed(1)} con equipo)</small>`:""}</td><td>${pj.libres?`<button class="mas" data-l="${k}" aria-label="Subir ${ATR_NOMBRE[k]}">+</button>`:""}</td></tr>`}).join("")}</table>
    <p class="nota">En dorado, los atributos clave de tu clase: suben 2 por nivel en vez de 1.</p>${pj.guiso?`<p class="nota">Por lo que comiste: +${+pj.guiso.k} de ${ATR_NOMBRE[pj.guiso.atr]} durante ${Math.max(1,Math.ceil((pj.guiso.hasta-E.min)/60))} h más.</p>`:""}</section>
@@ -1195,8 +1195,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <div class="talento"><b>Rasgo de raza (${RAZAS[pj.raza].nombre})</b><p>${esc(RAZAS[pj.raza].rasgo)}</p></div></section></div>`;
   pintarFigura(el,"mini",aspectoPJ(pj));el.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{selInv={r:b.dataset.eq};abrirPanel("inventario")});
   el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ponerLibre(pj,b.dataset.l);hecho()});
-  if($("lomoB"))$("lomoB").onclick=()=>{const k=$("lomoA").value;if(pj.lomo||!ATR.includes(k))return;pj.lomo=k;pj.atr[k]+=3;hecho(`${ATR_NOMBRE[k]} sube 3 puntos.`)};
-  $("borrar").onclick=borrarPersonaje}
+  if($("lomoB"))$("lomoB").onclick=()=>{const k=$("lomoA").value;if(pj.lomo||!ATR.includes(k))return;pj.lomo=k;pj.atr[k]+=3;hecho(`${ATR_NOMBRE[k]} sube 3 puntos.`)}}
  if(pestana==="habilidades")pintarArbol(el,pj,hecho,{esc,iconoHab,objArte,aviso});
  if(pestana==="inventario"){const eq=pj.equipo,pos={cabeza:"a2",cuello:"b3",arma:"b1",cuerpo:"c2",secundaria:"c3",manos:"c1",anillo1:"d1",pies:"d2",anillo2:"d3"};
   el.innerHTML=`<div class="inv3"><section class="muneco"><h3>Equipo</h3><div class="ranuras">${Object.entries(RANURAS).map(([rr,n])=>{const it=eq[rr]||(rr==="secundaria"&&eq.arma&&eq.arma.dosManos?{dos:1}:null);
@@ -1242,13 +1241,25 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <button class="hoja-ant" id="bAnt" aria-label="Página anterior">◀</button><button class="hoja-sig" id="bSig" aria-label="Página siguiente">▶</button><p class="folio">${pagBest+1} / ${ks.length} · ← → para pasar página</p></div>`;
   const img=sprMonstruo(k,0,0),c=$("bspr");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);
   $("bAnt").onclick=()=>{pagBest--;actualizarPanel()};$("bSig").onclick=()=>{pagBest++;actualizarPanel()}}
- if(pestana==="mapa"){if(mapaAbierto)return mapaLocal(mapaAbierto);const zs=E.zonas||[ALDEA.centro],aqui=MAPAS[E.mapa].interior?ALDEA.centro:(MAPAS[E.mapa].zona||ALDEA.centro);
-  const nivelDe=id=>{const n=[...new Set(spawnsZona(id).filter(sp=>E.bestiario[sp.especie]&&E.bestiario[sp.especie].derrotados).map(sp=>ESPECIES[sp.especie].nivel))];return n.length?`nivel ${Math.min(...n)}${n.length>1?"–"+Math.max(...n):""}`:""};
-  el.innerHTML=`<div class="pergamino"><h2>${esc(ALDEA.region)}</h2><svg viewBox="0 0 100 80" class="valle">${ALDEA.caminos.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const A=ALDEA.zonas.find(z=>z.id===a),B=ALDEA.zonas.find(z=>z.id===b);return`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>${h?`<text x="${(A.x+B.x)/2+1}" y="${(A.y+B.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
-   ${ALDEA.zonas.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
+ if(pestana==="mapa")pintarMapa(el)}
+// Pestaña Mapa: el mapa grande de Eredia (el de la presentación) y, encima, en una ventana, el lugar elegido y sus mapas.
+function pintarMapa(el){const zs=E.zonas||[ALDEA.centro],A=mapaPop&&ALDEAS[mapaPop];
+ el.innerHTML=`<div class="pergamino mapa-grande">${continenteHTML(zs,ALDEA.id,E,!!A)}<p>Haz clic en un lugar donde ya estuviste para verlo de cerca.</p><div class="botones"><button id="mapaAqui">Ver ${esc(ALDEA.nombre)}</button></div>${mazmorraHTML(E)}</div>${A?`<div class="mapa-pop"><div id="mapaCaja">${lugarHTML(A,zs)}</div></div>`:""}`;
+ const ir=(sel,fn)=>el.querySelectorAll(sel).forEach(n=>n.onclick=()=>{fn(n.dataset);actualizarPanel()});
+ ir(".mapa-grande g.zona[data-aldea]",d=>mapaPop=d.aldea);ir("#mapaAqui",()=>mapaPop=ALDEA.id);
+ if(!A)return;
+ el.querySelector(".mapa-pop").onclick=e=>{if(e.target===e.currentTarget){mapaAbierto=mapaPop=null;actualizarPanel()}};
+ if(mapaAbierto)return mapaLocal(mapaAbierto);
+ ir("g[data-z]",d=>mapaAbierto=mapaDeZona(d.z,E.mapa,E.visto));ir("[data-vecina]",d=>mapaPop=d.vecina);ir("#mapaVolver",()=>mapaPop=null)}
+// Las zonas recorridas de una aldea, pueblo o ciudad, con los lugares vecinos a los que llevan sus caminos.
+function lugarHTML(A,zs){const aqui=A.id!==ALDEA.id?"":MAPAS[E.mapa].interior?ALDEA.centro:(MAPAS[E.mapa].zona||ALDEA.centro);
+ const nivelDe=id=>{const n=[...new Set(spawnsZona(id).filter(sp=>E.bestiario[sp.especie]&&E.bestiario[sp.especie].derrotados).map(sp=>ESPECIES[sp.especie].nivel))];return n.length?`nivel ${Math.min(...n)}${n.length>1?"–"+Math.max(...n):""}`:""};
+ const vecinas=RUTAS_CAMINO.VECINAS.filter(p=>p.includes(A.id)).map(p=>ALDEAS[p[0]===A.id?p[1]:p[0]]).filter(B=>B.zonas.some(z=>zs.includes(z.id)));
+ return`<div class="pergamino"><h2>${esc(A.region)}</h2><svg viewBox="0 0 100 80" class="valle">${A.caminos.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const P=A.zonas.find(z=>z.id===a),Q=A.zonas.find(z=>z.id===b);return`<line x1="${P.x}" y1="${P.y}" x2="${Q.x}" y2="${Q.y}"/>${h?`<text x="${(P.x+Q.x)/2+1}" y="${(P.y+Q.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
+   ${A.zonas.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
    <text x="92" y="10" class="rosa">N</text><path d="M92 12 L90 18 L92 16.5 L94 18 Z" class="rosa"/></svg>
-   <p>Solo aparecen los lugares donde ya estuviste. Haz clic en uno para desplegar su mapa.</p>${continenteHTML(zs,ALDEA.id,E)}${mazmorraHTML(E)}</div>`;
-  el.querySelectorAll("g[data-z]").forEach(g=>g.onclick=()=>{mapaAbierto=mapaDeZona(g.dataset.z,E.mapa,E.visto);actualizarPanel()})}}
+   <p>Solo aparecen las zonas donde ya estuviste. Haz clic en una para ver su mapa.</p>
+   <div class="botones">${vecinas.map(B=>`<button data-vecina="${B.id}">Ir a ${esc(B.nombre)}</button>`).join("")}<button id="mapaVolver" class="sec">Vista grande</button></div></div>`}
 
 // ---------- guardar ----------
 function guardar(){if(!E||PROBADOR||PRUEBA)return;E.t=Date.now();E.id=E.id||Date.now().toString(36);try{localStorage.setItem(CLAVE,JSON.stringify(E))}catch(e){}nubeGuardar()}
@@ -1274,11 +1285,13 @@ function archivar(){if(PRUEBA){PRUEBA=null;try{E=JSON.parse(localStorage.getItem
  try{localStorage.setItem("vado_p_"+E.id,JSON.stringify(E));localStorage.setItem(LISTA_K,JSON.stringify(l));localStorage.removeItem(CLAVE)}catch(e){return false}clearTimeout(nubeT);E=null;return true}
 function abrirPartidas(){const l=listaPartidas();
  abrirModal(`<h2>${E?"Cambiar de personaje":"Partidas guardadas"}</h2>${E?`<p>Tu partida con <b>${esc(E.pj.nombre)}</b> se guarda y puedes volver a ella cuando quieras.</p>`:""}
+  ${E&&TITULO?`<div class="fila-partida"><span><b>${esc(E.pj.nombre)}</b> · ${esc((CLASES[E.pj.clase]||{}).nombre||"")} nivel ${E.pj.nivel} (partida actual)</span><button class="sec" id="pBorrarActual">Borrar</button></div>`:""}
   ${l.length?l.map(p=>`<div class="fila-partida"><canvas data-sp="${esc(p.id)}" width="64" height="80" style="width:48px;height:60px;background:var(--pan2);border-radius:6px" aria-hidden="true"></canvas><span><b>${esc(p.nombre)}</b> · ${esc(p.clase)} nivel ${p.nivel}</span><button data-jugar="${esc(p.id)}">Continuar</button><button class="sec" data-exportar="${esc(p.id)}">Exportar</button><button class="sec" data-quitar="${esc(p.id)}">Borrar</button></div>`).join(""):`<p class="nota">No hay otras partidas guardadas.</p>`}
   <div class="botones">${E?`<button id="pNuevo">Crear otro personaje</button>`:""}<button id="pImportar" class="sec">Importar partida</button><button id="pVolver" class="sec">Volver</button></div>`,true);
  // Sprite de cada personaje guardado, para reconocerlo de un vistazo
  $("modal").querySelectorAll("[data-sp]").forEach(c=>{try{const g=JSON.parse(localStorage.getItem("vado_p_"+c.dataset.sp)||"null");if(g&&g.pj)c.getContext("2d").drawImage(spritePJ(aspectoPJ(g.pj),"abajo",0),0,0)}catch(e){c.remove()}});
  $("pImportar").onclick=abrirImportar;
+ if($("pBorrarActual"))$("pBorrarActual").onclick=borrarPersonaje;
  $("modal").querySelectorAll("[data-exportar]").forEach(b=>b.onclick=()=>{const g=localStorage.getItem("vado_p_"+b.dataset.exportar);if(g)exportarPartida(JSON.parse(g),abrirPartidas)});
  $("pVolver").onclick=()=>E&&!TITULO?abrirOpciones():cerrarModal();
  const sinEspacio=()=>{$("modal").insertAdjacentHTML("beforeend",`<p class="nota">No hay espacio en el navegador para guardar otra partida. Borra alguna guardada.</p>`)};
@@ -1365,7 +1378,7 @@ function confirmarImportacion({g,sinHuella}){const pj=g.pj,estado=estadoIdImport
  $("impNo").onclick=abrirPartidas;
  if($("impSi"))$("impSi").onclick=()=>fin(guardarImportada(g));
  if($("impCopia"))$("impCopia").onclick=comoCopia}
-function borrarPersonaje(){cerrarPanel();abrirModal(`<h2>¿Borrar personaje?</h2><p>Se pierde esta partida y el mundo vuelve a su estado original.</p><div class="botones"><button id="si">Borrar y crear otro</button><button id="no" class="sec">Cancelar</button></div>`,1);
+function borrarPersonaje(){if(pestana)cerrarPanel();abrirModal(`<h2>¿Borrar personaje?</h2><p>Se pierde esta partida y el mundo vuelve a su estado original.</p><div class="botones"><button id="si">Borrar y crear otro</button><button id="no" class="sec">Cancelar</button></div>`,1);
  $("no").onclick=cerrarModal;$("si").onclick=async()=>{$("si").disabled=true;clearTimeout(nubeT);try{localStorage.removeItem(CLAVE)}catch(e){}try{const d=await nubeLista;if(d)await d.delete()}catch(e){}location.reload()}}
 
 // ---------- combate (parte 2): el motor resuelve, aquí solo se muestra como escena animada ----------

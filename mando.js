@@ -36,7 +36,7 @@ function enfocar(e){if(foco&&foco.matches(VER)&&e.closest(DETALLE))origen=clave(
  visto="";const t=e.closest("[data-tip]");if(t)ponerTip(escGlo(t.dataset.tip),t)}
 // Muchas ventanas se vuelven a pintar tras cada pulsación: se busca el mismo botón, y si ya no está, el más cercano.
 function asegurar(c){if(c!==enCapa)origen=visto=""; // el artículo abierto se conserva: el teclado de números es otra capa
- const todo=elegibles(raicesDe(c)),l=c&&c.id==="mandoTec"?todo:articulos(todo),menu=c&&c.id==="escena"&&c.querySelector(".esc-menu");
+ const pop=c&&c.id==="libro"&&c.querySelector(".mapa-pop"),todo=elegibles(pop?[pop]:raicesDe(c)),l=c&&c.id==="mandoTec"?todo:articulos(todo),menu=c&&c.id==="escena"&&c.querySelector(".esc-menu");
  if(!l.length||menu&&!l.some(e=>menu.contains(e))){foco=null;return[]} // mientras se anima un turno no hay nada que elegir
  const otra=c!==enCapa;enCapa=c;if(!otra&&foco&&l.includes(foco)){if(document.activeElement!==foco)foco.focus({preventScroll:true});return l}
  const mismo=!otra&&l.find(e=>clave(e)===firma),a=document.activeElement;if(mismo){enfocar(mismo);return l}
@@ -82,6 +82,7 @@ function pulsar(e){
  if(e.matches("select,textarea,input:not([type=radio],[type=checkbox],[type=range],[type=button])"))return abrirTec(e);
  if(e.click)e.click();else e.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}
 function atras(c){if(tec)return cerrarTec();
+ {const v=c&&c.id==="libro"&&c.querySelector("#mapaCaja #ok,#mapaVolver");if(v)return v.click()} // en el mapa, B cierra la ventana del lugar
  const f=filaArt();if(c&&f){abierta=null;return enfocar(f)}
  if(c&&c.id==="libro"&&foco&&foco.closest(DETALLE)){const no=$("tirarNo");if(no)return no.click();const o=elegibles([c]).find(e=>clave(e)===origen||!origen&&e.matches(".sel")&&e.matches(VER));if(o){origen=visto="";return enfocar(o)}}if(!c){sobreMapa=false;if(foco)foco.blur();foco=null;return}
  if(c.matches(".cine"))return c.querySelector(".cine-saltar").click();if(c.id==="crear")return $("crMenu").click();if(c.id==="titulo")return;
