@@ -155,7 +155,9 @@ function pintaPieza(it,C,pide){const n=REJA,O=oficioMat(it.tipo),f=C.forma/100,k
 // La pieza pasa por tres dibujos: el material en bruto del oficio y dos momentos de su tipo (_1 recién empezada, _2 casi terminada). Desde 90 de forma se ve ya su icono.
 // Se usan solo si están los tres. Sobre ellos van el calor, las grietas y lo que pide la pieza (bulto, borde basto, torcida).
 const _etapa={c:null,k:""};
-function pintaEtapa(it,C,pide){const O=oficioMat(it.tipo),b=ARTE[`fragua_${MATERIAL_DE[it.tipo]||"metal"}_bruto`],a=ARTE[`fragua_${it.tipo}_1`],z=ARTE[`fragua_${it.tipo}_2`];if(!b||!a||!z||C.forma>=90)return null;
+// Los dibujos a medio hacer de los guantes son en realidad botas: mientras no lleguen otros, los guantes salen de su propio icono.
+const ETAPA_MAL=new Set(["guantes"]);
+function pintaEtapa(it,C,pide){if(ETAPA_MAL.has(it.tipo))return null;const O=oficioMat(it.tipo),b=ARTE[`fragua_${MATERIAL_DE[it.tipo]||"metal"}_bruto`],a=ARTE[`fragua_${it.tipo}_1`],z=ARTE[`fragua_${it.tipo}_2`];if(!b||!a||!z||C.forma>=90)return null;
  const I=C.forma<25?b:C.forma<60?a:z,calor=O.caliente?Math.max(0,Math.min(.75,(C.calor-22)/70)):0,grietas=Math.floor(C.grietas/12),k=[it.tipo,C.forma<25?0:C.forma<60?1:2,Math.round(C.calor/3),grietas,pide].join();if(_etapa.k===k)return _etapa.c;_etapa.k=k;
  const n=Math.max(I.width,I.height)+12,c=_etapa.c=_etapa.c||document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d",{willReadFrequently:true}),x0=(n-I.width)>>1,y0=(n-I.height)>>1;
  if(pide==="torcida")for(let u=0;u<I.width;u++)x.drawImage(I,u,0,1,I.height,x0+u,y0+Math.round(Math.sin(u/I.width*Math.PI)*5-2),1,I.height);else x.drawImage(I,x0,y0);
