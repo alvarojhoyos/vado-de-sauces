@@ -29,7 +29,7 @@ function crearProbador(J,aspecto,host){
   const crit=est.res==="critico"?1e4:-1e4;for(const c of[P,...C.enem])c.rz={...c.rz,crit}; // el crítico se elige, no se sortea
   if(est.res==="falla")for(const c of[P,...C.enem])c.a.des=1; // para que hasta el más certero pueda fallar
   C.pj=P;C.pjBase=pj.atr;C.rangos=pj.hab;C.clase=pj.clase;C.inv=pj.inventario;C.diferido=[];C.fin=C.foto=null;if(!C.enem[C.sel])C.sel=0;
-  C.act=[{c:P,img:spritePJ(aspectoPJ(pj),"der",0),x:150,y:262,s:1.5,dx:0,dy:0,a:1,fl:0}];C.enem.forEach((m,i)=>C.act.push(J.actorEnem(C,m,i,0)));C.fx=[];return C}
+  C.act=[{c:P,img:spritePJ(aspectoPJ(pj),"der",0),x:POS_PJ[0],y:POS_PJ[1],s:1.5,dx:0,dy:0,a:1,fl:0}];C.enem.forEach((m,i)=>C.act.push(J.actorEnem(C,m,i,0)));C.fx=[];return C}
  // Resuelve la acción con el motor y devuelve sus sucesos, igual que ronda() pero solo con quien la usa.
  function sucesos(C){const a=est.a,ev=[],foto=J.fotoC,log=(txt,x={})=>ev.push({txt,...x,snap:{p:foto(C.pj),e:C.enem.map(foto)}}),dado=est.res==="falla"?.999:.01;
   if(!a.esp){accionPJ(C,{...a.acc,obj:C.sel},log,()=>dado);return ev}

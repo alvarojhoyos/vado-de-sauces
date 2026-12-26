@@ -35,7 +35,7 @@ const R=await p.evaluate(([N,equipos,porClase,porSauce,porNivel,porEstilo,porLug
   return mejor.a};
  const pelea=(clases,nivel,esp)=>{const pjs=clases.map(c=>personaje(c,nivel)),P=combatientePJ(pjs[0]),n=tamGrupo(esp),C={pj:P,pjBase:pjs[0].atr,enem:Array.from({length:n},()=>crearMonstruoNivel(esp,0,nivel)),rangos:pjs[0].hab,clase:pjs[0].clase,inv:pjs[0].inventario,ent:{esp},alis:pjs.slice(1).map((x,i)=>D.crearHumano(x,"j"+i))};
   if(clases.length>1){C.multi={id:"s",mapa:"x",ofertas:{}};C.accsH={};C.pendHum=[]}C.enem.forEach(m=>D.escalarGrupo(m,C.alis));
-  let t=0;while(!C.fin&&t++<60){C.alis.forEach((a,i)=>{if(a.vida>0)C.accsH[a.jid]=elige(C,a,pjs[i+1])});ronda(C,P.vida>0?elige(C,P,pjs[0]):{tipo:"defender"})}
+  arrancarCombate(C);let t=0;while(!C.fin&&t<60){const q=C.turnoDe;if(!q)break;const i=C.alis.indexOf(q);if(i>=0){C.accsH[q.jid]=elige(C,q,pjs[i+1]);ronda(C,null)}else{t++;ronda(C,elige(C,P,pjs[0]))}}
   const l=[P,...C.alis];return{gana:C.fin==="victoria",queda:l.reduce((s,a)=>s+Math.max(0,a.vida)/a.vidaMax,0)/l.length,caidos:l.filter(a=>a.vida<=0).length/l.length,t}};
  const media=(l,k)=>l.reduce((s,x)=>s+ +x[k],0)/l.length,esps=Object.keys(ESPECIES).filter(e=>ESPECIES[e].nivel<=20&&FICHA[e]),clases=Object.keys(CLASES),out=[];
  const lote=(esp,j,cl)=>{const l=[];for(let i=0;i<N;i++)l.push(pelea(cl||Array.from({length:j},()=>al(clases)),ESPECIES[esp].nivel,esp));return{gana:media(l,"gana"),queda:media(l,"queda"),caidos:media(l,"caidos"),t:media(l,"t")}};

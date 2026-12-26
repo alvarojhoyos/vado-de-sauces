@@ -46,7 +46,7 @@ function asegurar(c){if(c!==enCapa)origen=visto=""; // el artículo abierto se c
  if(l.includes(a)&&a.id!=="cerrar"){enfocar(a);return l} // el que eligió el juego al abrir la ventana; en una charla no: sería «Despedirse»
  const zona=c&&[...c.querySelectorAll(".esc-menu,#contenido,.cr-pan:not([hidden]),#opc,#serv")].find(e=>visible(e)&&e.querySelector(ELEGIBLE)),z=zona?l.filter(e=>zona.contains(e)&&!/^Borrar/.test(e.textContent.trim())):[];
  if(!otra&&rect&&!(zona&&zona.matches(".esc-menu"))){const d=e=>{const r=caja(e);return Math.hypot(r.left-rect.left,r.top-rect.top)};enfocar(l.reduce((m,e)=>d(e)<d(m)?e:m))}
- else enfocar(z.find(e=>e.matches(".sel")&&e.matches(VER))||z[0]||l[0]);return l}
+ else enfocar(z.find(e=>e.dataset.a==="atacar")||z.find(e=>e.matches(".sel")&&e.matches(VER))||z[0]||l[0]);return l}
 function mover(d,l){if(!foco)return;const r=caja(foco),h=d==="izq"||d==="der",s=d==="der"||d==="abajo"?1:-1;let mejor=null,m=1/0;
  if(h&&foco.type==="range"){foco.value=+foco.value+s*5;foco.dispatchEvent(new Event("input",{bubbles:true}));return}
  const ra=foco.closest(".rama"); // en el sauce, arriba y abajo recorren la rama; izquierda y derecha cambian de rama

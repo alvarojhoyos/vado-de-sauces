@@ -132,7 +132,7 @@ function habRango(h,rg=1){const k=Math.max(1,Math.min(RANGO_MAX,rg||1))-1,r={...
 const baseDe=pj=>TIPO_ARMA[pj.equipo.arma?pj.equipo.arma.tipo:"no"],baseArma=it=>(estiloDe(it)||{}).base||TIPO_ARMA[it.tipo]||"Contundente";
 // Tipo de daño en palabras: «Poder 7 Contundente», «Poder 12 de Viento» o, si depende del arma, se dice.
 const tipoTxt=(t,base)=>!t?` del tipo de daño de tu arma${base?` (${base})`:""}`:/(nte|ico|cano|Ácido)$/.test(t)?" "+t:" de "+t;
-const ESP_TXT={furtivo:"crítico seguro si actúas antes que el objetivo o si este tiene un estado alterado",mortal:"daño doble si el objetivo tiene menos del 30 % de Vida"};
+const ESP_TXT={furtivo:"crítico seguro si eres más rápido que el objetivo o si este tiene un estado alterado",mortal:"daño doble si el objetivo tiene menos del 30 % de Vida"};
 const signo=n=>(n<0?"−":"+")+Math.abs(n),coma=n=>String(n).replace(".",",");
 const mejTxt=m=>`${turnosTxt(m.t)}: `+[m.atk&&`${signo(m.atk)} % de ataque`,m.def&&`${signo(m.def)} % de defensas`,m.hace&&`${signo(m.hace)} % de daño hecho`,m.vel&&`${signo(m.vel)} % de Velocidad`,
  m.evade&&`−${m.evade} % de acierto contra ti`,m.recibe<=-100?`una ilusión recibe por ti ${m.unGolpe>1?`los siguientes ${m.unGolpe} golpes`:"el siguiente golpe"}`:m.unGolpe?`el siguiente golpe que recibas hace un ${-m.recibe} % menos de daño`:m.recibe&&`recibes ${signo(m.recibe)} % de daño`,
@@ -200,7 +200,9 @@ function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nive
  const base=k=>(F.altos.includes(k)?13+3*(N-1):(F.bajos||[]).includes(k)?5+(N-1):7+1.5*(N-1))*(.9+Math.random()*.2);
  const a={},crudo={};ATR.forEach(k=>{crudo[k]=base(k);a[k]=(crudo[k]+.45*(2*N+4)/3)*(1+.1/3)}); // equipo natural: 1/3 de una pieza poco común
  const vida=Math.round((10+3*crudo.vit+3*N)*mv);
- return{esp,nombre:S.nombre,N,a,vida,vidaMax:vida,mana:99,ene:99,dm:md,ataca:F.ataca,base:F.base,debil:F.debil,estados:{},mods:[],jefe:S.rango==="jefe",elite:S.rango==="elite"}}
+  // Las especies rápidas actúan más veces y pegan menos cada vez; las lentas, al revés: así la barra cambia el orden sin desequilibrar el combate.
+ const rapidez=ritmo({a:{vel:((F.altos.includes("vel")?13+3*(N-1):(F.bajos||[]).includes("vel")?5+(N-1):7+1.5*(N-1))+.45*(2*N+4)/3)*(1+.1/3)},N,estados:{},mods:[]});
+ return{esp,nombre:S.nombre,N,a,vida,vidaMax:vida,mana:99,ene:99,dm:md/rapidez*(S.rango==="esbirro"?1:1.15),ataca:F.ataca,base:F.base,debil:F.debil,estados:{},mods:[],jefe:S.rango==="jefe",elite:S.rango==="elite"}}
 
 // ---------- personaje en combate ----------
 // Los puños del monje son su arma: valen como un arma de su propio nivel (Común hasta el 4, Poco común desde el 5, como las de tienda). Se calcula al vuelo: la pieza guardada no cambia.
@@ -260,26 +262,77 @@ function probEstado(at,def,est,base,atr){if(def.sauceT&&(def.sauceT.inmune||[]).
 const DUR={Veneno:3,Quemadura:3,Sangrado:3,Ralentizado:2,Enredado:2,Aturdido:1,Sueño:3,Miedo:2,Ceguera:2,Debilitado:3,Confusión:2,Marcado:3,Provocado:2};
 const vivos=l=>l.filter(c=>c.vida>0&&!c.fuera);
 
-// Resuelve una ronda completa. acc: {tipo:"atacar"|"hab"|"objeto"|"defender"|"huir", id, obj (índice de enemigo)}.
+// ---------- barra de velocidad ----------
+// Cada combatiente avanza por una barra al ritmo de su Velocidad y actúa al llegar al final; los demás conservan lo avanzado,
+// así que quien es mucho más rápido puede actuar dos o más veces seguidas. C.turnoDe = persona a la que le toca elegir.
+const BARRA=100,BARRA_PRIO=10,BARRA_EXP=.7,CUBRIRSE=.15;
+// La Velocidad se mide contra la normal de cada tipo: la de los personajes no sube sola con el nivel y la de las criaturas sí.
+// Sin esto, una criatura normal de nivel 20 atacaría casi cuatro veces por cada turno tuyo.
+const velNormal=c=>c.pj?11:(7+1.5*(c.N-1)+.15*(2*c.N+4))*(1+.1/3);
+const ritmo=c=>Math.pow(clamp(vel(c)/velNormal(c),.4,3),BARRA_EXP);
+const enBarra=C=>[C.pj,...(C.alis||[]),...C.enem].filter(c=>c.vida>0&&!c.fuera);
+// Avanza la barra hasta que alguien llega al final y lo devuelve.
+function avanzarBarra(C,rnd){let elegido=null,dt=Infinity;
+ for(const c of enBarra(C)){const d=Math.max(0,BARRA-(c.ct||0))/ritmo(c),az=rnd();
+  if(d<dt-1e-9||d<dt+1e-9&&(ritmo(c)-ritmo(elegido)||c.a.sue-elegido.a.sue||az-.5)>0){dt=d;elegido=c}}
+ if(elegido)for(const c of enBarra(C))c.ct=c===elegido?BARRA:Math.min(BARRA,(c.ct||0)+dt*ritmo(c));
+ return elegido}
+const esPersona=(C,c)=>c===C.pj||!!c.hum||!!C.duelo;
+// Ejecuta fn desde el punto de vista de c: C.pj = c (y en un duelo, su único enemigo es el otro).
+function como(C,c,fn){
+ if(C.duelo){const en=C.enem,bd=C.bando,sc=C.sauce,otro=c===C.pj?C.enem[0]:C.pj;C.q=c;
+  return conCtx(C,c,()=>{C.enem=[otro];C.bando=[c];C.sauce=()=>c.talento==="Suerte del Sauce"&&(c.usado.sauce=(c.usado.sauce||0)+1)<=3;try{return fn()}finally{C.enem=en;C.bando=bd;C.sauce=sc}})}
+ return c.hum&&c!==C.pj?conCtx(C,c,fn):fn()}
+function fin(C){if(C.duelo)return;const personas=[C.pj,...(C.alis||[]).filter(a=>a.hum)];if(personas.every(x=>x.vida<=0))C.fin="derrota";else if(!vivos(C.enem).length)C.fin="victoria"}
+// Empieza el turno de c. false = lo pierde (ha caído, está aturdido…).
+function abrirTurno(C,c,log,rnd){c.cortado=c.guardado=0;if(C.duelo)C.q=c;log("",{turno:1,a:c});
+ const ok=como(C,c,()=>inicioTurno(C,c,log));
+ // daño diferido (Palma de eco): llega al empezar el siguiente turno de quien la usó
+ const eco=(C.diferido||[]).filter(d=>d.de===c);if(eco.length){C.diferido=C.diferido.filter(d=>d.de!==c);
+  eco.forEach(d=>{if(d.obj.vida>0)como(C,c,()=>golpe(C,c,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},c.ataca,d.t,log,rnd))})}
+ fin(C);return ok&&c.vida>0&&!C.fin}
+function cerrarTurno(C,c,log){como(C,c,()=>finTurno(C,c,log));c.ct=c.prio?BARRA_PRIO:0;c.prio=0;fin(C)}
+// La IA juega sola hasta que le toca elegir a una persona (C.turnoDe) o el combate termina.
+function correrBarra(C,log,rnd){C.turnoDe=null;
+ for(let n=0;!C.fin&&n<300;n++){const c=avanzarBarra(C,rnd);if(!c)break;
+  if(abrirTurno(C,c,log,rnd)){
+   if(esPersona(C,c)){C.turnoDe=c;return}
+   if(C.enem.includes(c))accionMonstruo(C,c,log,rnd);else ataqueAliadoNPC(C,c,log,rnd)}
+  if(c.vida>0)cerrarTurno(C,c,log);else{c.ct=0;fin(C)}}}
+function registroCombate(C,ev){const P=C.pj,B=C.duelo&&C.enem[0];
+ return(txt,x={})=>{if(B){ev.push({txt,...x,q:C.q,f:[fotoC(P),fotoC(B)]});return}
+  const off=C.alisOff&&x.al;ev.push({txt,...x,snap:{p:off?x.al[0]:fotoC(P),e:C.enem.map(fotoC)},al:off?x.al.slice(1):fotosAli(C)})}}
+// Coloca a todos en la salida de la barra y la mueve hasta el primer turno de una persona.
+function arrancarCombate(C,rnd=Math.random){const ev=[],log=registroCombate(C,ev);C.log=log;C.diferido=[];
+ enBarra(C).forEach(c=>c.ct=c.talento==="Sueño Ligero"?BARRA:0);correrBarra(C,log,rnd);return ev}
+// La acción de la persona a la que le toca.
+function actuar(C,c,acc,log,rnd){
+ if(C.duelo){como(C,c,()=>{let a=accHumano(C,c,acc);if(a.tipo==="objeto"&&(c.objs=(c.objs||0)+1)>DUELO.objs)a={tipo:"defender"};
+   if(c.estados.Provocado&&a.tipo!=="atacar"){log(`${c.nombre} cae en la provocación y solo piensa en atacar.`);a={tipo:"atacar"}}
+   const h=a.tipo==="hab"&&HAB[a.id],rival=C.enem[0];if(h&&h.g==="mana"){C.bando=[rival];const corta=cortaHechizo(C,c,h,log,rnd);C.bando=[c];if(corta)return}
+   if(h&&h.esp==="calmar"){log(`${rival.nombre} no es un animal: ${h.nombre} no funciona.`);return}
+   accionPJ(C,{...a,obj:0,dest:undefined},log,rnd);if(h&&h.prio)c.prio=1});return}
+ if(c===C.pj){
+  if(acc.tipo==="huir"){const vm=Math.max(...vivos(C.enem).map(vel));
+   let p=clamp(50*vel(c)/vm,10,100)+modSum(c,"huida");if(c.talento==="Pies de Junco")p=100;if(C.enem.some(e=>e.jefe))p=0;if(c.estados.Enredado)p=0;
+   const solo=!(C.alis||[]).length;if(rnd()*100<p){log(solo?"Escapas.":"Escapáis.");C.fin="huida"}else log(solo?"No logras escapar.":"No lográis escapar.");return}
+  accionPJ(C,acc,log,rnd);return}
+ const a=accHumano(C,c,acc);como(C,c,()=>{
+  if(a.dest!==undefined&&accApoyo(a)){const P=C.duenio,T=a.dest==="h"?P:C.alis[a.dest];
+   if(T&&T!==c&&T.vida>0){const real=C.alis;C.alis=[P,...real];C.alisOff=1;const a2={...a,aliado:C.alis.indexOf(T)};delete a2.dest;
+    try{accionPJ(C,a2,log,rnd)}finally{C.alis=real;C.alisOff=0}return}}
+  accionPJ(C,{...a,aliado:undefined},log,rnd)})}
+// Resuelve la acción de quien tiene el turno y mueve la barra hasta que le vuelva a tocar a una persona.
+// acc: {tipo:"atacar"|"hab"|"objeto"|"defender"|"huir", id, obj (índice de enemigo)}. Los jugadores unidos en red dejan la suya en C.accsH[jid].
 // Devuelve eventos [{txt, a (quién), dano, cura, obj}] y deja C.fin = "victoria"|"derrota"|"huida".
 function ronda(C,acc,rnd=Math.random){
- const ev=[],P=C.pj,foto=c=>({v:c.vida,m:c.mana,e:c.ene,f:c.fuera||(c.vida<=0?1:0),ch:Object.keys(c.estados).concat(c.mods.map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[])}),
-  log=(txt,x={})=>ev.push({txt,...x,snap:{p:foto(P),e:C.enem.map(foto)}});C.log=log;C.ronda=(C.ronda||0)+1;
- // Huir va primero.
- if(acc.tipo==="huir"){const vm=Math.max(...vivos(C.enem).map(vel));
-  let p=clamp(50*vel(P)/vm,10,100)+modSum(P,"huida");if(P.talento==="Pies de Junco")p=100;if(C.enem.some(e=>e.jefe))p=0;if(P.estados.Enredado)p=0;
-  if(rnd()*100<p){log("Escapas.");C.fin="huida";return ev}log("No logras escapar.")}
- const lista=[P,...vivos(C.enem)];const prio=c=>c===P?((acc.tipo==="hab"&&HAB[acc.id].prio)||(C.ronda===1&&P.talento==="Sueño Ligero")?1:0):0;
- lista.forEach(c=>c._az=rnd());lista.sort((a,b)=>prio(b)-prio(a)||vel(b)-vel(a)||b.a.sue-a.a.sue||a._az-b._az);
- lista.forEach((c,i)=>c._orden=i);
- for(const c of lista){if(C.fin)break;if(c.vida<=0||c.fuera)continue;
-  if(!inicioTurno(C,c,log)){finTurno(C,c,log);continue} // al perder el turno (aturdido, sueño, miedo) el estado también gasta su duración; antes no se quitaba nunca
-  if(c===P){if(acc.tipo!=="huir")accionPJ(C,acc,log,rnd)}else accionMonstruo(C,c,log,rnd);
-  finTurno(C,c,log);fin(C)}
- // daño diferido (Palma de eco)
- (C.diferido||[]).filter(d=>d.ronda===C.ronda).forEach(d=>{if(d.obj.vida>0&&!C.fin){golpe(C,P,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},P.ataca,d.t,log,rnd);fin(C)}});
- return ev}
-function fin(C){if(C.pj.vida<=0)C.fin="derrota";else if(!vivos(C.enem).length)C.fin="victoria"}
+ const ev=[],log=registroCombate(C,ev);C.log=log;C.duenio=C.pj;
+ if(!C.turnoDe){C.pj.ct=BARRA;if(abrirTurno(C,C.pj,log,rnd))C.turnoDe=C.pj;else{if(C.pj.vida>0)cerrarTurno(C,C.pj,log);if(!C.fin)correrBarra(C,log,rnd);return ev}}
+ const c=C.turnoDe;C.turnoDe=null;C.ronda=(C.ronda||0)+1;
+ if(c!==C.pj&&!C.duelo){acc=(C.accsH||{})[c.jid];delete (C.accsH||{})[c.jid]}
+ actuar(C,c,acc,log,rnd);
+ if(acc&&acc.tipo==="hab"&&HAB[acc.id]&&HAB[acc.id].prio)c.prio=1;
+ cerrarTurno(C,c,log);if(!C.fin)correrBarra(C,log,rnd);return ev}
 function inicioTurno(C,c,log){c.defiende=0;const E=c.estados,max=c.vidaMax;
  const dot=(k,f)=>{if(E[k]){const d=Math.max(1,Math.round(max*f));c.vida-=d;log(`${c.nombre} sufre ${d} por ${k}.`,{a:c,dano:d})}};
  dot("Veneno",.05);dot("Quemadura",.05);if(E.Sangrado){const n=4-E.Sangrado.t;dot("Sangrado",.03*Math.max(1,n))}
@@ -360,7 +413,7 @@ function conFx(log,id,yo,obj){const h=HAB[id]||{},propio=fxPropio(id),ya=new Set
  return log(t,x)}}
 function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[acc.obj];if(!obj||obj.vida<=0||obj.fuera)obj=en[0];
  if(P.estados.Confusión&&rnd()<.3){log("Confundido, te golpeas a ti mismo.");golpe(C,P,P,{p:10,nombre:"Golpe torpe",nofalla:1,basico:1},P.ataca,P.base,log,rnd);return}
- if(acc.tipo==="defender"){P.defiende=1;P.ene=Math.min(P.eneMax,P.ene+Math.floor(C.pjBase.agu/5));log("Te pones en guardia.",{a:P,mejora:1,fx:"com_guardia"});if(P.sauceT&&P.sauceT.abrigo&&P.vida<P.vidaMax){const h=Math.min(P.vidaMax-P.vida,Math.round(P.vidaMax*P.sauceT.abrigo));P.vida+=h;log(`${P.sauceT.nombre}: ${P.nombre} recupera ${h} de Vida.`,{a:P,cura:h})}return}
+ if(acc.tipo==="defender"){P.defiende=1;const m=P.estados.Veneno?0:Math.min(P.manaMax-P.mana,Math.round(P.manaMax*CUBRIRSE)),e=Math.min(P.eneMax-P.ene,Math.round(P.eneMax*CUBRIRSE));P.mana+=m;P.ene+=e;log(`Te pones en guardia${m||e?` y recuperas ${[m&&`${m} de Maná`,e&&`${e} de Energía`].filter(Boolean).join(" y ")}`:""}.`,{a:P,mejora:1,fx:"com_guardia"});if(P.sauceT&&P.sauceT.abrigo&&P.vida<P.vidaMax){const h=Math.min(P.vidaMax-P.vida,Math.round(P.vidaMax*P.sauceT.abrigo));P.vida+=h;log(`${P.sauceT.nombre}: ${P.nombre} recupera ${h} de Vida.`,{a:P,cura:h})}return}
  if(acc.tipo==="objeto")return usarObjeto(C,acc.id,OBJ[acc.id].vida?conFx(log,"com_curarse",P):log,acc.kg);
  if(acc.tipo==="atacar"){const f=P.mods.find(m=>m.basico),log0=log;log=conFx(log,f?"com_garras":fxArma(P.armaEq,P.base));const da=golpe(C,P,obj,{p:f?f.basico:10,nombre:"Ataque",basico:1},f?"hechizo":P.ataca,P.base,log,rnd);
   if(da>0&&!f&&obj.vida>0)for(const e in P.armaEst||{})if(DUR[e]&&!obj.estados[e]&&rnd()*100<probEstado(P,obj,e,P.armaEst[e],P.ataca))ponerEstado(C,P,obj,e,100,P.ataca,log,rnd);
@@ -385,15 +438,15 @@ function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[ac
  if(h.anima||h.protege){log(`${h.nombre}: ${[h.anima&&"Ánimo",h.protege&&"Protección",h.presteza&&"Presteza"].filter(Boolean).join(" y ")}${h.grupo&&(C.bando||[]).length>1?" para todo el grupo":""} (+${Math.round(v)} %).`,{a:P,mejora:1});if(!h.est)return}
  const objetivos=h.todos?en:[obj];
  for(const o of objetivos){if(o.vida<=0)continue;
-  if(h.p){let extra={};if(h.esp==="furtivo"&&(P._orden<o._orden||Object.keys(o.estados).length))extra.critSeguro=1;if(h.esp==="mortal"&&o.vida<o.vidaMax*.3)extra.mult=2;
+  if(h.p){let extra={};if(h.esp==="furtivo"&&(ritmo(P)>ritmo(o)||Object.keys(o.estados).length))extra.critSeguro=1;if(h.esp==="mortal"&&o.vida<o.vidaMax*.3)extra.mult=2;
    let total=0;for(let g=0;g<(h.golpes||1)&&o.vida>0;g++)total+=golpe(C,P,o,h,atr,tipo,log,rnd,extra);
-   if(h.esp==="palma")(C.diferido=C.diferido||[]).push({ronda:C.ronda+1,obj:o,p:h.p,t:tipo,de:P});
+   if(h.esp==="palma")(C.diferido=C.diferido||[]).push({obj:o,p:h.p,t:tipo,de:P});
    if(h.est&&o.vida>0&&total>0)ponerEstado(C,P,o,h.est[0],h.est[1],atr,log,rnd,h.est[2])}
   else if(h.est)ponerEstado(C,P,o,h.est[0],h.est[1],atr,log,rnd,h.est[2])}
  P.mods=P.mods.filter(m=>!(m.id==="Escondido"))}
 // Talento «Cortadones»: una vez por turno, 30 % de cortar el hechizo (cualquier habilidad de un enemigo que ataca con Magia). C.bando = todo el grupo.
 function cortaHechizo(C,m,h,log,rnd){if(!MAGICOS.has(m.ataca))return false;
- for(const G of C.bando||[C.pj]){if(G.talento!=="Cortadones"||G.vida<=0||G.corteR===C.ronda||G.estados.Aturdido||G.estados["Sueño"])continue;G.corteR=C.ronda;
+ for(const G of C.bando||[C.pj]){if(G.talento!=="Cortadones"||G.vida<=0||G.cortado||G.estados.Aturdido||G.estados["Sueño"])continue;G.cortado=1;
   if(rnd()<.3){log(`${G.nombre} interrumpe ${h.nombre} de ${m.nombre} (Cortadones).`,{a:G,mejora:1});return true}}return false}
 function accionMonstruo(C,m,log,rnd){const F=FICHA[m.esp],P=C.pj;
  if(F.huye&&m.vida<m.vidaMax*F.huye&&rnd()<.5){m.fuera="huyó";log(`${m.nombre} huye despavorido.`);return}
@@ -746,8 +799,8 @@ const regenVida=pj=>Math.round((1+Math.floor(pj.atr.vit/5)+recursos(pj).vida*.05
 const ATR_DESC={fue:"La mitad se suma al daño de espadas, hachas, mazas y lanzas y de las técnicas que usan esas armas. También hace falta para llevar malla y escudos.",des:"La mitad se suma al daño de dagas y arcos (y de los puños del monje y la espada del pícaro). Acertar tus golpes y esquivar los del rival.",mag:"La mitad se suma a la fuerza de tus hechizos: cuánto dañan, curan y protegen, en todas las clases. También tu Maná máximo (2 por punto).",sue:"Probabilidad de crítico (5 % + Suerte ÷ 2, máximo 40 %). Desempata quién actúa primero. Mejora un poco el botín poco común y raro.",
  vel:"Quién actúa primero en cada ronda y la probabilidad de huir. Mejora un poco el botín poco común y raro.",dff:"Reduce el daño de golpes físicos y de armas.",dfm:"Reduce el daño de hechizos y ataques mágicos.",vit:"Vida máxima (3 por punto) y cuánta Vida recuperas por hora. La mitad se suma al aliento de los dracónidos.",
  agu:"Energía máxima (2 por punto) y cuánta recuperas cada turno (Aguante ÷ 5). Defender te da más.",vol:"Resistir estados alterados (veneno, sueño, miedo…) y recuperar Maná cada turno (Voluntad ÷ 5).",int:"Oficios como la alquimia y la herrería, y entender lo que ves.",car:"Fuerza de tus apoyos (Ánimo, Protección: +10 % + Carisma ÷ 4) y trato con la gente.",per:"Notar trampas, objetos ocultos y mentiras."};
-const ACC_DESC={atacar:"Golpe básico con tu arma (Poder 10). No gasta nada.",tec:"Habilidades que gastan Energía.",hech:"Habilidades que gastan Maná.",obj:"Pociones, tónicos y remedios de tu bolsa. Usar uno gasta tu turno.",
- defender:"Recibes la mitad del daño hasta tu próximo turno y recuperas Energía extra (Aguante ÷ 5).",huir:"Intentas escapar. Depende de tu Velocidad contra la del enemigo más rápido. Si fallas, te atacan."};
+const ACC_DESC={atacar:"Golpe básico con tu arma (Poder 10). No gasta nada.",obj:"Pociones, tónicos y remedios de tu bolsa. Usar uno gasta tu turno.",
+ defender:"Recibes la mitad del daño hasta tu próximo turno y recuperas el 15 % de tu Maná y de tu Energía.",huir:"Intentas escapar. Depende de tu Velocidad contra la del enemigo más rápido. Si fallas, pierdes el turno."};
 
 // ---------- subclases (Doc Parte 2b) ----------
 // [nombre, se asigna si, rasgo (texto), rz = efecto numérico del rasgo que aplica el motor, habilidad poco común]
