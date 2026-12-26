@@ -46,7 +46,7 @@ await p.keyboard.press('h');ok(await p.locator('.ayuda-juego').count()===1,'H la
 const min0=await p.evaluate(()=>_dbg.E.min);await usar();await p.waitForSelector('#pzMenu [data-k=lombrices]');ok(await p.evaluate(()=>PESCA.fase==="cebo"&&!PESCA.ayuda),'la segunda vez ya no sale sola');await foto('1-cebo');await p.keyboard.press('2');
 await p.waitForFunction(()=>PESCA.fase==="espera");await foto('2-espera');await p.waitForFunction(()=>PESCA.fase==="pica",null,{timeout:15000});await p.evaluate(()=>{PESCA.pez="perca"});await foto('3-pica');await p.keyboard.press('Space');
 // se juega mirando al pez y pulsando la tecla que toca, igual que una persona
-const TEC={tirar:'ArrowUp',soltar:'ArrowLeft',bajar:'ArrowDown',ladear:'ArrowRight'};let i=0,antes='';const visto=new Set;
+const TEC={tirar:'ArrowLeft',soltar:'ArrowRight',bajar:'ArrowDown',ladear:'ArrowUp'};let i=0,antes='';const visto=new Set;
 while(await p.evaluate(()=>PESCA&&PESCA.fase==="duelo")){const[h,k]=await p.evaluate(()=>[PESCA.C.hace,PescaMotor.BUENA[PESCA.C.hace]]);if(k!==antes){await p.waitForTimeout(250);await p.keyboard.press(TEC[k]);antes=k;await p.waitForTimeout(250);if(!visto.has(h)){visto.add(h);await foto('4-'+h)}i++}await p.waitForTimeout(60)}
 ok(i>1,'la pelea va en vivo y los botones quedan puestos ('+i+' cambios)');
 await foto('6-fin');let s=await p.evaluate(()=>({fase:PESCA.fase,n:(_dbg.E.pj.inventario.find(i=>i.id==="lombrices")||{}).n,perca:_dbg.E.peces&&_dbg.E.peces.perca,bolsa:(_dbg.E.pj.inventario.find(i=>i.id==="perca")||{}).kg===_dbg.E.peces?.perca?.max,xp:_dbg.E.oficios.pesca.xp,min:_dbg.E.min}));

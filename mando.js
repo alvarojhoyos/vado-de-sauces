@@ -93,7 +93,7 @@ function pestanas(c,s){if(c.id==="escena"){const l=[...c.querySelectorAll("#cbCa
 // Y en una ventana: enseña una por una las explicaciones que con el ratón salen al pasar por encima.
 let nTip=-1,capaTip=null;function explicar(c){const l=[...c.querySelectorAll("[data-kw],[data-est],[data-td],[data-tip]")].filter(visible);if(capaTip!==c){capaTip=c;nTip=-1}if(!l.length)return;nTip=(nTip+1)%(l.length+1);if(nTip===l.length)return quitarTip();
  const q=l[nTip];acercar(q);ponerTip(q.dataset.tip?escGlo(q.dataset.tip):tipDe(q),q)}
-// En la pelea de pesca cada dirección y cada botón es una acción: arriba/Y tirar, izquierda/X soltar, abajo/A bajar, derecha/B ladear.
+// En la pelea de pesca cada dirección y cada botón es una acción: izquierda/X tirar (hacia el personaje), derecha/B soltar, abajo/A bajar, arriba/Y ladear.
 const peleaPez=c=>!!c&&c.matches("#escena.pesca.duelo")&&!c.querySelector(".ayuda-juego"),DIR_PEZ={[B.Y]:"arriba",[B.X]:"izq",[B.A]:"abajo",[B.B]:"der"};
 function boton(b,c,l){
  if(peleaPez(c)){if(DIR_PEZ[b])tecla(FLECHA[DIR_PEZ[b]]);if(b===B.MENU)tecla("KeyH");if(b===B.VER)tecla("Escape");return}
