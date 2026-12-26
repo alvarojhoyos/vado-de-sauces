@@ -248,9 +248,12 @@ function relacion(c,tipo){return c.debil[tipo]??1}
 const ETIQ=r=>r>=2?"Muy eficaz":r>1?"Eficaz":r===1?"Normal":r>0?"Poco eficaz":r===0?"No le afecta":"Lo cura";
 function probAcierto(at,def,h){if(h&&h.nofalla)return 100;if(def.estados.Enredado||def.estados.Sueño||def.estados.Aturdido)return 100;
  let p=95*(.5+at.a.des/(at.a.des+def.a.des));p*=1-((def.rz||{}).evade||0)/100;const rumbo=at.sauceT&&at.sauceT.rumbo;if(at.estados.Ceguera&&!rumbo)p*=.7;if(rumbo)p*=1+rumbo;if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")p*=1.15;if(h&&h.acierto)p*=1+h.acierto/100;if(at.aci)p*=at.aci;p*=(1-modSum(def,"evade")/100)*(1-(def.esquiva||0))*(1-(def.sauceT&&def.sauceT.esquiva||0));return clamp(p,25,100)}
+// Criaturas veteranas (21 en adelante, ver crearMonstruoNivel en zonas.js): pegan más, aguantan más, atraviesan parte de la guardia del jugador y pelean con dos tácticas propias.
+// Todo entra poco a poco: nada a nivel 20 y completo del 35 en adelante. vida, dm y guardia dicen cuánto suma cada cosa ya completa; carga, cada cuánto toman impulso; golpe, el poder del golpe descargado; largas, cuánta Vida pierden por nivel pasado el 40.
+const VETERANA={desde:20,completa:35,vida:.25,dm:.3,guardia:.4,largas:.006,carga:.2,golpe:24,furia:25};
 // Daño sin azar ni crítico: sirve para el daño estimado del bestiario.
 function danioBase(at,def,poder,atr,tipo){const mag=MAGICOS.has(atr);
- const guardia=at.esp&&!def.esp&&def.N>20?2.5*(def.N-20):0; // 21-100: los personajes aguantan más ante los monstruos
+ const guardia=at.esp&&!def.esp&&def.N>20?2.5*(def.N-20)*(1-(at.vet||0)*VETERANA.guardia*clamp((100-def.N)/60,0,1)):0; // 21-100: los personajes aguantan más ante los monstruos
  let d=poder*.7*atkDe(at,atr)/(defDe(def,mag)*(1-(at.perfora||0))+guardia)*(at.N+9)/10*clamp(1+.05*(at.N-def.N),.5,1.5)*relacion(def,tipo)*at.dm*(at.maes||1)*(at.dan||1);
  if(at.talento==="Pulso de Cazador"&&at.armaEq==="arco")d*=1.1;if(at.talento==="Cortadones"&&def.esp&&MAGICOS.has(def.ataca))d*=1.2;
  if(mag&&def.talento==="Muro Andante"&&(def.escudoEq||def.manos))d*=.8;
