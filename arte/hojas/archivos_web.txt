@@ -6,6 +6,7 @@ arbol.js
 arreglos-combate.js
 arte-png.js
 arte.js
+ayuda.js
 biblioteca.js
 canon.js
 casas.js
@@ -74,6 +75,7 @@ arte/hojas/tarde_1.png
 arte/hojas/tarde_2.png
 arte/hojas/tarde_3.png
 arte/hojas/tarde_4.png
+arte/hojas/tarde_5.png
 arte/hojas/pj_1.png
 arte/hojas/gestos_pj_1.png
 arte/hojas/pj_2.png
