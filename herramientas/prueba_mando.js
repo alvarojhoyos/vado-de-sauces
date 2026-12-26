@@ -82,7 +82,7 @@ const BOT={tirar:'Y',soltar:'X',bajar:'A',ladear:'B'};let v=0;while(await ev(()=
 ok(await ev(()=>PESCA&&PESCA.fase)==='fin','el lance se juega entero');await pulsa('B');await esp(500);ok(await ev(()=>!PESCA)&&!await ve('#capa'),'B deja la pesca');
 // forja
 await ev(()=>abrirFragua({tipo:'espada',hacer:()=>({titulo:'Lista',html:'',texto:'Hecha',item:{tipo:'espada',nombre:'Espada'}}),avisar(){},volver(){}}));await esp(200);let n=0;
-await p.waitForFunction(()=>FRAGUA&&FRAGUA.fase==='tuto');for(const k of['A','X','Y','B','A']){await pulsa(k);await esp(1100)}ok(await ev(()=>FRAGUA.fase==='trabajo'),'el tutorial de la forja se pasa con el mando');
+await p.waitForFunction(()=>FRAGUA&&FRAGUA.ayuda);await pulsa('A');ok(await ev(()=>!FRAGUA.ayuda),'la ayuda de la forja se cierra con A');await pulsa('MENU');ok(await ev(()=>!!FRAGUA.ayuda),'Menú la vuelve a abrir');await pulsa('A');
 // en vivo: A, X e Y golpean según lo que pida la pieza y B la devuelve al fuego, sin mover el foco
 const boton={fuerte:'A',fino:'X',girar:'Y',fuego:'B'},usados=new Set();
 while(await ev(()=>FRAGUA&&FRAGUA.fase!=='fin')&&n++<300){const q=await ev(()=>{const V=FRAGUA,C=V.C;if(V.fase==='trabajo')return C.ocio>0||C.fin?'':C.calor<56?'fuego':C.senal&&C.senal.t>.5?FraguaMotor.BUENA[C.senal.tipo]:'';const b=document.querySelector('#pzMenu [data-k]:not(:disabled)');return b?`#pzMenu [data-k=${b.dataset.k}]`:''});if(q[0]==='#')await pulsaEn(q);else if(q){usados.add(q);await pulsa(boton[q])}await esp(100)}
