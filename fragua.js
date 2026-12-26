@@ -155,9 +155,7 @@ function pintaPieza(it,C,pide){const n=REJA,O=oficioMat(it.tipo),f=C.forma/100,k
 // La pieza pasa por tres dibujos: el material en bruto del oficio y dos momentos de su tipo (_1 recién empezada, _2 casi terminada). Desde 90 de forma se ve ya su icono.
 // Se usan solo si están los tres. Sobre ellos van el calor, las grietas y lo que pide la pieza (bulto, borde basto, torcida).
 const _etapa={c:null,k:""};
-// Los dibujos a medio hacer de los guantes son en realidad botas: mientras no lleguen otros, los guantes salen de su propio icono.
-const ETAPA_MAL=new Set(["guantes"]);
-function pintaEtapa(it,C,pide){if(ETAPA_MAL.has(it.tipo))return null;const O=oficioMat(it.tipo),b=ARTE[`fragua_${MATERIAL_DE[it.tipo]||"metal"}_bruto`],a=ARTE[`fragua_${it.tipo}_1`],z=ARTE[`fragua_${it.tipo}_2`];if(!b||!a||!z||C.forma>=90)return null;
+function pintaEtapa(it,C,pide){const O=oficioMat(it.tipo),b=ARTE[`fragua_${MATERIAL_DE[it.tipo]||"metal"}_bruto`],a=ARTE[`fragua_${it.tipo}_1`],z=ARTE[`fragua_${it.tipo}_2`];if(!b||!a||!z||C.forma>=90)return null;
  const I=C.forma<25?b:C.forma<60?a:z,calor=O.caliente?Math.max(0,Math.min(.75,(C.calor-22)/70)):0,grietas=Math.floor(C.grietas/12),k=[it.tipo,C.forma<25?0:C.forma<60?1:2,Math.round(C.calor/3),grietas,pide].join();if(_etapa.k===k)return _etapa.c;_etapa.k=k;
  const n=Math.max(I.width,I.height)+12,c=_etapa.c=_etapa.c||document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d",{willReadFrequently:true}),x0=(n-I.width)>>1,y0=(n-I.height)>>1;
  if(pide==="torcida")for(let u=0;u<I.width;u++)x.drawImage(I,u,0,1,I.height,x0+u,y0+Math.round(Math.sin(u/I.width*Math.PI)*5-2),1,I.height);else x.drawImage(I,x0,y0);
@@ -168,9 +166,9 @@ function pintaEtapa(it,C,pide){if(ETAPA_MAL.has(it.tipo))return null;const O=ofi
  for(let i=0;i<n*n;i++){const o=i*4;if(d[o+3]<=120||d[o]+d[o+1]+d[o+2]<90)continue;const q=calor?mezcla([d[o],d[o+1],d[o+2]],cal,calor):!O.caliente?mezcla([d[o],d[o+1],d[o+2]],[40,28,20],C.calor/100*.22):null;if(q)d.set(q,o)}
  for(let g=0;g<grietas;g++){const u0=izq+Math.round(I.width*(.2+g*37%61/100));let v0=0;while(v0<n-1&&!hay(u0,v0))v0++;for(let j=0;j<7;j++){const u=u0+(j&1)+(j>3?1:0);if(hay(u,v0+j))pon(u,v0+j,[26,20,16])}}
  c.bajo=bajo;x.putImageData(im,0,0);return c}
-// Celda en píxeles de pantalla y alto que ocupa: las armas se tumban; lo demás se apoya de pie en el puesto.
-const encaje=it=>LARGAS.includes(it.tipo)||it.tipo==="arco"?{cel:it.tipo==="daga"?3:4,y:158,tumba:1}:["amuleto","anillo"].includes(it.tipo)?{cel:3.4,y:132}:{cel:3,y:124};
-
+// ---------- herramientas ----------
+// Se dibujan con el mango hacia la mano (a la derecha) y la parte que trabaja en 0,0.
+// Dibujo de cada herramienta: fragua_<nombre>.png. El número es por dónde se coge: a qué fracción del ancho y del alto queda el punto que trabaja.
 // ---------- las señales ----------
 // Cada oficio enseña a su manera lo que pide la pieza. Se pintan encima, en las celdas del dibujo, con el centro de la pieza en 0,0.
 const _cont=new WeakMap();
@@ -222,21 +220,27 @@ function herramienta(x,h){const I=ARTE["fragua_"+(h==="manos"?"mano":h)];
  else if(h==="manos"){r(-34,-8,14,12,"#e0ac7a");r(22,-8,14,12,"#e0ac7a")}
  else{const az=h==="azuela";r(4,-4,62,6,"#8a5a32");if(az){r(-10,-6,16,8,"#7d8592");r(-14,-4,6,20,"#c9ced6")}else{r(-10,-14,18,28,"#8b93a0");x.fillStyle="#c9ced6";x.fillRect(-10,-14,18,4)}}}
 
-// ---------- la forja de cerca (metal) ----------
-// Se ve la pieza en grande sobre el yunque, con los brazos trabajando: uno la sujeta con tenazas y el otro golpea.
+// ---------- la forja de cerca ----------
+// Se ve la pieza en grande, sobre el yunque (metal y malla) o sobre el banco (los demás), con dos brazos trabajando: uno la sujeta y el otro usa la herramienta.
 // Dibujos del Taller (arte/forja/fragua_viva_*.png), todos a la misma escala. Sin ellos, lo de cerca se pinta aquí.
 const YUNQUE_Y=186,VIVA=3; // alto de la cara del yunque en pantalla · cuánto se amplían los dibujos
 const viva=n=>ARTE["fragua_viva_"+n];
+// Punto que trabaja en cada dibujo de mano derecha.
+const PUNTA={cuchilla:[33,40],tijeras:[21,45],aguja:[27,41],plancha:[52,54],azuela:[27,22],lija:[47,48],lima:[21,50],pano:[32,48],pinzas:[26,50]};
 // px, py: punto de apoyo dentro del dibujo, que cae en x, y de la pantalla. estira: el borde por donde entra el brazo se alarga hasta salir de la pantalla.
 function ponViva(x,I,px,py,sx,sy,k=VIVA,estira){const a=Math.round(sx-px*k),b=Math.round(sy-py*k),w=I.width*k,h=I.height*k;x.drawImage(I,a,b,w,h);
- if(estira==="der"&&a+w<JP.W_ESC)x.drawImage(I,I.width-2,0,2,I.height,a+w-1,b,JP.W_ESC-a-w+2,h);if(estira==="izq"&&a>0)x.drawImage(I,0,0,2,I.height,0,b,a+1,h)}
+ if(estira==="der"&&a+w<JP.W_ESC)x.drawImage(I,I.width-5,0,1,I.height,a+w-4*k,b,JP.W_ESC-a-w+4*k,h);if(estira==="izq"&&a>0)x.drawImage(I,0,0,2,I.height,0,b,a+1,h)}
 // La barra de la espada tiene dibujo propio: tres momentos, y cómo se ve con cada señal, agrietada o rajada. Se tiñe con el calor.
 const _hierro={c:null,k:""};
 function pintaHierro(it,C,pide){if(it.tipo!=="espada"||C.forma>=92)return null;const n=C.fin==="rajada"?8:{bulto:4,basta:5,torcida:6}[pide]||(C.grietas>=50?7:C.forma<33?1:C.forma<66?2:3),I=viva("hierro_"+n);if(!I)return null;
  const k=n+":"+Math.round(C.calor/3);if(_hierro.k===k)return _hierro.c;_hierro.k=k;const c=_hierro.c=_hierro.c||document.createElement("canvas");c.width=I.width;c.height=I.height;const x=c.getContext("2d");x.drawImage(I,0,0);
  x.globalCompositeOperation="source-atop";x.globalAlpha=Math.max(0,Math.min(.5,(C.calor-22)/110));x.fillStyle=`rgb(${colorCalor(C.calor).map(Math.round)})`;x.fillRect(0,0,c.width,c.height);x.globalAlpha=1;x.globalCompositeOperation="source-over";return c}
-function fondoCerca(){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d"),r=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+function fondoCerca(mat){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d"),r=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
  r(0,0,W_ESC,H_ESC,"#2a221e");for(let y=0;y<10;y++)for(let i=-1;i<10;i++){const v=ruido(i,y,8),a=i*76+(y%2)*38;r(a+3,y*30+3,70,24,v<.33?"#3a302a":v<.66?"#352b26":"#3f342d");r(a+3,y*30+3,70,3,"#4a3e34")}
+ if(ARTE.fondo_forja)x.drawImage(ARTE.fondo_forja,0,0,W_ESC,H_ESC);
+ if(mat!=="metal"&&mat!=="malla"){const banco=viva("banco"),N="#14100e",b=(a,y,w,h,col,l)=>{r(a-3,y-3,w+6,h+6,N);r(a,y,w,h,col);r(a,y,w,4,l)};
+  if(banco)ponViva(x,banco,88,24,360,YUNQUE_Y);else{b(184,YUNQUE_Y+20,28,110,"#6a4326","#8a5a32");b(456,YUNQUE_Y+20,28,110,"#6a4326","#8a5a32");b(150,YUNQUE_Y,372,24,"#a8743c","#c8965a");for(let i=0;i<14;i++)r(162+i*25,YUNQUE_Y+8+i%3*4,16,2,"#8a5a32")}
+  return c}
  const hogar=viva("hogar"),yunque=viva("yunque");
  if(hogar&&yunque){ponViva(x,hogar,75,90,126,206);ponViva(x,yunque,80,8,330,YUNQUE_Y);return c}
  // hogar a la izquierda
@@ -246,6 +250,15 @@ function fondoCerca(){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas");c
  b(236,268,170,80,"#6a4326","#8a5a32");b(268,240,108,30,"#4a4e58","#6a707c");b(196,YUNQUE_Y,256,30,"#6c7380","#aab2c0");x.fillStyle=N;x.beginPath();x.moveTo(196,YUNQUE_Y-3);x.lineTo(146,YUNQUE_Y+6);x.lineTo(196,YUNQUE_Y+30);x.fill();x.fillStyle="#7d8592";x.beginPath();x.moveTo(196,YUNQUE_Y+2);x.lineTo(156,YUNQUE_Y+7);x.lineTo(196,YUNQUE_Y+24);x.fill();
  return c}
 function llamas(x,t,fuerte){const F=viva("fx_"+(1+Math.floor(t*7)%3));if(F&&viva("hogar")){const k=fuerte?2.6:1.9;ponViva(x,F,32,46,104,208,k);return}for(let i=0;i<11;i++){const a=8+i*8,h=(16+22*ruido(i,1,7)+Math.sin(t*9+i*1.7)*7)*(fuerte?1.8:1);for(const[col,k]of[["#c8381c",1],["#f08428",.68],["#ffe08a",.36]]){x.fillStyle=col;x.beginPath();x.moveTo(a-7,230);x.quadraticCurveTo(a-6*k,230-h*k*.5,a+Math.sin(t*7+i)*4,230-h*k);x.quadraticCurveTo(a+7*k,230-h*k*.4,a+7,230);x.fill()}}}
+// La fuente de cada oficio de banco, a la izquierda: cubo de agua, caldero con vapor o lamparilla de joyero.
+function fuenteViva(x,mat,t,fuerte){const F=1+Math.floor(t*3)%2,nombre=mat==="cuero"?"cubo":mat==="joya"?"lamparilla":"caldero",I=viva(nombre+"_"+(mat==="cuero"?fuerte?2:1:F));
+ if(I){ponViva(x,I,I.width/2,I.height,80,238);return}
+ const pon=(k,a,b,z)=>{const O=ARTE["obj_"+k];if(O)x.drawImage(O,a,b,O.width*z,O.height*z);return O};
+ if(mat==="cuero"){if(!pon("barril",30,130,3.4)){x.fillStyle="#6a4326";x.fillRect(40,170,80,80)}if(fuerte){x.fillStyle="#5fa2d8";for(let i=0;i<10;i++)x.fillRect(46+i*8,150-Math.abs(Math.sin(t*9+i))*26,4,6)}}
+ else if(mat==="joya"){x.fillStyle="#14100e";x.fillRect(58,204,44,34);x.fillStyle="#d8b45a";x.fillRect(61,207,38,28);const h=(fuerte?58:30)+Math.sin(t*11)*4;for(const[col,k]of[["#f08428",1],["#ffe08a",.55]]){x.fillStyle=col;x.beginPath();x.moveTo(80-13*k,206);x.quadraticCurveTo(80-10*k,206-h*k*.6,80,206-h*k);x.quadraticCurveTo(80+10*k,206-h*k*.6,80+13*k,206);x.fill()}}
+ else{pon("fogata",44,188,3);if(!pon("caldero",30,116,3.4)){x.fillStyle="#4a4e58";x.fillRect(40,150,84,70)}for(let i=0;i<9;i++){const k=(t*.5+i/9)%1;x.globalAlpha=(1-k)*(fuerte?.6:.3);x.fillStyle="#fff";x.beginPath();x.arc(82+Math.sin(t*2+i)*20,140-k*110,6+k*12,0,7);x.fill()}x.globalAlpha=1}}
+// Mano derecha con una herramienta sin dibujo animado: el brazo y, encima, la herramienta del juego. tx, ty: donde trabaja.
+function manoHerramienta(x,her,tx,ty,giro,codo){const mx=tx+Math.cos(giro)*96,my=ty+Math.sin(giro)*96;brazo(x,690,my+codo,mx,my);x.save();x.translate(tx,ty);x.rotate(giro);x.scale(1.7,1.7);herramienta(x,her);x.restore();x.fillStyle="#8a5a32";x.beginPath();x.arc(mx,my,12,0,7);x.fill()}
 // Un brazo de herrero: manga y guante desde un punto fuera de la pantalla hasta la mano.
 function brazo(x,cx,cy,mx,my){const tramo=(a,b,c,d,w,col)=>{x.lineCap="round";x.strokeStyle="#14100e";x.lineWidth=w+6;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.strokeStyle=col;x.lineWidth=w;x.stroke()},ex=cx+(mx-cx)*.45,ey=cy+(my-cy)*.45+14;
  tramo(cx,cy,ex,ey,38,"#b9ab8e");tramo(ex,ey,mx,my,28,"#7a4e2a");x.fillStyle="#14100e";x.beginPath();x.arc(mx,my,21,0,7);x.fill();x.fillStyle="#8a5a32";x.beginPath();x.arc(mx,my,18,0,7);x.fill();x.fillStyle="#a8743c";x.beginPath();x.arc(mx-4,my-5,8,0,7);x.fill();x.lineCap="butt"}
@@ -259,24 +272,8 @@ function tenazas(x,px,py,abre,vuelta){const mx=px-96,my=py+26;brazo(x,-50,my+66,
 // ---------- la ventana ----------
 const FIN_FRAGUA={lista:"La pieza ya tiene su forma.",fria:"El material no da más de sí: hay que terminarla como está.",rajada:"La pieza se raja. Habrá que salvar lo que se pueda."};
 let FRAGUA=null; // la ventana abierta, o null
-function fondoFragua(O){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
- if(ARTE.fondo_forja)x.drawImage(ARTE.fondo_forja,0,0,W_ESC,H_ESC);
- else{x.fillStyle="#3a302a";x.fillRect(0,0,W_ESC,190);
- for(let y=0;y<10;y++)for(let i=-1;i<14;i++){const v=ruido(i,y,8),a=i*48+(y%2)*24;x.fillStyle=v<.33?"#4a3e36":v<.66?"#44382f":"#50443a";x.fillRect(a+2,y*19+2,44,15);x.fillStyle="#5e5146";x.fillRect(a+2,y*19+2,44,2);x.fillStyle="#2c2420";x.fillRect(a+2,y*19+15,44,2)}
- x.fillStyle="#3a2b1c";x.fillRect(0,190,W_ESC,170);
- for(let y=0;y<9;y++)for(let i=-1;i<9;i++){const v=ruido(i,y,5);x.fillStyle=v<.5?"#5a4632":"#523f2c";x.fillRect(i*84+(y%2)*42,190+y*20,82,18);x.fillStyle="#3a2b1c";x.fillRect(i*84+(y%2)*42,208+y*20,84,2)}
- x.fillStyle="#241a12";x.fillRect(0,186,W_ESC,6);x.fillStyle="#6a4a2c";x.fillRect(440,62,170,8);x.fillStyle="#3a2716";x.fillRect(440,70,170,3);
- ["espada","hacha","maza","daga"].forEach((k,i)=>x.drawImage(ICONO(k),448+i*40,24,36,36));}
- const F=ARTE.obj_forja,Y=ARTE.obj_yunque,pon=(k,a,b,z)=>{const I=ARTE["obj_"+k];if(I)x.drawImage(I,a,b,I.width*z,I.height*z);return I};
- if(O.fuente==="fragua"&&F)x.drawImage(F,20,38,192,216);
- if(O.fuente==="caldero"){pon("fogata",64,196,1.5);pon("caldero",52,122,2)}
- if(O.fuente==="cubo"){pon("barril",40,150,2);pon("barril",120,166,2)}
- if(O.sitio==="yunque"){if(Y)x.drawImage(Y,310,164,144,120);else{x.fillStyle="#2a2a30";x.fillRect(320,178,124,24);x.fillRect(356,202,52,50)}}
- else{const b=(a,y,w,h,c,l)=>{x.fillStyle="#1a1410";x.fillRect(a-2,y-2,w+4,h+4);x.fillStyle=c;x.fillRect(a,y,w,h);x.fillStyle=l;x.fillRect(a,y,w,2)}; // banco de trabajo
-  b(276,204,14,60,"#6a4326","#8a5a32");b(456,204,14,60,"#6a4326","#8a5a32");b(284,232,178,8,"#5c3a1e","#7a4e2a");b(262,176,222,14,"#a8743c","#c8965a");b(262,190,222,12,"#7a4e2a","#5c3a1e");x.fillStyle="#8a5a32";for(let i=0;i<9;i++)x.fillRect(270+i*24,181+i%3*3,14,2)}
- return c}
 // o: {r (receta), tipo, maestro, hacer(op) → {titulo, html, texto, item}, volver()}. hacer es quien gasta los materiales, una sola vez y al final: si algo se corta antes, no se pierde nada.
-function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,pj=JP.E().pj,it={tipo:o.tipo,estilo:o.estilo},O=oficioMat(o.tipo),ACC=O.acc,EN=encaje(it),g=RANURA_DE(o.tipo==="anillo"?"amuleto":o.tipo),gi=g==="arma"?0:g==="cuello"?2:1;
+function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,pj=JP.E().pj,it={tipo:o.tipo,estilo:o.estilo},O=oficioMat(o.tipo),ACC=O.acc,g=RANURA_DE(o.tipo==="anillo"?"amuleto":o.tipo),gi=g==="arma"?0:g==="cuello"?2:1;
  JP.bloquear({});document.getElementById("aviso").hidden=true;MJ.act="forja";MJ.actT=Infinity;
  const d=document.createElement("div");d.id="escena";d.className="pesca fragua listo";
  d.innerHTML=`<div class="esc-caja"><canvas width="${W_ESC*2}" height="${H_ESC*2}"></canvas><button class="sec pz-salir" id="pzSalir">Dejarlo <kbd>Esc</kbd></button>
@@ -284,7 +281,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  document.body.append(d);
  const j={oficio:oficioDe(pj,"forja"),fue:atrFinal(pj,"fue"),des:atrFinal(pj,"des"),per:atrFinal(pj,"per")};
  const V=FRAGUA={fase:"trabajo",vivo:true,C:FraguaMotor.crear(j),t:0,fx:[],golpe:9,temple:null,bien:0,mal:0},C=V.C,cv2=d.querySelector("canvas"),x=cv2.getContext("2d"),q=id=>d.querySelector("#"+id);x.imageSmoothingEnabled=false;
- const img=spritePJ(aspectoPJ(pj),"izq",0),cerca=MATERIAL_DE[o.tipo]==="metal"||!MATERIAL_DE[o.tipo],fondo=cerca?fondoCerca():fondoFragua(O);let antes=performance.now();
+ const mat=MATERIAL_DE[o.tipo]||"metal",yunque=mat==="metal"||mat==="malla",fondo=fondoCerca(mat);let antes=performance.now();
  const di=h=>{q("pzInfo").innerHTML=h;q("pzInfo").scrollTop=0};
  // data-mando: el botón del mando que lo pulsa directamente (0 A, 1 B, 2 X, 3 Y), sin mover el foco.
  const menu=(l,fn)=>{q("pzMenu").innerHTML=l.map(([k,t,ic,cls,sub,m],i)=>`<button data-k="${k}" class="${cls||""}"${m!=null?` data-mando="${m}"`:""}><i>${ic}</i><span>${esc(t)}${sub?`<small>${esc(sub)}</small>`:""}</span><kbd>${i+1}</kbd></button>`).join("");q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{if(V.vivo&&!JP.pausa())fn(b.dataset.k)})};
@@ -302,7 +299,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  const elegirTemple=t=>{V.fase="elige";di(`<p>${esc(t)}</p><h4>${O.fin}</h4><p class="nota" id="pzAyuda">Cada forma da rasgos distintos a la pieza.</p>`);
   menu(Object.entries(TEMPLES).map(([k],i)=>[k,O.remate[i],k==="agua"?"≈":k==="aceite"?"●":"≋"]),k=>{V.temple=k;V.fase="temple";V.t=0;di("<h4>Pulsa cuando el aro entre en el dorado</h4>");menu([["ya","¡Ahora!","↓","pz-tirar",null,0]],templar)});ayuda(k=>TEMPLES[k].dice[gi])};
  // Ayuda: una pantalla fija con lo que se puede ver y hacer. Sale sola la primera vez (pj.tutos.forja) y se vuelve a abrir con «H»; mientras está, la forja no avanza.
- const mat=MATERIAL_DE[o.tipo]||"metal",tarjeta=(pide,frio)=>(x,W,H)=>{const C2={forma:45,calor:frio?15:80,grietas:0},h=cerca?pintaHierro(it,C2,pide):null,D=h?null:pintaEtapa(it,C2,pide),I=h||D||pintaPieza(it,C2,pide),cel=h?(W-30)/I.width:Math.min((W-20)/I.width,(H+40)/I.height);
+ const tarjeta=(pide,frio)=>(x,W,H)=>{const C2={forma:45,calor:frio?15:80,grietas:0},h=pintaHierro(it,C2,pide),D=h?null:pintaEtapa(it,C2,pide),I=h||D||pintaPieza(it,C2,pide),cel=h?(W-30)/I.width:Math.min((W-20)/I.width,(H+40)/I.height);
    x.save();x.translate(W/2,H/2+8);x.drawImage(I,-I.width*cel/2,-I.height*cel/2,I.width*cel,I.height*cel);if(pide&&!h)pintaSenal(x,mat,pide,1,contorno(I,pide).cols,cel,.4);
    if(h&&pide==="bulto"){const g=x.createRadialGradient(I.width*cel*.12,-I.height*cel/2+6,2,I.width*cel*.12,-I.height*cel/2+6,26);g.addColorStop(0,"#ffffdc");g.addColorStop(1,"rgba(255,140,40,0)");x.fillStyle=g;x.fillRect(-W/2,-H/2-8,W,H)}
    if(frio){x.fillStyle="#bfe4ff";for(let i=0;i<9;i++){const a=-60+ruido(i,8,1)*120,b=-30+ruido(i,3,3)*46;x.fillRect(a-4,b,9,3);x.fillRect(a-1,b-3,3,9)}}x.restore()};
@@ -337,55 +334,54 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  const cuadro=now=>{if(!V.vivo&&!d.isConnected)return;requestAnimationFrame(cuadro);const dt=Math.max(0,Math.min(.1,(now-antes)/1000));antes=now;
   if(V.vivo&&!JP.pausa()&&!V.ayuda){reloj(dt);V.t+=dt;V.golpe+=dt;V.bien=Math.max(0,V.bien-dt*1.6);V.mal=Math.max(0,V.mal-dt*1.6);
    if(V.fase==="trabajo"){const r=FraguaMotor.tic(C,dt);if(r)resultado(r);else barras()}if(V.fase==="temple"&&V.t>9)templar()}pinta(now/1000,dt)};
- const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const T=V.golpe,fuego=V.hizo==="fuego"&&T<1&&V.fase.includes("trabajo"),px=506,pie=262,s=1.5;
-  // brasas y resplandor, solo donde hay fuego
-  if(cerca){llamas(x,quieto?0:t,fuego);const luz=.2+Math.sin(t*7)*.03+(fuego?.22:0),G=x.createRadialGradient(50,200,8,50,200,300);G.addColorStop(0,`rgba(255,150,50,${luz})`);G.addColorStop(1,"rgba(255,120,30,0)");x.fillStyle=G;x.fillRect(0,0,W_ESC,H_ESC)}
-  else if(O.fuente==="fragua"){const luz=.24+Math.sin(t*7)*.03+Math.sin(t*13)*.02+(fuego?.2:0),G=x.createRadialGradient(116,162,8,116,162,230);G.addColorStop(0,`rgba(255,150,50,${luz})`);G.addColorStop(1,"rgba(255,120,30,0)");x.fillStyle=G;x.fillRect(0,0,W_ESC,H_ESC)}
-  if(!quieto&&!cerca)for(let i=0;i<9;i++){const k=(t*.5+ruido(i,2,6))%1;if(O.fuente==="cubo")break;if(O.fuente==="caldero"){x.globalAlpha=(1-k)*.35;x.fillStyle="#fff";x.beginPath();x.arc(116+ruido(i,4,6)*30-15+Math.sin(t*2+i)*6,140-k*80,5+k*9,0,7);x.fill();continue}
-   x.globalAlpha=1-k;x.fillStyle=i%2?"#ffb040":"#ffe08a";x.fillRect(Math.round(92+ruido(i,4,6)*50+Math.sin(t*3+i)*5),Math.round(160-k*70),2,2)}x.globalAlpha=1;
-  // personaje y herramienta: dos pasadas por paso. Martillo y azuela golpean; lo demás se desliza por la pieza
-  const usa=V.fase.includes("trabajo")&&T<.6&&V.hizo!=="fuego"&&V.hizo?ACC[V.hizo][3]:null,pega=!!usa,her=usa||ACC.fuerte[3],pesa=["martillo","azuela"].includes(her),fz=V.hizo==="fuerte",c=pega?(T%.3)/.3:1,yp=EN.y+(EN.tumba?0:14),
-   alza=pega?(fz?1.3:.75)*(c<.55?Math.sin(c/.55*Math.PI/2):1-(c-.55)/.45):.4+Math.sin(t*2)*.03;
-  if(pega&&V.saltan<=Math.floor(T/.3)&&c>.85){V.saltan=Math.floor(T/.3)+1;V.fx.push({v:1,x:cerca?V.hx||320:pesa?414+(V.saltan-1)*16-8:376+(V.saltan-1)*30,y:cerca?V.pinza?V.pinza[1]-12:170:pesa?154:yp,bien:V.bien_})}
-  const paso=pega&&!pesa?30:0;if(!cerca){x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(px-paso,pie-3,26,6,0,0,7);x.fill();x.drawImage(img,px-paso-img.width*s/2,pie-img.height*s+(pega&&c>.85?2:0),img.width*s,img.height*s)}
+ const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const T=V.golpe,fuego=V.hizo==="fuego"&&T<1&&V.fase.includes("trabajo"),cx=V.hx||320;
+  // la fuente y su resplandor
+  if(yunque)llamas(x,quieto?0:t,fuego);else fuenteViva(x,mat,quieto?0:t,fuego);
+  if(O.caliente){const luz=.2+Math.sin(t*7)*.03+(fuego?.22:0),G=x.createRadialGradient(60,200,8,60,200,yunque?300:200);G.addColorStop(0,`rgba(255,150,50,${luz})`);G.addColorStop(1,"rgba(255,120,30,0)");x.fillStyle=G;x.fillRect(0,0,W_ESC,H_ESC)}
+  // lo que hace la mano derecha: martillo y azuela golpean, lo demás se desliza por la pieza
+  const usa=V.fase.includes("trabajo")&&T<.6&&V.hizo!=="fuego"&&V.hizo?ACC[V.hizo][3]:null,her=usa||ACC.fuerte[3],golpe=["martillo","azuela"].includes(her),pasada=(T%.3)/.3;
+  if(usa&&V.saltan<=Math.floor(T/.3)&&pasada>.85){V.saltan=Math.floor(T/.3)+1;V.fx.push({v:1,x:cx,y:V.arriba||150,bien:V.bien_})}
   // la pieza: en su puesto, en el fuego, el agua o el vapor, o en el remate
-  if(V.fase!=="fin"){const a0=cerca?320:376;let a=a0,b=cerca?188:EN.y,k=1,w,osc=0;if(fuego){const m=Math.sin(Math.min(1,T)*Math.PI);a=a0-(cerca?230:260)*m;b+=(O.fuente==="cubo"?26:cerca?12:4)*m;osc=m}
+  if(V.fase!=="fin"){let a=320,b=YUNQUE_Y-30,k=1,w,osc=0;if(fuego){const m=Math.sin(Math.min(1,T)*Math.PI);a-=220*m;b+=(mat==="cuero"?20:-6)*m;osc=m}
    if(V.fase.includes("trabajo")&&V.hizo==="girar"&&T<.5)k=O===OFICIO_MAT.metal?Math.cos(T/.5*Math.PI*2):1+Math.sin(T/.5*Math.PI)*.12;
-   if(V.fase==="sale"){b=EN.y+Math.min(1,(1-V.humo)*3)*(EN.tumba?26:8);C.calor=Math.max(0,C.calor-dt*90)}
-   const sn=V.fase==="trabajo"&&!fuego?C.senal:null,sev=sn&&sn.t>sn.dur?Math.min(1,(sn.t-sn.dur)/AGUANTA):0;const fuerza=sn?Math.min(1,sn.t/FraguaMotor.sube(j)):0,ve=sn&&fuerza>.35?sn.tipo:V.golpe<.2&&!V.bien_?V.pide:null,mat=MATERIAL_DE[o.tipo]||"metal",apura=sn&&V.fase==="trabajo"?Math.max(0,Math.min(1,(sn.t/sn.dur-.6)/.4)):0;
+   if(V.fase==="sale")C.calor=Math.max(0,C.calor-dt*90);
+   const sn=V.fase==="trabajo"&&!fuego?C.senal:null,sev=sn&&sn.t>sn.dur?Math.min(1,(sn.t-sn.dur)/AGUANTA):0;const fuerza=sn?Math.min(1,sn.t/FraguaMotor.sube(j)):0,ve=sn&&fuerza>.35?sn.tipo:V.golpe<.2&&!V.bien_?V.pide:null,apura=sn&&V.fase==="trabajo"?Math.max(0,Math.min(1,(sn.t/sn.dur-.6)/.4)):0;
    if(O.caliente&&C.calor>40){const h=x.createRadialGradient(a,b,4,a,b,120);h.addColorStop(0,`rgba(255,140,50,${(C.calor-40)/170})`);h.addColorStop(1,"rgba(255,140,50,0)");x.fillStyle=h;x.fillRect(a-120,b-120,240,240)}
-   const H=cerca?pintaHierro(it,C,ve):null,D=H?null:pintaEtapa(it,C,ve),I=H||D||pintaPieza(it,C,ve),cel=H?VIVA:cerca?(D?(LARGAS.includes(o.tipo)?5:4):LARGAS.includes(o.tipo)?7:4.5):D?2:EN.cel;w=I.width*cel*(fuego?1-.35*osc:1);
-   if(cerca){if(!fuego&&V.fase!=="sale")b=YUNQUE_Y-((H?I.height:I.bajo)-I.height/2)*cel}else if(!fuego&&(D?V.fase!=="sale":!EN.tumba))b+=(O.sitio==="yunque"?172:182)-EN.y-(I.bajo-I.height/2)*cel; // apoyada en el puesto, sea cual sea su alto
+   const H=pintaHierro(it,C,ve),D=H?null:pintaEtapa(it,C,ve),I=H||D||pintaPieza(it,C,ve),medio=(H?I.height:I.bajo)-I.height/2,largo=LARGAS.includes(o.tipo);
+   const cel=H?VIVA:Math.min(D?(largo?5:4):largo?7:4.5,76/Math.max(1,medio));w=I.width*cel*(fuego?1-.35*osc:1); // que ninguna pieza se salga por arriba
+   if(!fuego){b=YUNQUE_Y-medio*cel;if(V.fase==="sale")b+=Math.min(1,(1-V.humo)*3)*26} // apoyada, sea cual sea su alto
    const kw=O===OFICIO_MAT.metal?1:k,kh=O===OFICIO_MAT.metal?Math.max(.15,Math.abs(k)):1,torc=ve==="torcida",giro=torc&&!quieto?Math.sin(t*5)*(mat==="joya"?.3:.07)*fuerza:0,encoge=torc&&mat==="cuero"?1-.18*fuerza*(1+Math.sin(t*5))/2:1;
    x.save();x.translate(Math.round(a+(quieto?0:Math.sin(t*55)*(V.mal*7+apura*3))),Math.round(b));x.rotate(giro);x.scale(encoge*(1+sev*(ve==="bulto"?.04:0)),encoge*(1+sev*(ve==="bulto"?.18:ve==="torcida"?-.12:0)));const hh=w*I.height/I.width;x.drawImage(I,-w*kw/2,-hh*kh/2,w*kw,hh*kh);
    if(sn&&fuerza>0&&H&&sn.tipo==="bulto"){const bx=w*.12,by=-hh/2+14,R=(30+12*Math.sin(t*9))*fuerza*(1+sev*.5),g=x.createRadialGradient(bx,by,2,bx,by,R);g.addColorStop(0,"rgba(255,255,220,.95)");g.addColorStop(.4,"rgba(255,180,70,.6)");g.addColorStop(1,"rgba(255,130,30,0)");x.fillStyle=g;x.fillRect(bx-R,by-R,R*2,R*2)}
    if(sn&&fuerza>0&&!H){if(!sn.cols)sn.cols=contorno(I,sn.tipo).cols;pintaSenal(x,mat,sn.tipo,fuerza,sn.cols,cel*(1+sev*.45),quieto?0:t)}
-   V.pinza=[a-w/2+18,b];V.hx=cerca?a+(sn&&sn.tipo==="bulto"?-w*.18:0):0;
+   const ancho=H||D?w*.8:w*.6;V.pinza=[a-ancho/2+10,b];V.der=a+ancho/2-10;V.arriba=b-medio*cel+10;V.hx=a+(sn&&sn.tipo==="bulto"?-w*.18:0);
    x.restore();
    if(sev>0&&!quieto)for(let i=0;i<8;i++){const m=(t*.7+i/8)%1;x.globalAlpha=(1-m)*.45*sev;x.fillStyle="#191410";x.beginPath();x.arc(a-w*.3+ruido(i,2,2)*w*.6,b-m*70,5+m*9,0,7);x.fill()}x.globalAlpha=1;
    // acierto: un aro dorado que se abre; fallo: una marca roja; a punto de perderse la señal: parpadea
-   const marco=(c,al,r)=>{r=Math.max(0,r);x.globalAlpha=al;x.strokeStyle=c;x.lineWidth=5;x.beginPath();x.ellipse(a,b,r*(cerca?2.6:1.5),r,0,0,7);x.stroke();x.globalAlpha=1};
+   const marco=(c,al,r)=>{r=Math.max(0,r);x.globalAlpha=al;x.strokeStyle=c;x.lineWidth=5;x.beginPath();x.ellipse(a,b,r*2.6,r,0,0,7);x.stroke();x.globalAlpha=1};
    if(V.bien){marco("#ffe08a",V.bien,30+(1-V.bien)*55);if(V.prisa)marco("#fff",V.bien,16+(1-V.bien)*90)}if(V.mal){marco("#e0463a",V.mal,52);x.globalAlpha=V.mal;x.strokeStyle="#e0463a";x.lineWidth=9;x.beginPath();x.moveTo(a-18,b-70);x.lineTo(a+18,b-40);x.moveTo(a+18,b-70);x.lineTo(a-18,b-40);x.stroke();x.globalAlpha=1}
    if(apura&&Math.sin(t*(14+14*apura))>0)marco(sev?"#e0463a":"#fff",.5*apura,56);
    if(V.fase==="trabajo"&&C.calor<FRIO)for(let i=0;i<10;i++){const m=(t*.35+ruido(i,3,3))%1;x.globalAlpha=Math.sin(m*Math.PI)*.9;x.fillStyle="#bfe4ff";const sx=a-90+ruido(i,8,1)*180,sy=b-45+m*60;x.fillRect(sx-4,sy,9,3);x.fillRect(sx-1,sy-3,3,9)}x.globalAlpha=1;
    if(O.fuente==="cubo"&&osc>.3){x.fillStyle="#5fa2d8";for(let i=0;i<10;i++)x.fillRect(Math.round(a-50+i*11),Math.round(b+30-Math.abs(Math.sin(t*9+i))*26),3,5)}
    if(O.calor==="Vapor"&&C.calor>FRIO&&!quieto)for(let i=0;i<5;i++){const m=(t*.6+i/5)%1;x.globalAlpha=(1-m)*.22;x.fillStyle="#fff";x.beginPath();x.arc(a-50+i*24+Math.sin(t*2+i)*6,b-12-m*50,5+m*7,0,7);x.fill()}
    if(O.calor==="Humedad"&&C.calor>FRIO&&!quieto){x.fillStyle="#8ac4ea";for(let i=0;i<4;i++){const m=(t*.8+i/4)%1;x.globalAlpha=(1-m)*.8;x.fillRect(Math.round(a-36+i*24),Math.round(b+30+m*26),2,4)}}x.globalAlpha=1}
-  if(cerca&&V.fase!=="fin"){const m=Math.sin(Math.min(1,T)*Math.PI),mt=quieto?0:t,giro=V.hizo==="girar"&&T<.5?Math.sin(T/.5*Math.PI):0,[px0,py0]=V.pinza||[180,160],yb=py0;
-   const T1=viva("tenazas_"+(giro>.7?3:giro>.25?2:1));
-   if(T1)ponViva(x,T1,70,20,px0,py0+Math.sin(mt*2.3)*1.5,VIVA,"izq");else tenazas(x,px0,py0+Math.sin(mt*2.3)*1.5,0,giro*Math.PI);
-   const golpea=usa&&V.hizo!=="girar",veces=V.hizo==="fino"?.2:.3,fase=golpea?(T%veces)/veces:0,sube=golpea?(fase<.55?1-Math.pow(fase/.55,2):(fase-.55)/.45*.5):0,alto=V.hizo==="fino"?52:105;
-   const M1=viva("martillo_1");
-   if(M1){const n=!golpea?2:fase<.2?1:fase<.45?3:fase<.75?4:5,M=viva("martillo_"+n)||M1,suave=V.hizo==="fino";
-    ponViva(x,M,27,63,golpea?V.hx||320:392,golpea?yb-18-(suave?0:sube*16):yb+6+Math.sin(mt*3.1)*7,VIVA,"der")}
-   else{const hx=golpea?V.hx||320:470,hy=golpea?182-sube*alto:120+Math.sin(mt*3.1)*14;martillo(x,hx,hy,golpea?-.1-sube*.7:-.55+Math.sin(mt*3.1)*.1)}}
-  else if(!cerca&&V.fase!=="fin"&&V.fase!=="sale"&&!fuego){x.save();if(pesa){x.translate(px-22,pie-52);x.rotate(.62+alza);x.translate(-66,0)}
-    else if(pega)x.translate(her==="manos"?376+Math.sin(T*10)*0:350+c*70,yp+Math.sin(c*Math.PI*4)*(her==="aguja"?9:3));else x.translate(px-78,pie-54+Math.sin(t*2)*1.5);
-    if(her==="manos"&&pega)x.scale(1+Math.sin(T/.6*Math.PI)*.7,1);if(her!=="manos"||pega)herramienta(x,her);x.restore()}
-  if(V.fase==="temple"||V.fase==="sale"){const T2=TEMPLES[V.temple],w=FraguaMotor.franja(j),m=V.fase==="sale"?V.quieta:marca(),cx=cerca?320:376,cy=cerca?V.pinza?V.pinza[1]:168:EN.tumba?EN.y:150,R=n=>(cerca?80:64)*(.3+1.4*n),aro=(r,g,c)=>{x.strokeStyle=c;x.lineWidth=g;x.beginPath();x.ellipse(cx,cy,r*1.5,r,0,0,7);x.stroke()},dentro=Math.abs(m-.5)<=w;
+  if(V.fase!=="fin"){const mt=quieto?0:t,giro=V.hizo==="girar"&&T<.5?Math.sin(T/.5*Math.PI):0,[px0,py0]=V.pinza||[180,160],vaiven=Math.sin(mt*2.3)*1.5;
+   // mano izquierda: tenazas en el yunque; en el banco, la mano que sujeta
+   if(yunque){const I=viva("tenazas_"+(giro>.7?3:giro>.25?2:1));if(I)ponViva(x,I,70,20,px0,py0+vaiven,VIVA,"izq");else tenazas(x,px0,py0+vaiven,0,giro*Math.PI)}
+   else{const I=viva("sujeta_"+(giro>.25?2:1));if(I)ponViva(x,I,50,24,px0-giro*16,py0+vaiven,VIVA,"izq");else brazo(x,px0-110,310,px0-4-giro*16,py0+26+vaiven)}
+   // mano derecha
+   const trabaja=usa&&V.hizo!=="girar",veces=V.hizo==="fino"?.2:.3,fase=trabaja?(T%veces)/veces:0,sube=trabaja?(fase<.55?1-Math.pow(fase/.55,2):(fase-.55)/.45*.5):0,suave=V.hizo==="fino",arriba=V.arriba||150;
+   if(V.hizo==="girar"&&usa&&her==="manos"){const I=viva("tensa_"+(giro>.5?2:1)),dx=(V.der||460)+giro*22;if(I)ponViva(x,I,30,24,dx,py0+vaiven,VIVA,"der");else brazo(x,690,py0+70,dx,py0+vaiven)}
+   else{const h=her==="manos"?ACC.fuerte[3]:her==="tenazas"&&!yunque?"pinzas":her,M1=viva(h+"_1"),golpea=trabaja&&golpe;
+    let hx=yunque?420:(V.der||420)+26,hy=(yunque?arriba-46:(V.pinza?V.pinza[1]:160)+(M1?36:-6))+Math.sin(mt*3.1)*(yunque?9:4); // en reposo: en alto sobre el yunque, a un lado en el banco
+    if(golpea){hx=cx;hy=arriba-(suave?6:sube*70)}else if(trabaja){hx=cx+Math.sin(T*(h==="aguja"?18:13))*60;hy=arriba+8-(h==="aguja"?Math.abs(Math.sin(T*18))*34:h==="tijeras"||h==="martillo"?sube*30:0)}
+    if(h==="martillo"&&M1){const n=!trabaja?2:fase<.2?1:fase<.45?3:fase<.75?4:5;ponViva(x,viva("martillo_"+n)||M1,27,63,golpea?cx:392,golpea?arriba-(suave?0:sube*16):hy+30,VIVA,"der")}
+    else if(M1){let n=1;while(viva(h+"_"+(n+1)))n++;ponViva(x,viva(h+"_"+(trabaja?1+Math.floor(fase*n)%n:1)),...(PUNTA[h]||[22,48]),hx,hy,VIVA,"der")}
+    else manoHerramienta(x,h,hx,hy,yunque?(golpea?-.15-sube*.6:-.35+(trabaja?0:Math.sin(mt*3.1)*.08)):(golpea?.15-sube*.5:.3),yunque?-60:70)}}
+  if(V.fase==="temple"||V.fase==="sale"){const T2=TEMPLES[V.temple],w=FraguaMotor.franja(j),m=V.fase==="sale"?V.quieta:marca(),ox=320,cy=V.pinza?V.pinza[1]:160,R=n=>80*(.3+1.4*n),aro=(r,g,c)=>{x.strokeStyle=c;x.lineWidth=g;x.beginPath();x.ellipse(ox,cy,r*1.5,r,0,0,7);x.stroke()},dentro=Math.abs(m-.5)<=w;
    x.globalAlpha=dentro?.85:.5;aro(R(.5),R(.5+w)-R(.5-w),"#f6d860");x.globalAlpha=1;aro(R(m),10,"#1a1410");aro(R(m),5,dentro?"#fff6c0":T2.tono);
-   if(V.fase==="sale"){V.humo=Math.max(0,V.humo-dt*1.2);x.fillStyle=T2.tono;for(let i=0;i<16;i++){const k=1-V.humo;x.globalAlpha=V.humo*.7;x.beginPath();x.arc(280+i*13+Math.sin(i*5)*10,EN.y+10-k*(60+i*11%50),8+k*14,0,7);x.fill()}x.globalAlpha=1}}
-  V.fx=V.fx.filter(f=>(f.v-=dt*2.2)>0);V.fx.forEach(f=>{const S=cerca&&f.bien&&viva("fx_"+(4+Math.min(2,Math.floor((1-f.v)*3))));if(S){ponViva(x,S,32,44,f.x,f.y,VIVA);return}const k=1-f.v,n=f.bien?18:8;for(let i=0;i<n;i++){const a=Math.PI*(.05+.9*i/(n-1)),R=k*(50+i*17%40);x.globalAlpha=Math.min(1,f.v*1.6);x.fillStyle=O.resto[i%3?0:1];x.fillRect(Math.round(f.x+Math.cos(a)*R),Math.round(f.y-Math.sin(a)*R*.8+k*k*40),3,3)}x.globalAlpha=1});
+   if(V.fase==="sale"){V.humo=Math.max(0,V.humo-dt*1.2);x.fillStyle=T2.tono;for(let i=0;i<16;i++){const k=1-V.humo;x.globalAlpha=V.humo*.7;x.beginPath();x.arc(230+i*13+Math.sin(i*5)*10,YUNQUE_Y-k*(60+i*11%50),8+k*14,0,7);x.fill()}x.globalAlpha=1}}
+  V.fx=V.fx.filter(f=>(f.v-=dt*2.2)>0);V.fx.forEach(f=>{const S=O.caliente&&yunque&&f.bien&&viva("fx_"+(4+Math.min(2,Math.floor((1-f.v)*3))));if(S){ponViva(x,S,32,44,f.x,f.y,VIVA);return}const k=1-f.v,n=f.bien?18:8;for(let i=0;i<n;i++){const a=Math.PI*(.05+.9*i/(n-1)),R=k*(50+i*17%40);x.globalAlpha=Math.min(1,f.v*1.6);x.fillStyle=O.resto[i%3?0:1];x.fillRect(Math.round(f.x+Math.cos(a)*R),Math.round(f.y-Math.sin(a)*R*.8+k*k*40),3,3)}x.globalAlpha=1});
   if(V.fase==="fin"&&V.item){const b=Math.sin(t*2.5)*3;x.fillStyle="rgba(20,14,6,.6)";x.beginPath();x.ellipse(376,120,92,78,0,0,7);x.fill();
    if(V.calidad==="logrado"&&!quieto)for(let i=0;i<12;i++){const a=t*.6+i*Math.PI/6;x.fillStyle="#ffe08a";x.globalAlpha=.5+.5*Math.sin(t*4+i);x.fillRect(Math.round(376+Math.cos(a)*74),Math.round(120+Math.sin(a)*62),4,4)}x.globalAlpha=1;{const cel=LARGAS.includes(o.tipo)?3:3.5;x.drawImage(pintaPieza(it,{forma:100,calor:0,grietas:0},null),376-24*cel,120-24*cel+b,48*cel,48*cel)}}};
  trabajo();if(!(pj.tutos&&pj.tutos.forja))abrirAyuda();requestAnimationFrame(cuadro)}
