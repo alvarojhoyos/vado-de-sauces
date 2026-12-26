@@ -1,4 +1,4 @@
-// Prueba de los estilos de armas y armaduras, la maestría con armaduras, las tiendas y los libros (estilos.js). Uso, desde la raíz del repo: node herramientas/prueba_estilos.js  (FOTO=carpeta guarda capturas)
+// Prueba de los estilos de armas y armaduras, la maestría con armaduras, las tiendas y el Bestiario (estilos.js). Uso, desde la raíz del repo: node herramientas/prueba_estilos.js  (FOTO=carpeta guarda capturas)
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png','.css':'text/css','.json':'application/json'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
@@ -44,7 +44,8 @@ const ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+t);
 for(let i=0;i<30&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!document.querySelector('.cine')});i++)await p.waitForTimeout(150);
 await p.evaluate(()=>{const D=_dbg;D.cerrarModal();D.E.pj.armeria={};D.E.pj.inventario=[];aBolsa(D.E.pj,pieza("espada",1,"Común","fue","mandoble"));aBolsa(D.E.pj,pieza("casco",1,"Común","fue","yelmo"));D.abrirPanel("bestiario")});
 const foto=n=>process.env.FOTO?p.screenshot({path:`${process.env.FOTO}/${n}.png`}):0;
-for(const[v,n]of[["armas",/1 de \d+ estilos/],["armaduras",/1 de \d+ estilos/],["peces",/0 de \d+ especies/]]){await p.click(`.pz-tabs [data-v="${v}"]`);ok(n.test(await p.textContent('.pz-libro')),`libro de ${v}`);await foto('libro-'+v)}
+for(const[v,n]of[["peces",/0 de \d+ especies/]]){await p.click(`.pz-tabs [data-v="${v}"]`);ok(n.test(await p.textContent('.pz-libro')),"libro de peces");await foto(v)}
+ok(await p.locator('.pz-tabs [data-v="armas"],.pz-tabs [data-v="armaduras"]').count()===0,"el Bestiario ya no tiene álbumes de armas ni armaduras");
 await p.click('.pz-tabs [data-v="criaturas"]');await p.waitForSelector('.pz-tabs [data-v="criaturas"][aria-pressed=true]');ok(await p.locator('.libro-b').count()===1,'vuelve a las criaturas');
 await p.evaluate(()=>{_dbg.abrirPanel("inventario")});await p.click('[data-b="0"]');{const t=await p.textContent('#detalle');ok(/dos manos/.test(t)&&/5 puntos de crítico/.test(t)&&/doble de Fuerza/.test(t),'la ficha del mandoble explica qué hace');await foto('mandoble')}
 await p.click('#libroX');await p.evaluate(()=>{_dbg.cerrarModal();_dbg.E.pj.armeria={};_dbg.abrirTienda("herreria")});ok(await p.evaluate(()=>!!_dbg.E.pj.armeria.espada_ancha),'ver un estilo en la tienda lo anota en el libro');await foto('tienda');
