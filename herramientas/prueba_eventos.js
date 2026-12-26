@@ -19,7 +19,8 @@ await p.waitForTimeout(400);
 let r=await p.evaluate(()=>{const mal=[],raro=/undefined|NaN|\[object/;for(const s of EVENTOS){const al=aldeaDeMapa(s.mapa),q=s.id+": ",mal0=mal.length,f=()=>_dbg.H.flags,ev="ev_"+s.id,no="suc_"+s.id+"_pasa",veces=t=>_dbg.E.registro.filter(x=>x.t===t).length;
   let E=nueva(s.nivel,al);E.semilla=semillaDe(s);
   if(s.cuando.dias){for(let d=2;d<=30;d++){if(s.cuando.dias.includes(d))continue;_dbg.H.evFin=-1e6;E.min=min(d,12);const S=_dbg.histEstado();if(eventoNuevo(S,E.semilla,d,-1e6,al)===s)mal.push(q+"empieza el día "+d)}}
-  if(s.cuando.si){const S=_dbg.histEstado();S.dia=5;if(eventoNuevo(S,E.semilla,5,-1e6,al)===s)mal.push(q+"empieza sin causa")}
+  if(s.cuando.si){const S=_dbg.histEstado();S.dia=5;S.nivel=1; // el correo de Aurelia (rumbos.js) tiene el nivel por causa
+   if(eventoNuevo(S,E.semilla,5,-1e6,al)===s)mal.push(q+"empieza sin causa")}
   if(s.cuando.llegar)for(let d=2;d<=60;d++){E.min=min(d,12);if(eventoNuevo(_dbg.histEstado(),E.semilla,d%30||30,-1e6,al)===s)mal.push(q+"empieza sin llegar nadie")}
   E=nueva(s.nivel-2,al);if(s.nivel>2){empieza(s,E);if(f()[ev])mal.push(q+"empieza con dos niveles de menos")}
   E=nueva(s.nivel,al);empieza(s,E);if(!f()[ev]){mal.push(q+"no empieza");continue}
@@ -31,7 +32,7 @@ let r=await p.evaluate(()=>{const mal=[],raro=/undefined|NaN|\[object/;for(const
   const ef=s.pasa[1]||{};if(ef.mundo&&!_dbg.H.mundo[ef.mundo])mal.push(q+"no cambia el pueblo");if(sucesoToca(s,_dbg.histEstado()))mal.push(q+"sigue abierto al acabar");
   Object.keys(s.dicen||{}).forEach(n=>{if(!_dbg.temasDe(n).some(t=>t.t.id==="s_"+s.id))mal.push(q+n+" no lo comenta")});
   _dbg.abrirPanel("relaciones");_dbg.abrirPanel("misiones");if(!document.body.textContent.includes("Lo que pasó sin ti"))mal.push(q+"no queda en el diario")}return{mal,n:EVENTOS.length}});
-ok(!r.mal.length&&r.n===42,`los ${r.n} eventos empiezan por su causa, no avisan y acaban solos `+r.mal.join('; '));
+ok(!r.mal.length&&r.n===49,`los ${r.n} eventos empiezan por su causa, no avisan y acaban solos `+r.mal.join('; '));
 // 2) azar: el mismo código da lo mismo, no ocurren siempre, y nunca hay dos a la vez en una aldea ni seguidos
 r=await p.evaluate(()=>{const o=[],s=ev("ev_marca")||EVENTOS[0],al=aldeaDeMapa(s.mapa);o.push(azarDe("abc")===azarDe("abc"));let n=0;for(let i=0;i<2000;i++)n+=azarDe("p"+i+s.id)<(s.cuando.prob||100);o.push(Math.abs(n/20-(s.cuando.prob||100))<4);
  const E=nueva(s.nivel,al);empieza(s,E);E.semilla=semillaDe(s,1);o.push(!!_dbg.H.flags["ev_"+s.id]);

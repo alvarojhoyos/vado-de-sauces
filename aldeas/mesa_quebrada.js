@@ -109,7 +109,7 @@
 
  tiendas:{
   mq_tienda:{tipo:"almacen",npc:"fausto",nombre:"Dátil y Asociados",vende:[
-   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices","grillos","larvas"]},
    {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
    {piezas:["tela"],niveles:[5],rareza:"Común"},
    {piezas:["arco","baculo","tela"],niveles:[9],rareza:"Poco común",si:"mq_honrado"}]},

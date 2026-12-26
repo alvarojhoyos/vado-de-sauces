@@ -346,7 +346,7 @@ const FX_CRIATURA=Object.fromEntries(Object.entries({com_mordisco:"rata murciela
  com_latigazo:"sapo driade medusa_varada",com_aplastar:"corteza ogro tajamontes abuela_pizarra",com_roca:"golem_escombros",com_nube:"hongo",com_golpe:"momia guia_enterrado",com_corte:"trasgo cuatrero dosmarcas capitan_peaje raquero salteador",com_hacha:"grukk",com_daga:"contrabandista",com_estocada:"gnoll esqueleto_jinete jinete",
  com_acido:"cieno juncia",com_agua:"ahogado reina_salmuera",com_espectro:"catorce",com_fuego:"farolero diablillo_brasa salamandra babosa_lava madre_escoria el_fuelle",com_hielo:"espectro_ventisca"}).flatMap(([f,l])=>l.split(" ").map(e=>[e,f])));
 // Ataques de los monstruos por su nombre (gana el primero que coincide); los demás, por su tipo de daño.
-const FX_MON=[["com_telarana",/Telaraña/],["com_mordisco",/Mordisco|Mordida|Dentellada/],["com_animo",/^Aullido$|Furia|Fase 2|Los que|Las crías|La fila|La camada/],["com_curarse",/Savia|Brotar|Volver a fundirse|Rehacerse$|Beber|^Encogerse$/],["com_guardia",/Caparazón|Bajo el casco|Petrificada|Cerrar filas/],["com_drenar",/Picadura|piedra sed|^Sed$|Pulso/],["com_embestida",/Embestida|Cornada|Topetazo|Carga|Volcar/],["com_latigazo",/Coletazo|Lengua$|Látigo/],["com_atrapar",/Lazo|Raíces|Zarcillo|Constricción|Abrazo/],["com_polvo",/^Arena|Tormenta de arena|Polvo/],["com_garras",/Garra|Zarpazo|desde abajo/],["com_hielo",/Nieve|Llamar a la puerta|Aullido de invierno/],["com_nube",/humo|Esporas|Nube/],["com_picotazo",/Picotazo/],["com_aguijon",/Aguijón|Espinas/],["com_coz",/^Coz|Patada/],["com_espectro",/Toque|Galope|Lamento/],["com_grito",/^Grito|Chillido|Relincho|Quejido|Tos|De rodillas|Nadie/],["com_encanto",/Ilusión|Encanto|Canto|Por aquí|Burla/],["com_fuego",/Chispazo|Lengua de fuego|Baba|Bocanada/],["com_acido",/Corrosión|Engullir|Tragar|Maldición|Roce|Rastro/],["com_agua",/Agarre|Marea/],["com_viento",/Batir|Ráfaga/],["com_roca",/Derrumbe|Encogerse de hombros/],["com_luz",/Farol/],["com_aplastar",/Aplastar|Garrotazo|Salto|Salir|encima|Tiritona/],["com_hacha",/Hachazo/],["com_pinza",/Pinza/],["com_corte",/Navajazo|Tajo|Lomo/],["com_estocada",/Estocada|Lanza|Garfio/],["com_punetazo",/Golpe sucio/],["com_golpe",/Golpe|Sombrerazo|Barrido|Bastón/]];
+const FX_MON=[["com_telarana",/Telaraña/],["com_mordisco",/Mordisco|Mordida|Dentellada/],["com_animo",/^Aullido$|Furia|Fase 2|Los que|Las crías|La fila|La camada/],["com_curarse",/Savia|Brotar|Volver a fundirse|Rehacerse$|Beber|^Encogerse$/],["com_guardia",/Meterse bajo|^Costra$|Caparazón|Bajo el casco|Petrificada|Cerrar filas/],["com_drenar",/Picadura|piedra sed|^Sed$|Pulso/],["com_embestida",/Embestida|Cornada|Topetazo|Carga|Volcar/],["com_latigazo",/Coletazo|Lengua$|Látigo/],["com_atrapar",/Lazo|Raíces|Zarcillo|Constricción|Abrazo/],["com_polvo",/^Arena|Tormenta de arena|Polvo/],["com_garras",/Garra|Zarpazo|desde abajo/],["com_hielo",/Nieve|Llamar a la puerta|Aullido de invierno/],["com_nube",/humo|Esporas|Nube/],["com_picotazo",/Picotazo/],["com_aguijon",/Aguijón|Espinas/],["com_coz",/^Coz|Patada/],["com_espectro",/Toque|Galope|Lamento/],["com_grito",/^Grito|Chillido|Relincho|Quejido|Tos|De rodillas|Nadie/],["com_encanto",/Ilusión|Encanto|Canto|Por aquí|Burla/],["com_fuego",/Chispazo|Lengua de fuego|Baba|Bocanada/],["com_acido",/Corrosión|Engullir|Tragar|Maldición|Roce|Rastro/],["com_agua",/Agarre|Marea/],["com_viento",/Batir|Ráfaga/],["com_roca",/Derrumbe|Encogerse de hombros/],["com_luz",/Farol/],["com_aplastar",/Aplastar|Garrotazo|Salto|Salir|encima|Tiritona/],["com_hacha",/Hachazo/],["com_pinza",/Pinza/],["com_corte",/Navajazo|Tajo|Lomo/],["com_estocada",/Estocada|Lanza|Garfio/],["com_punetazo",/Golpe sucio/],["com_golpe",/Golpe|Sombrerazo|Barrido|Bastón/]];
 // Los que muerden usan siempre su propia boca: el mordisco del lobo no es el de la araña.
 const fxMon=(h,esp)=>{const suyo=FX_CRIATURA[esp];if(h.nombre==="Ataque")return suyo||fxTipo(h.t);const f=(FX_MON.find(([,r])=>r.test(h.nombre))||[fxTipo(h.t)])[0];return f==="com_mordisco"&&/mordisco|colmillos/.test(suyo)?suyo:f};
 // Mientras no llega el dibujo de un efecto nuevo se usa el más parecido de los ya encargados.
@@ -443,15 +443,15 @@ const bonoSuerte=pj=>Math.min(5,atrFinal(pj,"sue")/10);
 let BONO_BOTIN=0;
 const bonoBotin=l=>BONO_BOTIN=Math.min(.25,l.reduce((s,c)=>s+c.a.sue*.003+c.a.vel*.0015,0)/l.length);
 // Botín de un monstruo derrotado (tabla de la Parte 3).
-function botin(m,rnd=Math.random){const S=ESPECIES[m.esp],F=FICHA[m.esp],r=S.rango,N=S.nivel,out=[];let cobre=0;const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+function botin(m,rnd=Math.random){const S=ESPECIES[m.esp],F=FICHA[m.esp],r=S.rango,N=m.vez?m.N:S.nivel,out=[];let cobre=0;const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
  const nCom={esbirro:rnd()<.6?1:0,normal:ri(1,3),elite:ri(2,4),jefe:ri(4,6)}[r];
  if(F.mat[0]&&nCom)out.push(material(m.esp,0,F.humano?Math.max(1,nCom>>1):nCom));
  if(F.extra&&nCom)out.push(material(m.esp,"extra",ri(1,2)));
  if(F.mat[1]&&rnd()<{esbirro:.08,normal:.25,elite:.5,jefe:1}[r]*(1+BONO_BOTIN))out.push(material(m.esp,1));
  if(F.mat[2]&&rnd()<{esbirro:.01,normal:.03,elite:.15,jefe:1}[r]*(1+BONO_BOTIN))out.push(material(m.esp,2));
  if(F.humano)cobre=Math.round((.5+rnd())*V(N)*RANGO[r][2]);
- if(m.esp==="grukk"){out.push({nombre:"Hacha de Grukk",ranura:"arma",tipo:"hacha",rareza:"Poco común",nivel:4,atr:"fue",prueba:"grukk"},{nombre:"Ojo de vidrio",ranura:"cuello",tipo:"amuleto",rareza:"Raro",nivel:4,atr:"per",prueba:"grukk"})}
- else if(r==="normal"&&rnd()<.02*(1+BONO_BOTIN))out.push(piezaSuelta(N,rnd));
+ if(m.esp==="grukk"&&!m.vez){out.push({nombre:"Hacha de Grukk",ranura:"arma",tipo:"hacha",rareza:"Poco común",nivel:4,atr:"fue",prueba:"grukk"},{nombre:"Ojo de vidrio",ranura:"cuello",tipo:"amuleto",rareza:"Raro",nivel:4,atr:"per",prueba:"grukk"})}
+ else if(m.esp==="grukk"||r==="normal"&&rnd()<.02*(1+BONO_BOTIN))out.push(piezaSuelta(N,rnd)); // el relevo de Grukk no lleva su hacha
  return{items:out,cobre}}
 
 // ---------- niveles y muerte (Doc Parte 1) ----------
@@ -684,7 +684,7 @@ function caja(cajas,id,dia){const base=TIENDAS[id].capital||CAPITAL.aldea,c=caja
  if(d>0){const paso=Math.ceil(base/5)*d;c.c=c.c<base?Math.min(base,c.c+paso):Math.max(base,c.c-paso);c.dia=dia}return c}
 function descuento(pj){return(pj.talento==="Ojo de Mercader"?.1:0)+(pj.talento==="Labia de Feria"?.1:0)+(talentoSauce(pj)&&talentoSauce(pj).regateo||0)}
 const precioCompra=(pj,it)=>Math.max(1,Math.round(valor(it)*(1-descuento(pj))));
-const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))));
+const precioVentaPJ=(pj,it)=>Math.max(1,Math.floor(valor(it)*(.5+(pj.talento==="Ojo de Mercader"?.1:0))*(typeof mermaPez==="function"?mermaPez(pj,it):1)));
 // XP = K × 3N, oro = K × 2V (Parte 3).
 const MISIONES=[
  {id:"ratas",titulo:"Ratas en el granero",nivel:1,K:1,plazo:4,esp:"rata",n:6,pide:"nilo",desc:"Las ratas se comen el granero de los Trigal, en los Llanos. Nilo pide que alguien acabe con 6."},

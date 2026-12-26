@@ -67,13 +67,4 @@ const LUGARES={},UTIL_LUGAR=(()=>{
  window.mazmorraHTML=E=>{const l=Object.values(LUGARES).filter(L=>(E.zonas||[]).includes(L.id)),M=E.mazm||{};if(!l.length)return"";
   return`<h2>Lugares especiales</h2>${l.map(L=>{const T=saberes(L),s=T.filter(x=>(M.s||{})[L.id+":"+x]);return`<details><summary><b>${L.nombre}</b> · saberes ${s.length} de ${T.length}</summary>${s.map(x=>`<p><b>${L.usos[x].titulo}.</b> ${L.usos[x].cuenta.join(" ")}</p>`).join("")||"<p>Aún no has leído nada allí.</p>"}</details>`}).join("")}`};
  window.mazmorraSitios=(zonas,P)=>Object.values(LUGARES).filter(L=>zonas.includes(L.id)).map(L=>{const[x,y]=P(L.sitio);return`<g data-lugar="${L.id}"><path d="M${x} ${y-2}l1.8 2l-1.8 2l-1.8-2z" fill="#6a3a78"/><text x="${x}" y="${y+5.4}" style="text-anchor:middle">${L.nombre}</text></g>`}).join("");
- // ---- tiempo dentro del lugar: se pinta encima del mapa, después de la luz ----
- const quieto=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
- window.climaInterior=(x,clima,W,H,cam,t)=>{const mod=(a,b)=>(a%b+b)%b,q=quieto(),N={lluvia:110,nieve:80,ascuas:45,trueno:0,viento:36}[clima]||0;if(q)t=0;x.save();
-  for(let i=0;i<N;i++){const a=ruido(i,1,7),b=ruido(i,2,7),v=.7+ruido(i,3,7)*.6;
-   if(clima==="lluvia"){x.fillStyle="rgba(170,200,235,.5)";x.fillRect(mod(a*W-cam.x-t*60*v,W),mod(b*H-cam.y+t*420*v,H),1,7)}
-   else if(clima==="nieve"){x.fillStyle="rgba(245,250,255,.8)";const s=i%3?1:2;x.fillRect(mod(a*W-cam.x+Math.sin(t+i)*12,W),mod(b*H-cam.y+t*32*v,H),s,s)}
-   else if(clima==="ascuas"){x.fillStyle=i%2?"rgba(255,170,70,.8)":"rgba(230,90,40,.7)";x.fillRect(mod(a*W-cam.x+Math.sin(t*1.3+i)*9,W),mod(b*H-cam.y-t*26*v,H),i%4?1:2,1)}
-   else{x.fillStyle="rgba(230,240,245,.28)";x.fillRect(mod(a*(W+60)-cam.x+t*260*v,W+60)-60,mod(b*H-cam.y,H),26+i%20,1)}}
-  if(clima==="trueno"&&!q){const c=t%9,luz=c<.12?.22:c>.22&&c<.3?.12:0;if(luz){x.fillStyle=`rgba(225,235,255,${luz})`;x.fillRect(0,0,W,H)}}x.restore()};
- return{marca,cumple,montar,saberes,premio,pngProp}})();
+return{marca,cumple,montar,saberes,premio,pngProp}})();

@@ -221,12 +221,12 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
 // Pesca: en los juncos de la Ribera; caña, peces y ventana en pesca.js. Minería: en las rocas de las Faldas y la Mina Honda.
 // Cada golpe cuesta 6 de Energía y tiempo; 2 golpes por veta y día. Cuanto más nivel, más y mejores piezas y menos fallos. Todo sin IA.
 {const MENAS=[[1,"mena_cobre","Mena de cobre","mena",4,"Común",.6,4],[2,"mena_hierro","Mena de hierro","mena",9,"Común",.35,7],[5,"mena_plata","Mena de plata","mena",24,"Poco común",.2,13],[7,"gema_bruta","Gema en bruto","gema",48,"Poco común",.1,20]];
- const nivelOficio=xp=>Math.min(10,1+Math.floor(Math.sqrt((xp||0)/6))),faltaXP=n=>6*n*n; // nivel n+1 desde 6·n² de XP
+ const TOPE_OFICIO={pesca:20},topeOficio=k=>TOPE_OFICIO[k]||10,nivelOficio=(xp,k)=>Math.min(topeOficio(k),1+Math.floor(Math.sqrt((xp||0)/6))),faltaXP=n=>6*n*n; // nivel n+1 desde 6·n² de XP
  const oficio=(E,k)=>{E.oficios=E.oficios||{};return E.oficios[k]=E.oficios[k]||{xp:0}};
  const usos=(E,c,max)=>{E.oficioUsos=E.oficioUsos||{};const dia=fecha(E.min).diaAbs,u=E.oficioUsos[c.k];if(!u||u.dia!==dia)E.oficioUsos[c.k]={dia,n:0};const r=E.oficioUsos[c.k];if(r.n>=max)return null;return r};
  const elegir=(lista,niv)=>{const ok=lista.filter(x=>x[0]<=niv),t=ok.reduce((s,x)=>s+x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1)),0);let r=Math.random()*Math.max(t,.01);for(const x of ok){r-=x[2]*(1+(niv-x[0])*.1*(x[0]>1?1:-1));if(r<=0)return x}return ok[ok.length-1]};
- const subir=(E,k,xp,nom)=>{const o=oficio(E,k),a=nivelOficio(o.xp);o.xp+=xp;const b=nivelOficio(o.xp);return b>a?`Tu oficio de ${nom} sube al nivel ${b}.`:""};
- const estado=(E,k)=>{const o=oficio(E,k),n=nivelOficio(o.xp);return n>=10?"nivel 10 (máximo)":`nivel ${n} · ${o.xp}/${faltaXP(n)} XP`};
+ const subir=(E,k,xp,nom)=>{const o=oficio(E,k),a=nivelOficio(o.xp,k);o.xp+=xp;const b=nivelOficio(o.xp,k);return b>a?`Tu oficio de ${nom} sube al nivel ${b}.`:""};
+ const estado=(E,k)=>{const o=oficio(E,k),n=nivelOficio(o.xp,k);return n>=topeOficio(k)?`nivel ${n} (máximo)`:`nivel ${n} · ${o.xp}/${faltaXP(n)} XP`};
  window.oficioUtil={oficio,nivelOficio,usos,subir,estado}; // los usa la pesca
  function minar(o,c){const E=c.E,pj=E.pj,u=usos(E,c,2);if(!u)return c.aviso(o.texto+" Ya has sacado de esta veta lo que se podía hoy.",1);
   if(pj.energia<6)return c.aviso("Estás sin fuerzas para golpear la piedra. Descansa o come algo.",1);
