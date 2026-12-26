@@ -2,25 +2,19 @@
 
 RPG web en JavaScript sin módulos ni paso de compilación: `index.html` carga los scripts en orden y todos comparten el ámbito global. La versión de Windows (`escritorio/`, Tauri) empaqueta los mismos archivos.
 
-## Trampa principal: código incrustado
-
-- El bucle del juego que se ejecuta está **dentro de `index.html`**, en el `<script>` que empieza por `/* juego.js incrustado`. `juego.js` suelto es una copia vieja que nadie carga: no lo leas ni lo edites.
-- El motor del juego es el bloque `/* motor.js incrustado` de `index.html`. `motor.js` suelto solo lo carga `editor-mapas.html`, y difiere al menos en `xpSubir`. Si cambias una regla del motor, hazlo en `index.html` y mira si el editor también la necesita.
-- Si una búsqueda da resultados en `juego.js` o `motor.js`, busca el mismo nombre en `index.html`.
-
 ## Leer poco
 
 Lo que se lee se queda en el contexto y se vuelve a pagar en cada paso.
 
-- Busca primero y abre después solo el tramo necesario (`offset` y `limit`, unas 100 líneas). No leas enteros los archivos de más de 30 KB: `index.html`, `combate.js`, `conversaciones.js`, `arte.js`, `zonas.js`, `misiones.js`, `fragua.js`, `pesca.js`, `editor-mapas.js`, `arte/lista.js`, `aldeas/*-historias.js`, `aldeas/vado_de_sauces-sucesos.js`.
+- Busca primero y abre después solo el tramo necesario (`offset` y `limit`, unas 100 líneas). No leas enteros los archivos de más de 30 KB: `index.html`, `juego.js`, `combate.js`, `conversaciones.js`, `arte.js`, `zonas.js`, `misiones.js`, `fragua.js`, `pesca.js`, `editor-mapas.js`, `arte/lista.js`, `aldeas/*-historias.js`, `aldeas/vado_de_sauces-sucesos.js`.
 - `index.html` tiene líneas de hasta 93 KB con imágenes y fuentes en base64. Recorta siempre la salida:
 
 ```bash
-grep -nE '^// -{5,}' index.html | cut -c1-140            # índice de secciones
-grep -nE 'function guardar\b' index.html | cut -c1-200   # una función
+grep -nE '^// -{5,}' juego.js | cut -c1-140            # índice de secciones
+grep -nE 'function guardar\b' juego.js | cut -c1-200   # una función
 ```
 
-- Para saber dónde está una función o quién la usa, pregunta al grafo antes de abrir archivos. Ya tiene en cuenta el código incrustado. No cubre `aldeas/`, `mapas/` ni `arte/`: ahí usa `grep`.
+- Para saber dónde está una función o quién la usa, pregunta al grafo antes de abrir archivos. Ya tiene en cuenta el código incrustado que queda en `index.html`. No cubre `aldeas/`, `mapas/` ni `arte/`: ahí usa `grep`.
 
 ```bash
 python3 herramientas/grafo.py "guardar partida"
@@ -41,7 +35,9 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 
 | Tema | Archivos |
 |---|---|
-| Bucle, ventanas, guardado, multijugador, título, sonido | `index.html` |
+| Bucle, ventanas, guardado, multijugador, título | `juego.js` |
+| Motor: reglas y números | `motor.js` |
+| Página, estilos, orden de los scripts, sonido | `index.html` |
 | Combate, habilidades, botín, niveles | `combate.js`, `arreglos-combate.js`, `evoluciones.js`, `equipo-altos.js` |
 | Estilos de armas y armaduras | `estilos.js` |
 | Árbol de habilidades y subclases | `arbol.js` |
@@ -61,7 +57,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Jefes de zona (especies, ficha y sitio) | `jefes.js` |
 | Hallazgos, sucesos y eventos | `explorar.js` |
-| Quién viene andando a hablarte | `visitas.js` (motivos); `visitaTick` en `index.html` (paseo) |
+| Quién viene andando a hablarte | `visitas.js` (motivos); `visitaTick` en `juego.js` (paseo) |
 | Diálogos | `hilo.js` (qué se puede decir), `pedidos.js` (favores), `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
 | Dibujo por código; personajes; PNG externos | `arte.js`; `sprite.js`; `externos.js`, `arte-png.js`, `arte/lista.js` |

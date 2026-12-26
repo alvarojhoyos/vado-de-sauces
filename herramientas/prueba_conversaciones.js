@@ -14,7 +14,7 @@ await p.waitForTimeout(500);
 let r=await p.evaluate(()=>{nueva();const T={};for(const id in TEMAS_VIVOS)T[id]=_dbg.temasDe(id).filter(x=>x.t.v).map(x=>x.t.id);return T});
 ok(Object.values(r).every(l=>!l.length),'al empezar no aparece ningún tema por descubrir '+JSON.stringify(Object.entries(r).filter(([,l])=>l.length)));
 // 2) cada variante de cada tema se puede alcanzar con algún estado
-const usosTxt=fs.readFileSync(path.join(raiz,'index.html'),'utf8').match(/H\.flags\.\w+=1/g).join();
+const usosTxt=['index.html','juego.js'].map(f=>fs.readFileSync(path.join(raiz,f),'utf8')).join().match(/H\.flags\.\w+=1/g).join();
 r=await p.evaluate(usosTxt=>{const mal=[];const flags=new Set(),hist=new Set();const src=JSON.stringify(Object.values(TEMAS_VIVOS).flat().map(t=>[t.si+"",...t.v.map(v=>v[0]+"")]))+NOVEDADES.map(n=>n[1]+"").join();
  for(const m of src.matchAll(/flags\.(\w+)|mio\(\\?"(\w+)/g))flags.add(m[1]||m[2]);for(const m of src.matchAll(/(?:hecha|mia)\(\\?"(\w+)/g))hist.add(m[1]);
  HISTORIAS.forEach(b=>{if(aldeaDeNpc(b.npc)===ALDEA_BASE)return;const t=JSON.stringify(b);if(t.includes('"enc"'))flags.add(b.id+"_ok");for(const m of t.matchAll(/"flag":"(\w+)"/g))flags.add(m[1])}); // las otras aldeas miran sus marcas con funciones de ayuda
