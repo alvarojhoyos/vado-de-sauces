@@ -1,6 +1,6 @@
 // fragua.js — forjar a mano y en vivo: la pieza pide cosas con lo que se ve en ella y el jugador responde con cuatro botones; luego, el temple. Y variedad de las piezas. Se carga después de forja.js.
 // La regla de la forja no cambia (1d100 + oficio/3 + atributos/10): lo bien que trabajas le suma entre −15 y +15 («mano»).
-// Tiempo (Alvaro, 23-12-2026): no hay duración fija. El reloj del juego corre, al ritmo de estar quieto, lo que el jugador tarde.
+// Tiempo (Alvaro, 23-12-2026): no hay duración fija. El reloj del juego corre como siempre lo que el jugador tarde.
 // Variedad: cada pieza forjada guarda it.rasgos=[{n, …}] con uno o dos rasgos buenos y, a veces, uno malo. Los lee efectosPieza (estilos.js). Las piezas viejas no llevan.
 // Claves: dan, crit, acierto, perfora (puntos de %); def (fracción de su defensa); mod:{atributo:fracción}; est:{estado:% de causarlo}.
 // Arte opcional: arte/forja/fragua_*.png (herramientas y piezas a medio hacer) y arte/fondos/fondo_forja.png (640×360, solo pared y suelo); si falta, se pinta aquí. El puesto de cada oficio (fragua, yunque, banco, caldero, barril) va siempre encima.
@@ -315,7 +315,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
   menu([["otra","Volver a la forja","⚒"],["salir","Salir","➜","sec"]],k=>{cerrar();if(k==="otra")o.volver()})};
  // Dejarlo sin haber dado un golpe no gasta nada. A medias, el maestro termina la pieza con lo que haya: no se repite gratis ni se pierden los materiales.
  // ya = entra en un combate: la ventana se quita en el acto.
- const cerrar=ya=>{if(!V.vivo)return;reloj(0,1);const aMedias=!V.hecha&&C.golpes>0;V.vivo=false;FRAGUA=null;removeEventListener("keydown",tecla,true);MJ.act="";MJ.actT=0;JP.bloquear(null);
+ const cerrar=ya=>{if(!V.vivo)return;const aMedias=!V.hecha&&C.golpes>0;V.vivo=false;FRAGUA=null;removeEventListener("keydown",tecla,true);MJ.act="";MJ.actT=0;JP.bloquear(null);
   if(ya)d.remove();else{d.classList.add("sale");setTimeout(()=>d.remove(),350)}
   if(aMedias){const R=remata();o.avisar(`${o.maestro} termina la pieza por ti. ${R.texto}`)}JP.actualizarHUD()};
  V.cerrar=cerrar;q("pzSalir").dataset.mando=8;q("pzSalir").onclick=()=>{if(!JP.pausa())cerrar()};
@@ -326,13 +326,9 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
   const n=+e.key,l=q("pzMenu").querySelectorAll("[data-k]"),b=V.fase==="temple"&&["Space","Enter","KeyE"].includes(e.code)?l[0]:l[n-1];
   if(b){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)b.click()}};
  addEventListener("keydown",tecla,true);
- // Reloj: minutos de juego según el tiempo real; en red, además se sigue al que vaya más adelantado, sin saltos.
- let seg=0,tReloj=0;const reloj=(dt,ya)=>{seg+=dt*JP.ritmo;tReloj+=dt;if(tReloj<.5&&!ya)return;tReloj=0;const E=JP.E();let m=E.min+seg;
-  if(JP.mjActivo())for(const z of E.multi.miembros)if(z.jid!==E.multi.jid&&JP.mjViva(z.jid))m=Math.max(m,MJ.rem[z.jid].min);
-  const g=ya?seg:m-E.min;if(ya?g>0:g>=1){seg=0;JP.pasar(Math.min(g,Math.max(15,g/4)))}};
  const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches;
  const cuadro=now=>{if(!V.vivo&&!d.isConnected)return;requestAnimationFrame(cuadro);const dt=Math.max(0,Math.min(.1,(now-antes)/1000));antes=now;
-  if(V.vivo&&!JP.pausa()&&!V.ayuda){reloj(dt);V.t+=dt;V.golpe+=dt;V.bien=Math.max(0,V.bien-dt*1.6);V.mal=Math.max(0,V.mal-dt*1.6);
+  if(V.vivo&&!JP.pausa()&&!V.ayuda){V.t+=dt;V.golpe+=dt;V.bien=Math.max(0,V.bien-dt*1.6);V.mal=Math.max(0,V.mal-dt*1.6);
    if(V.fase==="trabajo"){const r=FraguaMotor.tic(C,dt);if(r)resultado(r);else barras()}if(V.fase==="temple"&&V.t>9)templar()}pinta(now/1000,dt)};
  const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const T=V.golpe,fuego=V.hizo==="fuego"&&T<1&&V.fase.includes("trabajo"),cx=V.hx||320;
   // la fuente y su resplandor

@@ -205,12 +205,11 @@ function ponerAmbulantes(){const l=window.ambulantesEn?ambulantesEn(E.mapa,mapa,
 function poblar(solo){(mapa.spawns||[]).forEach((s,si)=>{if(solo==="normales"&&s.jefe||s.cuando&&!s.cuando())return;if(s.jefe&&jefeFuera(E,s.especie))return;const muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
   for(let i=0;i<s.n-muertos;i++)nacer(s,si,0)});
 }
-// Ritmo (minutos de juego). Pensado para que un día dé para 1 o 2 salidas de caza (≈ 25-30 min reales de juego por día).
-// Minutos de juego por acción. RELOJ acelera todo el reloj: con 1.5 el tiempo corre un 50 % más rápido (antes 1).
-const RELOJ=1.5,T_PASO={caminar:.27,correr:.17}; // T_PASO: segundos reales por casilla
-const TIEMPO=Object.fromEntries(Object.entries({paso:.75,combate:10,huida:2.5,charla:2.5,puerta:1.5,zona:15}).map(([k,v])=>[k,v*RELOJ]));
-const RITMO_QUIETO=TIEMPO.paso/T_PASO.caminar*.5; // minutos de juego por segundo real sin moverse: la mitad que caminando
-const MIN_TAREA=2.2*RITMO_QUIETO; // minutos de juego que duran de verdad las pantallas de trabajo de ACTIVIDAD (2,2 s)
+// Reloj (Alvaro, 26-12-2026): corre igual hagas lo que hagas (andar, pelear, hablar, trabajar o estar quieto). Solo descansar y dormir
+// lo adelantan. RITMO_RELOJ son minutos de juego por segundo real: 25/18 da un día de unos 17 minutos (antes, quieto, 11,5 y andando, 6).
+const RITMO_RELOJ=25/18,T_PASO={caminar:.27,correr:.17}; // T_PASO: segundos reales por casilla
+// Minutos sueltos que costaba cada acción: a cero. pasar(0) se mantiene porque además guarda y revisa historias.
+const TIEMPO={charla:0};
 const REAPARECE=180; // minutos de juego hasta que vuelve un monstruo muerto (3 horas)
 // Un ejemplar nace en un sitio libre de su área, separado de otros monstruos y lejos del jugador.
 function nacer(s,si,lejos){const[x0,y0,x1,y1]=s.area;
@@ -283,10 +282,10 @@ function efectoTironX(techo){
   requestAnimationFrame(paso)};
  requestAnimationFrame(paso)}
 addEventListener("keydown",e=>{if(e.ctrlKey&&e.altKey&&e.code==="KeyT"&&E&&mapa)efectoTiron(!!E.bajoTecho)},true); // vista previa del efecto, sin gastar Maná ni Energía
-// N06: Descanso (tecla Z, R3 en el mando o menú). Solo junto a un fuego, una tienda de campaña o en tu casa, sin monstruos cerca, y gastando comida:
-// cada comida da unas horas según su calidad. Las camas de la posada van aparte (dormir): se pagan con dinero.
+// N06: Descanso (tecla Z, R3 en el mando o menú). Sin monstruos cerca y gastando comida. El corto, en cualquier sitio; el largo, solo
+// junto a un fuego o una tienda de campaña al aire libre, o en tu casa. Cada comida da unas horas según su calidad. Las camas de la posada van aparte (dormir): se pagan con dinero.
 const DESCANSO_DIST=8,DESCANSO_CORTO=2,DESCANSO_LARGO=8,DESCANSO_SITIOS=["fogata","tienda_campana","chimenea"]; // casillas mínimas a cualquier monstruo; horas de juego
-const sitioDescanso=()=>enCasa()||mapa.objs.some(o=>DESCANSO_SITIOS.includes(o.tipo)&&[[o.x,o.y],...solidosDe(o)].some(([x,y])=>Math.max(Math.abs(x-jugador.x),Math.abs(y-jugador.y))<=2));
+const sitioLargo=()=>enCasa()||!mapa.interior&&mapa.objs.some(o=>DESCANSO_SITIOS.includes(o.tipo)&&[[o.x,o.y],...solidosDe(o)].some(([x,y])=>Math.max(Math.abs(x-jugador.x),Math.abs(y-jugador.y))<=2));
 // Horas de descanso que da una comida: la raíz de su precio (hogaza 2, empanada 3, guiso 4, los mejores peces 8).
 const horasComida=it=>{const o=OBJ[it.id];return o&&["racion","pescado"].includes(o.icono)?Math.max(1,Math.min(DESCANSO_LARGO,Math.round(Math.sqrt(o.precio||1)))):0};
 // La comida más barata de la bolsa que cubre esas horas; si no llega, toda la que hay. {horas, usa:[[objeto, cuántas]]}
@@ -297,18 +296,17 @@ function planComida(inv,horas){let m=Array(horas+1).fill(null);m[0]={precio:0,us
 function puedeDescansar(){
  const cerca=ents.filter(e=>e.tipo==="monstruo"&&!e.oculto&&Math.max(Math.abs(e.x-jugador.x),Math.abs(e.y-jugador.y))<DESCANSO_DIST);
  if(cerca.length)return aviso(`No puedes descansar: hay ${cerca.length>1?"monstruos":"un monstruo"} a menos de ${DESCANSO_DIST} pasos.`,1),false;
- if(!sitioDescanso())return aviso("Aquí no puedes descansar. Busca una fogata, una tienda de campaña, una chimenea o tu casa.",1),false;
  if(!planComida(E.pj.inventario,DESCANSO_CORTO).usa.length)return aviso("Para descansar necesitas comida, y no llevas nada en la bolsa.",1),false;
  return true}
 function abrirDescanso(){
  if(!E||!mapa||CB||bloqueo||TITULO||!puedeDescansar())return;
- const inv=E.pj.inventario,corto=planComida(inv,DESCANSO_CORTO),largo=planComida(inv,DESCANSO_LARGO),cama=mapa.interior&&!enCasa();
+ const inv=E.pj.inventario,corto=planComida(inv,DESCANSO_CORTO),largo=planComida(inv,DESCANSO_LARGO),sitio=sitioLargo(),cama=!sitio&&mapa.interior;
  const gasta=p=>"Comes "+p.usa.map(([it,n])=>`${esc(it.nombre)}${n>1?" ×"+n:""}`).join(", ")+".",falta=corto.horas<DESCANSO_CORTO;
  abrirModal(`<h2>Descansar</h2><div class="botones"><button id="deCorto">Descanso corto · ${duracion(corto.horas*60)}</button></div><p class="nota">${gasta(corto)} Recuperas Vida, Maná y Energía como en ${duracion(corto.horas*60)} de calma.${falta?" Con más comida descansarías más.":""}</p>
-  ${falta?"":`<div class="botones"><button id="deLargo"${cama||largo.horas<=DESCANSO_CORTO?" disabled":""}>Descanso largo · ${cama||largo.horas<=DESCANSO_CORTO?duracion(DESCANSO_LARGO*60):duracion(largo.horas*60)}</button></div><p class="nota">${cama?"Aquí solo puedes hacer un descanso corto. Para dormir, alquila una cama en la posada.":largo.horas<=DESCANSO_CORTO?"No llevas comida para más de dos horas.":gasta(largo)+(largo.horas<DESCANSO_LARGO?` Tu comida da para ${largo.horas} de las ${DESCANSO_LARGO} horas: recuperas esa parte de lo que te falta.`:" Te levantas con Vida, Maná y Energía al máximo.")}</p>`}
+  ${falta?"":`<div class="botones"><button id="deLargo"${!sitio||largo.horas<=DESCANSO_CORTO?" disabled":""}>Descanso largo · ${!sitio||largo.horas<=DESCANSO_CORTO?duracion(DESCANSO_LARGO*60):duracion(largo.horas*60)}</button></div><p class="nota">${cama?"Aquí solo puedes hacer un descanso corto. Para dormir, alquila una cama en la posada.":!sitio?"Para el descanso largo busca una fogata, una tienda de campaña o tu casa.":largo.horas<=DESCANSO_CORTO?"No llevas comida para más de dos horas.":gasta(largo)+(largo.horas<DESCANSO_LARGO?` Tu comida da para ${largo.horas} de las ${DESCANSO_LARGO} horas: recuperas esa parte de lo que te falta.`:" Te levantas con Vida, Maná y Energía al máximo.")}</p>`}
   ${mjActivo()?'<p class="nota"><b>Para que el tiempo pase rápido tenéis que descansar todos a la vez.</b> Si no, te quedas descansando al ritmo de los demás.</p>':""}<div class="botones"><button id="deNo" class="sec">Ahora no</button></div>`,1);
  $("deNo").onclick=cerrarModal;$("deCorto").onclick=()=>descansar(DESCANSO_CORTO);if($("deLargo"))$("deLargo").onclick=()=>descansar(DESCANSO_LARGO)}
-function descansar(horas){cerrarModal();if(!puedeDescansar())return; // en red, con la ventana abierta puede haberse acercado algo
+function descansar(horas){cerrarModal();if(!puedeDescansar()||horas===DESCANSO_LARGO&&!sitioLargo())return; // en red, con la ventana abierta puede haberse acercado algo
  const pj=E.pj,plan=planComida(pj.inventario,horas),min=plan.horas*60,a=[pj.vida,pj.mana,pj.energia];
  for(const[it,n]of plan.usa){it.n=(it.n||1)-n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
  guardar();actualizarPanel();
@@ -327,7 +325,7 @@ function reposoGrupo(tipo,min,fin){const otros=()=>E.multi.miembros.filter(m=>m.
  animarActividad(tipo,min,()=>{MJ.des=null;fin(Math.max(0,Math.min(min,E.min-ini)))},{D,
   avanza(seg){if(PAUSA_RED||!mjActivo())return 0;
    const l=otros(),fines=[D.fin,...l.map(R=>R?R.des:0).filter(Boolean)],hasta=Math.max(...fines.filter(f=>f<=Math.min(...fines)+60)),juntos=l.every(R=>R&&(R.des||R.min>=hasta-1));
-   if(juntos&&!D.juntos)vel=Math.max(24,(hasta-E.min)/5);D.juntos=juntos;acum+=seg*(juntos?vel:RITMO_QUIETO);
+   if(juntos&&!D.juntos)vel=Math.max(24,(hasta-E.min)/5);D.juntos=juntos;acum+=seg*(juntos?vel:RITMO_RELOJ);
    const tope=juntos?hasta:Infinity,meta=juntos&&D.fin<=hasta?hasta:D.fin,d=Math.min(tope,Math.max(E.min+acum,...l.map(R=>R?R.min:0)))-E.min;
    if(d>=(juntos?5:1)||d>0&&E.min+d>=Math.min(tope,meta)){acum=0;pasar(d)}
    return E.final||E.min>=meta-.01?1:0},
@@ -345,7 +343,7 @@ function pasar(min){if(PROBADOR||E.final)return;const antes=E.min;E.min+=min;rec
  for(const x of jefesDeVuelta(E)){registrar(x);aviso(x,1)}
  for(let t=Math.floor(antes/60)+1;t<=Math.floor(E.min/60);t++){const h=fecha(t*60-1+1).h;
   if(h===22)aviso("Suena la Campana del Refugio. Es hora de buscar techo.");
-  if(h===0){const r=recursos(E.pj);if(!E.bajoTecho&&mjOcupado()&&(CB||MJ.cbRem)&&!MJ.duelo){MJ.tiron=1;aviso("Medianoche. El Tirón te alcanza en plena pelea: lo notarás al terminar.")}else if(!E.bajoTecho){E.pj.mana=Math.max(0,E.pj.mana-Math.floor(r.mana/2));E.pj.energia=Math.max(0,E.pj.energia-Math.floor(r.energia/2));aviso("Medianoche. Sientes el Tirón: pierdes la mitad de tu Maná y tu Energía.");efectoTiron(false)}else{aviso("Medianoche. Bajo techo, el Tirón apenas te roza.");efectoTiron(true)}}
+  if(h===0){const r=recursos(E.pj);if(!E.bajoTecho&&(CB||MJ.cbRem)&&!MJ.duelo){MJ.tiron=1;aviso("Medianoche. El Tirón te alcanza en plena pelea: lo notarás al terminar.")}else if(!E.bajoTecho){E.pj.mana=Math.max(0,E.pj.mana-Math.floor(r.mana/2));E.pj.energia=Math.max(0,E.pj.energia-Math.floor(r.energia/2));aviso("Medianoche. Sientes el Tirón: pierdes la mitad de tu Maná y tu Energía.");efectoTiron(false)}else{aviso("Medianoche. Bajo techo, el Tirón apenas te roza.");efectoTiron(true)}}
   const ti=horasTiron(E,fecha(t*60).diaAbs);if(h===ti.flojera)aviso("Pasa la Flojera.");if(h===ti.alteradas)aviso("Terminan las horas de las Criaturas alteradas.")}
  {const t=tramaDia(fecha(E.min).diaAbs);if((E.etapa||1)!==t.etapa){E.etapa=t.etapa}
   for(const x of cronicaNueva(E,ALDEA.id,fecha(E.min).diaAbs)){evento("En el pueblo: "+x);registrar(x)}
@@ -379,12 +377,12 @@ function intentarPaso(d){
  if(mapa.interior&&mapa.salidas[0]&&nx===6&&ny===9){usarSalida(mapa.salidas[0]);return false}
  const pasa=destinoPaso(mapa,nx,ny,d,(x,y)=>libre(x,y,jugador));if(!pasa)return false;[nx,ny]=pasa; // un escalón se salta hacia abajo
  const ritmo=ritmoPaso(mapa,jugador.x,jugador.y,nx,ny); // las cuestas se suben despacio
- jugador.mov={x0:jugador.x,y0:jugador.y,t:0,ritmo};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*ritmo*(corriendo()?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido
+ jugador.mov={x0:jugador.x,y0:jugador.y,t:0,ritmo};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();
  return true}
 function usarSalida(s){
  if(s.cerrada){aviso(s.cerrada);return}
- if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(TIEMPO.puerta);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
- if(s.destino&&!s.horas){pasar(s.min||(s.parte?TIEMPO.paso*4:TIEMPO.zona));cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
+ if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(0);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
+ if(s.destino&&!s.horas){pasar(s.min||0);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
  if(s.destino)pedirViaje(s)}
 // niebla: cada mapa exterior guarda qué casillas ya viste (cadena de 0/1)
 function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R=6;
@@ -410,7 +408,7 @@ const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
 function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k));
- if(fn)bloqueo={};MJ.act=tipo;MJ.actT=o?Infinity:Date.now()+dur+1500;teclas={};d.className=o?"activ larga":"activ";d.innerHTML=`<canvas width="320" height="180"></canvas><p>${esc(txt)}</p><b></b>${o?'<small></small><button>Levantarse</button>':""}`;document.body.append(d);addEventListener("keydown",tapa,true);
+ if(fn)bloqueo={pausa:tipo==="descanso"||tipo==="dormir"};MJ.act=tipo;MJ.actT=o?Infinity:Date.now()+dur+1500;teclas={};d.className=o?"activ larga":"activ";d.innerHTML=`<canvas width="320" height="180"></canvas><p>${esc(txt)}</p><b></b>${o?'<small></small><button>Levantarse</button>':""}`;document.body.append(d);addEventListener("keydown",tapa,true);
  const x=d.querySelector("canvas").getContext("2d"),b=d.querySelector("b"),t0=performance.now();x.imageSmoothingEnabled=false;
  const acabar=()=>{if(hecho)return;hecho=1;clearInterval(iv);removeEventListener("keydown",tapa,true);d.classList.add("fuera");setTimeout(()=>d.remove(),400);if(o)MJ.actT=0;if(fn){bloqueo=null;teclas={};fn()}};
  if(o){o.D.parar=acabar;d.querySelector("button").onclick=acabar}
@@ -425,7 +423,7 @@ function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACT
   if(tipo==="dormir"||tipo==="descanso"){x.fillStyle="#f3e7c4";x.font="700 16px 'Cinzel',monospace";for(let i=0;i<3;i++){const s=(t*.6+i/3)%1;x.globalAlpha=1-s;x.fillText("z",150+i*8+s*14,92-s*46)}x.globalAlpha=1}
   if(p>=1)acabar()};
  const iv=setInterval(cuadro,50);cuadro()}
-function entrarEdificio(p){const c=casaDe(p.destino);if(c&&!casaAbierta(c))return aviso(c.centro===ALDEAS[E.aldea].centro?"Casa cerrada. El concejo la guarda para quien llegue.":"Casa cerrada. Aquí vive gente de la aldea.");E.bajoTecho=true;pasar(TIEMPO.puerta);entrarMapa(p.destino,6,7,"arriba");
+function entrarEdificio(p){const c=casaDe(p.destino);if(c&&!casaAbierta(c))return aviso(c.centro===ALDEAS[E.aldea].centro?"Casa cerrada. El concejo la guarda para quien llegue.":"Casa cerrada. Aquí vive gente de la aldea.");E.bajoTecho=true;pasar(0);entrarMapa(p.destino,6,7,"arriba");
  if(E.guia===p.destino){E.guia=null;guardar();actualizarPanel();aviso(recN()+" te espera tras el mostrador. Habla con "+recN()+" (E) para inscribirte.",1)}}
 const esMostrador=(x,y)=>mapa.objs.some(o=>o.tipo==="mostrador"&&solidosDe(o).some(([a,b])=>a===x&&b===y));
 function interactuar(){
@@ -524,6 +522,9 @@ function dibujar(){
 }
 let pausaHasta=0,quieto=0,giro=0,andando=false,toque=null;const T_GIRO=.16; // lo que hay que mantener una dirección nueva para que, además de girar, camine
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
+// El reloj solo se para en el título, con el menú (Esc) abierto jugando a solas, en las cinemáticas, con la partida en pausa en red
+// y mientras descansas o duermes (esos ya suman sus horas).
+const relojCorre=()=>!TITULO&&!PAUSA_RED&&!MJ.des&&!(bloqueo&&bloqueo.pausa)&&!document.querySelector(".cine");
 function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
  if(bloqueo||TITULO||PAUSA_RED){pausaHasta=reloj+.8;toque=null;andando=false}
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
@@ -537,9 +538,8 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
    else if(andando=false,giro=0,ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
   ents.forEach(e=>{if(e.tipo==="npc"&&e.mov&&!e.ajeno){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
   moverMonstruos(reloj<pausaHasta||!$("aviso").hidden?0:dt);moverNPCs(reloj<pausaHasta||!$("aviso").hidden?0:dt);
-  // T14/T72: el reloj corre aunque estés quieto, a la mitad del ritmo que caminando; en menús, charlas y textos se detiene
-  if(!jugador.mov){quieto+=dt*RITMO_QUIETO;if(quieto>=1){pasar(quieto);quieto=0}} /* T72 (V): quieto el reloj avanza a la MITAD del ritmo que caminando (min de juego por casilla ÷ segundos por casilla) */
- }else if(mjOcupado()){quieto+=dt*RITMO_QUIETO;if(quieto>=1){pasar(quieto);quieto=0}} // en red, pelear, picar o trabajar en una mesa dura lo que se tarda
+ }
+ if(E&&mapa&&relojCorre()){quieto+=dt*RITMO_RELOJ;if(quieto>=1){pasar(quieto);quieto=0}}
  dibujar()}
 
 // ---------- entrada ----------
@@ -567,7 +567,7 @@ $("tCorrer").onclick=()=>{opc.correr=opc.correr?0:1;aplicarOpc()};
 function abrirOpciones(){const b=(k,t)=>`<button data-mando="${k}"${opc.mando===k?' aria-pressed="true"':' class="sec" aria-pressed="false"'}>${t}</button>`;
  abrirModal(`<h2>Menú</h2><div class="botones"><button id="opcOk">Volver al juego</button><button id="opcMenu" class="sec">Guardar y salir al menú principal</button></div>${E.multi?`<p class="nota">Juegas en grupo: si sales, los demás se quedan en pausa hasta que vuelvas con «Continuar».</p>`:""}<h3>Controles</h3><div class="botones">${b("cruceta","Cruceta y botones")}${b("tap","Solo tocar la pantalla")}</div>
   <p class="nota">Con «solo tocar», toca el suelo para caminar y toca a una persona o una puerta para hablar o entrar. El botón 🏃 para correr sigue a la vista en los dos modos.</p><details><summary>Botones del mando</summary>${MANDO_AYUDA}</details><h3>Combates en grupo</h3><label class="op-auto"><input type="checkbox" id="opcAuto"${opc.autoUnir?" checked":""}> Unirse automáticamente a combates de aliados</label><p class="nota">En multijugador. Si está apagada, abajo verás qué aliados pelean y podrás entrar al próximo turno.</p><h3>Descanso</h3><div class="botones"><button id="opcDescanso" class="sec">Descansar (tecla Z)</button></div><p class="nota">Junto a una fogata, una tienda de campaña, una chimenea o en tu casa, sin monstruos cerca. Gasta comida: cuanto mejor y más abundante, más horas descansas (2 el corto, hasta 8 el largo).</p><h3>Animaciones</h3><div class="botones"><button id="opcAnim" class="sec">Animaciones del Tirón: ${tirSiempre?"siempre":"según tu sistema"}</button></div><h3>Partida</h3><div class="botones"><button id="opcCambiar" class="sec">Cambiar de personaje</button><button id="opcExportar" class="sec">Exportar partida</button><button id="opcBorrar" class="sec">Borrar personaje y crear otro</button></div><p class="nota">«Cambiar de personaje» guarda esta partida para seguirla luego y te deja crear otro o continuar uno guardado.</p>`,true);$("opcMenu").onclick=volverAlMenu;$("opcBorrar").onclick=borrarPersonaje;$("opcExportar").onclick=()=>{guardar();exportarPartida(E,abrirOpciones)};$("opcCambiar").onclick=abrirPartidas;$("opcDescanso").onclick=()=>{cerrarModal();abrirDescanso()};$("opcAnim").onclick=()=>{tirSiempre=!tirSiempre;try{localStorage.setItem("tirSiempre",tirSiempre?"1":"0")}catch(e){}abrirOpciones()};
- $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcAuto").onchange=e=>{opc.autoUnir=e.target.checked?1:0;aplicarOpc()};$("opcOk").onclick=cerrarModal}
+ $("modal").querySelectorAll("[data-mando]").forEach(x=>x.onclick=()=>{opc.mando=x.dataset.mando;aplicarOpc();abrirOpciones()});$("opcAuto").onchange=e=>{opc.autoUnir=e.target.checked?1:0;aplicarOpc()};$("opcOk").onclick=cerrarModal;if(!E||!E.multi)bloqueo.pausa=true}
 $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
 // Vuelve a la pantalla de título. Solo: se abre encima, sin recargar (en el creador no se pierde lo elegido). En red hay que salir de la sala.
 function volverAlMenu(){if(PRUEBA)return location.reload();if(MULTI||E&&E.multi)return salirMulti();guardar();cerrarModal();$("aviso").hidden=true;mostrarTitulo()}
@@ -1607,7 +1607,7 @@ function terminarCombate(C){if(PROBADOR){if(CB!==C)return;CB=null;cerrarEscena(C
  if(C.fin==="derrota"){narrarCombate(C,"derrota").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t});evento(`${pj.nombre} cayó en combate en ${mapa.nombre} y despertó en la posada.`);const perdido=morir(pj);registrar(`Caes en combate en ${mapa.nombre}${perdido?` y pierdes ${dinero(perdido)}`:""}. Despiertas en la posada.`);ents=ents.filter(x=>x!==C.ent);E.bajoTecho=true;(mjActivo()&&(C.alis||[]).filter(a=>a.hum).length+1<E.multi.miembros.length?recuperar:pasar)(8*60);
   abrirModal(`<h2>Caes en combate</h2><p>Todo se vuelve negro… Despiertas en ${ALDEA.posada.nombre}. ${ALDEA.posada.cuida}</p><p>Pierdes ${perdido?dinero(perdido):"nada de dinero"}${pj.xpPerdida?` y ${pj.xpPerdida} XP`:" y ninguna experiencia, porque no tenías"}. ${pj.nivelesPerdidos?`Bajas al nivel ${pj.nivel} y te faltan ${xpSubir(pj.nivel)-pj.xp} XP para volver al ${pj.nivel+1}.`:"Conservas tu nivel."} Conservas tus atributos. Te queda un cuarto de tu Vida.</p>${pj.sinEquipo&&pj.sinEquipo.length?`<p>Ya no tienes nivel para llevar puesto: ${pj.sinEquipo.map(esc).join(", ")}. Quedó en tu bolsa.</p>`:""}${pj.nivelesPerdidos?`<p class="nota">Al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos; solo los ganas al superar tu nivel más alto (${pj.nivelMax}).</p>`:""}<p class="cb-n"></p><div class="botones"><button id="ok">Levantarse</button></div>`);
   bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa(ALDEA.posada.mapa,...ALDEA.posada.despierta,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
- contar("combates");if(esNoche())contar("noche");if(C.fin==="huida"){contar("huidas");registrar(`Huyes de ${ESPECIES[C.ent.esp].nombre.toLowerCase()} en ${mapa.nombre}.`);C.ent.calma=6;pasar(mjActivo()?0:TIEMPO.huida);actualizarPanel();return}
+ contar("combates");if(esNoche())contar("noche");if(C.fin==="huida"){contar("huidas");registrar(`Huyes de ${ESPECIES[C.ent.esp].nombre.toLowerCase()} en ${mapa.nombre}.`);C.ent.calma=6;pasar(0);actualizarPanel();return}
  // victoria
  let xp=0,cobre=0;const items=[],avisos=[];
  caidos.forEach(m=>{xp+=Math.round(3*Math.max(m.N,ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
@@ -1615,7 +1615,7 @@ function terminarCombate(C){if(PROBADOR){if(CB!==C)return;CB=null;cerrarEscena(C
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
  {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
  morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length,quien=jefe?(C.enem.find(m=>m.esp===C.ent.esp)||ESPECIES[C.ent.esp]).nombre:"",adios=jefe?despedidaJefe(C.ent.esp,(C.enem.find(m=>m.esp===C.ent.esp)||{}).vez):"";if(jefe){jefeCae(E,C.ent.esp);evento(`${pj.nombre} derrotó a ${quien}.`);if(adios)registrar(adios);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
- if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(mjActivo()?0:TIEMPO.combate); // en red el reloj ya corrió durante la pelea
+ if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(0);
  registrar(`Vences a ${caidos.length>1?caidos.length+" × ":""}${ESPECIES[C.ent.esp].nombre.toLowerCase()}: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+Object.entries(items.reduce((o,i)=>(o[i.nombre]=(o[i.nombre]||0)+(i.n||1),o),{})).map(([n,k])=>n+(k>1?" ×"+k:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);avisos.forEach(registrar);{const m=practicarArma(pj,caidos.map(x=>x.N));if(m)registrar(m)}
  abrirModal(`<h2>¡Victoria!</h2><p class="cb-n"></p>${adios?`<p>${esc(adios)}</p>`:""}<p>Ganas <b>${xp} XP</b>${nHum>1?` (×${String(XP_GRUPO).replace(".",",")} por ir en grupo)`:nNpc?` (repartida entre ${nNpc+1})`:""}${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>
   ${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+(i.n>1?" ×"+i.n:"")).join(", ")}.</p>`:"<p class=\"nota\">No dejó nada útil.</p>"}
@@ -1678,11 +1678,11 @@ function despertar(h,p,a){recuperarParte(p,a);
 function dormido(n,min,solo){registrar(`Duermes ocho horas ${enCasa()?"en tu casa":"en la posada"}${n>1?" con tu grupo":""}.`);if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;if(!solo)pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
  abrirModal(`<h2>Duermes ocho horas</h2><p>${enCasa()?"Tu cama, tu manta y el crepitar de tu chimenea.":"Una cama limpia y el crepitar de la chimenea."} Despiertas descansado: Vida, Maná y Energía al máximo. Son las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
 const comeDoble=pj=>pj.talento==="Buen Descanso"?2:1;
-function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2*comeDoble(E.pj)));guardar();actualizarHUD();actualizarPanel();aviso(`Guiso caliente y pan: +${20*comeDoble(E.pj)} % de Energía.`);registrar("Comes un guiso caliente en la posada.")}
-// Talento «Manos de Sanador»: una venda cura el 30 % de la Vida en 1 hora. En red no adelanta el reloj de los demás.
+function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2*comeDoble(E.pj)));guardar();actualizarHUD();actualizarPanel();aviso(`Guiso caliente y pan: +${20*comeDoble(E.pj)} % de Energía.`);registrar("Comes un guiso caliente en la posada.")}
+// Talento «Manos de Sanador»: una venda cura el 30 % de la Vida.
 function vendar(it,i,pj,r){if(pj.vida>=r.vida)return aviso("No tienes heridas que vendar.",1);
  if(ents.some(e=>e.tipo==="monstruo"&&!e.oculto&&Math.max(Math.abs(e.x-jugador.x),Math.abs(e.y-jugador.y))<DESCANSO_DIST))return aviso("Hay monstruos demasiado cerca para vendarte.",1);
- const q=Math.min(r.vida-pj.vida,Math.round(r.vida*.3));pj.vida+=q;if(--it.n<=0)pj.inventario.splice(i,1);if(!mjActivo())pasar(60);
+ const q=Math.min(r.vida-pj.vida,Math.round(r.vida*.3));pj.vida+=q;if(--it.n<=0)pj.inventario.splice(i,1);
  const t=`Te vendas las heridas: recuperas ${Math.round(q)} de Vida.`;aviso(t);registrar(t);guardar();actualizarHUD();actualizarPanel()}
 function usarFuera(i){const it=E.pj.inventario[i];if(!OBJ[it.id])return;const o=objDe(it),pj=E.pj,r=recursos(pj);if(it.id==="vendas")return pj.talento==="Manos de Sanador"?vendar(it,i,pj,r):undefined;
  const cu=talentoSauce(pj);if(o.vida)pj.vida=Math.min(r.vida,pj.vida+Math.round(o.vida*(1+(cu&&cu.cuenco||0))));if(o.mana)pj.mana=Math.min(r.mana,pj.mana+o.mana);if(o.ene||o.eneP)pj.energia=Math.min(r.energia,pj.energia+(o.ene||Math.round(r.energia*o.eneP*comeDoble(pj))));
@@ -1752,9 +1752,9 @@ function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entrie
  ...(NPCS[id].ambulante?[["Comerciar",()=>abrirTienda(id)]]:[]),
  ...de(A.mesas,([k,m])=>[m.accion||m.verbo,usarMesa(k)])]}
 // Ventana de pesca (pesca.js): vive fuera de este bloque, así que recibe aquí lo que usa del juego.
-JP={ritmo:RITMO_QUIETO,W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",abrirModal:(h,x)=>abrirModal(h,x),cerrarModal:()=>cerrarModal(),aviso:t=>aviso(t),enviar:(k,d)=>mjEnviar(k,d),bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
+JP={W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",abrirModal:(h,x)=>abrirModal(h,x),cerrarModal:()=>cerrarModal(),aviso:t=>aviso(t),enviar:(k,d)=>mjEnviar(k,d),bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
 // Mesa de trabajo (forja.js, T09): se le pasan las utilidades del juego.
-const usarMesa=m=>()=>abrirMesa(m,{E,enRed:mjActivo(),abrirModal:(h,c)=>{abrirModal(h,c);bloqueo.corre=1},cerrarModal,aviso,guardar,pasar:n=>{const red=mjActivo();animarActividad(m,red?MIN_TAREA:n);if(!red)pasar(n)},registrar,esc,conf:confDe,resumen:resumenPieza,comparar:cmpEq,actualizar:()=>{actualizarHUD();actualizarPanel()}});
+const usarMesa=m=>()=>abrirMesa(m,{E,enRed:mjActivo(),abrirModal:(h,c)=>abrirModal(h,c),cerrarModal,aviso,guardar,pasar:()=>{animarActividad(m);pasar(0)},registrar,esc,conf:confDe,resumen:resumenPieza,comparar:cmpEq,actualizar:()=>{actualizarHUD();actualizarPanel()}});
 
 // ---------- arranque ----------
 // ---------- zonas de la fase 2: misiones, historias y objetos (sin IA) ----------
@@ -1774,8 +1774,8 @@ const zonaUsos=()=>(E.zona=E.zona||{dia:{},hecho:{}});
 const clavObj=o=>E.mapa+":"+o.x+","+o.y;
 function contarZona(lineas){lineas.forEach(t=>registrar(t));guardar();actualizarHUD();actualizarPanel();leer(lineas)}
 function darZona(it){if(aBolsa(E.pj,it))return`Recoges ${it.nombre}${it.n>1?" ×"+it.n:""}.`;return"Tu bolsa está llena."}
-// Un trabajo corto: a solas pasan sus minutos de golpe; en red dura lo que su pantalla, con el reloj de todos corriendo.
-function tarea(tipo,min,fn){if(!mjActivo()){pasar(min);return fn()}animarActividad(tipo,MIN_TAREA,fn);bloqueo.corre=1}
+// Un trabajo corto: a solas se hace al momento; en red dura lo que su pantalla. El reloj sigue corriendo como siempre.
+function tarea(tipo,min,fn){if(!mjActivo())return fn();animarActividad(tipo,0,fn)}
 function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(o),hoy=fecha(E.min).diaAbs,H=histH(),diario=()=>{if(Z.dia[k]===hoy)return false;Z.dia[k]=hoy;return true},unico=()=>{if(Z.hecho[k])return false;Z.hecho[k]=1;return true};
  if(o.usar==="perla"&&Z.hecho["ribera_3:perla"])o={...o,usar:"pescar",texto:"Juncos espesos junto al agua negra. Ya no brilla nada."}; // sin la perla, el Remanso queda como sitio de pesca
  if(o.usar.startsWith("casa_"))return usarCasa(o);
@@ -1910,7 +1910,7 @@ const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fech
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioDescanso,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
+window._dbg={HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioLargo,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]},semilla:Math.random().toString(36).slice(2,10)}; // la semilla va desde el principio: cargar la partida no la cambia
@@ -2155,11 +2155,9 @@ function mjSincCompas(){const van={},hablo=charla&&charla.id;
  MJ.iban=Object.keys(van)}
 function etiquetaJ(e,x,y){ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";const n=e.nombre+({descanso:" · descansa",dormir:" · duerme",forja:" · en la forja",alquimia:" · prepara remedios",mineria:" · pica piedra",cocina:" · cocina",pesca:" · pesca",duelo:" · en duelo"}[e.act]||""),w=ctx.measureText(n).width+8;ctx.fillStyle="rgba(10,12,8,.72)";ctx.fillRect(x+16-w/2,y-22,w,14);ctx.fillStyle="#f3e7c4";ctx.fillText(n,x+16,y-11);ctx.restore()}
 // ---- reloj compartido: todos convergen al reloj más adelantado ----
-// Ocupado en algo que dura lo que se tarda: tu reloj sigue corriendo como si estuvieras quieto. La pesca y la forja a mano llevan el suyo (pesca.js, fragua.js).
-const mjOcupado=()=>mjActivo()&&!PAUSA_RED&&!!(CB||MJ.cbRem||bloqueo&&bloqueo.corre);
 // El Tirón que pasó durante una pelea: se cobra al acabar, porque la pelea lleva su propia cuenta de Maná y Energía.
 function tironPelea(){if(!MJ.tiron)return;MJ.tiron=0;const pj=E.pj,r=recursos(pj);pj.mana=Math.max(0,pj.mana-Math.floor(r.mana/2));pj.energia=Math.max(0,pj.energia-Math.floor(r.energia/2))}
-function mjRelojAlcanzar(){if(!mjLibre()&&!mjOcupado())return;let max=E.min;for(const m of E.multi.miembros){if(m.jid===E.multi.jid||!mjViva(m.jid))continue;const R=MJ.rem[m.jid];if(R.min>max)max=R.min}
+function mjRelojAlcanzar(){if(PAUSA_RED||MJ.des)return;let max=E.min;for(const m of E.multi.miembros){if(m.jid===E.multi.jid||!mjViva(m.jid))continue;const R=MJ.rem[m.jid];if(R.min>max)max=R.min}
  const d=max-E.min;if(d<.5)return;pasar(Math.min(d,Math.max(15,d/4)))}
 // ---- criaturas compartidas: en cada mapa las mueve un solo jugador (el guía) y los demás las copian; los jefes no se mueven y su derrota viaja con el mundo compartido ----
 // Si el guía abre un menú, pelea o se va, otro toma el relevo con las mismas criaturas.
