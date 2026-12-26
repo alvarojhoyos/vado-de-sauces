@@ -33,4 +33,7 @@ const h=await p.evaluate(ID=>{const mal=[],D=_dbg,E=D.E,gente=ALDEAS[ID].npcs;
   const raro=/undefined|NaN|\[object/.exec(document.body.innerText);if(raro)mal.push(b.id+": "+raro[0])}
  for(const m of MISIONES.filter(m=>gente[m.pide]))if(m.esp?!Object.values(ALDEAS[ID].mapas).flat().some(k=>MAPAS[k].spawns.some(s=>s.especie===m.esp)):0)mal.push("encargo sin criatura en la comarca: "+m.id);
  return mal},ID);A.push(h.length?"FALLA historias: "+h.join("; "):"OK  historias: todas se abren, cada opción llega al final y da su encargo");
+// Preparado mientras está puesta otra aldea (al cargar la partida o al abrir el mapa), cada mapa conserva sus dibujos.
+const d=await p.evaluate(ID=>{const A=ALDEAS[ID],foto=id=>{MAPAS[id].listo=0;return _dbg.prepararMapa(id).dibujables.map(d=>d.a.img.toDataURL()).join()};
+ return mapasDeAldea(A).filter(id=>{usarAldea(ID);const bien=foto(id);usarAldea(ID===ALDEA_BASE?"prado_hondo":ALDEA_BASE);return foto(id)!==bien})},ID);A.push(d.length?"FALLA dibujos de otra aldea en: "+d.join(", "):"OK  dibujos: cada mapa conserva los de su aldea");
 console.log(A.join("\n"));await b.close();srv.close();process.exit(A.some(l=>l.startsWith("FALLA"))?1:0)})();
