@@ -52,7 +52,7 @@
  // Casas de los jugadores: usa las de la plaza que no tienen puerta y, hasta llegar a cuatro, levanta estas (x, y, ancho, alto, estilo). Ver casas.js.
  casas:[[2,14,5,4,{techo:"paja",pared:"madera",puerta:2,chimenea:3}],[14,25,5,4,{techo:"rojo",pared:"madera",puerta:2}]],
  // Posada donde se duerme y donde despiertas si caes en combate (despierta = casilla), y quién sirve comida caliente.
- posada:{mapa:"posada",npc:"remedios",nombre:"la Posada de la Vela",cuida:"Doña Remedios te cuidó toda la noche.",despierta:[6,7]},
+ posada:{mapa:"posada",npc:"remedios",nombre:"la Posada de la Vela",cuida:"Doña Remedios te cuidó toda la noche.",despierta:[5,6]},
  comida:"tobias",
  sello:" de Yunquehondo", // lo que añade el herrero de aquí al nombre de sus piezas Poco común
 
