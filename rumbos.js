@@ -104,8 +104,8 @@ const PLAZA={vado_de_sauces:["pueblo",19,19],prado_hondo:["ph_plaza",19,17],pena
 for(const id in PLAZA){const A=ALDEAS[id],M=MARCHA[id],p=M.p,[mapa,x,y]=PLAZA[id],s=p+"_e_correo";
  A.sucesos=(A.sucesos||[]).concat([{id:s,mapa,tipo:"cartel",x,y,pone:1,nivel:16,tema:"El correo de Aurelia",cita:"el correo de Aurelia",pregunta:"¿Qué traía el correo de Aurelia?",
   cuando:{si:S=>S.nivel>=16,horas:[9,19],prob:100,dura:5},
-  anuncia:`Ha llegado a ${A.nombre} un correo de Aurelia con un bando y mucha prisa. Está en la plaza, clavándolo.`,
-  cuenta:["El correo lleva barro hasta las rodillas. «La vega está perdida de desertores», dice sin dejar de martillar. «La Corona paga. No a cualquiera: a quien ya no tenga nada que aprender en su pueblo.» Te mira mucho rato."],
+  anuncia:`Ha llegado a ${A.nombre} un correo de Aurelia con un bando y mucha prisa. Alguien querrá contártelo en la plaza.`,
+  cuenta:["«Ha pasado el correo de Aurelia, con barro hasta las rodillas. Dice que la vega está perdida de desertores y que la Corona paga. No a cualquiera: a quien ya no tenga nada que aprender en su pueblo.» Te mira mucho rato."],
   op:[["Preguntarle por el camino",{flag:p+"_correo_camino"},`«Fácil», dice. ${M.via}`],
    ["Preguntarle qué hay allí",{flag:p+"_correo_hay"},"«En la vega, mastines, espantajos y desertores. En el Lago Alto, cosas que salen del agua. Si vuelves entero de los dos, pregunta por la torre.»"],
    ["Ayudarle a clavar el bando",{flag:p+"_correo_clava",oro:20},"Le sujetas el papel. Te paga veinte cobres de un fondo que, según dice, es para imprevistos. El imprevisto eres tú."]],

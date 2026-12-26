@@ -25,13 +25,14 @@ for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok
 await p.waitForTimeout(500);return p};
 const PARTES=4,ps=await Promise.all(Array.from({length:PARTES},abrir)),p=ps[0];
 // 0) sin su dibujo, un suceso con persona no se pone en el mapa ni se rumorea
-let w=await p.evaluate(()=>ESPERAN_DIBUJO.filter(id=>{const s=SUCESOS.find(s=>s.id===id),a=ARTE["obj_"+id];lista(s);delete ARTE["obj_"+id];const mal=!!objeto(s)||sucesoToca(s,_dbg.histEstado());ARTE["obj_"+id]=a;return mal}));
+let w=await p.evaluate(()=>ESPERAN_DIBUJO.filter(id=>{const s=SUCESOS.find(s=>s.id===id),a=ARTE["obj_"+id];lista(s);delete ARTE["obj_"+id];const o=objeto(s),mal=!!(o&&o.cambio)||sucesoToca(s,_dbg.histEstado());ARTE["obj_"+id]=a;return mal}));
 ok(!w.length,'los sucesos con persona esperan su dibujo '+w.join(' '));
 // 1) cada opción de cada suceso: se llega andando, se elige, deja su marca, no se repite y sus consecuencias llegan en su día
 let r=(await Promise.all(ps.map((p,i)=>p.evaluate(([i,k])=>{const mal=[],raro=/undefined|NaN|\[object|null/;let n=0;
- for(const s of SUCESOS.filter((s,j)=>j%k===i))for(const[t,ef]of s.op){n++;const E=lista(s),H=_dbg.H,o=objeto(s),q=s.id+" «"+t+"»: ";if(!o){mal.push(q+"no está en el mapa");continue}
+ for(const s of SUCESOS.filter((s,j)=>j%k===i))for(const[t,ef]of s.op){n++;const E=lista(s),H=_dbg.H,o=objeto(s),q=s.id+" «"+t+"»: ";if(s.anda){if(o)mal.push(q+"deja objeto");_dbg.abrirSuceso(s)}else{if(!o){mal.push(q+"no está en el mapa");continue}
   if(!junto(s.mapa,o)){mal.push(q+"no se llega");continue}if(!_dbg.sucesoPend(o))mal.push(q+"sin brillo");
-  _dbg.interactuar();if(H.flags["suc_"+s.id])mal.push(q+"decidido antes de elegir");if(raro.test(document.querySelector('#modal').textContent))mal.push(q+"texto raro");
+  _dbg.interactuar()} // los de s.anda los trae un vecino andando: el paseo, en prueba_visitas.js
+  if(H.flags["suc_"+s.id])mal.push(q+"decidido antes de elegir");if(raro.test(document.querySelector('#modal').textContent))mal.push(q+"texto raro");
   if(!pulsa(t)){mal.push(q+"falta la opción "+document.querySelector('#modal').textContent.slice(0,80));continue}
   if(!H.flags["suc_"+s.id]||!H.flags[ef.flag])mal.push(q+"no deja marca");if(ef.mundo&&!H.mundo[ef.mundo])mal.push(q+"no cambia el pueblo");if(raro.test(document.querySelector('#modal').textContent))mal.push(q+"texto raro después");
   if(ef.oro&&E.pj.cobre!==500+ef.oro)mal.push(q+"oro "+E.pj.cobre);

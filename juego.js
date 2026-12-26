@@ -117,24 +117,40 @@ function entradaVisita(id,casa){const r=RUTINAS[id],de=[casa,r&&r.mapa];
  const pu=mapa.puertas.find(p=>de.includes(p.destino));if(pu&&libre(pu.x,pu.y+1))return[pu.x,pu.y+1];
  for(const s of(mapa.salidas||[]).filter(s=>de.includes(s.destino)))for(let y=s.y-1;y<=s.y+s.h;y++)for(let x=s.x-1;x<=s.x+s.w;x++)if(casillaNPC(x,y)&&libre(x,y))return[x,y];
  return r&&r.mapa===E.mapa&&libre(r.casa[0],r.casa[1])?r.casa:null}
+let andados=new Set(); // sucesos que ya te han venido a contar desde que entraste en este mapa
+// Para quien trae un suceso y no tiene puerta ni camino directo hasta aquí: entra por cualquier camino o puerta del mapa, lejos de ti.
+function entradaCualquiera(){const l=[];for(const s of mapa.salidas||[])for(let y=s.y-1;y<=s.y+s.h;y++)for(let x=s.x-1;x<=s.x+s.w;x++)if(casillaNPC(x,y)&&libre(x,y))l.push([x,y]);
+ for(const p of mapa.puertas)if(libre(p.x,p.y+1))l.push([p.x,p.y+1]);
+ return l.filter(([x,y])=>Math.abs(x-jugador.x)+Math.abs(y-jugador.y)>3&&rutaHastaMi({x,y}))[0]||null}
 function visitaBuscar(){
  if(bloqueo||charla||CB||sucesoAbierto||jugador.mov||E.multi&&MJ.act||!E.hist)return;
+ // Un suceso sin objeto en el mapa (s.anda): lo trae andando un vecino, a cualquier hora en que toque.
+ const S=histEstado();
+ for(const s of SUCESOS){if(!s.anda||s.mapa!==E.mapa||andados.has(s.id)||!(sucesoToca(s,S)||sucesoAjeno(s,S))||mjHistOcupada("suc_"+s.id))continue;
+  // Si quien lo cuenta atiende un mostrador, te viene a buscar otro vecino.
+  if([...s.anda,...Object.keys(NPCS).filter(n=>!s.anda.includes(n))].some(npc=>visitaVenir({s,npc})))return;
+  andados.add(s.id);abrirSuceso(s);return} // nadie puede llegar hasta ti: se cuenta sin paseo
  const h=fecha(E.min).h,V=E.visitas||{};if(h<VISITA.horas[0]||h>=VISITA.horas[1]||V.ult!=null&&E.min-V.ult<VISITA.pausa)return;
- for(const c of visitasPendientes(E,histEstado(),ALDEA.id,mjMio)){const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id))continue;
+ for(const c of visitasPendientes(E,S,ALDEA.id,mjMio)){
   if(c.h){const b=HISTORIAS.find(x=>x.id===c.h);if(b.usaEnc&&encargosVivos().length>=HIST.maxEnc||mjHistOcupada(c.h))continue}
+  if(visitaVenir(c))return}}
+// Pone en camino hacia ti a c.npc. Devuelve si ha podido.
+function visitaVenir(c){const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id))return false;
   let e=ents.find(x=>x.tipo==="npc"&&x.id===id),nuevo=0;
   if(e){const fijo=esRecep(id)||trasMostrador(mapa,e.x,e.y),p=!fijo&&rutaHastaMi(e);
-   if(!p&&!mapa.interior)continue;e.ruta=p||[];visita={e,c,nuevo,fase:"va",origen:[e.x,e.y],dir:e.dir,quieto:p?0:1,atascado:0};e.visita=1;return} // dentro y tras el mostrador, te llama desde ahí
+   if(!p&&!mapa.interior)return false;e.ruta=p||[];visita={e,c,nuevo,fase:"va",origen:[e.x,e.y],dir:e.dir,quieto:p?0:1,atascado:0};e.visita=1;return true} // dentro y tras el mostrador, te llama desde ahí
   const casa=casaNPC(id),r=RUTINAS[id];
-  if(!casa||mapa.interior||aldeaDeMapa(casa)!==aldeaDeMapa(E.mapa)||E.mapa!==ALDEA.centro&&!(r&&r.mapa===E.mapa))continue;
-  const n=MAPAS[casa].npcs.find(n=>n.id===id);if(esRecep(id)||trasMostrador(MAPAS[casa],n.x,n.y))continue;
-  const en=entradaVisita(id,casa);if(!en)continue;e=npcNuevo(id,en[0],en[1],"abajo");const p=rutaHastaMi(e);if(!p)continue;
-  e.ruta=p;e.visita=1;ents.push(e);visita={e,c,nuevo:1,fase:"va",origen:en,dir:"abajo",quieto:0,atascado:0};return}}
+  if(!casa||mapa.interior||aldeaDeMapa(casa)!==aldeaDeMapa(E.mapa)||E.mapa!==ALDEA.centro&&!(r&&r.mapa===E.mapa))return false;
+  const n=MAPAS[casa].npcs.find(n=>n.id===id);if(esRecep(id)||trasMostrador(MAPAS[casa],n.x,n.y))return false;
+  const en=entradaVisita(id,casa)||c.s&&entradaCualquiera();if(!en)return false;e=npcNuevo(id,en[0],en[1],"abajo");const p=rutaHastaMi(e);if(!p)return false;
+  e.ruta=p;e.visita=1;ents.push(e);visita={e,c,nuevo:1,fase:"va",origen:en,dir:"abajo",quieto:0,atascado:0};return true}
 function visitaSoltar(){const{e,nuevo,dir}=visita;e.visita=0;e.ruta=[];e.destino="";e.dir=dir;if(nuevo)ents=ents.filter(z=>z!==e);visita=null}
 function visitaEntregar(){const v=visita,{e,c}=v;v.fase="vuelve";e.ruta=[];e.visita=2;ruta=[];
  const V=E.visitas=E.visitas||{};V.ult=E.min;
+ if(c.s){andados.add(c.s.id);const r=(histH().eventos||{})[c.s.id];if(r)r.visto=1}
  const dx=Math.sign(e.x-jugador.x),dy=Math.sign(e.y-jugador.y);jugador.dir=dx>0?"der":dx<0?"izq":dy<0?"arriba":"abajo";
  if(c.h){if(!abrirHist(c.h,1))visitaSoltar();return}
+ if(c.s){abrirSuceso(c.s,null,c.s.anda.includes(c.npc)?"":`${conocido(c.npc)?nombreCorto(c.npc):"Alguien del lugar"} viene a buscarte y te lleva a verlo.`);return}
  V[c.k]=1;if(c.ev){const r=(histH().eventos||{})[c.ev];if(r)r.visto=1} // ya te lo han contado
  hablar(e);if(!charla)return;charla.saludo=genSal(c.texto);linea(c.npc,charla.saludo);charla.gesto={g:c.gesto,t0:performance.now()};guardar()}
 function visitaTick(dt){
@@ -226,7 +242,7 @@ function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
  suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);llegadaAnota(histH(),aldeaDeMapa(id),E.min);mapa=prepararMapa(id);E.mapa=id;
- jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
+ jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};andados=new Set();
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
  $("lugar").textContent=mapa.nombre;
@@ -1796,14 +1812,14 @@ function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(
 let sucesoAbierto="",sucT=0,sucS=null;
 const sucesoPend=o=>{const s=sucesoPor(o.usar);if(!s)return false;if(Date.now()-sucT>1000){sucT=Date.now();sucS=histEstado()}return!!sucS&&(sucesoToca(s,sucS)||sucesoAjeno(s,sucS))};
 const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
-function abrirSuceso(s,o){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
+function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
  if(sucesoAjeno(s,S)){histViv()[id]=1;const x=s.op.find(o=>H.flags[o[1].flag])||s.op[0];(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:1});return}
  if(H.flags[id])return leer([sucesoYa(s,S)]);
  if(!sucesoToca(s,S))return leer([s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto)]);
  {const q=mjHistOcupada(id);if(q)return leer([`${q} está con esto. Espera a ver qué decide.`])}
  const op=s.op.filter(x=>!x[3]||x[3](S));sucesoAbierto=id;mjTick();
- abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
+ abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${(trae?[trae,...s.cuenta]:s.cuenta).map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
  $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
  $("modal").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(histH().flags[id]||histH().flags[id+"_pasa"]){cerrarModal();return abrirSuceso(s,o)} // otro se adelantó, o se acabó el plazo
  

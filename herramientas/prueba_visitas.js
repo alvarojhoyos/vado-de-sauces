@@ -38,6 +38,15 @@ ok(await p.evaluate(()=>_dbg.H.eventos.ev_titiritero.visto===1),'y el evento que
 await preparar();await p.evaluate(()=>{_dbg.E.min=23*60-HORA_INICIO;_dbg.H.pend=[{id:"pip_miedo",dia:1}]});ok(await calla(),'de noche no sale nadie');
 await preparar();await p.evaluate(()=>{_dbg.H.pend=[{id:"pip_miedo",dia:1}]});await p.waitForTimeout(1200);
 await p.evaluate(()=>{_dbg.entrarMapa("pueblo",...MAPAS.pueblo.inicio)});c=await charla();ok(c&&/Pip/.test(c.nom),'si cambias de mapa, te vuelve a buscar');
+// sucesos sin objeto en el mapa (llegadas, correo, campana): lo trae andando un vecino
+const anda=await p.evaluate(()=>SUCESOS.filter(s=>s.anda).map(s=>s.id)),sinPaseo=[],mal=[];
+for(const id of anda){await preparar();await p.evaluate(id=>{const D=_dbg,E=D.E,s=SUCESOS.find(s=>s.id===id),al=aldeaDeMapa(s.mapa),H=D.H;usarAldea(al);E.gremio=1;E.min=12*60-HORA_INICIO+1440;H.flags["ev_"+id]=1;H.eventos={[id]:{fin:E.min+9999,dicho:1}};
+  D.entrarMapa(s.mapa,...(MAPAS[s.mapa].inicio||Object.values(MAPAS).flatMap(q=>q.salidas).find(q=>q.destino===s.mapa&&q.llegada).llegada))},id);
+ await p.waitForFunction(()=>_dbg.ents.some(e=>e.visita===1)||document.querySelector("#modal .opc.suceso"),null,{timeout:12000}).catch(()=>0);const r=await p.evaluate(id=>({obj:Object.values(MAPAS).some(M=>M.objs.some(o=>o.usar==="suc_"+id)),va:_dbg.ents.some(e=>e.visita===1),abierto:!!document.querySelector('#modal .opc.suceso')}),id);
+ if(r.obj)mal.push(id+": deja objeto");if(!r.va&&!r.abierto)mal.push(id+": no llega nadie");if(!r.va)sinPaseo.push(id);
+ if(id===anda[0]){const ok1=await p.waitForSelector('#modal .opc.suceso',{timeout:30000}).then(()=>1).catch(()=>0);if(!ok1)mal.push(id+": no se abre al llegar el vecino")}
+ await p.evaluate(()=>_dbg.cerrarModal())}
+ok(anda.length>20&&!mal.length,anda.length+' sucesos los trae un vecino andando '+mal.join('; ')+(sinPaseo.length?' (sin paseo: '+sinPaseo.join(' ')+')':''));
 // en red: quien no decidió no recibe la visita por lo que decidió otro
 const red=async quien=>{await preparar();await p.evaluate(()=>{_dbg.E.multi={codigo:"PRUEBA",jid:"a"}});await decidir(1);await p.evaluate(([c,q])=>{_dbg.H.por={["f:suc_"+c.s]:q};_dbg.H.viv={["suc_"+c.s]:1}},[caso,quien])};
 await red("b");ok(await calla(),'en red, lo que decidió otro no te trae visitas');
