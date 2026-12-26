@@ -35,11 +35,11 @@ r=await p.evaluate(()=>{const mal=[],men={},raro=/undefined|NaN|\[object|null/;
    E.eventos=[{fecha:"3 de Brote",texto:"Prueba venció a Grukk."}];E.registro=[{t:"Vences a 3 × rata de campo: +9 XP."}]}
   _dbg.hablarCon(id);if(!_dbg.charla){const n=Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id===id)),q=MAPAS[n].npcs.find(n=>n.id===id);_dbg.entrarMapa(n,q.x,q.y+1);_dbg.hablarCon(id)}
   if(!_dbg.charla){mal.push("no se pudo hablar con "+id+" "+_dbg.E.min+" "+_dbg.ents.map(e=>e.id||e.tipo).join());continue}
-  const T=()=>_dbg.HILO_CHARLA.temasCharla(id),otra=()=>{_dbg.charla.hilo=null},di=t=>{const x=T().find(x=>x[1]===t);if(x)x[2]();return!!x};men[id+fase]=T().map(x=>x[1]);
+  const T=()=>_dbg.HILO_CHARLA.temasCharla(id),otra=()=>{_dbg.charla.hilo=null;delete((_dbg.E.charlas||{})[id]||{}).ya}/* cada pregunta vuelve tras un suceso */,di=t=>{const x=T().find(x=>x[1]===t);if(x)x[2]();return!!x};men[id+fase]=T().map(x=>x[1]);
   const pro=OPCIONES_NPC[id].propia[0];for(let k=0;k<6;k++){otra();if(!di(pro)){mal.push(id+": falta «"+pro+"»");break}}
   otra();const n=_dbg.temasDe(id),bt=t=>t.t.pregunta||t.t.tema;for(const t of n)if(!di("✦ "+bt(t)))mal.push(id+": no sale nuevo «"+t.t.tema+"»");
-  if(_dbg.temasDe(id).some(t=>t.nuevo&&!t.t.t))mal.push(id+": un tema sigue como nuevo");const u=n.find(t=>t.t.v);if(u){otra();di(bt(u))}
-  const txt=document.body.innerText;if(u&&!txt.includes(u.luego.slice(0,25)))mal.push(id+": al repetir no recuerda «"+u.t.tema+"»");if(raro.test(txt))mal.push(id+" "+fase+": texto raro "+raro.exec(txt)+txt.slice(raro.exec(txt).index-60,raro.exec(txt).index+30))}
+  if(_dbg.temasDe(id).some(t=>t.nuevo&&!t.t.t))mal.push(id+": un tema sigue como nuevo")
+  const txt=document.body.innerText;if(raro.test(txt))mal.push(id+" "+fase+": texto raro "+raro.exec(txt)+txt.slice(raro.exec(txt).index-60,raro.exec(txt).index+30))}
  return{mal,men}});
 ok(!r.mal.length,'los vecinos responden en tres momentos de la partida '+r.mal.join('; '));
 {const l=Object.entries(r.men).filter(([k])=>k.endsWith('0')).map(([,v])=>v.join('|'));ok(new Set(l).size===l.length&&l.length>=24,`los ${l.length} menús son distintos`);ok(!r.men.hagen0.join().match(/chisme|se cuenta/)&&r.men.lia0.some(t=>/chisme/.test(t)),'Hagen no cuenta chismes y Lía sí');

@@ -3,7 +3,7 @@
 // Los encargos no se piden: el vecino deja ver que le pasa algo cuando ya habéis hablado un poco, o antes si le escuchas. Si le cortas, ese día se lo calla.
 // El juego vive dentro de su bloque: window.hiloCharla recibe de él lo que usa (J) y devuelve las funciones de la charla.
 // charla.hilo = {pasos: respuestas suyas, dichos: lo ya dicho en esta charla, gesto: el de su última respuesta, zona: la última por la que preguntaste, abierto, cerrado, asunto, vuelta}
-const HILO={max:5,pasosHistoria:1,pasosFavor:2,esperaFavor:3};
+const HILO={max:3,pasosHistoria:1,pasosFavor:2,esperaFavor:3};
 // ---------- tus reacciones ----------
 // Se ofrecen dos según el gesto de lo último que dijo. di: lo que dices. Por carácter: lo que responde y, si toca, abre (se anima a contarte lo suyo), cierra (hoy no te pedirá nada) o rel (una vez al día).
 const REACCION={
@@ -18,6 +18,7 @@ const hiloDe=()=>J.charla.hilo=J.charla.hilo||{pasos:0,dichos:{},vuelta:0};
 const caracter=id=>{const h=(DIALOGO[id]||{}).halago;return h>0?"calido":h<0?"aspero":"sereno"};
 const deTurno=l=>l[hiloDe().pasos%l.length];
 function opcionesReaccion(id){const h=hiloDe(),O=OPCIONES_NPC[id]||{};
+ if(!hayAsunto(id))return[];
  return(REACCION_A[h.gesto]||[]).filter(k=>!h.dichos["r_"+k]).map(k=>{const di=k==="amable"&&O.halago?O.halago.replace(/([^!?.…])$/,"$1."):deTurno(REACCION[k].di);
   return[di,()=>{const r=REACCION[k][caracter(id)];h.dichos["r_"+k]=1;linea("yo",di);pasar(TIEMPO.charla);if(r.abre){h.abierto=1;h.cerrado=0}if(r.cierra&&!h.asunto)h.cerrado=1;
    const t=deTurno(r.t);if(r.rel&&charlaHoy(id,"halago")){const d=cambiarRel(id,r.rel,r.rel>0?"Supo qué decirle":"Le soltó un halago que no le gustó",1);if(d)linea("",aprecia(id,d))}
@@ -32,6 +33,12 @@ function asuntoDe(id){const h=hiloDe(),S=histEstado(),c=confDe(id);
  const esc=J.E.escolta?null:opcionesEscolta(id)[0];if(esc)return{abre:esc[1]};
  const f=favorDe(id);if(f)return{favor:1,abre:antes=>contarFavor(id,f,antes)};
  const p=pistaEncargo(id,histH(),S);return p?{abre:()=>responder(id,p,"pensativo")}:null}
+// ¿Tiene algo entre manos? Solo entonces merece la pena tirarle de la lengua.
+function hayAsunto(id){const h=hiloDe(),enEsc=J.E.escolta;
+ if(h.asunto)return false;
+ if(((J.E.hist||{}).pend||[]).some(p=>HISTORIAS.some(b=>b.id===p.id&&b.npc===id&&!b.busca)))return true;
+ if(confDe(id)<=-2||h.cerrado||encargosVivos().some(x=>x.npc===id)||encargosVivos().length>=HIST.maxEnc)return false;
+ return!!(!enEsc&&opcionesEscolta(id)[0]||favorDe(id))}
 // Todo lo que responde pasa por aquí: suma un paso, guarda el gesto para ofrecerte reacciones y mira si asoma algo.
 function responder(id,t,g){const h=hiloDe();h.pasos++;h.gesto=g||"neutral";h.vuelta=0;const a=h.asunto?null:asuntoDe(id);let acc="";
  if(a){h.asunto=1;if(a.favor&&h.abierto){a.abre(t);return}
@@ -56,27 +63,25 @@ function contarFavor(id,f,antes){const h=hiloDe(),C=J.E.charlas=J.E.charlas||{},
 // ---------- de qué hablar ----------
 // Lista completa, en orden, de lo que se puede sacar con ese vecino ahora mismo: [clave, botón, función]. Lo dicho no vuelve a salir hasta la próxima charla.
 const ZONA_VADO={ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"};
-function temasCharla(id){const D=DIALOGO[id],O=OPCIONES_NPC[id]||{},sin=O.sin||[],S=histEstado(),c=confDe(id),h=hiloDe(),C=J.E.charlas=J.E.charlas||{},r=C[id]=C[id]||{},T=temasDe(id);
- const di=(k,txt,f)=>[k,txt,()=>{h.dichos[k]=1;linea("yo",txt);pasar(TIEMPO.charla);f()}],tema=x=>["t_"+x.t.id,(x.nuevo?"✦ ":"")+(x.t.pregunta||x.t.tema),()=>{h.dichos["t_"+x.t.id]=1;hablarTema(id,x)}];
- const zona=z=>ALDEA.zonas.find(x=>x.id===z)||{},zonas=Object.keys(D.zona||{}).filter(z=>!S.vencido({ribera:"juncia",bosque:"corteza",mina:"engendro"}[z]||zona(z).jefe)); // a quien ya venció al jefe de la zona no hace falta advertirle
- const tal=di("tal","¿Qué tal todo?",()=>{const t=tramoConf(c);if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa",1);if(d)linea("",aprecia(id,d))}responder(id,D.tal[t],["serio","neutral","sonrie","sonrie"][t])});
- const nuevos=T.filter(x=>x.nuevo),oidos=T.filter(x=>!x.nuevo),l=[tal,...nuevos.slice(0,2).map(tema)];
- if(O.propia)l.push(di("propia",O.propia[0],()=>{const f=fecha(J.E.min);if(c<=-2)return responder(id,"Hoy no me apetece.","serio");
-  const[t,g]=O.propia[1]({E:J.E,S:J.histCharla(),pj:J.E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});responder(id,t,g)}));
- if(!sin.includes("rumores"))l.push(di("rumor",O.rumor||"¿Qué se cuenta por ahí?",()=>responder(id,c<=-2?"No tengo nada que contarte.":sigRumor(id),c<=-2?"serio":"pensativo")));
- l.push(di("ti",O.ti||"Háblame de ti",()=>{if(c<=-2)return responder(id,"No te conozco tanto.","serio");
-  if(!(D.sec&&c>=D.sec[0]))return responder(id,D.ti+(D.sec?" …Algún día, quizá, te cuente más.":""),"neutral");
-  const R=J.E.relaciones[id],ya=O.tras&&(r.sec||((R||{}).recuerdos||[]).includes("Le confió un secreto"));r.sec=1;if(R&&!(R.recuerdos||[]).includes("Le confió un secreto"))R.recuerdos=[...(R.recuerdos||[]),"Le confió un secreto"].slice(-8);responder(id,ya?O.tras:D.sec[1],ya?"pensativo":"triste")}));
- zonas.forEach(z=>l.push(di("z_"+z,`¿Qué sabes de ${ZONA_VADO[z]||zona(z).nombre||z}?`,()=>{h.zona=z;responder(id,c<=-2?"Pregúntale a otro.":D.zona[z],"pensativo")})));
- l.push(...nuevos.slice(2).map(tema));
- if(((J.E.relaciones[id]||{}).recuerdos||[]).length)l.push(["recuerdo","¿Recuerdas lo que he hecho por aquí?",()=>{h.dichos.recuerdo=1;recordarNPC(id)}]);
- l.push(...oidos.map(tema));
+// Solo lo que mueve algo: lo que lleva a su encargo o historia, un tema nuevo, su secreto, la compañía y, una vez tras cada suceso, lo suyo, un aviso o un rumor.
+function temasCharla(id){const D=DIALOGO[id],O=OPCIONES_NPC[id]||{},sin=O.sin||[],S=histEstado(),c=confDe(id),h=hiloDe(),C=J.E.charlas=J.E.charlas||{},r=C[id]=C[id]||{},ya=r.ya=r.ya||{};
+ const di=(k,txt,f)=>[k,txt,()=>{h.dichos[k]=1;linea("yo",txt);pasar(TIEMPO.charla);f()}],tema=x=>["t_"+x.t.id,"✦ "+(x.t.pregunta||x.t.tema),()=>{h.dichos["t_"+x.t.id]=1;hablarTema(id,x)}];
+ const zona=z=>ALDEA.zonas.find(x=>x.id===z)||{},zonas=Object.keys(D.zona||{}).filter(z=>!ya["z_"+z]&&!S.vencido({ribera:"juncia",bosque:"corteza",mina:"engendro"}[z]||zona(z).jefe)); // a quien ya venció al jefe de la zona no hace falta advertirle
+ // sello: cambia cuando pasa algo (una historia suya, un jefe caído); lo que ya le preguntaste vuelve entonces
+ const sello=HISTORIAS.filter(b=>b.npc===id&&histH().hechas[b.id]).length+"."+(J.E.vencidos||[]).length,l=[];
+ if(hayAsunto(id))l.push(di("tal","¿Qué tal todo?",()=>{const t=tramoConf(c);if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa",1);if(d)linea("",aprecia(id,d))}responder(id,D.tal[t],["serio","neutral","sonrie","sonrie"][t])}));
+ l.push(...temasDe(id).filter(x=>x.nuevo).map(tema));
+ if(D.sec&&c>=D.sec[0]&&!r.sec)l.push(di("ti",O.ti||"Háblame de ti",()=>{const R=J.E.relaciones[id],antes=O.tras&&((R||{}).recuerdos||[]).includes("Le confió un secreto");r.sec=1;if(R&&!(R.recuerdos||[]).includes("Le confió un secreto"))R.recuerdos=[...(R.recuerdos||[]),"Le confió un secreto"].slice(-8);responder(id,antes?O.tras:D.sec[1],antes?"pensativo":"triste")}));
+ if(c>-2&&O.propia&&ya.propia!==sello)l.push(di("propia",O.propia[0],()=>{ya.propia=sello;const f=fecha(J.E.min),[t,g]=O.propia[1]({E:J.E,S:J.histCharla(),pj:J.E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});responder(id,t,g)}));
+ if(c>-2){zonas.forEach(z=>l.push(di("z_"+z,`¿Qué sabes de ${ZONA_VADO[z]||zona(z).nombre||z}?`,()=>{ya["z_"+z]=1;h.zona=z;responder(id,D.zona[z],"pensativo")})));
+  if(!sin.includes("rumores")&&ya.rumor!==sello)l.push(di("rumor",O.rumor||"¿Qué se cuenta por ahí?",()=>{ya.rumor=sello;responder(id,sigRumor(id),"pensativo")}))}
  const v=opcionesCompania(id);if(enGrupo(id))l.push(["viaje","Sobre nuestro viaje…",()=>opciones([...v,["Hablar de otra cosa",()=>charlaMenu(id)]])]);else if(h.pasos>=HILO.pasosFavor)v.forEach((x,i)=>l.push(["compa"+i,...x]));
  return l.filter(([k])=>!h.dichos[k])}
-function opcionesCharla(id,urgente){const h=hiloDe(),l=[...histOpciones(id),...(J.E.escolta&&J.E.escolta.id===id?opcionesEscolta(id):[]),...urgente,...(h.sigue?[h.sigue]:[]),...opcionesReaccion(id)];
- const T=temasCharla(id),n=Math.max(2,HILO.max-l.length),i=h.vuelta<T.length?h.vuelta:0;l.push(...T.slice(i,i+n).map(([,t,f])=>[t,f]));
- if(T.length>n)l.push(["Hablar de otra cosa…",()=>{h.vuelta=i+n;h.gesto="";charlaMenu(id)}]);
- return l}
+// Nunca más de HILO.max respuestas: primero lo pendiente, luego las reacciones a lo que dijo y los temas. Si no caben, la última pasa al resto.
+function opcionesCharla(id,urgente){const h=hiloDe(),re=opcionesReaccion(id),fijo=[...histOpciones(id),...(J.E.escolta&&J.E.escolta.id===id?opcionesEscolta(id):[]),...urgente,...(h.sigue?[h.sigue]:[])];
+ const l=[...fijo,...re,...temasCharla(id).map(([,t,f])=>[t,f])];if(l.length<=HILO.max)return l;
+ const n=HILO.max-1,i=h.vuelta<l.length?h.vuelta:0,quitadas=Math.max(0,Math.min(re.length,i+n-fijo.length));
+ return[...l.slice(i,i+n),["Hablar de otra cosa…",()=>{h.vuelta=i+n-quitadas;h.gesto="";charlaMenu(id)}]]}
 function hablarTema(id,x){const t=x.t;linea("yo",t.pregunta||`Cuéntame sobre ${t.tema.toLowerCase()}.`);pasar(TIEMPO.charla);
  const tr=tramoConf(confDe(id)),rec=(J.E.relaciones[id]||{}).recuerdos||[],C=J.E.charlas=J.E.charlas||{},r=C[id]=C[id]||{},T=r.temas=r.temas||{},antes=T[t.id];
  let txt=x.txt;const m=(t.mem||[]).find(([k])=>rec.some(r=>r.includes(k)));if(m)txt=m[1]+txt;
@@ -84,7 +89,4 @@ function hablarTema(id,x){const t=x.t;linea("yo",t.pregunta||`Cuéntame sobre ${
  T[t.id]=x.ver;if(t.cita)r.ult={id:t.id,dia:fecha(J.E.min).diaAbs};
  if(!antes&&tr>=2){const d=cambiarRel(id,1,"Le escuchó hablar de "+t.tema.toLowerCase(),1);if(d)linea("",aprecia(id,d))}
  responder(id,txt,x.g)}
-function recordarNPC(id){linea("yo","¿Recuerdas lo que he hecho por aquí?");pasar(TIEMPO.charla);
- const rec=(J.E.relaciones[id].recuerdos||[]).slice(-3),tr=tramoConf(confDe(id));linea("",`${primerNombre(id)} recuerda: ${rec.join(" · ")}.`);
- responder(id,["Lo recuerdo todo, aunque preferiría olvidarlo.","Algo recuerdo.","Claro que me acuerdo. Cosas que se agradecen.","Cómo olvidarlo. Contigo no hace falta apuntar nada."][tr],["serio","neutral","sonrie","sonrie"][tr])}
 return{hiloDe,opcionesCharla,temasCharla,favorDe}};

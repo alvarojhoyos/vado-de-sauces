@@ -671,7 +671,7 @@ function despedirCompania(id){linea("yo","Aquí nos separamos. Gracias por la ay
 function ofrecerEquipo(id){const l=E.pj.inventario.filter(i=>i.ranura&&i.de!==id).slice(0,8);
  if(!l.length){linea("yo","No llevo nada que ofrecerte.");return opciones(opcionesBase(id))}
  linea("yo","¿Te sirve algo de lo que llevo?");
- opciones([...l.map(it=>[`Darle: ${it.nombre}`,()=>darEquipo(id,it)]),["Volver",()=>opciones(opcionesBase(id))]])}
+ opciones([...l.map(it=>[`Darle: ${it.nombre}`,()=>darEquipo(id,it)]),["Volver",()=>opciones(opcionesBase(id))]],0,1)}
 function darEquipo(id,it){const R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),dia=fecha(E.min).diaAbs;(E.equipoNPC=E.equipoNPC||{})[id]=E.equipoNPC[id]||{};
  const mio=E.equipoNPC[id][it.ranura]||itemBase(id,it.ranura);
  if((R.confianza||0)<1){linea(id,"—Prefiero no aceptar regalos de alguien a quien apenas conozco.");return opciones(opcionesBase(id))}
@@ -949,7 +949,9 @@ function linea(quien,texto,sello){if(!quien)return flotante(texto,sello);const h
  if(quien==="yo"){$("chYo").textContent=texto;$("hist").textContent="";$("chAcc").textContent="";return}
  if(quien==="narr")return decir({narracion:texto});
  decir({narracion:"—"+String(texto).replace(/^—/,""),gesto:"sonrie"})}
-function opciones(lista){const o=$("opc");if(!o)return;o.innerHTML="";lista.forEach(([t,f])=>{const b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=f;o.append(b)})}
+// Nunca más de tres respuestas a la vista; si hay más, la tercera enseña las siguientes. todas: elegir un objeto de la bolsa no es una respuesta.
+function opciones(lista,desde=0,todas){const o=$("opc");if(!o)return;o.innerHTML="";
+ const v=!todas&&lista.length>3?[...lista.slice(desde,desde+2),["Más respuestas…",()=>opciones(lista,desde+2<lista.length?desde+2:0)]]:lista;v.forEach(([t,f])=>{const b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=f;o.append(b)})}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function aceptarMision(mid,out){const M=E.misiones=E.misiones||{activas:{},hechas:[]},m=MISIONES.find(x=>x.id===mid);
  if(!E.gremio)return"no es miembro del gremio";renovarTablon();if(!m||!enTablon(mid))return"ese encargo no está en el tablón";if(M.activas[mid]!==undefined)return null;if(misionActiva())return"ya lleva otro encargo";
@@ -1891,7 +1893,7 @@ function temasDe(id){const c=confDe(id),S=histCharla(),T=(((E.charlas||{})[id])|
   ...(((typeof BIB!=="undefined"&&BIB.charlas)||{})[id]||[]).filter(t=>!t.retirado&&c>=(t.min===undefined?-1:t.min)).map(t=>{const tr=tramoConf(c),ver="t"+tr;return{t,ver,nuevo:!oido(t,ver),txt:Array.isArray(t.t)?t.t[tr]:t.t,g:t.g?t.g[tr]:["serio","neutral","sonrie","sonrie"][tr]}})]}
 function regaloMenu(id){const pj=E.pj,l=pj.inventario.map((it,i)=>[it,i]).filter(([it])=>it.id&&(it.material||OBJ[it.id])).slice(0,10);
  if(!l.length){decirN(id,"No llevas nada que regalar. No pasa nada.","neutral");return charlaMenu(id)}
- opciones([...l.map(([it])=>[`${it.nombre}${it.n>1?" (×"+it.n+")":""}`,()=>darRegalo(id,it)]),["◀ Volver",()=>charlaMenu(id)]])}
+ opciones([...l.map(([it])=>[`${it.nombre}${it.n>1?" (×"+it.n+")":""}`,()=>darRegalo(id,it)]),["◀ Volver",()=>charlaMenu(id)]],0,1)}
 function darRegalo(id,it){const D=DIALOGO[id],pj=E.pj;
  if(!charlaHoy(id,"regalo")){decirN(id,"Hoy ya me diste algo. Guárdalo para otro día.","sonrie");return charlaMenu(id)}
  linea("yo",`Toma: ${it.nombre}. Es para ti.`);if(--it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1);pasar(TIEMPO.charla);
@@ -1904,7 +1906,7 @@ function darRegalo(id,it){const D=DIALOGO[id],pj=E.pj;
 // Lo que se puede decir en cada momento lo decide hilo.js. Quien no tiene frases (DIALOGO) solo ofrece lo suyo.
 function charlaMenu(id){opciones(opcionesBase(id))}
 const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,histCharla,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,opcionesCompania,enGrupo,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu});
-{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return[...(DIALOGO[id]&&charla?HILO_CHARLA.opcionesCharla(id,l):[...histOpciones(id,1),...opcionesCompania(id),...opcionesEscolta(id),...l]),...opcionPendiente(id)]}}
+{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]&&charla?HILO_CHARLA.opcionesCharla(id,[...l,...opcionPendiente(id)]):[...histOpciones(id,1),...opcionesCompania(id),...opcionesEscolta(id),...l,...opcionPendiente(id)]}}
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
@@ -2630,7 +2632,7 @@ function mostrarTitulo(){
   <h3>Subir de nivel</h3><p>Con experiencia subes de nivel. Cada nivel te da <b>5 puntos de atributo</b> para repartir a tu gusto (pestaña Personaje) y <b>2 puntos de habilidad</b> (pestaña Habilidades). Los atributos clave de tu clase suben solos.</p>
   <h3>Si caes</h3><p>Despiertas en la posada con un cuarto de tu Vida. Pierdes el 10 % del dinero y la mitad de la experiencia que pide tu nivel. Si no tienes tanta, lo que falta se descuenta del nivel anterior y bajas de nivel. No pierdes atributos, pero al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos: solo al superar tu nivel más alto. Si un objeto exige un nivel que ya no tienes, se desequipa.</p>
   <h3>El tiempo</h3><p>El reloj del juego avanza con lo que haces. A las 22 h suena la Campana del Refugio. A medianoche llega el <b>Tirón</b>: si no estás bajo techo pierdes la mitad de tu Maná y tu Energía. Normalmente, de 0 a 4 h las criaturas están alteradas (<b>Criaturas alteradas</b>): son más fuertes y te ven desde más lejos. Duerme en tu casa o en una posada para recuperarte del todo. La Vida, el Maná y la Energía también vuelven poco a poco con las horas.</p>
-  <h3>Hablar con la gente</h3><p>Los vecinos responden con frases fijas, te cuentan sus historias y te dan encargos. Recuerdan lo que haces, y eso cambia cómo te tratan. Lo que puedes decir cambia según lo que descubras y lo que vayáis hablando: lo que lleva ✦ es nuevo. Nadie te pide ayuda nada más verte. Habla un rato, escucha y, si le pasa algo, acabará saliendo.</p>
+  <h3>Hablar con la gente</h3><p>Los vecinos responden con frases fijas, te cuentan sus historias y te dan encargos. Recuerdan lo que haces, y eso cambia cómo te tratan. Lo que puedes decir cambia según lo que descubras y lo que vayáis hablando: lo que lleva ✦ es nuevo. Nadie te pide ayuda nada más verte. Solo puedes contestar cuando hay algo que sacar: si no te quedan respuestas, despídete y vuelve cuando haya pasado algo. A quien no es de tu aldea no lo conoces por su nombre hasta que os presentéis.</p>
   <h3>Partidas</h3><p>El juego se guarda solo en este navegador. En «Cargar o importar partida» puedes tener varios personajes, exportarlos a un archivo y llevarlos a otro equipo.</p>${volver}`;
  const controles=`<h2>Controles</h2>
   <h3>Teclado y ratón</h3><ul><li><b>Moverte:</b> flechas o W A S D. Con <b>Shift</b> corres.</li><li><b>Hablar, entrar o mirar:</b> E o Espacio, o toca a la persona o la puerta con el ratón.</li><li><b>Caminar a un sitio:</b> clic en el suelo.</li><li><b>Zoom:</b> teclas + y −, o los botones del mapa.</li><li><b>Paneles:</b> C Personaje, H Habilidades, I Inventario, J Misiones, B Bestiario, M Mapa, R Registro, N Relaciones. Esc cierra el panel.</li><li><b>Menú del juego:</b> Esc (con nada abierto) o el botón ⚙ Menú. Desde ahí se vuelve al menú principal.</li></ul>
