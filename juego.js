@@ -1148,7 +1148,7 @@ document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>
 $("libroX").onclick=cerrarPanel;
 addEventListener("keydown",e=>{if(!E||CB||e.target.closest("input,textarea"))return;const p=PANELES.find(x=>x[2]===e.code);
  if(p&&(!bloqueo||bloqueo.panel)){abrirPanel(p[0]);e.preventDefault();return}
- if(bloqueo&&bloqueo.panel){if(e.code==="Escape"){if(mapaAbierto){mapaAbierto=null;actualizarPanel()}else cerrarPanel()}
+ if(bloqueo&&bloqueo.panel){if(e.code==="Escape"){e.stopImmediatePropagation();if(mapaAbierto){mapaAbierto=null;actualizarPanel()}else cerrarPanel()} // sin parar aquí, la misma pulsación abría el Menú
   if(pestana==="bestiario"&&(e.code==="ArrowRight"||e.code==="ArrowLeft")){pagBest+=e.code==="ArrowRight"?1:-1;actualizarPanel()}}},true);
 const tip=t=>` data-tip="${esc(t)}"`;
 const relAbiertos=new Set();
