@@ -16,7 +16,7 @@ ganados([
   ok:{rel:[["dorna",1,"Trajo piedras con nombre"]],evento:"Dorna leyó dos marcas de cantero que nadie veía desde hacía cien años."}},
 
  {id:"ps_g_fer_caracola",npc:"fermin",nv:3,si:mato("lobo",6),tema:"Fermín ha soñado con la ruta",
-  dice:"Con menos lobos, ayer bajó una caravana entera. Traían pescado seco. Lo olí hasta marearme. Con un cencerro en la proa, digo, en la primera mula, se los oiría llegar desde aquí.",accion:"Tiene un pescado seco clavado en la pared. Enmarcado.",gesto:"sonrie",enc:trae("cencerro_enano",1,2,"Una campana para la proa","Fermín quiere un cencerro enano para la primera mula de la caravana. Lo llevan las cabras de risco."),
+  dice:"Con menos lobos, ayer bajó una caravana entera. Traían pescado seco. Lo olí hasta marearme. Con un cencerro en la proa, digo, colgado de la primera mula, se los oiría llegar desde aquí.",accion:"Tiene un pescado seco clavado en la pared. Enmarcado.",gesto:"sonrie",enc:trae("cencerro_enano",1,2,"Una campana para la proa","Fermín quiere un cencerro enano para la primera mula de la caravana. Lo llevan las cabras de risco."),
   op:[["La mula capitana","¡La mula capitana! …Eso se queda. Lo voy a rotular."],["Solo es una mula, Fermín","Y esto solo es una montaña. Uno se apaña.",0,"triste"]],
   pista:"Si la ruta de los lobos quedara limpia, pasaría más gente del sur. Y con ella, el olor."},
  {id:"ps_g_fer_pesca",npc:"fermin",nv:2,si:peces(2),tema:"Fermín quiere tocar un pez",busca:"Fermín Pizarra baja las escaleras de tres en tres. Se da con el dintel. Sigue.",
@@ -30,7 +30,7 @@ ganados([
 
  {id:"ps_g_bor_tejas",npc:"borin",nv:10,si:gremio("ps_escamas"),tema:"Borin ha hecho sonar una escama",
   dice:"Escucha. ¿Lo oyes? Es escama de lagarto y suena en fa. Las demás suenan a plato. Necesito saber si es el lagarto o la uña con que la golpeé.",accion:"La golpea otra vez. Sonríe como un niño.",gesto:"sonrie",enc:trae("una_lagarto",3,1,"En fa","Borin quiere 3 uñas de lagarto de pizarra para golpear cosas y ver cómo suenan."),
-  op:[["Que suene todo en fa","Todo no. Pero un tejado entero… Imagínate la lluvia."],["Suena a plato","…Sal. Sal y vuelve a entrar. Con otras orejas.",0,"enfadado"]],
+  op:[["Que suene todo en fa","Todo no. Pero un tejado entero… Imagínate la lluvia."],["Suena a plato","…Sal. Sal, vuelve a entrar y escucha como si no lo conocieras.",0,"enfadado"]],
   pista:"Busco escamas de pizarra. Está en el tablón. Hay una nota que me falta y creo que la lleva puesta un lagarto."},
  {id:"ps_g_bor_grapa",npc:"borin",nv:12,si:lleva("grapa_hierro"),tema:"Borin quiere oír esa grapa",
   dice:"Esa grapa. Dámela un segundo. …Campana. ¡Campana! Sesenta años dentro de un gólem y sigue entera. Yo hoy no sé hacer esto. No se lo digas a mi hijo.",accion:"Se la acerca a la oreja como una caracola.",gesto:"sorprendido",enc:trae("grapa_hierro",2,1,"Hierro que no se cansa","Borin quiere aprender de las grapas viejas de la cantera. Trae 2 grapas de hierro."),
@@ -93,7 +93,7 @@ ganados([
  {id:"ps_g_kil_silencio",npc:"kili",nv:8,si:mato("murcielago_cantera",3),tema:"Kili ha oído el silencio",
   dice:"Mm. Ayer… no había chillidos. Se oía el eco. Canté una nota. Volvió. Más grave. Como si la montaña hiciera la segunda voz. Quiero hacer una flauta. Con ala. Suena a… mm. Suena.",accion:"Tararea lo que le falta por decir.",gesto:"sonrie",enc:trae("ala_murcielago",3,1,"La segunda voz","Kili quiere hacer una gaita pequeña con ala de murciélago. Trae 3."),
   op:[["Cántame esa nota","♪ …Ya. Es esa. No se lo digas a mi padre. Bueno, sí. No. Mm."],["La montaña canta mejor que tú","Sí. Por eso quiero cantar con ella.",{rel:[["kili",1,"Le habló de la voz de la montaña"]]},"asiente"]],
-  pista:"Mm. En la cantera hay un eco. No se oye. Por los chillidos."},
+  pista:"Mm. En la cantera hay un eco precioso, pero los chillidos no dejan oírlo."},
  {id:"ps_g_kil_estrofa",npc:"kili",nv:12,si:cumplio("ps_g_kil_silencio"),tema:"A Kili le falta una estrofa",
   dice:"La gaita va. La canción es sobre los que cortaron la peña. Rima todo menos el final. Al final hay una arpía. En la de verdad también la había. Mi abuelo no la vio bien. Mm. ¿Me traes una pluma? Para verla yo.",accion:"Ha escrito y tachado la última línea once veces.",gesto:"nervioso",enc:trae("pluma_arpia",1,2,"La última línea","Kili no puede acabar su canción sin una pluma de arpía. Las hay en la Cantera Vieja."),
   op:[["¿Y con qué rima «arpía»?","Con «todavía». …¡Con «todavía»! Mm. ¡Mmm!"],["Termínala sin arpía","No sería verdad. Y las que no son verdad se me olvidan.",0,"serio"]],
@@ -107,7 +107,7 @@ ganados([
   dice:"La seda esa que sueltan las arañas aguanta a una vaca. Lo leí en la pared de una cueva. Bueno, lo había escrito yo. Quiero bajar la Cornisa por fuera. Alguien tiene que mirar ese lado.",accion:"Por primera vez señala hacia abajo.",gesto:"pensativo",enc:trae("seda",2,1,"El lado que nadie mira","Vera quiere descolgarse por la Cornisa. Trae 2 de seda de araña para la cuerda."),
   op:[["Yo te sujeto desde arriba","…Vale. Eso no me lo había dicho nadie. Vale."],["¿Lo sabe tu padre?","Mi padre sabe que tengo buenas manos. El resto lo sospecha.",{rel:[["tome",1,"Se preocupó por Vera"]]},"nervioso"]]},
  {id:"ps_g_ver_huevo",npc:"vera",nv:12,si:mato("arpia",1),tema:"Vera ha visto un nido vacío",
-  dice:"La arpía del Tajo. Fuiste tú. No digo que mal. Pero yo le había seguido el vuelo y sé que cubría un nido. Los huevos se enfrían enseguida. No quiero que salga nada. Quiero que no se pudran solos.",accion:"Tiene los pies en el suelo. Los dos.",gesto:"triste",enc:trae("huevo_arpia",1,2,"Un huevo frío","Vera no quiere que el huevo de la arpía se quede solo en la roca. Tráele 1."),
+  dice:"La arpía del Tajo. Fuiste tú. No digo que mal. Pero yo le había seguido el vuelo y sé que cubría un nido. Los huevos se enfrían enseguida. No quiero que salga nada. Quiero recogerlos, para que no se pudran allí solos.",accion:"Tiene los pies en el suelo. Los dos.",gesto:"triste",enc:trae("huevo_arpia",1,2,"Un huevo frío","Vera no quiere que el huevo de la arpía se quede solo en la roca. Tráele 1."),
   op:[["Lo traeré con cuidado","Envuélvelo en algo. No hace falta. Pero envuélvelo."],["Una arpía menos, Vera","Ya lo sé. Desde abajo se ve así.",0,"triste"]],
   ok:{rel:[["vera",1,"Trajo un huevo envuelto en tela"]]}},
 
@@ -117,7 +117,7 @@ ganados([
   pista:"¿Tú cazas ratas? ¿A mano? La trampa de la tía no pilla ni una. No sé por qué. No me mires el bolsillo."},
  {id:"ps_g_poc_ojo",npc:"pocho",nv:14,si:mato("gargola",1),tema:"Pocho quiere abrir una gárgola",
   dice:"¿Es verdad que las gárgolas son de piedra por fuera? ¿Y por dentro? ¿No miraste? ¡Qué pena! Tienen un ojo que brilla. ¡Una luz sin aceite! Con uno, la tía podría trabajar de noche sin quemarse las cejas.",accion:"Ya trae el destornillador.",gesto:"sorprendido",enc:trae("ojo_ambar",1,2,"Una luz sin aceite","Pocho quiere un ojo de ámbar de gárgola para hacer una lámpara. Promete no abrirlo. Mucho."),
-  op:[["Pero lo vuelves a montar","¡Siempre lo vuelvo a montar! ¡Casi siempre!"],["Las cejas de tu tía ya son así","¿Sí? ¿Desde cuándo? …Oh. Desde mí.",0,"triste"]]}
+  op:[["Pero lo vuelves a montar","¡Siempre lo vuelvo a montar! ¡Casi siempre!"],["Las cejas de tu tía ya son así","¿Sí? ¿Desde cuándo? …Oh. Desde que yo vivo con ella.",0,"triste"]]}
 ]);
 avisosTablon([
  ["ps_t_colas","Cuerda roída",1,1,7,"cola_rata",4,"nela","Las ratas roen las cuerdas de las poleas. Nela paga por cola: 4. Primero contar, segundo lavarse las manos."],
@@ -192,7 +192,7 @@ A.sucesos.push(
  {id:"ps_g_escultor",mapa:"cantera_1",tipo:"monolito",x:19,y:6,pone:1,queda:1,nivel:12,tema:"La estatua sin cara",cita:"la estatua sin cara",pregunta:"Hay una estatua sin cara en el Tajo. ¿A quién iba a representar?",
   pista:"En el Tajo hay una estatua a medio hacer. Le falta la cara. Dicen que el escultor no se atrevió.",
   cuenta:["Un bloque enorme con hombros, manos y delantal de cantero. La cara está sin tallar. El cincel sigue apoyado en el pie, como si volviera mañana.","En la base se lee: «A quien nos saque de esta». No pone nombre. No pone de cuál."],
-  op:[["Tallarle una sonrisa",{flag:"ps_g_escultor_rie",rel:[["kili",1,"Le puso cara a la estatua del Tajo"],["vera",1,"Hizo sonreír a la estatua del Tajo"]]},"No eres escultor. La sonrisa sale torcida y un poco culpable. Es clavada a la de medio pueblo."],
+  op:[["Tallarle una sonrisa",{flag:"ps_g_escultor_rie",rel:[["kili",1,"Le puso cara a la estatua del Tajo"],["vera",1,"Hizo sonreír a la estatua del Tajo"]]},"No eres escultor. La sonrisa sale torcida y un poco culpable. Es igual que la que pone medio pueblo."],
    ["Dejarla sin cara",{flag:"ps_g_escultor_deja",rel:[["dorna",2,"Entendió por qué no tiene cara"]]},"Limpias el polvo de la frase y dejas el cincel donde estaba. Puede ser cualquiera. Quizá era eso."],
    ["Usar el cincel, que es bueno",{flag:"ps_g_escultor_cincel",oro:50},"Un cincel enano de los de antes: cincuenta cobres. Al irte, la estatua sigue sin cara, pero ahora se le nota."]],
   ya:[["ps_g_escultor_rie","La estatua sonríe, torcida. Anima bastante."],[0,"Una estatua sin cara. «A quien nos saque de esta.»"]],
@@ -210,10 +210,10 @@ A.sucesos.push(
  {id:"ps_g_escalon",mapa:"ps_plaza",tipo:"carro",x:31,y:14,pone:1,nivel:4,tema:"El piano y los escalones",cita:"el piano de la escalera",pregunta:"Hay un piano parado en mitad del pueblo. ¿De quién es?",si:favores(3),
   pista:"Ha llegado un piano a la Peña. A la puerta. Entre el piano y su dueña hay cien escalones.",
   cuenta:["Cuatro hombres sudan alrededor de un carro con un piano. «Va al barrio alto», dicen. Miran la escalera. El piano, si pudiera, también la miraría.","Lo ha comprado una anciana con los ahorros de toda la vida. No sabe tocarlo. «Quería tener uno donde equivocarme», explica desde arriba."],
-  op:[["Subirlo entre todos",{flag:"ps_g_escalon_sube",rel:[["borin",1,"Subió un piano cien escalones"],["runa",1,"Subió un piano cien escalones"]]},"Cada escalón suena una nota. Medio pueblo acaba empujando. Cuando llega arriba habéis compuesto algo horrible, y se quedan aplaudiendo hasta los del piano."],
+  op:[["Subirlo entre todos",{flag:"ps_g_escalon_sube",rel:[["borin",1,"Subió un piano cien escalones"],["runa",1,"Subió un piano cien escalones"]]},"Cada escalón suena una nota. Medio pueblo acaba empujando. Cuando llega arriba habéis compuesto algo horrible, y aplauden hasta los músicos de la taberna."],
    ["Dejarlo abajo, para el que pase",{flag:"ps_g_escalon_abajo",rel:[["kili",2,"Dejó un piano donde todos lo oyen"]]},"La anciana lo piensa. «¿Y me equivoco delante de todos?» Baja los cien escalones. Se sienta. Se equivoca. Nadie dice nada. Al tercer día, algunos piden canciones."],
    ["Proponer una polea a Nela",{flag:"ps_g_escalon_polea",rel:[["nela",3,"Le confió un piano"]]},"Nela mira la cuerda mucho más rato que el piano. La revisa. La revisa. La revisa. El piano sube despacio, sin rozar la pared, y ella no respira hasta que toca el suelo."]],
   ya:"Las marcas de las ruedas de un carro muy cargado.",
-  despues:[["ps_g_escalon_sube",3,"En el barrio alto se oye un piano. Mal. Todos los días un poco menos mal."],["ps_g_escalon_abajo",4,"El piano de la plaza ya tiene cola. Kili Zuncho pasa por delante todos los días y cada día se para un poco más cerca."],["ps_g_escalon_polea",3,"Nela Tresruedas ha dormido ocho horas. Lo ha contado en la tienda, en tres puntos."]],
+  despues:[["ps_g_escalon_sube",3,"En el barrio alto se oye un piano. Mal. Todos los días un poco menos mal."],["ps_g_escalon_abajo",4,"El piano de la plaza ya tiene cola. Kili Zuncho pasa por delante todos los días y cada día se para un poco más cerca."],["ps_g_escalon_polea",3,"Nela Tresruedas ha dormido ocho horas. Lo ha anunciado en la tienda, como si fuera un invento."]],
   dicen:{kili:[[F("ps_g_escalon_abajo"),"Mm. Le toqué una tecla. Una. Nadie se rio. Mañana, dos.","nervioso","Dos."],[0,"Tiene… mm. Tiene ochenta y cinco notas. Yo me sé treinta. Imagínate las otras.","sorprendido","Ochenta y cinco."]]}}
 );}

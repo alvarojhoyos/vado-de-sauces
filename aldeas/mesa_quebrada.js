@@ -23,7 +23,7 @@
   mano:"La Hermana Alba pone la mano de <b>{nombre}</b> sobre la corteza justo cuando llega la luz.<br>\"Que Aurel te encuentre siempre, vayas por donde vayas.\"",
   otros:"Zarina, Lucio y Neva también recibieron su Don hoy."},
  bienvenida:{npc:"neva",lineas:[
-  "—{nombre}, ¿verdad? {clase}. Lo he dicho siete veces y el eco otras siete. Ya no se me olvida.",
+  "—{nombre}, ¿verdad? Y te ha tocado {clase}. Lo he repetido en voz alta y el eco del cañón me lo ha devuelto siete veces. Ya no se me olvida.",
   "—Zarina va hacia el gremio contando los pasos. Lucio va detrás, pegado a la pared. No le gustan los puentes. Vive en un pueblo de puentes.",
   "—Es la casa grande del lado oeste, la del techo rojo. Leonor apunta a los nuevos. Y si alguien pone un plato y no hay nadie sentado, no preguntes. Es por si acaso."]},
  companeroHistoria:"neva",

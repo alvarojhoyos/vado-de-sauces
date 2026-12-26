@@ -19,7 +19,7 @@ ganados([
   op:[["Apúntalo en el margen","En el margen, sí. Es donde escribo lo que me gusta."],["No me deben nada","Eso también lo apunto. Con otra tinta.",{rel:[["leonor",1,"Dijo que nadie le debe nada"]]},"sonrie"]],
   pista:"Lo que haces por los vecinos lo apunto en el margen. Cuando haya tres líneas, tendremos que hablar."},
  {id:"mq_g_leo_rata",npc:"leonor",nv:1,si:gremio("mq_ratas"),tema:"Leonor ha visto letras pequeñas y con patas",
-  dice:"Quitaste las ratas del barranco. Una se había comido el año 389. Entero. He tenido que preguntar a los viejos qué pasó aquel año. «Nada», dicen todos. Me deja intranquila. Tráeme moras: hacen buena tinta y voy a reescribirlo.",accion:"Te enseña una página que parece un encaje.",gesto:"nervioso",enc:trae("moras",4,1,"El año que se comieron","Leonor va a reescribir el año 389 con tinta de moras. Trae 4 del Barranco de la Sombra."),
+  dice:"Quitaste las ratas del barranco. Una se había comido las páginas del año 389. Todas. He tenido que preguntar a los viejos qué pasó aquel año. «Nada», dicen todos. Me deja intranquila. Tráeme moras: hacen buena tinta y voy a reescribirlo.",accion:"Te enseña una página que parece un encaje.",gesto:"nervioso",enc:trae("moras",4,1,"El año que se comieron","Leonor va a reescribir el año 389 con tinta de moras. Trae 4 del Barranco de la Sombra."),
   op:[["¿Y qué vas a poner?","«Nada», con buena letra. Y una rata pequeña en la esquina."],["Si no pasó nada, déjalo en blanco","Un blanco no dice «nada». Dice «falta». Es distinto. Créeme.",0,"serio"]],
   pista:"Hay ratas en el barranco. Lo digo como archivera, no como miedosa."},
  {id:"mq_g_leo_brujula",npc:"leonor",nv:14,si:lleva("brujula_rota"),tema:"Leonor quiere leer esa brújula",
@@ -40,7 +40,7 @@ ganados([
   ok:{rel:[["bruna",1,"Puso luz en los puentes"],["lucio",1,"Ahora ve dónde pisa"]],evento:"En los puentes de Mesa Quebrada hay un farol en cada punta."}},
 
  {id:"mq_g_sor_numero",npc:"sorak",nv:3,si:mato("escarabajo_cuerno",4),tema:"Sorak ha tasado tu trabajo",
-  dice:"Cuatro escarabajos. Tiraste los cuernos. Son dos cobres de mango cada uno. Ocho cobres en la arena. No te riño. Me duele, solo.",accion:"Lo ha escrito en la pared. Luego lo ha tachado.",gesto:"triste",enc:trae("cuerno_escarabajo",3,1,"Ocho cobres en la arena","A Sorak le duele lo que se desperdicia. Trae 3 cuernos de escarabajo."),
+  dice:"Cuatro escarabajos. Tiraste los cuernos. Con cada cuerno se hace un mango de dos cobres. Ocho cobres en la arena. No te riño. Me duele, solo.",accion:"Lo ha escrito en la pared. Luego lo ha tachado.",gesto:"triste",enc:trae("cuerno_escarabajo",3,1,"Ocho cobres en la arena","A Sorak le duele lo que se desperdicia. Trae 3 cuernos de escarabajo."),
   op:[["No se perderá ni uno más","Bien. Di qué se ha roto. …Nada. Bien."],["¿Ahorras para algo?","Para alguien. Trae los cuernos.",{rel:[["sorak",1,"Le preguntó para quién ahorra"]]},"serio"]],
   pista:"Los escarabajos del barranco llevan mangos en la cabeza. La gente no lo sabe. Los mata y los deja."},
  {id:"mq_g_sor_marca",npc:"sorak",nv:7,si:lleva("filo_herrumbre"),tema:"Sorak ha visto el filo que llevas",
@@ -65,7 +65,7 @@ ganados([
   op:[["Las lavamos entre los dos","Yo lavo. Tú tiendes. Y nadie cuenta lo que se dice mientras."],["No creo que lo noten","Yo sí lo noto. Con eso empieza casi todo.",0,"pensativo"]]},
 
  {id:"mq_g_fau_serp",npc:"fausto",nv:4,si:gremio("mq_serpientes"),tema:"Fausto tiene una oferta y media",
-  dice:"¡La leyenda del pozo! ¡Tres serpientes! Lo que hiciste con las pieles no me importa. …Sí me importa. ¿Las tiraste? ¡Cinturones! ¡Con garantía de por vida! De la serpiente, digo. Que ya no la tiene.",accion:"Sonríe con muchos dientes y sudando un poco.",gesto:"rie",enc:trae("muda",3,1,"Garantía de por vida","Fausto quiere vender cinturones de piel de serpiente. Trae 3 pieles de muda."),
+  dice:"¡La leyenda del pozo! ¡Tres serpientes! Lo que hiciste con las pieles no me importa. …Sí me importa. ¿Las tiraste? ¡Cinturones! ¡Con garantía de por vida! La vida de la serpiente, digo. Esa ya no la tiene.",accion:"Sonríe con muchos dientes y sudando un poco.",gesto:"rie",enc:trae("muda",3,1,"Garantía de por vida","Fausto quiere vender cinturones de piel de serpiente. Trae 3 pieles de muda."),
   op:[["Pero que sean de serpiente de verdad","¡Naturalmente! ¡Las otras las vendo con otro cartel!"],["¿Qué dice exactamente la garantía?","Nadie… nadie la había leído hasta el final. Siéntate. ¿Agua?",{rel:[["fausto",1,"Leyó la garantía entera"]]},"nervioso"]],
   pista:"¡El pozo tercero está lleno de clientes que se arrastran! ¡Está en el tablón! ¡Después te haré una oferta!"},
  {id:"mq_g_fau_gnoll",npc:"fausto",nv:13,si:mato("gnoll",2),tema:"Fausto quiere vender valor",
@@ -77,7 +77,7 @@ ganados([
   pista:"A la gente que ayuda mucho le va mal en los negocios. Dicen. Si llegas a seis favores te hago yo uno. Bueno, medio."},
 
  {id:"mq_g_yag_noche",npc:"yago",nv:7,si:S=>S.noche>=4,tema:"Yago tampoco duerme",
-  dice:"Te he visto salir de noche. Yo estoy despierto siempre. No salgo. Oigo espuelas. No sé si están fuera o si… Si fueran fuera, ¿lo harías? ¿Que no se oigan?",accion:"Habla mirando la puerta.",gesto:"nervioso",enc:caza("salteador",3,1,"Que no se oigan","Yago oye espuelas todas las noches. Abate 3 salteadores en el Camino de las Caravanas."),
+  dice:"Te he visto salir de noche. Yo estoy despierto siempre. No salgo. Oigo espuelas. No sé si están fuera o si… Si de verdad están fuera, ¿harías que dejaran de oírse?",accion:"Habla mirando la puerta.",gesto:"nervioso",enc:caza("salteador",3,1,"Que no se oigan","Yago oye espuelas todas las noches. Abate 3 salteadores en el Camino de las Caravanas."),
   op:[["Están fuera. Y dejarán de estarlo","Fuera. Vale. Si tú lo dices, están fuera."],["¿Y si no están fuera?","Entonces… entonces no sé a quién pedírselo.",{rel:[["yago",1,"Le preguntó dónde suenan las espuelas"]]},"triste"]],
   pista:"No duermo. Si alguna vez andas por ahí de noche, y pasa más de una noche… No sé. Nada. Da igual."},
  {id:"mq_g_yag_guia",npc:"yago",nv:8,si:fue("marena_1"),tema:"Yago te mira los pies llenos de arena",
@@ -86,7 +86,7 @@ ganados([
   pista:"No vayas al Mar de Arena. Y si vas, fíjate en por dónde se camina. Alguien tiene que saberlo."},
 
  {id:"mq_g_zar_eco",npc:"zarina",nv:2,si:fue("barranco_2"),tema:"Zarina quiere tus pasos",
-  dice:"¡No te muevas! ¡No borres las huellas! Has ido a las Paredes Pintadas: ¿cuántos pasos? ¿No los has contado? Da igual: mido tus huellas y divido. Me sobran tres pasos porque un lobo te las pisó. Necesito que no haya lobos en mis cuentas.",accion:"Está en cuclillas detrás de ti con una cinta de medir.",gesto:"serio",enc:caza("lobo",2,1,"Lobos en las cuentas","Zarina no puede medir huellas si las pisan los lobos. Abate 2 en las Paredes Pintadas."),
+  dice:"¡No te muevas! ¡No borres las huellas! Has ido a las Paredes Pintadas: ¿cuántos pasos? ¿No los has contado? Da igual: mido tus huellas y divido. Me salen tres pasos de más, porque un lobo pisó tus huellas. Necesito que no haya lobos en mis cuentas.",accion:"Está en cuclillas detrás de ti con una cinta de medir.",gesto:"serio",enc:caza("lobo",2,1,"Lobos en las cuentas","Zarina no puede medir huellas si las pisan los lobos. Abate 2 en las Paredes Pintadas."),
   op:[["Contaré los pasos a la vuelta","¡Con el pie derecho! ¡Se cuenta con el derecho!"],["Mide desde el aire","…No se puede. ¿Se puede? Apúntalo. No, ya lo apunto yo.",{rel:[["zarina",1,"Le dio una idea para medir"]]},"sorprendido"]],
   pista:"¡Necesito datos! ¡Ve hasta las Paredes Pintadas y vuelve! ¡Cuenta! ¡No, no hace falta que me lo jures!"},
  {id:"mq_g_zar_piel",npc:"zarina",nv:10,si:mato("huargo",1),tema:"Zarina necesita un mapa que aguante",
@@ -166,7 +166,7 @@ A.sucesos.push(
   cuenta:["Una fila de figuras rojas camina por la pared. Entre la novena y la décima hay un hueco con forma de persona. En el suelo, un cuenco con pintura húmeda y una pluma.","Nadie sabe quién repone la pintura. Cada familia de aquí dice que es cosa de otra."],
   op:[["Pintarte en el hueco",{flag:"mq_g_pintor_yo",xp:18},"Te sales un poco del hueco. Llevas un brazo más largo que el otro. La novena figura parece hacerse a un lado."],
    ["Pintar a alguien que no volvió",{flag:"mq_g_pintor_otro",rel:[["alba",2,"Pintó en la pared a alguien que faltaba"]]},"No sabes cómo era, así que lo pintas de espaldas, andando. De lejos parece que está llegando."],
-   ["Dejar el hueco",{flag:"mq_g_pintor_hueco",rel:[["bruna",1,"Dejó un sitio libre en la pared"]]},"Un hueco es una silla. Remueves la pintura para que no se seque y sigues."]],
+   ["Dejar el hueco",{flag:"mq_g_pintor_hueco",rel:[["bruna",1,"Dejó un sitio libre en la pared"]]},"Un hueco en la pared es como una silla vacía. Remueves la pintura para que no se seque y sigues."]],
   ya:[["mq_g_pintor_hueco","La fila de figuras. El hueco sigue ahí. La pintura, fresca."],[0,"La fila de figuras. Está completa y hay otro hueco, más adelante, que ayer no estaba."]],
   despues:[["mq_g_pintor_yo",3,"Los niños del cañón saludan a una figura con un brazo muy largo. Dicen que trae suerte tocarle la mano."],["mq_g_pintor_otro",4,"Una mujer se ha pasado la tarde sentada frente a la pared pintada. Al levantarse le dio las buenas noches a una figura que está de espaldas."]],
   dicen:{zarina:[[F("mq_g_pintor_yo"),"He medido tu brazo. El de la pared. Mide doce palmos. Lo he puesto en el mapa: es un punto de referencia.","serio","Doce palmos."],[0,"Hay setenta y nueve figuras y la pared es siempre igual de larga. No me cuadra. No me cuadra nada.","pensativo","Setenta y nueve."]]}},

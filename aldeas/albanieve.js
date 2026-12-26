@@ -23,7 +23,7 @@
   mano:"Entre todos calientan un trozo de corteza hasta que asoma la madera. La Hermana Nieves pone ahí la mano de <b>{nombre}</b>.<br>\"Que Aurel te abra siempre la puerta. Y si no está, que te la abra quien esté.\"",
   otros:"Bersi, Uzka y Silán también recibieron su Don hoy."},
  bienvenida:{npc:"uzka",lineas:[
-  "—¡{nombre}! ¡{clase}! ¡JA! ¡Se te ha quedado la mano pegada al árbol! ¡A mí también! ¡Es que no avisan!",
+  "—¡{nombre}! ¡{clase}, te ha tocado! ¡JA! ¡Se te ha quedado la mano pegada al árbol! ¡A mí también! ¡Es que no avisan!",
   "—Bersi ha tropezado con la raíz, y Silán se ha dormido de pie mientras le daban el Don. Lo ha recibido roncando. Yo creo que cuenta igual.",
   "—Ve al gremio, la casa baja del suroeste. Entra sin llamar. Aquí nadie llama: no hay cerrojos. Si una puerta se cierra, alguien se queda fuera, y fuera hace mucho frío."]},
  companeroHistoria:"uzka",
