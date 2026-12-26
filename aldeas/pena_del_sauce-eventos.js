@@ -22,7 +22,7 @@ A.sucesos=(A.sucesos||[]).concat([
 
  {id:"ps_e_cabras",mapa:"ps_plaza",tipo:"heno",x:12,y:24,pone:1,nivel:3,tema:"Las cabras en los tejados",cita:"las cabras de los tejados",pregunta:"Los tejados están llenos de cabras de risco. ¿Cómo han subido?",
   cuando:{si:S=>S.mat("cabra_risco")>=6,horas:[17,24],prob:70,dura:2},
-  anuncia:"Las cabras de risco han entendido que en los bancales estás tú. Así que se han mudado: al caer la tarde hay once en los tejados de Peña del Sauce, y no bajan.",
+  anuncia:"Las cabras de risco han aprendido que en los bancales estás tú. Así que se han mudado: al caer la tarde hay once en los tejados de Peña del Sauce, y no bajan.",
   criaturas:[{mapa:"terrazas_1",especie:"cabra_risco",n:2,area:[23,18,37,23],con:"suc_ps_e_cabras_pasa",dias:4}],
   cuenta:["Once cabras en once tejados. Mastican paja y miran el pueblo con superioridad. La más grande está en lo alto del gremio, justo encima del despacho de Dorna.","Cae una teja. Todas miran cómo cae. Se nota que les ha gustado."],
   op:[["Subir a hablar con la grande",{flag:"ps_ev_cab_grande",rel:[["vera",3,"Subió al tejado del gremio de noche"],["dorna",1,"Arregló lo de las cabras sin romper nada"]],mundo:"ev_ps_cabra"},"Subes. La cabra te mira de cerca. Le miras tú. Pasa un rato muy largo. Al final ella se levanta, y las otras diez bajan solas, en fila, hacia el bancal vacío. Ella se queda. El tejado es suyo."],
@@ -32,7 +32,7 @@ A.sucesos=(A.sucesos||[]).concat([
   pasa:["Las cabras bajaron cuando les dio la gana, al segundo día. Antes tiraron cuarenta y dos tejas, una por una, para oírlas.",{mundo:"ev_ps_tejas",rel:[["dorna",-1,"Dejó que las cabras deshicieran los tejados"]]}],
   despues:[["ps_ev_cab_grande",3,"La cabra del gremio bala cada vez que alguien sale sin cerrar la puerta. Dorna ha dicho que ojalá trabajara todo el mundo así."],["ps_ev_cab_queso",3,"Tomé Cabra tiene dos clientas nuevas. Llegan a las seis, se sientan y no pagan."],["ps_ev_cab_piedra",3,"Han aparecido seis ventanas rotas. Las cabras no tiran piedras. El concejo te manda la cuenta con mucha educación.",{oro:-15}]],
   dicen:{dorna:[[F("ps_ev_cab_grande"),"Tengo una cabra encima de la cabeza y es la primera vez en meses que alguien vigila ese tejado. Se queda.","asiente","Bala cuando cruje algo. Me gusta esa cabra."],[F("ps_ev_cab_piedra"),"Tejas: catorce. Ventanas: seis. Cabras: las mismas.","serio","Seis ventanas."],[F("suc_ps_e_cabras_pasa"),"Cuarenta y dos tejas. Las conté al oírlas caer. No pude dormir, así que las conté.","serio","Cuarenta y dos."],[0,"Hay una cabra en mi tejado. Pesa sesenta kilos. Esa viga aguanta setenta. Tengo prisa, pero poca.","serio","Setenta. Si no come más."]],
-   tome:[[F("ps_ev_cab_queso"),"Mi queso ha parado una invasión. Lo voy a poner en el cartel. Pequeño, que me miran.","rie","Han vuelto las dos. Les he puesto mesa."],[0,"Once. Y ninguna mía. Con mi apellido, me miran todos a mí.","nervioso","Yo no he sido. Cof."]]}},
+   tome:[[F("ps_ev_cab_queso"),"Mi queso ha parado una invasión. Lo voy a poner en el cartel. En letra pequeña, que me da vergüenza.","rie","Han vuelto las dos. Les he puesto mesa."],[0,"Once. Y ninguna mía. Con mi apellido, me miran todos a mí.","nervioso","Yo no he sido. Cof."]]}},
 
  {id:"ps_e_cascotes",mapa:"cantera_1",tipo:"roca_grande",x:18,y:23,pone:1,nivel:10,tema:"Los golpes bajo los cascotes",cita:"el derrumbe de la cantera",pregunta:"Se ha venido abajo un trozo de la Cantera Vieja. ¿Hay alguien dentro?",
   cuando:{si:S=>S.mat("golem_escombros")>=4,prob:80,dura:1},

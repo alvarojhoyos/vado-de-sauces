@@ -23,7 +23,7 @@
   mano:"El Hermano Tizón, con la capucha muy calada, guía la mano de <b>{nombre}</b> hasta el tronco.<br>\"Que Aurel te dé calor. Y si no llega, que te dé a alguien al lado.\"",
   otros:"Brasa, Tino y Greta también recibieron su Don hoy."},
  bienvenida:{npc:"greta",lineas:[
-  "—¡{nombre}! {clase}, ¿eh? Yo pedí «barco» y no me lo han dado. Dicen que no es un Don.",
+  "—¡{nombre}! Así que te ha tocado {clase}, ¿eh? Yo pedí «barco» y no me lo han dado. Dicen que no es un Don.",
   "—Brasa se ha enfadado con el sauce y luego le ha pedido perdón. Tino ha salido corriendo porque alguien encendió una vela. Ha sido un rito tranquilo.",
   "—Vete al gremio, el edificio grande junto al sauce, por arriba. Cosme apunta a los nuevos. Si te lo escribe en verso, finge que no te has dado cuenta."]},
  companeroHistoria:"greta",

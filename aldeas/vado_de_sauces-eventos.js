@@ -55,7 +55,7 @@ A.sucesos=(A.sucesos||[]).concat([
 
  {id:"ev_marca",mapa:"pueblo",tipo:"cajas",x:14,y:18,pone:1,nivel:6,tema:"La cruz de tiza",cita:"los contrabandistas de la plaza",pregunta:"Los contrabandistas han entrado de noche en el pueblo. ¿Qué buscan?",
   cuando:{si:S=>S.mat("contrabandista")>=5,horas:[20,24],prob:80,dura:2},
-  anuncia:"Han pintado una cruz de tiza en la puerta del gremio. Los contrabandistas de la Ribera han echado cuentas y les sales tú. Vendrán de noche, a la plaza.",
+  anuncia:"Han pintado una cruz de tiza en la puerta del gremio. Los contrabandistas de la Ribera saben quién les está costando dinero: tú. Vendrán de noche, a la plaza.",
   cuenta:["Tres sombras y una lámpara de aceite entre las cajas de la plaza. No han venido a robar. Han venido a que se note.","«Nos has quitado a cinco», dice la que manda. «Cinco con sus casas. O pagas, o hablamos de otra forma.» Otra sombra ha empezado a regar aceite. Le tiembla el pulso."],
   op:[["Apagarles la lámpara",{flag:"ev_mar_pelea",combate:["contrabandista",3],rel:[["hagen",2,"Defendió la plaza de noche"]]},"La lámpara cae al suelo y se apaga. Lo que queda es luz de luna, y tres personas que ya no tienen nada que decir."],
    ["Pagar por las cinco casas (40 cobres)",{flag:"ev_mar_paga",oro:-40,rel:[["ysolde",2,"Pagó a las familias de quienes venció"]]},"Cuentas cuarenta cobres encima de una caja. La que manda no los toca. «Creía que ibas a pelear», dice. Se los guarda despacio. «Tenía una frase preparada y todo.»",S=>S.oro>=40],

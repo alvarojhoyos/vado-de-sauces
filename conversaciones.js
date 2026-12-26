@@ -27,7 +27,7 @@ const TEMAS_VIVOS={
    [S=>S.flags.veta_explotada,"Corvin me ha dado un año más. Está de buen humor desde que suenan los picos. No sé si alegrarme, la verdad.","pensativo","Un año más, dijo. Lo tengo por escrito, que uno es gracioso pero no tonto."],
    [S=>S.mio("tobias_prestamo"),"Con tu préstamo pagué el primer plazo. Corvin contó las monedas dos veces, por si alguna era un chiste.","sonrie","Voy tirando. Y no me olvido de lo que te debo, aunque me haga el distraído."],
    [S=>S.flags.tobias_deuda_ok,"La noche del guiso no cupo ni un alma más. Pagué un plazo entero y aún me sobró para jabón. ¡Jabón!","rie","Desde la noche del guiso respiro. Poquito, pero respiro."],
-   [0,"Ahí sigue, sentada en mi mesa, bebiéndose mi cerveza. Ya le he puesto nombre: la llamo Trescientas.","triste","Trescientas sigue aquí. Y no invita nunca."]]},
+   [0,"Ahí sigue, sentada en mi mesa, bebiéndose mi cerveza. Debo trescientas, así que a la deuda la llamo Trescientas.","triste","Trescientas sigue aquí. Y no invita nunca."]]},
   {id:"v_tobias_rio",tema:"Los contrabandistas del río",cita:"los contrabandistas",pregunta:"¿Sabes algo de los contrabandistas del Cañaveral?",si:vioSellos,v:[
    [0,"Una vez me ofrecieron pimienta a mitad de precio. Dije que no. Bueno, dije que no la segunda vez. El guiso de aquel mes fue legendario.","nervioso","Lo de la pimienta fue solo una vez. Y si preguntan, ninguna."]]},
   {id:"v_tobias_hagen",tema:"Su amistad con Hagen",cita:"Hagen",pregunta:"Hagen y tú os conocéis desde siempre, ¿no?",si:S=>S.rel("tobias")>=2,v:[
@@ -69,8 +69,8 @@ const TEMAS_VIVOS={
    [0,"¡Ay, has ido al Bosque! Con mantequilla, ajo y pan del día. Las de sombrero pardo. Las otras, ni con mantequilla.","sonrie","Mantequilla, ajo, pan del día. Y solo las pardas, cielo."]]}],
  corvin:[
   {id:"v_corvin_sellos",tema:"Los sellos del Cañaveral",cita:"esos sellos",pregunta:"Volvamos a hablar de los sellos del Cañaveral.",si:S=>S.mia("corvin_canaveral"),v:[
-   [S=>S.mio("corvin_hagen"),"¿Otra vez? Hagen ya ha venido a mirarme las cajas. No encontró nada. Soy desordenado con la conciencia, no con el almacén.","serio","Hagen miró, no halló y se fue. Fin de la historia, por ahora."],
-   [0,"He escrito a Aurelia para que mis parientes usen otro lacre. No es una confesión. Es una corrección de estilo.","sonrie","La carta salió. Las corrientes del río y las del correo son lentas."]]},
+   [S=>S.mio("corvin_hagen"),"¿Otra vez? Hagen ya ha venido a mirarme las cajas. No encontró nada. Mi conciencia estará desordenada, pero mi almacén no.","serio","Hagen miró, no halló y se fue. Fin de la historia, por ahora."],
+   [0,"He escrito a Aurelia para que mis parientes usen otro lacre. No es una confesión. Es una corrección de estilo.","sonrie","La carta salió. El correo va tan lento como el río."]]},
   {id:"v_corvin_mina",tema:"La reapertura de la mina",cita:"la mina",pregunta:"¿Sigues queriendo reabrir la Mina Honda?",si:S=>S.mia("corvin_oferta")||vioMina(S),v:[
    [S=>S.flags.veta_explotada,"Reabierta. Pago jornales, vendo piedra y no duermo. Nadie me avisó de que ganar se pareciera tanto a perder.","pensativo","Los números, perfectos. Lo demás, pregúntamelo otro día."],
    [vetaFin,"Quería. Ahora tengo picos sin mina y una carta de mi padre sin abrir. Supongo que son dos formas de lo mismo.","triste","La carta sigue sin abrir. Soy valiente solo con los clientes."],

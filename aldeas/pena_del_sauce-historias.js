@@ -69,8 +69,8 @@ A.hallazgos=[
    vera:[[0,"¡Hay un sitio que no he trepado! ¡Y es hacia abajo! Eso cuenta doble.","rie","Doble. Lo tengo apuntado."]]}},
  {id:"ps_abuela_talla",mapa:"gruta_2",tipo:"monolito",x:24,y:6,nivel:17,tema:"La Abuela Pizarra",cita:"la Abuela",pregunta:"En lo hondo hay una talla de la Abuela Pizarra. ¿Qué era?",
   cuenta:["La talla es muy vieja. Un animal ancho y bajo duerme con la peña sobre la espalda. A su lado, unos enanos muy pequeños le llevan comida.","Debajo pone: «No la despertéis. No es mala. Es que pesa mucho lo que lleva»."],ya:"La talla de la Abuela Pizarra dormida.",
-  pista:"La Abuela Pizarra es un cuento. Aguanta la peña con la espalda y no hay que saltar en la cama. Un cuento, ya digo.",
-  dicen:{hilda:[[0,"Mi madre me contaba que le bajaban nabos. Yo reía. …Nos olvidamos de los nabos, ¿verdad? Y luego le clavamos un árbol.","triste","Esta noche he dejado un nabo en la acequia. No me mires así."]],
+  pista:"La Abuela Pizarra es un cuento: dicen que sostiene la peña con la espalda, y que por eso los niños no deben saltar en la cama, no vaya a despertarse. Un cuento, ya digo.",
+  dicen:{hilda:[[0,"Mi madre me contaba que le bajaban nabos. Yo reía. …Nos olvidamos de los nabos, ¿verdad? Y encima le plantamos un árbol.","triste","Esta noche he dejado un nabo en la acequia. No me mires así."]],
    dorna:[[0,"La peña no estaba sobre roca. Estaba sobre alguien. Mis cuentas estaban bien. Lo que estaba mal era yo.","serio","Tres años midiendo piedra. Era una espalda."]],
    kili:[[0,"Mmm. …Hay una nana de eso. Mi abuela la cantaba golpeando el suelo. Muy flojo. Para no despertarla.","pensativo","La he vuelto a cantar. Flojo."]]}}];
 
@@ -150,7 +150,7 @@ HISTORIAS.push(
      ["Quizá no pide agua: pide sitio",{rel:[["hilda",3,"Entendió antes que ella lo que pedía el sauce"]],flag:"ps_hilda_sitio"},"sitio",hallo("ps_testamento")],
      ["Voy a ver qué hay al final de la raíz",{rel:[["hilda",2,"Se ofreció a seguir la raíz del sauce"]],enc:caza("golem_escombros",2,3,"Hasta donde llegue la raíz","Madre Hilda quiere saber hasta dónde llega la raíz del sauce. Deshaz 2 gólems de escombros en la Cantera Vieja y cuéntaselo.")},"raiz"]]},
    cierra:{dice:"¿Y si se seca? ¿Y si se cae la peña? Qué oficio este: haga lo que haga, rezo después. …La cierro. Una noche. Luego hablamos.",gesto:"nervioso",fin:1},
-   sitio:{dice:"Sitio. «Agua» y «sitio» suenan igual cuando eres un árbol y yo estoy sorda de un oído. Ay, viejo. Te he estado engordando.",gesto:"sorprendido",fin:1},raiz:{dice:"Ve. Y si te habla, contéstale. Es de mala educación dejar a un árbol con la palabra en la boca.",gesto:"asiente",fin:1}},
+   sitio:{dice:"Sitio. «Agua» y «sitio» suenan igual cuando eres un árbol y yo estoy sorda de un oído. Ay, viejo. Te he estado regando de más.",gesto:"sorprendido",fin:1},raiz:{dice:"Ve. Y si te habla, contéstale. Es de mala educación dejar a un árbol con la palabra en la boca.",gesto:"asiente",fin:1}},
   alCumplir:{rel:[["hilda",3,"Siguió la raíz hasta el fondo de la cantera"]],dar:["agua_bendita",2],evento:"Se supo que la raíz del sauce atraviesa la cantera entera y sigue hacia abajo."}},
 
  {id:"ps_runa_medidas",npc:"runa",arco:"ps_pena",busca:1,tema:"Runa sabe algo de su madre",aviso:"Runa te cierra el paso con una almohada. Quiere hablar.",c:S=>S.rel("runa")>=4,
@@ -243,7 +243,7 @@ Object.assign(DIALOGO,{
   gusta:["piel","acero"],odia:["pergamino"],halago:0,pide:[["entregar","lana_risco",2,1,"Dos mantas más","Runa quiere 2 vellones de lana de risco."],["cazar","lagarto_pizarra",3,2,"Mi rincón de siempre","Runa quiere recuperar su rincón del Tajo. Abate 3 lagartos de pizarra."]]},
  kili:{tal:["Mmm. Bien.","♪ Regular, regular ♪ …Perdona.","Mejor. Contigo me salen las palabras. Casi todas.","He hecho una estrofa con tu nombre. No te la digo. …Todavía."],
   ti:"El martillo de mi padre va en compás de tres. El pueblo entero anda en compás de tres y no lo sabe nadie.",sec:[4,"El séptimo aro desafina. Lo supe con seis años. No se lo he dicho a mi padre. Por eso canto lejos."],
-  zona:{terrazas:"Las ratas chillan en agudo. Las cabras, en grave.",pinar:"El viento da un sol. Casi todo el día.",cantera:"Hay eco. Precioso. Y murciélagos.",gruta:"Se oye algo muy, muy grave. No es una nota. Es… ronquido."},
+  zona:{terrazas:"Las ratas chillan en agudo. Las cabras, en grave.",pinar:"Arriba el sol da casi todo el día, y el viento también.",cantera:"Hay eco. Precioso. Y murciélagos.",gruta:"Se oye algo muy, muy grave. No es una nota. Es… ronquido."},
   gusta:["amuleto","ala"],odia:["veneno"],halago:1,pide:[["entregar","cencerro_enano",1,2,"Una nota que falta","Kili quiere 1 cencerro enano de cabra de risco. Da la nota que le falta."],["cazar","murcielago_cantera",3,1,"Silencio, por favor","Kili quiere cantar en la cantera y los murciélagos le hacen coro. Mal. Abate 3."]]},
  vera:{tal:["¡Con vértigo! Es broma. No tengo.","Magullada y contenta.","¡Bien! He encontrado un tejado nuevo.","A ti te subo la cuerda cuando quieras."],
   ti:"Mi padre dice que aprendí a trepar antes que a andar. Mentira. Aprendí a caerme, y luego lo demás.",sec:[4,"Las casas se separan. Lo noto al saltar. Hay noches que voy y salto solo para comprobar que todavía llego."],
@@ -272,7 +272,7 @@ Object.assign(OPCIONES_NPC,{
  kili:{sin:["rumores"],ti:"¿Qué canturreas?",ayuda:"¿Te ayudo con la canción?",halago:"Tienes buena voz",tras:"El séptimo desafina. No lo cantes por ahí.",
   propia:["Cántame algo",P=>P.S.flags.ps_kili_martillo?["…Mmm. Hoy no.","triste"]:[["♪ Sube la piedra, sube el escalón, sube la cuenta de la reparación ♪","sonrie"],["♪ Mi padre golpea y yo digo que sí, el yunque contesta y me llama a mí ♪","sonrie"],["♪ Abuela, no te muevas, que estoy cenando ♪ …Es antigua.","pensativo"]][P.rota(3)]]},
  vera:{rumor:"¿Qué se ve desde arriba?",ti:"¿Desde cuándo trepas?",ayuda:"¿Te sujeto la escalera?",halago:"Nadie trepa como tú",tras:"Lo de los saltos. Si se entera mi padre, me ata a un queso.",
-  propia:["¿Qué tejado me recomiendas?",P=>[["El del templo. Se ve todo. Pero la campana avisa sin avisar.","rie"],["El de la herrería, en invierno. Está calentito.","sonrie"],["El de Tresruedas no. Se abre. No sé por qué se abre un tejado. Se abre.","sorprendido"]][P.rota(3)]]},
+  propia:["¿Qué tejado me recomiendas?",P=>[["El del templo. Se ve todo. Pero la campana suena cuando menos lo esperas.","rie"],["El de la herrería, en invierno. Está calentito.","sonrie"],["El de Tresruedas no. Se abre. No sé por qué se abre un tejado. Se abre.","sorprendido"]][P.rota(3)]]},
  pocho:{rumor:"¿Qué has desmontado hoy?",ti:"¿Por qué lo abres todo?",ayuda:"¿Buscas alguna pieza?",halago:"Qué manos tienes",tras:"La caja de las ciento doce. Es secreta. Ciento trece desde ayer.",
   propia:["Vacía los bolsillos",P=>[["Dos muelles, un botón, medio queso y… eso es tuyo. Toma.","nervioso"],["Un tornillo. Es el tornillo de algo importante. No sé de qué. ¿Tú te sientes bien?","pensativo"],["¡Nada! …Ah, no, que hay otro bolsillo. Y otro dentro.","rie"]][P.rota(3)]]}});
 
@@ -294,7 +294,7 @@ Object.assign(TEMAS_VIVOS,{
    [0,"Primero, la cuerda. Segundo, el contrapeso. Tercero… lo hablamos otro día.","nervioso","El tercero sigue siendo otro día."]])],
  hilda:[tema("v_hilda_riego","El agua del sauce","el riego","¿Sigue regando de noche?",S=>S.mia("ps_hilda_agua"),[
    [F("ps_final_cortar"),"Ahora le hace falta de verdad. Ya ves qué cosas. Ahora que puedo regarlo, no me lo pide.","triste","Cuatro regaderas. Con permiso de todos. Ni una palabra."],[yaFinal,"Una al día, y la otra la bajo a la gruta con un nabo. Por educación.","sonrie","Hoy el nabo ha desaparecido. Yo no digo nada."],
-   [F("ps_hilda_cierra"),"Una noche sí y otra no. Me tiemblan las manos la noche que no. Pero duermo.","pensativo","Llevo dos noches sin abrir la compuerta."],[0,"Tres veces se me ha ido la mano a la compuerta. Tres veces la he sentado encima. La mano.","nervioso","Cuatro."]])],
+   [F("ps_hilda_cierra"),"Una noche sí y otra no. Me tiemblan las manos la noche que no. Pero duermo.","pensativo","Llevo dos noches sin abrir la compuerta."],[0,"Tres veces se me ha ido la mano hacia la compuerta, y tres veces me he sentado encima de ella para sujetarla.","nervioso","Cuatro."]])],
  tome:[tema("v_tome_casa","La casa de los Cabra","tu casa","¿Cómo está tu casa?",S=>S.mia("ps_tome_vaso"),[
    [F("ps_final_cortar"),"De pie. He tirado el vaso. Bueno, me lo he bebido. Sabía a año y medio.","rie","De pie. Y yo, sin tos."],[F("ps_final_mudar"),"Abajo. Con las dos firmas en la fachada. Vera dice que el tejado nuevo es muy bajo. Yo digo que por fin.","pensativo","A veces subo a mirar el hueco. Hay buenas vistas desde el hueco."],[F("ps_final_coser"),"Tiene una grapa en la cocina. De pared a pared. Cuelgo ahí los quesos. Mi bisabuelo estaría orgullosísimo.","rie","Seis quesos aguanta la grapa. Seis."],
    [0,"Mejor no preguntes. Cof. ¿Queso?","nervioso","Cof."]])],

@@ -39,7 +39,7 @@
   otros:"Pip, Teo, Mirelle y Varo también recibieron su Don hoy."},
  // Tras el rito, este compañero se acerca y te lleva al gremio. {nombre} y {clase} = los del jugador.
  bienvenida:{npc:"pip",lineas:[
-  "—¡{nombre}! ¡¿Viste esa luz?! ¡{clase}, nada menos! A mí casi se me caen las rodillas cuando Madre Ysolde me tocó la frente.",
+  "—¡{nombre}! ¡¿Viste esa luz?! ¡Te ha tocado {clase}, nada menos! A mí me temblaban las rodillas cuando Madre Ysolde me tocó la frente.",
   "—Oye, ahora que tenemos el Don, podemos inscribirnos en el Gremio de Aventureros. Lía, la de la recepción, apunta a los nuevos y les da los primeros trabajos.",
   "—Es la casa de piedra con techo azul y la espada en el letrero, ahí al noroeste de la plaza. ¡Vamos antes de que Teo se lleve las misiones buenas!"]},
  companeroHistoria:"pip", // quien te propone viajar en grupo hacia el nivel 10
