@@ -6,6 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 (async()=>{await new Promise(k=>srv.listen(0,k));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
 p.on('console',m=>{if(/explorar|conversaciones|Assertion/.test(m.text()))errs.push(m.text())});
 await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
+await p.evaluate(()=>{PAUSAS.libre=1}); // esta prueba recorre también lo que diaadia.js apaga o sortea
 await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]}));
  window.ev=id=>EVENTOS.find(s=>s.id===id);window.min=(dia,h)=>(dia-1)*1440+h*60-HORA_INICIO; // minuto de juego del día y la hora
  window.nueva=(n,al,m)=>{const D=_dbg,E=D.E;usarAldea(al);D.cerrarModal();E.guia=null;E.gremio=1;E.hist=undefined;E.charlas=undefined;E.vencidos=[];E.visto={};E.muertos={};E.bestiario={};E.relaciones={};E.eventos=[];E.registro=[];E.encargos=[];E.zona=undefined;E.min=m??600;E.semilla="x";E.pj.nivel=n;E.pj.cobre=500;E.pj.inventario=[];E.multi=undefined;D.H;return E};
