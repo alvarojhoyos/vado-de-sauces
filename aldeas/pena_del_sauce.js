@@ -23,9 +23,9 @@
   mano:"Madre Hilda golpea dos veces la piedra de <b>{nombre}</b> con los nudillos.<br>\"Suena entera. Aurel te sostenga como tú sostienes el muro.\"",
   otros:"Kili, Vera y Pocho también recibieron su Don hoy."},
  bienvenida:{npc:"pocho",lineas:[
-  "—¡{nombre}! ¡{clase}! He pesado tu piedra mientras no mirabas. Bien compensada. La de Vera tenía un truco. La mía tenía ruedas.",
-  "—Kili ya sube hacia el gremio. No ha dicho nada, pero lo ha tarareado. Fermín, el de la recepción, apunta a los nuevos.",
-  "—Es la casa de piedra con techo azul, arriba a la izquierda. ¡Cuenta los escalones! No, no los cuentes. Yo una vez quité uno."]},
+  "—¡{nombre}! ¡{clase}, qué suerte! He sopesado tu piedra mientras no mirabas: pesa lo justo. La de Vera estaba hueca, para que pesara menos. Yo a la mía le puse ruedas.",
+  "—Kili ya sube hacia el gremio. No ha dicho ni una palabra, pero iba tarareando de contento. Fermín, el de la recepción, apunta a los nuevos.",
+  "—Es la casa de piedra con techo azul, arriba a la izquierda. Cuidado al subir, que falta un escalón. Lo desmonté para ver cómo estaba puesto."]},
  companeroHistoria:"pocho",
  gremio:{mapa:"ps_gremio",recepcion:"fermin",maestro:"dorna",
   senas:"La Casa del Gremio es la de piedra con techo azul, en el barrio alto, a la izquierda.",
