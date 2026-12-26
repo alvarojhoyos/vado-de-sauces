@@ -27,8 +27,9 @@ const h=await p.evaluate(ID=>{const mal=[],D=_dbg,E=D.E,gente=ALDEAS[ID].npcs;
   E.min=1440*2+240;E.encargos=[];E.pj.nivel=18;E.pj.cobre=500;E.pj.inventario=[];E.vencidos=Object.keys(ESPECIES).filter(e=>ESPECIES[e].jefe);const H=D.H;H.flags={};H.hechas={};H.pend=[{id:b.id,dia:1}];
   HALLAZGOS.forEach(h=>H.flags["hallo_"+h.id]=1);if(o[3])for(const m of (o[3]+"").matchAll(/flags\.(\w+)/g))H.flags[m[1]]=1;
   if(o[3])for(const m of (o[3]+"").matchAll(/(?<!!)tiene\(S,"(\w+)"/g))E.pj.inventario.push({id:m[1],nombre:m[1],n:1,material:true}); // lo que la opción exige llevar encima
-  ir(b.npc);if(!D.abrirHist(b.id)){mal.push("no abre "+b.id);break}const x=bot().find(q=>q.textContent.includes(o[0]));if(!x){mal.push(`${b.id}: no sale «${o[0]}»`);continue}x.click();
-  for(let g=0;g<6&&!bot().some(q=>/Despedirse/.test(q.textContent));g++){const y=bot().find(q=>Object.values(b.esc).some(n=>(n.op||[]).some(o=>q.textContent.includes(o[0]))));if(!y)break;y.click()}
+  ir(b.npc);if(!D.abrirHist(b.id)){mal.push("no abre "+b.id);break}const busca=f=>{for(let k=0;k<6;k++){const q=bot().find(f);if(q)return q;const m=bot().find(q=>q.textContent==="Más respuestas…");if(!m)return;m.click()}}; // solo se ven tres: la tercera enseña las siguientes
+  const x=busca(q=>q.textContent.includes(o[0]));if(!x){mal.push(`${b.id}: no sale «${o[0]}»`);continue}x.click();
+  for(let g=0;g<6&&!bot().some(q=>/Despedirse/.test(q.textContent));g++){const y=busca(q=>Object.values(b.esc).some(n=>(n.op||[]).some(o=>q.textContent.includes(o[0]))));if(!y)break;y.click()}
   if(!H.hechas[b.id])mal.push(b.id+": no queda hecha");if(!bot().some(q=>/Despedirse/.test(q.textContent)))mal.push(b.id+": sin final desde «"+o[0]+"»");if(o[1].enc&&!(E.encargos||[]).some(e=>e.beat===b.id))mal.push(b.id+": no da su encargo");
   const raro=/undefined|NaN|\[object/.exec(document.body.innerText);if(raro)mal.push(b.id+": "+raro[0])}
  for(const m of MISIONES.filter(m=>gente[m.pide]))if(m.esp?!Object.values(ALDEAS[ID].mapas).flat().some(k=>MAPAS[k].spawns.some(s=>s.especie===m.esp)):0)mal.push("encargo sin criatura en la comarca: "+m.id);
