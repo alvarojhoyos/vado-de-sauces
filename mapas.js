@@ -70,19 +70,26 @@ MAPAS.llanos=(()=>{const m=mapaVacio(48,36);m.nombre="Llanos de Trigoalto";m.zon
  m.inicio=[23,34];
  return m})();
 
-// Interiores 12x9: filas 0-1 pared, puerta abajo al centro.
+// Interiores: se escriben sobre una plantilla de 12x9 (filas 0-1 pared, puerta abajo al centro) y achicar() los deja en 10x8,
+// para que no se vean vacíos. Las casillas que se escriban fuera de aquí (eventos, despierta, horarios) son ya las de 10x8.
+// También convierte los interiores de 12x9 guardados antes con el Editor de mapas.
+const ACHICA_X=[0,1,2,3,4,4,5,6,7,8,9,9],ACHICA_Y=[0,1,2,3,3,4,5,6,7];
+function achicar(m){if(!m.interior||m.w!==12||m.h!==9)return m;const X=x=>ACHICA_X[x]??x,Y=y=>ACHICA_Y[y]??y,mover=o=>{o.x=X(o.x);o.y=Y(o.y)};
+ for(const o of m.objs){if(o.tipo==="alfombra"){const w=o.w||1,h=o.h||1;o.w=X(o.x+w-1)-X(o.x)+1;o.h=Y(o.y+h-1)-Y(o.y)+1}if(o.solido)o.solido=o.solido.map(([x,y])=>[X(x),Y(y)]);mover(o)}
+ [...m.npcs||[],...m.salidas||[],...m.puertas||[]].forEach(mover);(m.spawns||[]).forEach(s=>{const[a,b,c,d]=s.area;s.area=[X(a),Y(b),X(c),Y(d)]});
+ if(m.inicio)m.inicio=[X(m.inicio[0]),Y(m.inicio[1])];m.suelo=m.suelo.filter((_,y)=>y!==4).map(r=>r.filter((_,x)=>x!==4&&x!==10));m.w=10;m.h=8;return m}
 function interior(id,nombre,suelo,pared,cosas,npcs){const m=mapaVacio(12,9,suelo);m.nombre=nombre;m.interior=1;m.pared=pared;
  for(let x=0;x<12;x++){m.suelo[0][x]="pared";m.suelo[1][x]="pared"}m.suelo[8][6]="felpudo";
- cosas.forEach(c=>obj(m,c[0],c[1],c[2],c[3]||{}));m.npcs=npcs;m.salidas.push({x:6,y:8,w:1,h:1,afuera:id});m.inicio=[6,7];return m}
-MAPAS.gremio=interior("gremio","Casa del Gremio","madera","piedra",[["mostrador",1,3,{w:4}],["estante",9,1],["tablon_int",6,1,{texto:"Tablón de misiones"}],["mesa",8,5],["barril",11,6],["ventana_int",3,1],["alfombra",5,5,{w:2,h:3}]],[{id:"lia",x:2,y:2,dir:"abajo"},{id:"hagen",x:9,y:4,dir:"izq"}]);
+ cosas.forEach(c=>obj(m,c[0],c[1],c[2],c[3]||{}));m.npcs=npcs;m.salidas.push({x:6,y:8,w:1,h:1,afuera:id});m.inicio=[6,7];return id==="torre"?m:achicar(m)} // la Torre es de combate: Grukk necesita el hueco
+MAPAS.gremio=interior("gremio","Casa del Gremio","madera","piedra",[["mostrador",1,3,{w:4}],["estante",9,1],["tablon_int",6,1,{texto:"Tablón de misiones"}],["mesa",8,5],["barril",11,6],["ventana_int",3,1],["libreria",1,1],["alfombra",5,5,{w:2,h:3}]],[{id:"lia",x:2,y:2,dir:"abajo"},{id:"hagen",x:9,y:4,dir:"izq"}]);
 MAPAS.taberna=interior("taberna","El Sauce Torcido","madera","yeso",[["mostrador",1,3,{w:4}],["chimenea",9,1],["mesa",7,5],["mesa",3,6],["taburete",6,5],["taburete",9,5],["taburete",2,6],["taburete",5,6],["barril",0,2],["barril",5,2],["ventana_int",7,1]],[{id:"tobias",x:2,y:2,dir:"abajo"}]);
 MAPAS.posada=interior("posada","Posada de la Vela","madera","yeso",[["mostrador",1,3,{w:3}],["cama",8,3],["cama",10,3],["estante",5,1],["alfombra",5,4,{w:2,h:4}],["ventana_int",9,1],["barril",0,6]],[{id:"remedios",x:2,y:2,dir:"abajo"}]);
-MAPAS.herreria=interior("herreria","Herrería Yunquehondo","piedra_int","piedra",[["forja",8,2],["yunque",7,5],["estante",1,1],["barril",0,6],["cajas",3,6],["barril",11,7]],[{id:"brokk",x:6,y:5,dir:"der"}]);
-MAPAS.templo=interior("templo","Templo de Aurel","piedra_int","piedra",[["altar",5,2],["banco_igl",2,5],["banco_igl",8,5],["banco_igl",2,6],["banco_igl",8,6],["ventana_int",2,1],["ventana_int",9,1],["alfombra",6,3,{w:1,h:5}]],[{id:"ysolde",x:6,y:3,dir:"abajo"},{id:"varo",x:10,y:3,dir:"izq"}]);
+MAPAS.herreria=interior("herreria","Herrería Yunquehondo","piedra_int","piedra",[["forja",8,2],["yunque",7,5],["estante",1,1],["barril",0,6],["cajas",3,6],["barril",11,7],["armero",3,3]],[{id:"brokk",x:6,y:5,dir:"der"}]);
+MAPAS.templo=interior("templo","Templo de Aurel","piedra_int","piedra",[["altar",5,2],["banco_igl",2,5],["banco_igl",8,5],["banco_igl",2,6],["banco_igl",8,6],["ventana_int",2,1],["ventana_int",9,1],["alfombra",6,3,{w:1,h:5}],["mesa_alquimia",1,3],["caldero",0,6]],[{id:"ysolde",x:6,y:3,dir:"abajo"},{id:"varo",x:10,y:3,dir:"izq"}]);
 MAPAS.horno=interior("horno","Horno y Despensa Trigal","madera","yeso",[["horno_pan",0,2],["mostrador",5,3,{w:4}],["sacos",10,2],["sacos",10,6],["cajas",3,6],["ventana_int",6,1]],[{id:"fenna",x:6,y:2,dir:"abajo"}]);
-MAPAS.almacen=interior("almacen","Almacén Merlán","madera","yeso",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["cajas",1,6],["cajas",10,6],["sacos",2,4],["barril",11,4]],[{id:"corvin",x:5,y:2,dir:"abajo"},{id:"mirelle",x:9,y:5,dir:"izq"}]);
+MAPAS.almacen=interior("almacen","Almacén Merlán","madera","yeso",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["cajas",1,6],["cajas",10,6],["sacos",2,4],["barril",11,4],["maniqui",7,2],["telar",7,5]],[{id:"corvin",x:5,y:2,dir:"abajo"},{id:"mirelle",x:9,y:5,dir:"izq"}]);
 // Torre del Vigía: se entra por la puerta de la ruina de los Llanos; Grukk espera dentro, al fondo.
-MAPAS.torre=interior("torre","Torre del Vigía","piedra_int","piedra",[["ventana_int",3,1],["ventana_int",9,1],["alfombra",5,3,{w:2,h:5}],["barril",0,2],["barril",11,2],["cajas",1,6],["cajas",10,6],["heno",0,4],["heno",11,4]],[]);
+MAPAS.torre=interior("torre","Torre del Vigía","piedra_int","piedra",[["ventana_int",3,1],["ventana_int",9,1],["alfombra",5,3,{w:2,h:5}],["barril",0,2],["barril",11,2],["cajas",1,6],["cajas",10,6],["heno",0,4],["heno",11,4],["cofre",1,3]],[]);
 MAPAS.torre.fuera="llanos";MAPAS.torre.fondo="torre"; /* T89: fondo de combate propio (fondo_torre.png); mientras no esté el PNG se ve el de respaldo */MAPAS.torre.salidas[0].afuera="torre";
 MAPAS.torre.spawns=[{especie:"grukk",area:[6,2,6,2],n:1,jefe:1}];
 if(typeof module!=="undefined")module.exports={MAPAS};

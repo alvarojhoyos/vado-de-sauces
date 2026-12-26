@@ -203,7 +203,7 @@ for(const[id,l]of Object.entries({
 
 A.cambios.push(
  {mundo:"crio_trigal",mapa:"llanos_1",tipo:"heno",x:21,y:17,texto:"Un montón de heno muy mal hecho. Lo firma alguien con un palo: «YO»."},
- {mundo:"trasgo_gremio",mapa:"gremio",tipo:"barril",x:1,y:5,texto:"Una pila de platos limpios y una olla puesta boca abajo. Debajo de la olla, algo respira."},
+ {mundo:"trasgo_gremio",mapa:"gremio",tipo:"barril",x:1,y:4,texto:"Una pila de platos limpios y una olla puesta boca abajo. Debajo de la olla, algo respira."},
  {mundo:"peaje_taberna",mapa:"taberna",tipo:"barril",x:1,y:5,texto:"Sobre el barril hay un cartel: «SALIR ES GRATIS. Por orden de Lía»."},
- {mundo:"tarros_posada",mapa:"posada",tipo:"cajas",x:1,y:5,texto:"Los tarros del Remanso, cada uno con su fecha. Hay huecos: son los que ya volvieron a casa."});
+ {mundo:"tarros_posada",mapa:"posada",tipo:"cajas",x:1,y:4,texto:"Los tarros del Remanso, cada uno con su fecha. Hay huecos: son los que ya volvieron a casa."});
 }

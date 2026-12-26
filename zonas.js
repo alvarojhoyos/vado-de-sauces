@@ -357,8 +357,7 @@ SIN_PISAR.add("hongos");SIN_HUELLA.add("hongos");
  MAPAS.bosque_1.spawns.push({especie:"hongo",area:[2,3,18,12],n:2},{especie:"espinoso",area:[22,17,37,27],n:1});MAPAS.bosque_2.spawns.push({especie:"hongo",area:[24,15,37,27],n:1},{especie:"espinoso",area:[2,3,14,12],n:2});MAPAS.bosque_3.spawns.push({especie:"espinoso",area:[2,14,18,27],n:1}); // T48
  pon("bosque_1","cepo",18,17);pon("bosque_2","hongos",14,12);pon("bosque_2","lapida",26,18);pon("bosque_3","monolito",20,14);
  pon("ribera_2","bote",24,20,3);pon("faldas_1","fogata",20,18);
- pon("herreria","armero",3,3,3);pon("gremio","libreria",4,2,3);pon("almacen","maniqui",7,2);pon("almacen","telar",8,6,3);
- pon("templo","mesa_alquimia",9,3,3);pon("templo","caldero",1,3);pon("torre","cofre",10,3)}
+}
 // Piezas para armar los mapas de otras aldeas (aldeas/<id>-mapas.js).
 window.UTIL_MAPA={cerco,arboles,salida,zonaN,arboleda,salpica,pngProp,
  pon:(m,tipo,l,f)=>l.forEach(([x,y],i)=>obj(m,tipo,x,y,f?f(x,y,i):{})),fijo:(x,y)=>({solido:[[x,y]]}),
@@ -380,7 +379,7 @@ window.ZONAS_EDITADAS.forEach(id=>document.write('<script src="mapas/mapa_'+id+'
 
 // Mapas guardados desde el Editor de mapas con «Guardar en el juego» (T92): viven en la base de datos del prototipo (mapas/<id>),
 // los escriben solo los editores y los lee todo el que juega. Mismo formato que mapas/mapa_<id>.js. Sin base de datos se usa la copia mapas/nube.js, que la versión descargable lleva dentro (escritorio/copiar-web.mjs).
-window.aplicarMapaGuardado=(id,c)=>{if(!MAPAS[id]||!c||!c.datos||!c.suelo||!c.leyenda)return false;const d=c.datos;d.suelo=c.suelo.map(r=>Array.from(r,ch=>c.leyenda[ch]));MAPAS[id]=d;return true};
+window.aplicarMapaGuardado=(id,c)=>{if(!MAPAS[id]||!c||!c.datos||!c.suelo||!c.leyenda)return false;const d=c.datos;d.suelo=c.suelo.map(r=>Array.from(r,ch=>c.leyenda[ch]));MAPAS[id]=achicar(d);return true};
 window.MAPAS_NUBE=(async()=>{try{if(!window.claude||!window.claude.use)return window.MAPAS_LOCAL||{};const db=await Promise.race([window.claude.use("db"),new Promise(r=>setTimeout(()=>r(null),8000))]);if(!db)return{};
  const s=await Promise.race([db.collection("mapas").get(),new Promise((_,no)=>setTimeout(()=>no("tarde"),8000))]),r={};
  s.docs.forEach(d=>{try{const v=d.data();if(v&&v.texto)r[d.id]=JSON.parse(v.texto)}catch(e){}});return r}catch(e){return{}}})();

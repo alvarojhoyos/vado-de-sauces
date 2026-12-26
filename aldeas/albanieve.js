@@ -34,7 +34,7 @@
  tablon:["al_liebres","al_ratas","al_ruda","al_zorros","al_lobos"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"madera",
- posada:{mapa:"al_sala",npc:"yrsa",nombre:"la Sala Común",cuida:"La Abuela Yrsa te tapó con cuatro mantas y se sentó encima del borde para que no te destaparas.",despierta:[6,7]},
+ posada:{mapa:"al_sala",npc:"yrsa",nombre:"la Sala Común",cuida:"La Abuela Yrsa te tapó con cuatro mantas y se sentó encima del borde para que no te destaparas.",despierta:[5,6]},
  comida:"yrsa",
  sello:" de Pielgruesa",
 
@@ -124,7 +124,7 @@
   cocina:{nombre:"La olla de la Sala Común",npc:"yrsa",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
 
  rutinas:{
-  lua:{mapa:"al_plaza",puesto:[28,25],radio:2,casa:[27,5],tarde:{desde:19,hasta:22,mapa:"al_sala",pos:[4,6]}},
+  lua:{mapa:"al_plaza",puesto:[28,25],radio:2,casa:[27,5],tarde:{desde:19,hasta:22,mapa:"al_sala",pos:[4,5]}},
   bersi:{mapa:"al_plaza",puesto:[23,20],radio:3,casa:[4,5]},
   uzka:{mapa:"al_plaza",puesto:[17,21],radio:4,casa:[11,5]},
   silan:{mapa:"al_plaza",puesto:[13,17],radio:1,casa:[34,5]}},
