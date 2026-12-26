@@ -31,7 +31,7 @@ p=await abrir('?aldea=prueba');await nuevo(p);r=await p.evaluate(()=>document.ge
 r=await p.evaluate(()=>{document.getElementById('vamos').click();const D=_dbg,E=D.E;const o={aldea:E.aldea,mapa:E.mapa,guia:E.guia,forja:MESAS.forja.npc,sello:pieza("espada",3,"Poco común").nombre,trama:tramaDia(1).visible};
  const M={activas:{},hechas:[]};window.pjTablon=()=>({nivel:1,vencidos:[]});avanzarTablon(M,1);o.tab=M.tablon.map(t=>t.id).join();for(let d=2;d<40;d++)avanzarTablon(M,d);o.tab2=[...new Set(M.tablon.map(t=>t.id))].join();
  o.hist=histProximos({hechas:{},pend:[],flags:{},ultNpc:{}},{...D.histEstado(),dia:9,min:99999},0).map(h=>h.id).join();o.tienda=TIENDAS.pr_t.vende(E.pj).map(i=>i.nombre);
- D.abrirPanel("mapa");o.region=document.querySelector('.pergamino h2').textContent;o.vecinas=[...document.querySelectorAll('.valle g')].map(g=>g.dataset.z).join();D.entrarMapa("pr_gremio",3,5,"arriba");return o});
+ D.abrirPanel("mapa");document.getElementById("mapaAqui").click();o.region=document.querySelector("#mapaCaja h2").textContent;o.vecinas=[...document.querySelectorAll("#mapaCaja .valle g")].map(g=>g.dataset.z).join();D.entrarMapa("pr_gremio",3,5,"arriba");return o});
 ok(r.aldea==="prueba"&&r.mapa==="pr_plaza"&&r.guia==="pr_gremio","empieza en su plaza y la flecha lleva a su gremio");ok(r.forja==="pr_leo"&&/de Prueba$/.test(r.sello)&&r.trama==="Trama de prueba.","forja, sello y trama propios");
 ok(r.tab==="pr_m"&&r.tab2==="pr_m","su tablón solo tiene encargos suyos: "+r.tab2);ok(r.hist==="pr_h","solo se abren sus historias: "+r.hist);ok(r.tienda.includes("Frasco de vidrio"),"su almacén recibe el surtido común");
 ok(r.region==="Tierra de Prueba"&&r.vecinas==="pr_plaza","mapa de su comarca: "+r.region+" "+r.vecinas);
