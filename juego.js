@@ -56,7 +56,7 @@ function prepararMapa(id){
   if(fr){x.drawImage(m.fondos0,0,0)}
   for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){let k=m.suelo[j][i],t,su;if(fr&&k!=="agua"&&!(SUAVE.has(k)&&tocaAgua(m,i,j)))continue;
    if(t=cuadroRelieve(m,i,j)){x.drawImage(lienzo(t),i*T*2,j*T*2);continue} // desniveles (relieve.js)
-   if(su=cuadroSuave(m,i,j,fr))t=su;else if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[7][6]==="alfombra"?"madera":(m.suelo[7][6]||"madera")](i,j);t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}else t=SUELO[k](i,j,k==="agua"?fr:0);
+   if(su=cuadroSuave(m,i,j,fr))t=su;else if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[j-1][i]==="alfombra"?"madera":(m.suelo[j-1][i]||"madera")](i,j);t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}else t=SUELO[k](i,j,k==="agua"?fr:0);
    const base=k==="flores"?"pasto":k;
    [["n",0,-1],["s",0,1],["o",-1,0],["e",1,0]].forEach(([l,dx,dy])=>{const v=(m.suelo[j+dy]||[])[i+dx];const vb=v==="flores"?"pasto":v;
     if(su&&SUAVE.has(vb))return; // ese borde ya va redondeado (formas.js)
@@ -90,7 +90,7 @@ const acompana=id=>!!(enGrupo(id)||(E.escolta&&E.escolta.id===id)); // va contig
 // Los de puesto fijo (dentro de los comercios) y Urga se quedan donde están. Para añadir a otro NPC basta una fila en RUTINAS.
 const RUTINAS={
  pip:{mapa:"pueblo",puesto:[18,17],radio:5,casa:[15,9]},
- teo:{mapa:"pueblo",puesto:[28,14],radio:4,casa:[24,9],tarde:{desde:19,hasta:22,mapa:"taberna",pos:[8,6]}},
+ teo:{mapa:"pueblo",puesto:[28,14],radio:4,casa:[24,9],tarde:{desde:19,hasta:22,mapa:"taberna",pos:[7,5]}},
  nilo:{mapa:"llanos_1",puesto:[8,15],radio:6,casa:[7,13]},
  ...juntarAldeas("rutinas")}; // las de las demás aldeas van en su ficha
 const RUT_DORMIR=22,RUT_LEVANTAR=6; // horas del reloj de juego
@@ -376,7 +376,7 @@ function intentarPaso(d){
  const sal=mapa.salidas.find(s=>nx>=s.x&&nx<s.x+s.w&&ny>=s.y&&ny<s.y+s.h)||((nx<0||ny<0||nx>=mapa.w||ny>=mapa.h)&&mapa.salidas.find(s=>jugador.x>=s.x&&jugador.x<s.x+s.w&&jugador.y>=s.y&&jugador.y<s.y+s.h));
  if(sal&&(mapa.interior||sal.arco||nx<0||ny<0||nx>=mapa.w||ny>=mapa.h)){usarSalida(sal);return false}
  const pu=mapa.puertas.find(p=>p.x===nx&&p.y===ny);if(pu){entrarEdificio(pu);return false}
- if(mapa.interior&&mapa.salidas[0]&&nx===6&&ny===9){usarSalida(mapa.salidas[0]);return false}
+ if(mapa.interior&&mapa.salidas[0]&&nx===mapa.salidas[0].x&&ny===mapa.salidas[0].y+1){usarSalida(mapa.salidas[0]);return false}
  const pasa=destinoPaso(mapa,nx,ny,d,(x,y)=>libre(x,y,jugador));if(!pasa)return false;[nx,ny]=pasa; // un escalón se salta hacia abajo
  const ritmo=ritmoPaso(mapa,jugador.x,jugador.y,nx,ny); // las cuestas se suben despacio
  jugador.mov={x0:jugador.x,y0:jugador.y,t:0,ritmo};jugador.x=nx;jugador.y=ny;E.x=nx;E.y=ny;revelar();mjPasoMio();pasar(TIEMPO.paso*ritmo*(corriendo()?T_PASO.correr/T_PASO.caminar:1)); // correr no acelera el reloj: cuesta menos tiempo por casilla, así el reloj avanza igual por segundo real y solo te mueves más rápido

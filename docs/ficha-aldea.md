@@ -139,6 +139,8 @@ No cambia nada en la partida: sigue guardando `aldea: "vado_de_sauces"` y los mi
 
 ## Casas de los jugadores
 
+Los interiores (`interior()`, `mapas.js`) se escriben sobre una plantilla de 12×9 y el juego los encoge a 10×8 (`achicar()`), salvo la Torre del Vigía. Las casillas que se escriban fuera de ahí (eventos, sucesos, `despierta`, `tarde.pos`) son las de 10×8. La puerta queda en (5,7).
+
 Cada aldea inicial tiene cuatro casas para jugadores (`casas.js`). En la ficha, `casas:[]` basta si la plaza ya tiene cuatro casas sin puerta (`edificio(m,null,…)`); si faltan, se añaden como `[x,y,ancho,alto,{estilo}]`. El interior, la cama y el baúl se crean solos. Prueba: `node herramientas/prueba_casas.js`.
 
 ## Pueblos y ciudades (no son aldea inicial)

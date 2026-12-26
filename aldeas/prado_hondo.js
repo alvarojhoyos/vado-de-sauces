@@ -33,7 +33,7 @@
   consejo:"Y, si me permite una nota al margen: cuando vuelva con heridas, vaya a casa. El concejo le ha asignado una: cama, baúl y un candado que funciona, lo he comprobado tres veces. Fuera de aquí, busque posada antes de las diez."},
  tablon:["ph_ratas","ph_zumba","ph_carne","ph_lobos","ph_uros"],
  casas:[], // casas de los jugadores: bastan las cuatro de la plaza (casas.js)
- posada:{mapa:"ph_posada",npc:"rosalba",nombre:"El Relevo",cuida:"Rosalba te arropó y echó al viento de la habitación.",despierta:[6,7]},
+ posada:{mapa:"ph_posada",npc:"rosalba",nombre:"El Relevo",cuida:"Rosalba te arropó y echó al viento de la habitación.",despierta:[5,6]},
  comida:"tilda",
  sello:" de Clavijo",
 
@@ -128,7 +128,7 @@
  rutinas:{
   jara:{mapa:"ph_plaza",puesto:[23,17],radio:4,casa:[31,4]},
   milo:{mapa:"ph_plaza",puesto:[17,21],radio:5,casa:[17,27]},
-  osric:{mapa:"ph_plaza",puesto:[29,14],radio:3,casa:[23,27],tarde:{desde:19,hasta:22,mapa:"ph_taberna",pos:[8,6]}}},
+  osric:{mapa:"ph_plaza",puesto:[29,14],radio:3,casa:[23,27],tarde:{desde:19,hasta:22,mapa:"ph_taberna",pos:[7,5]}}},
  // Quién puede viajar contigo: conf = confianza que pide, favor = antes hay que hacerle uno. clase = cómo pelea.
  companeros:{
   aldara:{conf:4,favor:1,poder:12,si:"—De acuerdo. Yo abro camino. Tú miras y aprendes.",no:"—Todavía no sé cómo galopas cuando hay miedo.",favor:"—Cumple un encargo mío y lo hablamos.",adios:"—Hasta aquí. La feria no se organiza sola.",clase:{c:"paladin",arma:"lanza",arm:"malla"}},

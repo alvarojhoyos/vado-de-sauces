@@ -34,7 +34,7 @@
  tablon:["os_ratas","os_escorpiones","os_medusas","os_ruda","os_cangrejos"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"yeso",
- posada:{mapa:"os_posada",npc:"pipa",nombre:"El Candil",cuida:"Pipa te metió los pies en agua fresca y te contó tres recetas mientras dormías.",despierta:[6,7]},
+ posada:{mapa:"os_posada",npc:"pipa",nombre:"El Candil",cuida:"Pipa te metió los pies en agua fresca y te contó tres recetas mientras dormías.",despierta:[5,6]},
  comida:"pipa",
  sello:" de Arpón",
 
@@ -125,7 +125,7 @@
   cocina:{nombre:"Fogones de El Candil",npc:"pipa",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
 
  rutinas:{
-  omar:{mapa:"os_plaza",puesto:[6,22],radio:2,casa:[9,19],tarde:{desde:19,hasta:22,mapa:"os_posada",pos:[4,6]}},
+  omar:{mapa:"os_plaza",puesto:[6,22],radio:2,casa:[9,19],tarde:{desde:19,hasta:22,mapa:"os_posada",pos:[4,5]}},
   nadir:{mapa:"os_plaza",puesto:[15,19],radio:4,casa:[24,27]},
   coral:{mapa:"os_plaza",puesto:[25,16],radio:3,casa:[16,9]},
   tuerca:{mapa:"os_plaza",puesto:[17,22],radio:5,casa:[10,27]}},

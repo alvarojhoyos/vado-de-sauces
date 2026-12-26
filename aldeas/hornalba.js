@@ -34,7 +34,7 @@
  tablon:["ho_diablillos","ho_ceniza","ho_ruda","ho_salamandras","ho_cangrejos"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"piedra",
- posada:{mapa:"ho_posada",npc:"marga",nombre:"Los Baños de Vapor",cuida:"Marga te metió en agua caliente con la ropa puesta. Dice que así se lavaban dos cosas.",despierta:[6,7]},
+ posada:{mapa:"ho_posada",npc:"marga",nombre:"Los Baños de Vapor",cuida:"Marga te metió en agua caliente con la ropa puesta. Dice que así se lavaban dos cosas.",despierta:[5,6]},
  comida:"marga",
  sello:" de Vidrionegro",
 
@@ -124,7 +124,7 @@
   cocina:{nombre:"Fogones de los Baños",npc:"marga",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
 
  rutinas:{
-  pascual:{mapa:"ho_plaza",puesto:[12,17],radio:2,casa:[4,5],tarde:{desde:19,hasta:22,mapa:"ho_posada",pos:[4,6]}},
+  pascual:{mapa:"ho_plaza",puesto:[12,17],radio:2,casa:[4,5],tarde:{desde:19,hasta:22,mapa:"ho_posada",pos:[4,5]}},
   brasa:{mapa:"ho_plaza",puesto:[23,21],radio:4,casa:[27,5]},
   tino:{mapa:"ho_plaza",puesto:[8,24],radio:2,casa:[11,5]},
   greta:{mapa:"ho_plaza",puesto:[17,25],radio:3,casa:[34,5]}},
