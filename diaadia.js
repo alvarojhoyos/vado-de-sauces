@@ -13,7 +13,7 @@ const DIAS_PRINCIPAL={
  redeluna:{rl_candela_ventanas:1,rl_ginebra_pasarela:3,rl_amparo_lampara:5,rl_zacarias_baile:8,rl_catalina_firma:11,rl_oliva_campana:14},
  aurelia:{au_berta_septimo:1,au_hortensia_pagina:4,au_leocadia_firma:7,au_pulga_lago:10,au_clara_pan:13}};
 const DIA_HIST=Object.assign({},...Object.values(DIAS_PRINCIPAL));
-// Sucesos que son un paso de la historia principal: salen siempre desde su día y no esperan turno. aviso: cómo te enteras (PROPUESTO).
+// Sucesos que son un paso de la historia principal: salen siempre desde su día y no esperan turno. aviso: cómo te enteras (APROBADO por Alvaro, 26-12).
 const DIA_SUCESO={minero_huido:{dia:14,aviso:"Dicen que en las Faldas hay un hombre escondido que no quiere volver a bajar a la mina."},
  golpes_mina:{dia:20,aviso:"Los que duermen cerca de las Faldas dicen que de noche se oyen golpes dentro de la Mina Honda."}};
 // Contenido adicional que se queda, con el día desde el que puede salir. De cada lugar, cada partida saca 4.
@@ -49,7 +49,7 @@ function diaPermite(s,S){if(PAUSAS.libre)return true;if(APAGADOS.has(s.id))retur
 const diaPermiteHist=(b,S)=>!!PAUSAS.libre||S.diaAldea===undefined||!DIA_HIST[b.id]||S.diaAldea>=DIA_HIST[b.id];
 // El titiritero sale en todas las partidas: cualquier día del mes.
 {const t=SUCESOS.find(s=>s.id==="ev_titiritero");if(t){delete t.cuando.dias;t.cuando.prob=100}}
-// Frase que une cada suceso adicional con la historia principal de su lugar (PROPUESTO). Se lee al final de lo que ves, antes de elegir.
+// Frase que une cada suceso adicional con la historia principal de su lugar (APROBADO por Alvaro, 26-12). Se lee al final de lo que ves, antes de elegir.
 const ENLACES={
  ev_jabalies:"Nilo aplasta una espiga entre los dedos. Está gris. «Esto ya venía enfermo antes de que lo pisaran», dice.",
  saco_llanos:"En el fondo del saco hay granos grises. El trigo de los Trigal ya no sale todo sano.",
@@ -98,7 +98,7 @@ const ENLACES={
  au_e_subasta:"Los Merlán venden todo. La casa se quedó sin dinero aunque sus molinos siguen girando.",
  au_g_rejilla:"«Esto no es basura de la ciudad», dice. «Viene del lago, por la Esclusa.»"};
 for(const id in ENLACES){const s=SUCESOS.find(x=>x.id===id);if(s)s.cuenta=[].concat(s.cuenta,ENLACES[id])}
-// Dos escenas nuevas de Aurelia (PROPUESTO): lo que ya pasa en los Muelles y lo que costaría abrir la Esclusa.
+// Dos escenas nuevas de Aurelia (APROBADO por Alvaro, 26-12): lo que ya pasa en los Muelles y lo que costaría abrir la Esclusa.
 HISTORIAS.push(
  {id:"au_pulga_lago",npc:"pulga",arco:"au_agua",tema:"El agua en los Muelles",c:()=>true,
   esc:{inicio:{dice:"Pulga duerme abajo, junto al canal. Anoche el agua llegó hasta la manta. No llovía. Trajo una cuchara de madera con un nombre grabado. Pulga no sabe leer. ¿Lo lees?",accion:"Te enseña la cuchara. Pone «Blas».",gesto:"serio",
@@ -110,7 +110,7 @@ HISTORIAS.push(
    abajo:{dice:"Sí. No digo que no. Digo que alguien va a pagarlo, y suele ser el de siempre.",gesto:"triste",fin:1},otro:{dice:"Los hornos ya los tenemos. Un molino de viento en la loma se puede hacer. No es rápido. Pero es algo.",gesto:"asiente",fin:1},promesa:{dice:"Las promesas no se amasan. Aun así, te la apunto.",gesto:"sonrie",fin:1}}});
 // Los pasos principales vienen a buscarte, aunque no los conozcas ni hayas explorado.
 for(const id in DIA_HIST){const b=HISTORIAS.find(x=>x.id===id);if(b){b.busca=1;b.aviso=b.aviso||`${NPCS[b.npc].nombre.split(" ")[0]} te busca: quiere contarte algo.`}}
-// Lo que se añade a la escena cuando llega por el calendario y no habías encontrado lo que la abría (PROPUESTO).
+// Lo que se añade a la escena cuando llega por el calendario y no habías encontrado lo que la abría (APROBADO por Alvaro, 26-12).
 const TRAE={tobias_jarra:{accion:"Tobías pone en la barra una jarra rota que le han traído del camino de la mina."},
  ph_quico_cuaderno:{accion:"Quico te pone delante su cuaderno de plazos, abierto."},
  ps_dorna_regla:{accion:"Dorna te pone delante sus medidas y espera a que las leas."},
