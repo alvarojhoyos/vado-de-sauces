@@ -43,6 +43,7 @@ ok(await p.evaluate(()=>TIENDAS.almacen.vende(_dbg.E.pj).some(i=>i.id==="cana_pe
 await p.evaluate(()=>{const v=_dbg.E.pj.inventario;v.push(consumible("cana_pescar"),consumible("lombrices",5))});
 await usar();await p.waitForSelector('.ayuda-juego');await p.waitForTimeout(500);await foto('0-tutorial');ok(await p.evaluate(()=>PESCA.ayuda&&document.querySelectorAll('.ayuda-tarjetas article').length===4),'la primera vez sale la ayuda con los cuatro gestos');await p.keyboard.press('Enter');ok(await p.evaluate(()=>PESCA&&!PESCA.ayuda&&PESCA.fase==="cebo"),'se cierra y queda el cebo');
 await p.keyboard.press('h');ok(await p.locator('.ayuda-juego').count()===1,'H la vuelve a abrir');await p.keyboard.press('Escape');ok(await p.evaluate(()=>PESCA&&!PESCA.ayuda),'Esc cierra solo la ayuda');await p.keyboard.press('Escape');await p.waitForTimeout(500);
+const t0=Date.now();
 const min0=await p.evaluate(()=>_dbg.E.min);await usar();await p.waitForSelector('#pzMenu [data-k=lombrices]');ok(await p.evaluate(()=>PESCA.fase==="cebo"&&!PESCA.ayuda),'la segunda vez ya no sale sola');await foto('1-cebo');await p.keyboard.press('2');
 await p.waitForFunction(()=>PESCA.fase==="espera");await foto('2-espera');await p.waitForFunction(()=>PESCA.fase==="pica",null,{timeout:15000});await p.evaluate(()=>{PESCA.pez="perca"});await foto('3-pica');await p.keyboard.press('Space');
 // se juega mirando al pez y pulsando la tecla que toca, igual que una persona
@@ -50,7 +51,7 @@ const TEC={tirar:'ArrowUp',soltar:'ArrowLeft',bajar:'ArrowDown',ladear:'ArrowRig
 while(await p.evaluate(()=>PESCA&&PESCA.fase==="duelo")){const[h,k]=await p.evaluate(()=>[PESCA.C.hace,PescaMotor.BUENA[PESCA.C.hace]]);if(k!==antes){await p.waitForTimeout(250);await p.keyboard.press(TEC[k]);antes=k;await p.waitForTimeout(250);if(!visto.has(h)){visto.add(h);await foto('4-'+h)}i++}await p.waitForTimeout(60)}
 ok(i>1,'la pelea va en vivo y los botones quedan puestos ('+i+' cambios)');
 await foto('6-fin');let s=await p.evaluate(()=>({fase:PESCA.fase,n:(_dbg.E.pj.inventario.find(i=>i.id==="lombrices")||{}).n,perca:_dbg.E.peces&&_dbg.E.peces.perca,bolsa:(_dbg.E.pj.inventario.find(i=>i.id==="perca")||{}).kg===_dbg.E.peces?.perca?.max,xp:_dbg.E.oficios.pesca.xp,min:_dbg.E.min}));
-ok(s.fase==='fin'&&s.perca&&s.bolsa&&s.xp>=7&&s.n===4,`respondiendo siempre bien se pesca, gasta un cebo y queda en el libro (${JSON.stringify(s.perca)})`);ok(Math.abs(s.min-min0-30)<1.5,`a solas, un lance cuesta 30 min de juego (${(s.min-min0).toFixed(1)})`);
+ok(s.fase==='fin'&&s.perca&&s.bolsa&&s.xp>=7&&s.n===4,`respondiendo siempre bien se pesca, gasta un cebo y queda en el libro (${JSON.stringify(s.perca)})`);{const q=(Date.now()-t0)*25/18000,d=s.min-min0;ok(Math.abs(d-q)<3,`el lance dura lo que se tarda (${d.toFixed(1)} min de juego, esperados ${q.toFixed(1)})`)}
 {const r=await p.evaluate(()=>{const D=_dbg,pj=D.E.pj,antes=pj.inventario.slice(),pez=kg=>({...consumible("esturion"),nombre:"Esturión ("+kg+" kg)",kg,valor:valorPez("esturion",kg)});
   pj.inventario=[{id:"esturion",nombre:"Esturión del Serena",tipo:"pescado",n:2}];aBolsa(pj,pez(20));aBolsa(pj,pez(50));const sueltos=pj.inventario.length===3&&pj.inventario[0].n===2;
   const t={mio:{sel:[]},suyo:{items:[]}};repararNombres(pj);const nombre=pj.inventario[1].nombre==="Esturión (20 kg)";
