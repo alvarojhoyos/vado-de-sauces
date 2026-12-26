@@ -6,7 +6,8 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 // la partida de prueba, en una pestaña nueva
 const abrir=async()=>{const p=await b.newPage({viewport:{width:1280,height:720}});p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
 p.on('console',m=>{if(/explorar|conversaciones|Assertion/.test(m.text()))errs.push(m.text())});
-await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html?aldea=vado_de_sauces`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});
+await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(`http://localhost:${srv.address().port}/index.html?aldea=vado_de_sauces`);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});await p.evaluate(()=>{PAUSAS.libre=1}); // aquí se prueban todos a la vez, sin turnos (ritmo.js)
+
 await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]}));
  window.nueva=(n=20,al=ALDEA_BASE)=>{const D=_dbg,E=D.E;usarAldea(al);D.cerrarModal();E.guia=null;E.gremio=1;E.hist=undefined;E.charlas=undefined;E.vencidos=[];E.visto={};E.bestiario={};E.relaciones={};E.eventos=[];E.registro=[];E.encargos=[];E.zona=undefined;E.min=600;E.pj.nivel=n;E.pj.cobre=500;E.pj.inventario=[];E.multi=undefined;D.H;return E};
  window.junto=(m,o)=>{const D=_dbg,M=MAPAS[m];D.entrarMapa(m,...(M.inicio||Object.values(MAPAS).flatMap(q=>q.salidas).find(q=>q.destino===m&&q.llegada).llegada));
