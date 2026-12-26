@@ -132,7 +132,7 @@ function hacerReceta(pj,id,op={},rnd=Math.random){const r=RECETAS[id];if(!r)retu
  const p=prueba(pj,r.mesa,rnd,op.mano||0);let it;
  if(r.da.unica)it=acabarUnica(r,pj,p.calidad,op.mano||0,rnd);
  else if(r.da.pieza){it=piezaForjada(r,op.tipo,p.calidad,pj,op.nombre,op.estilo);subirRareza(r,it,pj,p.calidad,op.mano||0,rnd);it.rasgos=rasgosForja(r,it,p.calidad,op,rnd)} // fragua.js: dos piezas de la misma receta no salen iguales
- else{const d=r.da,n=d.n||1,k=p.calidad==="defectuoso"?Math.max(1,Math.floor(n/2)):p.calidad==="logrado"?n+1:n;it=itemBib(d.objeto||d.material||d.equipo,k);if(it.id)it.n=k}
+ else{const d=r.da,n=d.n||1,k=p.calidad==="defectuoso"?Math.max(1,Math.floor(n/2)):p.calidad==="logrado"&&!/^cana_/.test(d.objeto)?n+1:n; /* una caña nunca sale doble: venderlas daría dinero */it=itemBib(d.objeto||d.material||d.equipo,k);if(it.id)it.n=k}
  const copia=JSON.stringify(pj.inventario);r.pide.forEach(([m,n])=>quitarMat(pj,m,n));
  if(!aBolsa(pj,it)){pj.inventario=JSON.parse(copia);return{error:"La bolsa está llena."}} // no se pierden materiales
  return{item:it,prueba:p,sube:subirOficio(pj,r.mesa,r)}}
