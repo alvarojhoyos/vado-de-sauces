@@ -56,7 +56,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Aviso de seguir camino hacia el nivel 16 y 21; criaturas 16-18 de cuatro aldeas | `rumbos.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
 | Jefes de zona (especies, ficha y sitio) | `jefes.js` |
-| Hallazgos, sucesos y eventos | `explorar.js` |
+| Hallazgos, sucesos y eventos | `explorar.js`; turnos y pausas entre novedades: `ritmo.js` |
 | Quién viene andando a hablarte | `visitas.js` (motivos); `visitaTick` en `juego.js` (paseo) |
 | Diálogos | `hilo.js` (qué se puede decir), `pedidos.js` (favores), `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
