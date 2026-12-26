@@ -155,9 +155,7 @@ function pintaPieza(it,C,pide){const n=REJA,O=oficioMat(it.tipo),f=C.forma/100,k
 // La pieza pasa por tres dibujos: el material en bruto del oficio y dos momentos de su tipo (_1 recién empezada, _2 casi terminada). Desde 90 de forma se ve ya su icono.
 // Se usan solo si están los tres. Sobre ellos van el calor, las grietas y lo que pide la pieza (bulto, borde basto, torcida).
 const _etapa={c:null,k:""};
-// Los dibujos a medio hacer de los guantes son en realidad botas: mientras no lleguen otros, los guantes salen de su propio icono.
-const ETAPA_MAL=new Set(["guantes"]);
-function pintaEtapa(it,C,pide){if(ETAPA_MAL.has(it.tipo))return null;const O=oficioMat(it.tipo),b=ARTE[`fragua_${MATERIAL_DE[it.tipo]||"metal"}_bruto`],a=ARTE[`fragua_${it.tipo}_1`],z=ARTE[`fragua_${it.tipo}_2`];if(!b||!a||!z||C.forma>=90)return null;
+function pintaEtapa(it,C,pide){const O=oficioMat(it.tipo),b=ARTE[`fragua_${MATERIAL_DE[it.tipo]||"metal"}_bruto`],a=ARTE[`fragua_${it.tipo}_1`],z=ARTE[`fragua_${it.tipo}_2`];if(!b||!a||!z||C.forma>=90)return null;
  const I=C.forma<25?b:C.forma<60?a:z,calor=O.caliente?Math.max(0,Math.min(.75,(C.calor-22)/70)):0,grietas=Math.floor(C.grietas/12),k=[it.tipo,C.forma<25?0:C.forma<60?1:2,Math.round(C.calor/3),grietas,pide].join();if(_etapa.k===k)return _etapa.c;_etapa.k=k;
  const n=Math.max(I.width,I.height)+12,c=_etapa.c=_etapa.c||document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d",{willReadFrequently:true}),x0=(n-I.width)>>1,y0=(n-I.height)>>1;
  if(pide==="torcida")for(let u=0;u<I.width;u++)x.drawImage(I,u,0,1,I.height,x0+u,y0+Math.round(Math.sin(u/I.width*Math.PI)*5-2),1,I.height);else x.drawImage(I,x0,y0);
@@ -227,9 +225,11 @@ function herramienta(x,h){const I=ARTE["fragua_"+(h==="manos"?"mano":h)];
 // Dibujos del Taller (arte/forja/fragua_viva_*.png), todos a la misma escala. Sin ellos, lo de cerca se pinta aquí.
 const YUNQUE_Y=186,VIVA=3; // alto de la cara del yunque en pantalla · cuánto se amplían los dibujos
 const viva=n=>ARTE["fragua_viva_"+n];
+// Punto que trabaja en cada dibujo de mano derecha.
+const PUNTA={cuchilla:[33,40],tijeras:[21,45],aguja:[27,41],plancha:[52,54],azuela:[27,22],lija:[47,48],lima:[21,50],pano:[32,48],pinzas:[26,50]};
 // px, py: punto de apoyo dentro del dibujo, que cae en x, y de la pantalla. estira: el borde por donde entra el brazo se alarga hasta salir de la pantalla.
 function ponViva(x,I,px,py,sx,sy,k=VIVA,estira){const a=Math.round(sx-px*k),b=Math.round(sy-py*k),w=I.width*k,h=I.height*k;x.drawImage(I,a,b,w,h);
- if(estira==="der"&&a+w<JP.W_ESC)x.drawImage(I,I.width-2,0,2,I.height,a+w-1,b,JP.W_ESC-a-w+2,h);if(estira==="izq"&&a>0)x.drawImage(I,0,0,2,I.height,0,b,a+1,h)}
+ if(estira==="der"&&a+w<JP.W_ESC)x.drawImage(I,I.width-5,0,1,I.height,a+w-4*k,b,JP.W_ESC-a-w+4*k,h);if(estira==="izq"&&a>0)x.drawImage(I,0,0,2,I.height,0,b,a+1,h)}
 // La barra de la espada tiene dibujo propio: tres momentos, y cómo se ve con cada señal, agrietada o rajada. Se tiñe con el calor.
 const _hierro={c:null,k:""};
 function pintaHierro(it,C,pide){if(it.tipo!=="espada"||C.forma>=92)return null;const n=C.fin==="rajada"?8:{bulto:4,basta:5,torcida:6}[pide]||(C.grietas>=50?7:C.forma<33?1:C.forma<66?2:3),I=viva("hierro_"+n);if(!I)return null;
@@ -239,7 +239,7 @@ function fondoCerca(mat){const{W_ESC,H_ESC}=JP,c=document.createElement("canvas"
  r(0,0,W_ESC,H_ESC,"#2a221e");for(let y=0;y<10;y++)for(let i=-1;i<10;i++){const v=ruido(i,y,8),a=i*76+(y%2)*38;r(a+3,y*30+3,70,24,v<.33?"#3a302a":v<.66?"#352b26":"#3f342d");r(a+3,y*30+3,70,3,"#4a3e34")}
  if(ARTE.fondo_forja)x.drawImage(ARTE.fondo_forja,0,0,W_ESC,H_ESC);
  if(mat!=="metal"&&mat!=="malla"){const banco=viva("banco"),N="#14100e",b=(a,y,w,h,col,l)=>{r(a-3,y-3,w+6,h+6,N);r(a,y,w,h,col);r(a,y,w,4,l)};
-  if(banco)ponViva(x,banco,88,6,336,YUNQUE_Y);else{b(184,YUNQUE_Y+20,28,110,"#6a4326","#8a5a32");b(456,YUNQUE_Y+20,28,110,"#6a4326","#8a5a32");b(150,YUNQUE_Y,372,24,"#a8743c","#c8965a");for(let i=0;i<14;i++)r(162+i*25,YUNQUE_Y+8+i%3*4,16,2,"#8a5a32")}
+  if(banco)ponViva(x,banco,88,24,360,YUNQUE_Y);else{b(184,YUNQUE_Y+20,28,110,"#6a4326","#8a5a32");b(456,YUNQUE_Y+20,28,110,"#6a4326","#8a5a32");b(150,YUNQUE_Y,372,24,"#a8743c","#c8965a");for(let i=0;i<14;i++)r(162+i*25,YUNQUE_Y+8+i%3*4,16,2,"#8a5a32")}
   return c}
  const hogar=viva("hogar"),yunque=viva("yunque");
  if(hogar&&yunque){ponViva(x,hogar,75,90,126,206);ponViva(x,yunque,80,8,330,YUNQUE_Y);return c}
@@ -368,15 +368,15 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
   if(V.fase!=="fin"){const mt=quieto?0:t,giro=V.hizo==="girar"&&T<.5?Math.sin(T/.5*Math.PI):0,[px0,py0]=V.pinza||[180,160],vaiven=Math.sin(mt*2.3)*1.5;
    // mano izquierda: tenazas en el yunque; en el banco, la mano que sujeta
    if(yunque){const I=viva("tenazas_"+(giro>.7?3:giro>.25?2:1));if(I)ponViva(x,I,70,20,px0,py0+vaiven,VIVA,"izq");else tenazas(x,px0,py0+vaiven,0,giro*Math.PI)}
-   else{const I=viva("sujeta_"+(giro>.25?2:1));if(I)ponViva(x,I,68,20,px0-giro*16,py0+vaiven,VIVA,"izq");else brazo(x,px0-110,310,px0-4-giro*16,py0+26+vaiven)}
+   else{const I=viva("sujeta_"+(giro>.25?2:1));if(I)ponViva(x,I,50,24,px0-giro*16,py0+vaiven,VIVA,"izq");else brazo(x,px0-110,310,px0-4-giro*16,py0+26+vaiven)}
    // mano derecha
    const trabaja=usa&&V.hizo!=="girar",veces=V.hizo==="fino"?.2:.3,fase=trabaja?(T%veces)/veces:0,sube=trabaja?(fase<.55?1-Math.pow(fase/.55,2):(fase-.55)/.45*.5):0,suave=V.hizo==="fino",arriba=V.arriba||150;
-   if(V.hizo==="girar"&&usa&&her==="manos"){const I=viva("tensa_"+(giro>.5?2:1)),dx=(V.der||460)+giro*22;if(I)ponViva(x,I,12,20,dx,py0+vaiven,VIVA,"der");else brazo(x,690,py0+70,dx,py0+vaiven)}
+   if(V.hizo==="girar"&&usa&&her==="manos"){const I=viva("tensa_"+(giro>.5?2:1)),dx=(V.der||460)+giro*22;if(I)ponViva(x,I,30,24,dx,py0+vaiven,VIVA,"der");else brazo(x,690,py0+70,dx,py0+vaiven)}
    else{const h=her==="manos"?ACC.fuerte[3]:her==="tenazas"&&!yunque?"pinzas":her,M1=viva(h+"_1"),golpea=trabaja&&golpe;
-    let hx=yunque?420:(V.der||420)+26,hy=(yunque?arriba-46:(V.pinza?V.pinza[1]:160)-6)+Math.sin(mt*3.1)*(yunque?9:4); // en reposo: en alto sobre el yunque, a un lado en el banco
+    let hx=yunque?420:(V.der||420)+26,hy=(yunque?arriba-46:(V.pinza?V.pinza[1]:160)+(M1?36:-6))+Math.sin(mt*3.1)*(yunque?9:4); // en reposo: en alto sobre el yunque, a un lado en el banco
     if(golpea){hx=cx;hy=arriba-(suave?6:sube*70)}else if(trabaja){hx=cx+Math.sin(T*(h==="aguja"?18:13))*60;hy=arriba+8-(h==="aguja"?Math.abs(Math.sin(T*18))*34:h==="tijeras"||h==="martillo"?sube*30:0)}
     if(h==="martillo"&&M1){const n=!trabaja?2:fase<.2?1:fase<.45?3:fase<.75?4:5;ponViva(x,viva("martillo_"+n)||M1,27,63,golpea?cx:392,golpea?arriba-(suave?0:sube*16):hy+30,VIVA,"der")}
-    else if(M1){let n=1;while(viva(h+"_"+(n+1)))n++;ponViva(x,viva(h+"_"+(trabaja?1+Math.floor(fase*n)%n:1)),14,58,hx,hy,VIVA,"der")}
+    else if(M1){let n=1;while(viva(h+"_"+(n+1)))n++;ponViva(x,viva(h+"_"+(trabaja?1+Math.floor(fase*n)%n:1)),...(PUNTA[h]||[22,48]),hx,hy,VIVA,"der")}
     else manoHerramienta(x,h,hx,hy,yunque?(golpea?-.15-sube*.6:-.35+(trabaja?0:Math.sin(mt*3.1)*.08)):(golpea?.15-sube*.5:.3),yunque?-60:70)}}
   if(V.fase==="temple"||V.fase==="sale"){const T2=TEMPLES[V.temple],w=FraguaMotor.franja(j),m=V.fase==="sale"?V.quieta:marca(),ox=320,cy=V.pinza?V.pinza[1]:160,R=n=>80*(.3+1.4*n),aro=(r,g,c)=>{x.strokeStyle=c;x.lineWidth=g;x.beginPath();x.ellipse(ox,cy,r*1.5,r,0,0,7);x.stroke()},dentro=Math.abs(m-.5)<=w;
    x.globalAlpha=dentro?.85:.5;aro(R(.5),R(.5+w)-R(.5-w),"#f6d860");x.globalAlpha=1;aro(R(m),10,"#1a1410");aro(R(m),5,dentro?"#fff6c0":T2.tono);
