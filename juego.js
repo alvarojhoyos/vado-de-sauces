@@ -230,7 +230,7 @@ function entrarMapa(id,x,y,dir="abajo"){
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
  $("lugar").textContent=mapa.nombre;
- if(E.gremio&&!E.casaDicha&&id===ALDEAS[E.aldea].centro&&miCasa()){E.casaDicha=1;const t="El concejo te ha dado una casa en la aldea, con cama y baúl. En el mapa sale como «Tu casa».";registrar(t);aviso(t,1)}
+ if(E.gremio&&!E.casaDicha&&id===ALDEAS[E.aldea].centro&&miCasa()){E.casaDicha=1;const t="El concejo ha puesto tu casa a tu nombre, con su cama y su baúl. En el mapa sale como «Tu casa».";registrar(t);aviso(t,1)}
 }
 
 // ---------- tiempo ----------
