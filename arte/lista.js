@@ -1199,7 +1199,6 @@ const ARTE_LISTA=[
  "fondos/fondo_mina.png",
  "fondos/fondo_pueblo.png",
  "fondos/fondo_ribera.png",
- "fondos/fondo_torre.png",
  "fx/fx_destello.png",
  "fx/fx_embudo.png",
  "fx/fx_ventosa.png",
