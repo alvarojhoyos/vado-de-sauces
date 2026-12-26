@@ -1036,7 +1036,7 @@ function sePresenta(id){const R=E.relaciones[id];if(R)delete R.anonimo;const h=$
 const trata=b=>conocido(b.npc)||!!(b.req||[]).length||!!b.flag||/flags|venc|mat|tiene|fue|hechas|favores|peces|pez|vive|mio|hecha|eligio/.test(String(b.c))||/gremio/.test(String(b.c))&&deMiAldea(b.npc);
 function histEstado(){const H=histH(),pj=E.pj,M=E.misiones||{hechas:[]},est=E.estilo||{},f=fecha(E.min);
  return{dia:f.diaAbs,h:f.h,nivel:pj.nivel,gremio:!!E.gremio,oro:pj.cobre,etapa:E.etapa||1,rel:id=>(E.relaciones[id]||{}).confianza||0,hechas:M.hechas,
-  trata,mat:esp=>((E.bestiario||{})[esp]||{}).derrotados||0,combates:est.combates||0,noche:est.noche||0,flags:H.flags}}
+  trata,mat:esp=>((E.bestiario||{})[esp]||{}).derrotados||0,combates:est.combates||0,noche:est.noche||0,flags:H.flags,semilla:eventoSemilla(),diaAldea:H.llego&&H.llego[ALDEA.id]!==undefined?f.diaAbs-H.llego[ALDEA.id]+1:1}}
 const histPend=id=>!!(E&&E.hist&&E.hist.pend.some(p=>{const b=HISTORIAS.find(x=>x.id===p.id);return b&&b.npc===id}));
 const genH=t=>E.pj.aspecto.genero==="femenino"?t.replace(/Novato ya no/g,"Novata ya no").replace(/encantado/g,"encantada"):t;
 // ---------- los desenlaces llegan con el tiempo ----------
@@ -1065,8 +1065,10 @@ function histMias(vivos){const H=histH();if(!E.multi)return histProximos(H,histC
  const M=histCharla(estadoMio(S));return histProximos({...H,hechas:V,flags:M.flags},M,vivos).filter(b=>historiaLista(b,S))}
 function revisarHistorias(forzar){if(!E||!E.pj)return;madurar();const H=histH(),bl=Math.floor(E.min/30);
  if(forzar||H.chk!==bl){H.chk=bl;
-  H.pend=H.pend.filter(p=>{const b=HISTORIAS.find(x=>x.id===p.id);return!b||trata(b)}); // partidas anteriores: un desconocido ya no te busca
-  if(revisarSucesos()!==1&&(forzar||novedadLibre(H,E.min))){const l=histMias(encargosVivos().length);
+  H.pend=H.pend.filter(p=>{const b=HISTORIAS.find(x=>x.id===p.id);return!b||!!DIA_HIST[p.id]||trata(b)}); // partidas anteriores: un desconocido ya no te busca
+  const llego=H.llego=H.llego||{},hoy=fecha(E.min).diaAbs;if(llego[ALDEA.id]===undefined)llego[ALDEA.id]=hoy;
+  for(const[id,p]of Object.entries(DIA_SUCESO)){const s=sucesoPor("suc_"+id),av=H.diaAviso=H.diaAviso||{};if(s&&!av[id]&&!H.flags["suc_"+id]&&aldeaDeMapa(s.mapa)===ALDEA.id&&hoy-llego[ALDEA.id]+1>=p.dia){av[id]=1;registrar(p.aviso);aviso(p.aviso,1)}}
+  if(revisarSucesos()!==1&&(forzar||novedadLibre(H,E.min))){const paso=principalNueva(H,histCharla(),E.multi?histViv():H.hechas,ALDEA.id),l=paso?[paso]:histMias(encargosVivos().length);
    if(l.length){const b=l[0],d=histEstado().dia;H.pend.push({id:b.id,desde:d});novedadAnota(H,E.min);if(b.gana)H.ultGana=E.min;else{H.ult=d;H.ultNpc[b.npc]=d;H.ultMin=E.min;(H.ultNpcMin=H.ultNpcMin||{})[b.npc]=E.min}
     const t=b.busca?b.aviso:`${primerNombre(b.npc)} tiene algo que contarte o pedirte. Habla con ${primerNombre(b.npc)}.`;registrar(t);if(!b.busca)aviso(t,1);guardar()}}}}
 function abrirHist(bid,auto){const b=HISTORIAS.find(x=>x.id===bid);if(!b)return false;
@@ -1080,7 +1082,7 @@ function histArrancar(b,auto){const yo=charla;if(!yo)return;yo.hist=b;yo.eco=his
  if(auto)aviso(b.aviso||"",0);if(yo.eco)linea("",`${mjNombre(histH().hechas[b.id].por)} ya habló de esto y decidió: «${histH().hechas[b.id].eleccion}». Ahora te lo cuentan a ti.`);
  histNodo(b,"inicio")}
 function histNodo(b,nid){const n=b.esc[nid];if(!n||!charla)return;const S=histEstado();
- const y=$("chYo");if(y)y.textContent="";decir({dice:genH(n.dice),accion:n.accion||"",gesto:n.gesto||"neutral"});
+ const y=$("chYo");if(y)y.textContent="";const trae=nid==="inicio"&&(histH().traido||{})[b.id]&&TRAE[b.id]||{};decir({dice:genH(trae.dice?trae.dice(S):n.dice),accion:[trae.accion,n.accion].filter(Boolean).join(" "),gesto:n.gesto||"neutral"});
  if(n.fin){opciones([["Seguir hablando",()=>histSalir(b,0)],["Despedirse",()=>histSalir(b,1)]]);return}
  let l=(n.op||[]).filter(o=>!o[3]||o[3](S)),no=[];
  if(charla.eco&&n.op){const H=histH(),e=H.hechas[b.id].eleccion,ini=nid==="inicio",ya=n.op.filter(o=>ini?o[0]===e:o[1]&&o[1].flag&&H.flags[o[1].flag]);if(ya.length)l=ya;
@@ -1948,7 +1950,7 @@ const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fech
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={cambiosTrasReposo,HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioLargo,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,set ruta(r){ruta=r},get E(){return E}}; // solo para pruebas
+window._dbg={revisarHistorias,abrirHist,cambiosTrasReposo,HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioLargo,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,set ruta(r){ruta=r},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj,camino){usarAldea(aldeaNueva());camino=camino&&ALDEA.sauce.mapa===ALDEA.centro; // sin sauce en la plaza de entrada (Aurelia, solo por ?aldea=) no hay paseo
  if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea

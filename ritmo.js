@@ -4,7 +4,7 @@
 // H.turno = {aldea:{ids:[sucesos con turno], min: cuándo se abrió o resolvió el último}} y H.ultNov = minuto de la última novedad.
 // Tiempos en minutos de juego. PAUSAS.libre=1 quita los turnos (para las pruebas que recorren todos los sucesos). Se carga después de explorar.js.
 const PAUSAS={abiertos:2,pausa:1440,novedad:360};
-const turnoDe=(S,s)=>!!s.cuando||!!PAUSAS.libre||!S.turno||Object.values(S.turno).some(t=>t.ids.includes(s.id));
+const turnoDe=(S,s)=>!!s.cuando||!!PAUSAS.libre||(typeof DIA_SUCESO==="object"&&!!DIA_SUCESO[s.id])||!S.turno||Object.values(S.turno).some(t=>t.ids.includes(s.id));
 // Cierra los turnos ya resueltos y, si hay sitio y pasó la pausa, abre uno más: primero lo que continúa algo tuyo y lo de menor nivel.
 function turnosAvanza(H,S,aldea){
  const T=(H.turno=H.turno||{})[aldea]||(H.turno[aldea]={ids:[],min:-PAUSAS.pausa}),n=T.ids.length,libre={...S,turno:null};

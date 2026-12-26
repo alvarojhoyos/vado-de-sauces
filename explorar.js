@@ -54,7 +54,7 @@ const azarDe=t=>{let n=2166136261;for(const c of t)n=Math.imul(n^c.charCodeAt(0)
 // El evento que empieza ahora en esta aldea, si alguno: S = estado, semilla = la de la partida, dm = día del mes, ult = minuto en que acabó el último.
 const eventoNuevo=(S,semilla,dm,ult,aldea)=>{const f=S.flags,de=EVENTOS.filter(s=>aldeaDeMapa(s.mapa)===aldea);
  if(!S.gremio||S.dia<2||de.some(s=>eventoVivo(s,f)))return;const pausa=S.min-ult<EV_PAUSA;
- return de.filter(s=>{const c=s.cuando;return(c.llegar?S.llegada===aldea:!pausa)&&!f["ev_"+s.id]&&s.nivel<=S.grupo+1&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,S)&&(!c.dias||c.dias.includes(dm))&&(!c.si||!!c.si(S))&&azarDe(semilla+s.id)<(c.prob||100)})
+ return de.filter(s=>{const c=s.cuando;return(typeof diaPermite!=="function"||diaPermite(s,S))&&(c.llegar?S.llegada===aldea:!pausa)&&!f["ev_"+s.id]&&s.nivel<=S.grupo+1&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,S)&&(!c.dias||c.dias.includes(dm))&&(!c.si||!!c.si(S))&&azarDe(semilla+s.id)<(c.prob||100)})
   .sort((a,b)=>(b.cuando.llegar||0)-(a.cuando.llegar||0)||azarDe(semilla+a.id+"o")-azarDe(semilla+b.id+"o"))[0]};
 // H.llegada = {aqui: región, toca: región a la que se acaba de llegar y que aún debe su evento, de:{región: minuto en que se salió}}. Es de cada jugador. La primera región de la partida no cuenta como llegada.
 const llegadaAnota=(H,aldea,min)=>{if(!aldea)return;const L=H.llegada=H.llegada||{aqui:aldea,toca:"",de:{}};if(L.aqui===aldea)return;L.de[L.aqui]=min;L.aqui=aldea;L.toca=min-(L.de[aldea]??-1e9)>=1440?aldea:""};
@@ -65,7 +65,7 @@ const ponerCriaturas=()=>EVENTOS.forEach(s=>(s.criaturas||[]).forEach((c,i)=>{co
 ponerCriaturas();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerCriaturas()}} // también sobre los mapas del editor
 // ¿Puede ocurrir ahora? S = estado de la partida (histEstado). Un jefe vencido vale para todos (S.cayo). Lo que se exige debe haberlo vivido este jugador; lo que lo impide mira el mundo entero.
 const sucesoReq=(s,M)=>(s.req||[]).every(k=>M.flags[k]||M.flags["hallo_"+k]||M.flags["suc_"+k]);
-const sucesoToca=(s,S0)=>{const S=S0.cayo?{...S0,vencido:S0.cayo}:S0,f=S.flags,M=estadoMio(S);return(!s.cuando||eventoVivo(s,f)&&eventoHora(s,S.h))&&turnoDe(S,s)&&!f["suc_"+s.id]&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,M)&&(!s.si||!!s.si(S)&&!!s.si(M))};
+const sucesoToca=(s,S0)=>{const S=S0.cayo?{...S0,vencido:S0.cayo}:S0,f=S.flags,M=estadoMio(S);return(!s.cuando||eventoVivo(s,f)&&eventoHora(s,S.h))&&turnoDe(S,s)&&(typeof diaPermite!=="function"||diaPermite(s,S))&&!f["suc_"+s.id]&&!(s.hasta||[]).some(k=>f[k])&&sucesoReq(s,M)&&(!s.si||!!s.si(S)&&!!s.si(M))};
 // Lo decidió otro jugador y a mí me falta enterarme.
 const sucesoAjeno=(s,S)=>!!(S.flags["suc_"+s.id]&&S.vive&&!S.vive("suc_"+s.id)&&sucesoReq(s,estadoMio(S)));
 const sucesoYa=(s,S)=>typeof s.ya==="string"?s.ya:(s.ya.find(([c])=>!c||(typeof c==="function"?c(S):S.flags[c]))||["",""])[1];
