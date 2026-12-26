@@ -26,6 +26,8 @@ const CLASES={
  paladin:{nombre:"Paladín",don:"Don del Juramento",clave:["fue","dff","mag"],ataca:"fue"},
  picaro:{nombre:"Pícaro",don:"Don del Filo Oculto",clave:["des","sue","vel"],ataca:"des"},
  custodio:{nombre:"Custodio",don:"Don del Muro",clave:["dff","dfm","vit"],ataca:"fue"}};
+// Color de cada clase: el del Don en el rito y el de sus hojas en el árbol de habilidades.
+const COLOR_DON={barbaro:"#e0503a",bardo:"#e070c0",brujo:"#9a5ae0",clerigo:"#f6d860",druida:"#6ad060",explorador:"#a0d070",guerrero:"#e0a040",hechicero:"#f08040",mago:"#5aa0f0",monje:"#70e0d0",paladin:"#fff0a0",picaro:"#a0a0c0",custodio:"#c0d8f0"};
 const ROL={barbaro:"daño cuerpo a cuerpo, furia",bardo:"apoyo y control con la voz y la música",brujo:"magia oscura por un pacto",clerigo:"curación y fe en Aurel",druida:"magia de la naturaleza",explorador:"distancia y rastreo, arco",guerrero:"daño y aguante con armas",hechicero:"magia explosiva que nace de la sangre",mago:"magia versátil por el estudio",monje:"golpes rápidos sin armas, disciplina",paladin:"tanque sagrado, juramento",picaro:"sigilo y golpes críticos",custodio:"tanque que protege a los demás"};
 const descClase=c=>`${CLASES[c].nombre}: ${ROL[c]}. Atributos clave: ${CLASES[c].clave.map(k=>ATR_NOMBRE[k]).join(", ")}.`;
 const TALENTOS=["Sueño Ligero","Piel de Roble","Suerte del Sauce","Manos de Sanador","Don Prestado","Puño de Yunque","Muro Andante","Brazo de Leñador","Pulso de Cazador","Mano Zurda","Guardia del Vado","Pies de Junco","Voz de Pregonero","Labia de Feria","Lector de Piedras","Ojo de Pastor","Paso de Gato","Cortadones","Rastreador de Ruinas","Lomo Duro","Buen Descanso","Manos de Forja","Nariz de Alquimista","Ojo de Mercader","Amigo de Bestias"];
