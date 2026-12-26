@@ -34,4 +34,9 @@ r=await pon([['racion',9]],'taberna');ok(r.m&&!r.largo,'junto a la chimenea de l
 // mando: R3 abre la ventana con el corto elegido y A lo confirma
 r=await pon([['racion',1]]);await p.evaluate(()=>_dbg.cerrarModal());const pulsa=async k=>{for(const v of[true,false]){await p.evaluate(([k,v])=>PAD.buttons[k]={pressed:v,value:+v},[k,v]);await p.waitForTimeout(120)}};
 await pulsa(11);ok(await p.evaluate(()=>document.activeElement.id)==='deCorto','R3 abre con el descanso corto elegido');await pulsa(0);await p.waitForTimeout(200);await fin();e=await est();ok(e.min-r.min>=120&&!e.inv,'A lo confirma');
+// Al caer se despierta en la última aldea donde se descansó, se caiga donde se caiga; acampar no la cambia.
+const cae=async()=>{await p.evaluate(()=>{const D=_dbg,c={pj:{vida:0,mana:0,ene:0,a:{sue:0,vel:0}},fin:'derrota',dom:document.createElement('div'),alis:[],enem:[],ent:{esp:'lobo'},bando:[]};D.cerrarModal();D.terminarCombate(c)});const t=await p.evaluate(()=>document.getElementById('modal').innerText);await p.click('#ok');await p.waitForTimeout(200);return[await p.evaluate(()=>_dbg.E.mapa),t]};
+await p.evaluate(()=>{delete _dbg.E.descanso;_dbg.entrarMapa('dehesa_1',...MAPAS.dehesa_1.inicio)});let d=await cae();ok(d[0]==='posada','sin haber descansado, despierta en la posada de su aldea, no en la de donde cae: '+d[0]);
+await p.evaluate(()=>{const D=_dbg;D.cerrarModal();D.entrarMapa('ph_taberna',...MAPAS.ph_taberna.inicio);const f=D.mapa.objs.find(o=>o.tipo==='chimenea');D.jugador.x=f.x;D.jugador.y=f.y+1;D.E.pj.inventario=[consumible('racion',3)];D.descansar(2)});await p.waitForTimeout(300);await fin();
+await p.evaluate(()=>{_dbg.cerrarModal();_dbg.entrarMapa('faldas_1',...MAPAS.faldas_1.inicio)});d=await cae();ok(d[0]==='ph_posada'&&/Despiertas en/.test(d[1]),'despierta donde descansó por última vez: '+d[0]);
 console.log(A.join('\n'));await b.close();srv.close();process.exit(A.some(x=>x.startsWith('FALLA'))?1:0)})();
