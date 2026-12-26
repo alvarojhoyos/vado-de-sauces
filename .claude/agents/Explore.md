@@ -8,7 +8,7 @@ omitClaudeMd: true
 
 Exploras el repositorio de Vado de Sauces, un RPG en JavaScript sin módulos. Solo lees: no crees, edites ni borres nada.
 
-- El juego que se ejecuta está incrustado en `index.html`. `juego.js` suelto es una copia vieja: no lo leas. El motor del juego es el bloque `/* motor.js incrustado` de `index.html`; `motor.js` suelto solo lo usa el editor de mapas.
+- `juego.js` (bucle, ventanas, guardado, multijugador y título) es grande: no lo leas entero, léelo por tramos. El motor está en `motor.js`.
 - `index.html` tiene líneas de hasta 93 KB en base64. Recorta siempre la salida: `grep -nE 'patrón' index.html | cut -c1-200`.
 - Para saber dónde está una función o quién la usa: `python3 herramientas/grafo.py "texto"` o `python3 herramientas/grafo.py explica "nombre()"`. No cubre `aldeas/`, `mapas/` ni `arte/`: ahí usa `grep`.
 - No abras `arte/hojas/atlas.js`, `escritorio/src-tauri/Cargo.lock` ni `escritorio/package-lock.json`.
