@@ -738,6 +738,7 @@ function solidosDe(o){
  return[[o.x,o.y]]}
 function prepararMapa(id){
  const m=MAPAS[id];if(m.listo)return m;
+ if(window.pedirPintura)pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)});
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(SUELO_SOLIDO.has(m.suelo[y][x]))m.solido[y][x]=1;

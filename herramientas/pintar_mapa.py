@@ -6,7 +6,7 @@ python3 herramientas/pintar_mapa.py guia.png arte/mapas/<id>.jpg trozo.png:0,0 [
 Un argumento +x,y,ancho,alto (en casillas) pega a la fuerza ese trozo, si quedó algo del dibujo viejo.
 (la esquina de cada trozo va en píxeles de la guía; los trozos miden 1536x1152 en ella)
 Además imprime por filas qué casillas quedaron pintadas (#), para calcar el paso."""
-import sys
+import os, sys
 from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 def arena(im):
@@ -16,7 +16,8 @@ def arena(im):
 
 
 guia = Image.open(sys.argv[1]).convert('RGB')
-fin, total = guia.copy(), Image.new('L', guia.size, 0)
+# BASE=png: pegar sobre una captura más nueva que la guía que se le dio a quien pintó
+fin, total = Image.open(os.environ['BASE']).convert('RGB') if os.environ.get('BASE') else guia.copy(), Image.new('L', guia.size, 0)
 fuerza = [tuple(int(v) * 64 for v in a[1:].split(',')) for a in sys.argv[3:] if a[0] == '+']
 for arg in [a for a in sys.argv[3:] if a[0] != '+']:
     ruta, esquina = arg.rsplit(':', 1)
@@ -54,7 +55,7 @@ for arg in [a for a in sys.argv[3:] if a[0] != '+']:
     fin.paste(t, (x, y), m)
     total.paste(255, (x, y), m.point(lambda v: 255 if v > 127 else 0))
 fin.save(sys.argv[2], quality=86)
-total.save('/tmp/mascara.png')
+total.save(os.environ.get('MASCARA', '/tmp/mascara.png'))
 for j, f in enumerate(range(0, guia.height, 64)):
     print('%2d ' % j + ''.join('#' if total.crop((i, f, i + 64, f + 64)).resize((1, 1), Image.BOX).getpixel((0, 0)) > 110 else '.'
                                 for i in range(0, guia.width, 64)))
