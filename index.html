@@ -273,19 +273,19 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .hab p{margin:4px 0 0!important;font-size:15px;color:#e8d8b0}.hab small{color:#b8a47c}.hab button{display:grid;font-size:14px;padding:6px 10px}.hab button small{font-size:12px;color:inherit;font-weight:400}.hab .max{color:#7de07a;font-size:13px}
 /* Árbol de habilidades en forma de sauce (T34) */
 .arbol-zona{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:16px;align-items:start}.arbol-zona .hoja-detalle{position:sticky;top:0}@media (max-width:760px){.arbol-zona{grid-template-columns:1fr}}
-.sauce-arbol{margin:0 auto 12px;width:100%;max-width:640px;container-type:inline-size}.sauce-lienzo{position:relative;margin-top:3cqw;aspect-ratio:1}
+.sauce-arbol{margin:0 auto 12px;width:100%;max-width:640px;container-type:inline-size}.sauce-lienzo{position:relative;margin-top:13cqw;aspect-ratio:1}
 .sauce-dib{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}.rama{display:contents}
-.rama header{position:absolute;transform:translate(-50%,0);width:19%;height:auto;min-height:0;margin:0;gap:0;align-content:start;display:grid;text-align:center;background:#1e140a;border:2px solid #5a4028;border-radius:8px;padding:.6cqw;line-height:1.25;z-index:1}
-.rama header b{font:700 clamp(10px,2.5cqw,16px) "Pixelify Sans",sans-serif;color:#f6d860;overflow-wrap:anywhere}.rama header small{font-size:clamp(9px,1.9cqw,12px);color:#b8a47c;overflow-wrap:anywhere}.rama header .cuenta{color:#a8d878}
+.rama header{position:absolute;transform:translate(-50%,-100%);width:19%;height:auto;min-height:0;margin:0;gap:0;align-content:start;display:grid;text-align:center;background:#1e140a;border:2px solid var(--clase);border-radius:8px;padding:.6cqw;line-height:1.25;z-index:1}
+.rama header b{font:700 clamp(10px,2.5cqw,16px) "Pixelify Sans",sans-serif;color:var(--clase);overflow-wrap:anywhere}.rama header small{font-size:clamp(9px,1.9cqw,12px);color:#b8a47c;overflow-wrap:anywhere}.rama header .cuenta{color:#a8d878}
 .hoja-h{--hoja:url(arte/arbol/hoja_viva.png);position:absolute;transform:translate(-50%,-50%);width:10%;aspect-ratio:1;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#d8e0c8;font:700 clamp(11px,3cqw,18px) "Pixelify Sans",sans-serif;cursor:pointer;z-index:2}
-.hoja-h::before{content:"";position:absolute;inset:0;background:var(--hoja) center/contain no-repeat;image-rendering:pixelated;z-index:-1}.hoja-h.volteada::before{transform:scaleX(-1)}
-.hoja-h canvas{width:50%;height:50%;image-rendering:pixelated}.hoja-h i{position:absolute;right:6%;bottom:6%;font:700 clamp(9px,1.7cqw,11px) "Pixelify Sans",sans-serif;font-style:normal;background:#120c06;color:#f6d860;border:1px solid #d8b45a;border-radius:6px;padding:0 3px}
+.hoja-h::before{content:"";position:absolute;inset:0;background:var(--hoja) center/contain no-repeat;image-rendering:pixelated;z-index:-1;transform:rotate(var(--giro,0deg))}
+.hoja-h canvas{width:50%;height:50%;image-rendering:pixelated;border-radius:50%;box-shadow:0 0 0 2px var(--clase),0 0 0 3px #120c06}.hoja-h>span{color:var(--clase);text-shadow:0 1px 2px #000}.hoja-h i{position:absolute;right:6%;bottom:6%;font:700 clamp(9px,1.7cqw,11px) "Pixelify Sans",sans-serif;font-style:normal;background:#120c06;color:#f6d860;border:1px solid #d8b45a;border-radius:6px;padding:0 3px}
 .hoja-h em{position:absolute;left:50%;top:82%;transform:translateX(-50%);font:400 clamp(9px,1.6cqw,10px) system-ui,sans-serif;font-style:normal;color:#e8dcc0;background:#120c06;border-radius:5px;padding:0 3px;white-space:nowrap}
 .hoja-h.puede{--hoja:url(arte/arbol/hoja_dorada.png);animation:brota 1.6s ease-in-out infinite}.hoja-h.abierta,.hoja-h.sellada,.hoja-h.dormida{--hoja:url(arte/arbol/hoja_dormida.png)}
 .hoja-h.abierta::before{filter:brightness(1.35)}.hoja-h.sellada::before{opacity:.85}.hoja-h.dormida::before{opacity:.5}
-.hoja-h.pasiva canvas{outline:2px dotted #f3e2b8;outline-offset:2px;border-radius:50%}
+.hoja-h.pasiva canvas{outline:2px dotted var(--clase);outline-offset:3px}
 .hoja-h.sel{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #f3e2b8);z-index:3}.hoja-h:focus-visible{outline:3px solid #f6d860}
-.sauce-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}.sauce-mas .hoja-h{position:relative;transform:none;width:10%}
+.sauce-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}.sauce-mas .hoja-h{position:relative;transform:none;width:10%}.sauce-leyenda{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;font-size:13px}.sauce-leyenda span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--clase);border:1px solid #120c06}
 @keyframes brota{50%{filter:drop-shadow(0 0 6px #f6d860)}}@media (prefers-reduced-motion:reduce){.hoja-h.puede{animation:none;filter:drop-shadow(0 0 4px #f6d860)}}
 canvas.ico.grande{width:48px;height:48px}
 .inv3 .ranuras{display:grid;grid-template-areas:". a2 ." "b1 b2 b3" "c1 c2 c3" "d1 d2 d3";grid-template-columns:repeat(3,1fr);gap:8px}
