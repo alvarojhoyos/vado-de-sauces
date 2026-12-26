@@ -137,10 +137,10 @@ const lv=pj=>pj.nivel;
 // Dónde cuelga cada hoja en arte/arbol/sauce.png. rotulo: la punta de la rama [x,y] en %. hojas: [x,y,giro], de abajo arriba;
 // el giro apoya el rabillo de la hoja en la madera. Si cambia el dibujo del sauce, hay que volver a medirlas.
 const RAMAS_SAUCE={
- subclase:{rotulo:[9.7,12.5],hojas:[[35.3,53.3,110],[15.9,45.8,122],[19.4,31.9,12],[5.5,27.9,-116]]},
- clase:{rotulo:[35.3,1.2],hojas:[[32,44.3,181],[49.6,42,71],[30.3,32.4,223],[22.7,22,200],[46.9,21.8,34],[34.8,20.6,-111],[27.2,10.6,258],[41.8,8.7,8]]},
- codice:{rotulo:[71.2,1.2],hojas:[[56.5,49.8,125],[69,32,128],[53.8,29.9,-131],[76.6,25.4,58],[61.3,22.6,-122],[69.8,16.4,123],[52.6,12.6,-102],[63.2,7.1,181],[76.5,7,45]]},
- aprendidas:{rotulo:[90.3,15],hojas:[[65,54.4,149],[77.5,52,129],[86.4,46.7,122],[70.1,43.5,-168],[93.1,39.2,52],[60.3,38.9,-101],[77.2,36.1,-16],[86.4,31.6,147],[85.2,20.9,-170],[95.4,20.9,-51]]}};
+ subclase:{rotulo:[9.7,12.5],hojas:[[15.1,45.8,207],[30,36.5,-35],[14.4,30.6,-58],[5.4,18.2,-32]]},
+ clase:{rotulo:[35.3,1.2],hojas:[[32.8,44.9,181],[48.9,37,36],[43.6,27,59],[28,26.6,165],[21,18.4,200],[40.4,16.3,67],[27.1,6.7,258],[39.5,6.4,69]]},
+ codice:{rotulo:[71.2,1.2],hojas:[[55.5,49.8,125],[66.8,33.5,128],[54.5,29.7,-96],[69.2,24.5,8],[61,18.3,-52],[70.5,14.7,123],[53.2,11.7,242],[76.3,6.9,71],[63.8,6.5,181]]},
+ aprendidas:{rotulo:[90.3,15],hojas:[[66.3,53.1,149],[76.8,51.2,129],[85.5,45.9,65],[69.5,43.6,-168],[59.9,40.1,-101],[92.2,38.2,52],[75.8,34.3,-45],[84.6,30.7,182],[93.2,27.2,-165],[86.1,20.3,-63]]}};
 // Código de color: cada hoja lleva el de la clase de la que viene; las del códice, uno propio.
 const COLOR_CODICE="#f3e2b8",colorHoja=(pj,x)=>x.cod||x.tipo==="codice"?COLOR_CODICE:COLOR_DON[x.tipo==="hab"?HAB[x.id].c:x.k==="a:mas"?"":pj.clase]||"";
 function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=ramas.flatMap(r=>r.hojas);
@@ -157,11 +157,11 @@ function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=rama
  const colores=new Map([[COLOR_DON[pj.clase],CLASES[pj.clase].nombre]]);for(const x of todas){const c=x.tipo==="hab"&&!x.cod&&HAB[x.id].c;if(COLOR_DON[c])colores.set(COLOR_DON[c],CLASES[c].nombre)}
  if(pj.codice)colores.set(COLOR_CODICE,"Códice");
  const leyenda=`<p class="sauce-leyenda">${[...colores].map(([c,n])=>`<span style="--clase:${c}">${n}</span>`).join("")}</p>`;
- el.innerHTML=`<div class="puntos"><b>${pj.puntosHab}</b><span>punto${pj.puntosHab===1?"":"s"} de habilidad<br><small>Ganas 2 por cada nivel${brotan?` · ${brotan} hoja${brotan>1?"s pueden":" puede"} brotar`:""}</small></span></div>
-  <div class="arbol-zona"><div class="sauce-arbol">${leyenda}<div class="sauce-lienzo"><img class="sauce-dib" src="arte/arbol/sauce.png" alt="">
+ el.innerHTML=`<div class="arbol-zona"><div class="arbol-info"><div class="puntos"><b>${pj.puntosHab}</b><span>punto${pj.puntosHab===1?"":"s"} de habilidad<br><small>Ganas 2 por cada nivel${brotan?` · ${brotan} hoja${brotan>1?"s pueden":" puede"} brotar`:""}</small></span></div>
+  ${leyenda}<p class="nota">Las pasivas (hojas con un aro de puntos) siempre están activas. Todas las hojas, también las pasivas, tienen tres rangos y mejoran en cada uno: elige una para ver qué gana. Desde el nivel 25, las de clase y subclase que estén en rango III pueden evolucionar. Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p></div>
+  <div class="sauce-arbol"><div class="sauce-lienzo"><img class="sauce-dib" src="arte/arbol/sauce.png" alt="">
   ${ramas.map(dibujaRama).join("")}</div>${sobran(ramas)}</div>
-  <div class="hoja-detalle" aria-live="polite">${detalleHoja(pj,sel)}</div></div>
-  <p class="nota">Las pasivas (hojas con un aro de puntos) siempre están activas. Todas las hojas, también las pasivas, tienen tres rangos y mejoran en cada uno: elige una para ver qué gana. Desde el nivel 25, las de clase y subclase que estén en rango III pueden evolucionar. Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
+  <div class="hoja-detalle" aria-live="polite">${detalleHoja(pj,sel)}</div></div>`;
  el.querySelectorAll(".hoja-h").forEach(b=>{const x=todas.find(y=>y.k===b.dataset.k),c=b.querySelector("canvas");if(c)c.getContext("2d").drawImage(iconoHoja(x),0,0);
   b.onclick=()=>{selArbol=x.k;pintarArbol(el,pj,hecho);const d=el.querySelector(".hoja-detalle");if(innerWidth<=760&&d.scrollIntoView)d.scrollIntoView({block:"nearest"})}});
  el.querySelectorAll("[data-arb]").forEach(b=>b.onclick=()=>{const k=b.dataset.arb,id=k.slice(2);hecho(k[0]==="c"&&!tieneHoja(pj,id)?gastarCodice(pj,id):k[0]==="p"||CPAS[id]?gastarPasiva(pj,id):gastarHab(pj,id))});
