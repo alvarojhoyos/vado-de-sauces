@@ -56,7 +56,7 @@ ganados([
 
  {id:"vs_g_cor_cuentas",npc:"corvin",nv:4,si:gremio("z_sapos"),tema:"Corvin tiene un beneficio con tu nombre",
   dice:"Desde que despejaste el puente han pasado once carros. He sumado: te corresponde un uno por ciento de mi buen humor. En serio: hay quien ya se queja de las serpientes del junco. Un cliente que se queja es un cliente que todavía viene. Conservémoslo.",accion:"Gira el libro para que veas la suma. Está bien hecha.",gesto:"sonrie",enc:caza("serpiente",3,1,"Un cliente que se queja","Las serpientes del junco asustan a los carros en el Puente de Piedra. Corvin quiere que haya 3 menos."),
-  op:[["El uno por ciento, por adelantado","Tómalo: buenos días. …Vaya. Me ha salido sincero."],["¿Alguna vez no haces cuentas?","De noche. Pero entonces son las de mi padre, y no cuadran.",{rel:[["corvin",1,"Le preguntó por lo que no cuadra"]]},"triste"]],
+  op:[["El uno por ciento, por adelantado","Tómalo: buenos días. …Vaya. Me ha salido sincero, y todo."],["¿Alguna vez no haces cuentas?","De noche. Pero entonces son las de mi padre, y no cuadran.",{rel:[["corvin",1,"Le preguntó por lo que no cuadra"]]},"triste"]],
   pista:"Hay sapos en el Puente de Piedra y mis carros dan un rodeo de media jornada. Está en el tablón. Cada sapo me cuesta dinero."},
  {id:"vs_g_cor_perla",npc:"corvin",nv:7,si:lleva("perla_negra"),tema:"Corvin ha dejado de sonreír al ver tu perla",
   dice:"Eso es una perla negra. No la vendas aquí. No me la vendas ni a mí: te estaría robando. En la Casa Merlán teníamos una. Se vendió para pagar un invierno. Hay más en el Remanso, en manos de quien ya no las necesita.",accion:"Es la primera vez que no menciona una cifra.",gesto:"pensativo",enc:trae("perla_negra",1,2,"Para pagar un invierno","Corvin quiere devolver a su casa una perla negra como la que vendieron. Trae 1 del Remanso."),
@@ -76,7 +76,7 @@ ganados([
   op:[["¿Cuáles hice mal?","El segundo. Y el que casi te hace mal a ti."],["Comer en silencio","…",{rel:[["urga",2,"Comió con ella sin decir nada"]]},"sonrie"]],
   pista:"Lobos. Tablón. Yo los puse. Hazlo. Miro desde los árboles."},
  {id:"vs_g_urg_espino",npc:"urga",nv:9,si:fue("bosque_2"),tema:"Urga ha visto tus huellas en la Espesura",
-  dice:"Fuiste a la Espesura. Rodeaste el roble grande por la izquierda. Yo también. Hay espinosos. Crecen donde tocan leña verde. Lía quiere venir a verme allí y no sabe mirar al suelo. Quítalos antes.",accion:"Afila el hacha. Ya estaba afilada.",gesto:"serio",enc:caza("espinoso",3,1,"Mirar al suelo","Los espinosos cierran el sendero de la Espesura por donde Lía va a entrenar. Quita 3."),
+  dice:"Fuiste a la Espesura. Rodeaste el roble grande por la izquierda. Yo también. Hay espinosos. Crecen donde alguien ha cortado leña verde. Lía quiere venir a verme allí y no sabe mirar al suelo. Quítalos antes.",accion:"Afila el hacha. Ya estaba afilada.",gesto:"serio",enc:caza("espinoso",3,1,"Mirar al suelo","Los espinosos cierran el sendero de la Espesura por donde Lía va a entrenar. Quita 3."),
   op:[["Ella no lo sabrá","No. Bien. Tú entiendes."],["¿Es buena?","Mala. Se levanta rápido. Eso es más raro que ser buena.",{rel:[["lia",1,"Le quitó espinas del camino"],["urga",1,"Le preguntó por Lía"]]},"pensativo"]],
   pista:"El bosque tiene parte honda. Espesura. Si vas, veré por dónde pisas. Luego hablo contigo. O no."},
 

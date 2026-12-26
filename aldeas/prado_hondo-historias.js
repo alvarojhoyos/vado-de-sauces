@@ -221,7 +221,7 @@ HISTORIAS.push(
 
  {id:"ph_gaspar_espada",npc:"gaspar",arco:"ph_herreria",usaEnc:1,req:["ph_gaspar_bronce"],tema:"La espada sin terminar de Gaspar",
   c:S=>S.rel("gaspar")>=5,
-  esc:{inicio:{dice:"Siete años lleva esa espada en la pared. Le falta el filo. Bueno, le falta un acero que no tenga miedo de doblarse. Los hierros de marcar de los cuatreros son míos, de mis buenos tiempos. Con tres la termino.",accion:"Gaspar descuelga la espada y la sostiene como quien sostiene a un recién nacido.",gesto:"pensativo",
+  esc:{inicio:{dice:"Siete años lleva esa espada en la pared. Le falta el filo. Bueno, le falta un acero que no tenga miedo de doblarse. Los hierros de marcar que usan los cuatreros los forjé yo, en mis buenos tiempos. Con tres la termino.",accion:"Gaspar descuelga la espada y la sostiene como quien sostiene a un recién nacido.",gesto:"pensativo",
     op:[["Te traigo esos hierros",{rel:[["gaspar",2,"Prometió ayudarle a terminar su espada"]],enc:trae("hierro_marcar",3,3,"El filo que faltaba","Gaspar necesita 3 hierros de marcar para terminar su espada. Los llevan los cuatreros de la cañada.")},"si"],
      ["¿Y las herraduras?",{rel:[["gaspar",1,"Le preguntó por las herraduras"]]},"herr"]]},
    si:{dice:"Tres. Y luego te dejo ponerle nombre. No, el nombre se lo pongo yo. Pero te dejo opinar.",gesto:"sonrie",fin:1},
@@ -230,18 +230,18 @@ HISTORIAS.push(
 
  {id:"ph_quico_cuaderno",npc:"quico",arco:"ph_tumulos",busca:1,tema:"El cuaderno de Quico",aviso:"Quico ha cerrado la tienda a media mañana. Nunca cierra. Te está esperando.",
   c:hallo("ph_cuaderno"),
-  esc:{inicio:{dice:"Lo has encontrado. Se te nota en la cara. No voy a regatear. Nueve túmulos. Uno por cada letra de la dehesa. Si no pago, la compra una casa de Aurelia y aquí no vuelve a pastar una yegua del pueblo.",accion:"Quico tiene las manos sobre el mostrador. Por una vez, no te ofrece ninguna.",gesto:"triste",
+  esc:{inicio:{dice:"Lo has encontrado. Se te nota en la cara. No voy a regatear. Nueve túmulos. Cada uno paga un plazo de la dehesa. Si no pago, la compra una casa de Aurelia y aquí no vuelve a pastar una yegua del pueblo.",accion:"Quico tiene las manos sobre el mostrador. Por una vez, no te ofrece ninguna.",gesto:"triste",
     op:[["¿Por qué no pediste ayuda?",{rel:[["quico",1,"Le preguntó por qué no pidió ayuda"]],flag:"ph_quico_oyo"},"ayuda"],
      ["¿Qué cogiste de la última tumba?",{flag:"ph_quico_brida"},"brida"],
      ["Son los muertos de tus vecinos",{rel:[["quico",-1,"Le echó en cara lo de los túmulos"]],flag:"ph_quico_culpa"},"culpa"]]},
-   ayuda:{dice:"Porque soy el que ayuda. El que tiene de todo. ¿Quién le fía al que fía? Con Milo delante, además, que cree que mido diez palmos.",gesto:"triste",op:[["¿Y la última tumba?",{flag:"ph_quico_brida"},"brida"],["Aldara tiene que saberlo",{},"fin"]]},
+   ayuda:{dice:"Porque soy el que ayuda. El que tiene de todo. ¿Quién le presta a quien siempre presta a los demás? Con Milo delante, además, que cree que mido diez palmos.",gesto:"triste",op:[["¿Y la última tumba?",{flag:"ph_quico_brida"},"brida"],["Aldara tiene que saberlo",{},"fin"]]},
    brida:{dice:"Una brida. Estaba sola, en lo más hondo, en una tumba sin nombre. Al cogerla se oyó un relincho. Desde esa noche cabalgan. No la vendí. No pude. Tómala, si vas a bajar.",gesto:"nervioso",op:[["La devolveré yo",{rel:[["quico",2,"Se ofreció a devolver la brida"]],flag:"ph_brida"},"fin"],["Vendrás tú a devolverla",{rel:[["quico",1,"Le exigió dar la cara"]],flag:"ph_quico_cara"},"fin"]]},
    culpa:{dice:"Ya lo sé. Les volvía a poner las flores. Como si eso… Ya lo sé.",gesto:"triste",op:[["¿Y la última tumba?",{flag:"ph_quico_brida"},"brida"],["Aldara tiene que saberlo",{},"fin"]]},
    fin:{dice:"No voy a huir. ¿A dónde iría, con el carro roto? Haz lo que tengas que hacer. Pero deja que a Milo se lo cuente yo.",gesto:"asiente",fin:1}}},
 
  {id:"ph_milo_sabe",npc:"milo",arco:"ph_tumulos",busca:1,req:["ph_quico_cuaderno"],tema:"Milo ya lo sabe",aviso:"Milo está sentado en el banco de la plaza. No está midiendo nada.",
   c:S=>true,
-  esc:{inicio:{dice:"Quico me lo ha contado. Ya lo sabía. Lo sabía desde los cuatro palmos. ¿Sigue siendo mi hermano? ¿Sigue siéndolo?",accion:"La cuerda de nudos está en el suelo.",gesto:"triste",
+  esc:{inicio:{dice:"Quico me lo ha contado. Ya lo sabía. Lo supe cuando Milo midió las roderas. ¿Sigue siendo mi hermano? ¿Sigue siéndolo?",accion:"La cuerda de nudos está en el suelo.",gesto:"triste",
     op:[["Claro que sí. Las dos veces",{rel:[["milo",3,"Le dijo que Quico seguía siendo su hermano"]],flag:"ph_milo_si"},"si"],
      ["Eso lo decides tú, no lo que hizo él",{rel:[["milo",2,"Dejó que Milo decidiera sobre su hermano"]],flag:"ph_milo_decide"},"decide"],
      ["Ahora le toca pagar",{rel:[["milo",-1,"Le dijo que Quico tenía que pagar"]],flag:"ph_milo_paga"},"paga"]]},
@@ -257,7 +257,7 @@ HISTORIAS.push(
      ["Que pague con trabajo y se abra un túmulo a las visitas",{rel:[["aldara",2,"Propuso que Quico pagara con trabajo"],["quico",1,"Le dio una forma de repararlo"],["lino",1,"Logró que los túmulos se cuidaran"]],mundo:"ph_pactado",flag:"ph_final_pactar",evento:"Quico Trébol repara los túmulos con sus manos, y las visitas ayudan a pagar la dehesa."},"pactar"]]},
    devolver:{dice:"Sea. Mañana, en el corral, lo digo yo primero: lo mío y lo suyo. Será una feria pobre. Pero cada uno dormirá en su sitio.",gesto:"asiente",fin:1},
    callar:{dice:"Sea. Cierra la puerta al salir. …He cargado con esto desde primavera. Pensé que al compartirlo pesaría menos.",gesto:"triste",fin:1},
-   pactar:{dice:"Trabajo. A la vista de todos. Es más duro que una multa y más útil. Quico, dale la rienda. …La rienda, Quico. Aquí las promesas no se cierran con la mano.",gesto:"asiente",fin:1}}},
+   pactar:{dice:"Trabajo. A la vista de todos. Es más duro que una multa y más útil. Quico, dale la rienda. …La rienda, Quico. Aquí una promesa no se cierra con un apretón de manos, sino trabajando.",gesto:"asiente",fin:1}}},
 
  {id:"ph_quico_despues",npc:"quico",arco:"ph_tumulos",req:["ph_decidir"],tema:"Quico, después de todo",
   c:S=>true,
@@ -417,7 +417,7 @@ Object.assign(TEMAS_VIVOS,{
   {id:"v_quico_dehesa",tema:"La dehesa vecina",cita:"la dehesa",pregunta:"¿Por qué quieres comprar la dehesa?",si:S=>S.rel("quico")>=1||S.nivel>=5,v:[
    [D("devolver"),"Se la quedó la casa de Aurelia. Pero Aldara consiguió que las yeguas pasten hasta la primavera. Hasta la primavera hay tiempo. ¿No?","triste","Hasta la primavera. Estoy echando cuentas. Cuentas limpias, te lo juro."],
    [D("callar"),"Es nuestra. Firmé la última letra con la mano temblando. Le puse a Milo el nombre en el papel. No me atreví a poner el mío.","pensativo","A nombre de Milo. Así está mejor."],
-   [D("pactar"),"Dos letras pagadas con las visitas y la tercera con mi espalda. ¿Has cargado losas alguna vez? No lo hagas. ¿Trato?","rie","Me duele todo. Qué bien sienta."],
+   [D("pactar"),"Dos plazos pagados con las visitas y el tercero con mi espalda. ¿Has cargado losas alguna vez? No lo hagas. ¿Trato?","rie","Me duele todo. Qué bien sienta."],
    [0,"Porque si la compra alguien de fuera, pone una valla. Y un pueblo de caballos con una valla en medio es un pueblo de burros.","serio","Una valla. No me lo quito de la cabeza."]]}],
  jara:[
   {id:"v_jara_yegua",tema:"La yegua blanca",cita:"la yegua blanca",pregunta:"¿Cómo va lo de la yegua blanca?",si:S=>S.mia("ph_jara_yegua"),v:[

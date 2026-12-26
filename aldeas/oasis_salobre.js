@@ -23,7 +23,7 @@
   mano:"El padre Simún sostiene el cuenco para <b>{nombre}</b> y no lo suelta hasta la última gota.<br>\"Que Aurel no te quite la sed. Que te enseñe a compartirla.\"",
   otros:"Nadir, Coral y Tuerca también recibieron su Don hoy."},
  bienvenida:{npc:"tuerca",lineas:[
-  "—¡{nombre}! ¡{clase}! ¿A ti también te ha sabido rara el agua? La de mar, no. La otra. …Da igual. ¡Tenemos Don!",
+  "—¡{nombre}! ¡Te ha tocado {clase}! ¿A ti también te ha sabido rara el agua? La de mar, no. La otra. …Da igual. ¡Tenemos Don!",
   "—Coral ya va hacia el gremio. Nadir también, pero contando por el camino cómo le ganó a un gnoll. No le ganó a un gnoll.",
   "—Es la casa blanca con toldo azul, arriba a la izquierda. Iven apunta a los nuevos. Si te ofrece un vaso de agua, dile que sí. ¡Siempre se dice que sí!"]},
  companeroHistoria:"tuerca",
