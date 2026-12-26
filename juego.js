@@ -640,7 +640,7 @@ const FAVOR_HECHO=id=>{const R=E.relaciones[id]||{};return R.favor||(R.recuerdos
 // ---------- Grupos: hasta 4 contando al líder; el tamaño crece con el nivel (5→2, 10→3, 15→4) ----------
 const TAM_GRUPO_MAX=4; // los compañeros de historia los decide Alvaro (companeroHistoria en la ficha de la aldea natal)
 // Lo que ganan los enemigos, [Vida, daño], por cada compañero: un jugador pesa más que un vecino, que pega y aguanta menos. Medido con herramientas/simular_grupo.js (niveles 1 a 20).
-const ESCALA_NPC={todos:[.7,.4],juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]},ESCALA_JUG={todos:[1,.6],juncia:[1,1],engendro:[1,.8],cierzo:[1.3,1],llavero:[1.3,1]};
+const ESCALA_NPC={todos:[.7,.4],juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]},ESCALA_JUG={todos:[1,.72],juncia:[1,1.1],engendro:[1,.9],cierzo:[1.3,1],llavero:[1.3,1],pico_pelado:[1,1],capitan_peaje:[1,1],sierpe_esclusa:[1,1]};
 // Ajusta Vida y daño del enemigo a los compañeros que hay ahora. m.esc = lo ya aplicado, así que se puede repetir cuando entra alguien o llegan refuerzos.
 function escalarGrupo(m,alis){alis=alis.filter(a=>!a.mascota); // la mascota no hace más fuertes a los enemigos
  const e=[1,1],x=m.esc||e;m.esc=alis.reduce((s,a)=>{const T=a.hum?ESCALA_JUG:ESCALA_NPC,[v,d]=T[m.esp]||T.todos;return[s[0]+v,s[1]+d]},e);

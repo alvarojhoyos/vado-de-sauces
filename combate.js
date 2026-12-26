@@ -48,7 +48,7 @@ const HAB={
  rafaga_sobrenatural:{c:"brujo",n:7,nombre:"Tres saetas",r:"P",g:"mana",p:7,t:"Sombra",golpes:3},
  hambre_del_vacio:{c:"brujo",n:10,nombre:"Hambre del pozo",r:"R",g:"mana",p:10,t:"Sombra",todos:1,est:["Ralentizado",30]},
  curar_heridas:{c:"clerigo",n:1,nombre:"Calor de la Llama",r:"C",g:"mana",cura:15},
- llama_sagrada:{c:"clerigo",n:1,nombre:"Llama Quieta",r:"C",g:"mana",p:12,t:"Luz",nofalla:1},
+ llama_sagrada:{c:"clerigo",n:1,nombre:"Llama Quieta",r:"C",g:"mana",p:14,t:"Luz",nofalla:1},
  bendicion:{c:"clerigo",n:3,nombre:"Favor de Aurel",r:"C",g:"mana",protege:1},
  palabra_de_curacion:{c:"clerigo",n:5,nombre:"Susurro de la Llama",r:"P",g:"mana",cura:15,prio:1},
  guardian_espiritual:{c:"clerigo",n:7,nombre:"Cirios guardianes",r:"P",g:"mana",p:12,t:"Luz",todos:1},
@@ -269,7 +269,11 @@ const BARRA=100,BARRA_PRIO=10,BARRA_EXP=.7,CUBRIRSE=.15;
 // La Velocidad se mide contra la normal de cada tipo: la de los personajes no sube sola con el nivel y la de las criaturas sí.
 // Sin esto, una criatura normal de nivel 20 atacaría casi cuatro veces por cada turno tuyo.
 const velNormal=c=>c.pj?11:(7+1.5*(c.N-1)+.15*(2*c.N+4))*(1+.1/3);
-const ritmo=c=>Math.pow(clamp(vel(c)/velNormal(c),.4,3),BARRA_EXP);
+// Las clases rápidas ganan Velocidad en cada nivel (bardo, explorador, hechicero, monje y pícaro) y llegaban a actuar el doble que las demás.
+// Lo que un personaje tiene por encima de lo normal cuenta menos, con tope; las mejoras y frenos de combate siguen valiendo igual que antes.
+const BARRA_PJ_EXP=.3,BARRA_PJ_TOPE=1.4;
+const ritmo=c=>{if(!c.pj)return Math.pow(clamp(vel(c)/velNormal(c),.4,3),BARRA_EXP);
+ const r=c.a.vel/velNormal(c),propio=r>1?Math.min(BARRA_PJ_TOPE,Math.pow(r,BARRA_PJ_EXP)):Math.pow(Math.max(.4,r),BARRA_EXP);return propio*Math.pow(clamp(vel(c)/c.a.vel,.4,3),BARRA_EXP)};
 const enBarra=C=>[C.pj,...(C.alis||[]),...C.enem].filter(c=>c.vida>0&&!c.fuera);
 // Avanza la barra hasta que alguien llega al final y lo devuelve.
 function avanzarBarra(C,rnd){let elegido=null,dt=Infinity;
