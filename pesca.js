@@ -396,26 +396,32 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   let m=E.min+reloj2;if(mjActivo())for(const z of E.multi.miembros)if(z.jid!==E.multi.jid&&mjViva(z.jid))m=Math.max(m,MJ.rem[z.jid].min);
   const g=m-E.min;if(g>=2){reloj2=0;pasar(Math.min(g,Math.max(15,g/4)));if(esNoche()!==noche){noche=!noche;fondo=fondoPesca(noche)}}};
  const cierraLance=()=>{const r=reloj2+(mjActivo()?0:V.presup||0);reloj2=0;V.presup=0;if(r>0)pasar(r)};
- // La primera vez (y cuando se pida) se enseña la pelea dibujada: qué hace el pez y qué botón va con cada cosa.
- const faseTuto=()=>{V.fase="tuto";V.C=null;pintarBarras();
-  di(`<h4>Cómo se pesca</h4><p><b>1.</b> Elige cebo y lanza. <b>2.</b> Cuando el corcho se hunda, pulsa <b>¡Tirar!</b> <b>3.</b> Mira al pez y deja puesto el botón que toca; no hace falta mantenerlo apretado. <b>Cuanto antes respondas, más se cansa el pez y más aprendes.</b> Si tardas, se recupera y se lleva sedal.</p><p class="nota">Botones con el ratón o el dedo, flechas o W A S D, o el mando. Si la tensión se llena, el sedal se rompe; si se vacía, el pez puede soltarse. Ganas cuando lo traes hasta la orilla.</p>`);
-  menu(boton("vale","Entendido","✔",1),()=>{E.pj.tutoPesca=1;guardar();faseCebo()})};
- // Cuatro viñetas animadas, con los mismos gestos que hace el pez en la pelea.
- const pintaTuto=t=>{x.fillStyle="rgba(10,18,30,.55)";x.fillRect(0,0,640,360);x.textAlign="center";const I=dibujoPez("carpa");
-  [["descansa","Se queda quieto","↑ Tirar"],["tira","Tira y se aleja","← Soltar"],["fondo","Se hunde","↓ Bajar"],["lado","Se va de lado","→ Ladear"]].forEach(([h,que,con],i)=>{const cx=84+i*157,y0=52;
-   x.fillStyle="#2f6a9c";x.fillRect(cx-72,y0,144,150);x.strokeStyle="#d8b45a";x.lineWidth=2;x.strokeRect(cx-72,y0,144,150);
-   x.save();x.beginPath();x.rect(cx-71,y0+1,142,148);x.clip();
-   let ax=cx,ay=y0+72,rot=0,giro=1,ola=3,amp=3;
-   if(h==="descansa")ay+=Math.sin(t*2)*2;
-   if(h==="tira"){giro=-1;ola=26;amp=11;ax+=8+Math.sin(t*26)*6;x.fillStyle="#e8f8ff";for(let k=0;k<6;k++){const q=(t*3+k/6)%1;x.globalAlpha=.8*(1-q);x.fillRect(ax-40-q*40,ay-18+(k%3)*15,18,3)}x.globalAlpha=1}
-   if(h==="fondo"){giro=-1;rot=1.05;ola=16;amp=8;ay=y0+72+((t*.7)%1)*48;gotas(ax+8,ay-22,10,36,t*.8)}
-   if(h==="lado"){const o=Math.sin(t*4.6);ay+=o*44;giro=Math.cos(t*4.6)>0?1:-1;rot=.35*Math.cos(t*4.6)*giro;ola=14;amp=7}
-   x.translate(ax,ay);x.rotate(rot);x.scale(giro,1);nada(I,88,44,t*ola,amp);x.restore();
-   x.font="700 14px 'Alegreya Sans',sans-serif";x.fillStyle="#fff";x.fillText(que,cx,y0+168);
-   x.fillStyle="#f0c860";x.fillRect(cx-58,y0+178,116,30);x.fillStyle="#2a1c10";x.font="700 17px 'Cinzel',serif";x.fillText(con,cx,y0+199)});
-  x.textAlign="start"};
+ // Un solo dibujo animado: cada columna sube y baja como un cuerpo que nada, más cuanto más cerca de la cola.
+ const nada=(I,w,h,fase,amp,arco=0,g=x)=>{const n=24,sw=I.width/n,dw=w/n;for(let i=0;i<n;i++){const u=i/(n-1),dy=Math.sin(fase-u*4.2)*amp*u*u+arco*Math.sin(u*Math.PI);g.drawImage(I,i*sw,0,sw,I.height,-w/2+i*dw,-h/2+dy,dw+.6,h)}};
+ // Ayuda: una pantalla fija (ayuda.js) con lo que se ve y lo que se puede hacer. Sale sola la primera vez (pj.tutos.pesca)
+ // y se vuelve a abrir con «H»; mientras está, la pesca no avanza.
+ const vista=h=>(g,w,al)=>{const I=dibujoPez("carpa"),cx=w/2,cy=al/2,espuma=(px,py,an)=>{g.fillRect(px,py,an,3)};
+  g.fillStyle="#2f6a9c";g.fillRect(0,0,w,al);g.fillStyle="#d8f0ff";g.globalAlpha=.35;espuma(14,18,26);espuma(150,98,34);espuma(60,108,18);g.globalAlpha=1;
+  g.save();g.translate(cx,cy);
+  if(h==="descansa")nada(I,100,50,0,3,0,g);
+  if(h==="tira"){g.translate(22,0);g.scale(-1,1);nada(I,104,50,1.6,12,0,g)}
+  if(h==="fondo"){g.translate(0,12);g.rotate(1.05);g.scale(-1,1);nada(I,92,46,1.6,9,0,g)}
+  if(h==="lado"){g.rotate(-.3);nada(I,100,50,1.6,8,12,g)}
+  g.restore();g.fillStyle="#e8f8ff";
+  if(h==="tira")for(let k=0;k<5;k++){g.globalAlpha=1-k*.15;espuma(36-k*6,cy-20+k*10,24)}
+  if(h==="fondo")for(let k=0;k<6;k++){g.globalAlpha=1-k*.13;g.fillRect(cx+14+(k%2)*10,cy-12-k*7,4,4)}
+  if(h==="lado")for(const d of[-1,1]){g.globalAlpha=.9;for(let k=0;k<3;k++){g.fillRect(cx-4+k*3,cy+d*(34+k*7),8,3)}g.beginPath();g.moveTo(cx+4,cy+d*58);g.lineTo(cx-6,cy+d*48);g.lineTo(cx+14,cy+d*48);g.fill()}
+  g.globalAlpha=1};
+ const abrirAyuda=()=>{if(V.ayuda||JP.pausa())return;const visto=E.pj.tutos&&E.pj.tutos.pesca;
+  V.ayuda=pantallaAyuda(d.querySelector(".esc-caja"),{titulo:"Cómo se pesca",
+   intro:"Elige cebo y lanza. Cuando el corcho se hunda, pulsa <b>¡Tirar!</b> Después mira al pez y deja puesto el botón que toca; no hace falta mantenerlo apretado.",
+   tarjetas:[["descansa","Tirar","↑","<b>Se queda quieto.</b> Tráelo hacia ti."],["tira","Soltar","←","<b>Tira y se aleja.</b> Dale sedal."],["fondo","Bajar","↓","<b>Se hunde.</b> Baja la caña."],["lado","Ladear","→","<b>Se va de lado.</b> Apártalo ladeando la caña."]].map(([h,nombre,tecla,texto])=>({nombre,tecla,texto,dibuja:vista(h)})),
+   nota:"Si respondes pronto, el pez se cansa más y aprendes más. Si tardas, se repone y se lleva sedal. <b>Tensión</b>: si se llena, el sedal se rompe; si se vacía, puede soltarse. <b>Sedal</b>: ganas cuando llega a cero. <b>Anzuelo</b>: si se acaba, el pez se va. Teclas: flechas, W A S D o 1-4. Mando: cruceta o botones en la misma dirección.",
+   boton:visto?"Volver a la pesca":"¡A pescar!"},
+  ()=>{V.ayuda=null;if(!visto){(E.pj.tutos=E.pj.tutos||{}).pesca=1;guardar()}})};
+ d.querySelector(".esc-caja").append(botonAyuda(abrirAyuda));
  const faseCebo=()=>{V.fase="cebo";V.C=null;pintarBarras();if(quedan()<=0)return cerrar();
-  di(`<h4>Elige el cebo</h4><p>${esc(CEBOS[V.cebo][1])}</p><p class="nota"><button class="sec" id="pzComo">Cómo se pesca</button></p>`);q("pzComo").onclick=()=>{if(!JP.pausa())faseTuto()};
+  di(`<h4>Elige el cebo</h4><p>${esc(CEBOS[V.cebo][1])}</p>`);
   if(V.cebo!=="migas"&&!tiene(V.cebo))V.cebo="migas";
   menu(Object.entries(CEBOS).filter(([k])=>k==="migas"||tiene(k)).map(([k,[t]],i)=>`<button data-k="${k}"><i>${icoPesca(k,k==="migas"?"●":k.startsWith("cebo_")?"◆":"∿")}</i>${t}${k==="migas"?"":` ×${tiene(k)}`}${i<9?`<kbd>${i+1}</kbd>`:""}</button>`).join(""),k=>{V.cebo=k;lanzar()});
   q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onmouseenter=b.onfocus=()=>di(`<h4>${esc(CEBOS[b.dataset.k][0])}</h4><p>${esc(CEBOS[b.dataset.k][1])}</p>`))};
@@ -424,13 +430,13 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   u.n++;V.presup=PESCA_MIN;guardar();V.fase_dia=fase(fecha(E.min).h);V.cana=laCana()||CANAS.cana_pescar;V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:E.mapa,fase:V.fase_dia,cebo:V.cebo,clima:typeof climaAqui==="function"?climaAqui(E):null,cana:V.cana,suerte:typeof bonoSuerte==="function"?bonoSuerte(E.pj):0,tiene:E.peces||{}});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
   pintarBarras();di("<h4>Esperas…</h4>");
   menu(`<button data-k="tirar" class="pz-tirar"><i>↑</i>¡Tirar!<kbd>Espacio</kbd></button>`,tirar)};
- const tirar=()=>{if(V.fase==="pica"){V.C=PescaMotor.crear(V.pez,{nivel:nivel(),fue:atrFinal(E.pj,"fue"),des:atrFinal(E.pj,"des"),per:atrFinal(E.pj,"per"),noche:V.fase_dia==="noche",cana:V.cana,masa:V.cebo==="masa"},V.t<.8);V.C.fuerza*=1-((talentoSauce(E.pj)||{}).pesca||0);V.fase="duelo";V.fx.push({t:"agua",x:xPez(),v:1});faseDuelo()}
+ const tirar=()=>{if(V.ayuda)return;if(V.fase==="pica"){V.C=PescaMotor.crear(V.pez,{nivel:nivel(),fue:atrFinal(E.pj,"fue"),des:atrFinal(E.pj,"des"),per:atrFinal(E.pj,"per"),noche:V.fase_dia==="noche",cana:V.cana,masa:V.cebo==="masa"},V.t<.8);V.C.fuerza*=1-((talentoSauce(E.pj)||{}).pesca||0);V.fase="duelo";V.fx.push({t:"agua",x:xPez(),v:1});faseDuelo()}
   else if(V.fase==="espera"){if(V.pronto++)return acabar("Tiras otra vez antes de tiempo y el pez se asusta.");V.t=0;V.espera=2+Math.random()*3;V.amago=-1;di("<h4>Demasiado pronto</h4><p>El corcho solo temblaba. El pez sigue cerca: espera a que se hunda. Si vuelves a adelantarte, se irá.</p>")}};
  // La pelea va en vivo: sin turnos ni frases. Se mira lo que hace el pez y se deja puesto el botón que toca.
  const faseDuelo=()=>{const C=V.C;V.acc=null;V.tAcc=0;d.classList.add("duelo");pintarBarras();
   di("");
   menu(Object.entries(ACC_PESCA).map(([k,[t,,ic]])=>`<button data-k="${k}" class="pz-acc" aria-pressed="false"><i>${ic}</i>${t}<kbd>${ic}</kbd></button>`).join(""),jugar)};
- const jugar=k=>{if(V.fase!=="duelo")return;V.acc=k;q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k))};
+ const jugar=k=>{if(V.fase!=="duelo"||V.ayuda)return;V.acc=k;q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k))};
  const avanza=dt=>{const C=V.C,fin=PescaMotor.paso(C,V.acc,dt);V.tBar=(V.tBar||0)+dt;
   if(!fin){if(V.tBar>.12){V.tBar=0;pintarBarras()}return}
   d.classList.remove("duelo");if(fin==="pescado")pescado();else acabar(FIN_PESCA[fin])};
@@ -446,29 +452,28 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   di(`<h4>${bien?"¡Lo tienes!":"Se escapó"}</h4><p>${esc(t)}</p>${n?"":'<p class="nota">Aquí ya no pica nada más hoy. Mañana volverán.</p>'}`);
   menu((n?boton("otra","Lanzar otra vez","↻",1):"")+boton("salir","Dejar de pescar","➜",n?2:1,"sec"),k=>{V.muestra=null;k==="otra"?faseCebo():cerrar()})};
  // ya = entra en un combate: la ventana se quita en el acto y no toca nada más.
- const cerrar=ya=>{if(!V.vivo)return;V.vivo=false;const aMedias=!["cebo","fin","tuto"].includes(V.fase);PESCA=null;removeEventListener("keydown",tecla,true);MJ.act="";MJ.actT=0;JP.bloquear(null);
+ const cerrar=ya=>{if(!V.vivo)return;V.vivo=false;const aMedias=!["cebo","fin"].includes(V.fase);PESCA=null;removeEventListener("keydown",tecla,true);MJ.act="";MJ.actT=0;JP.bloquear(null);
   if(ya)d.remove();else{d.classList.add("sale");setTimeout(()=>d.remove(),350)}
   cierraLance();if(aMedias)registrar("Dejas el lance a medias y el pez se va.");guardar();actualizarHUD()};
  V.cerrar=cerrar;q("pzSalir").onclick=()=>{if(!JP.pausa())cerrar()};
  const tecla=e=>{if(JP.pausa()||e.ctrlKey||e.altKey||e.metaKey||e.target.closest&&e.target.closest("input,textarea,#cbBar"))return;
-  if(e.code==="Escape"){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)cerrar();return}
+  if(e.code==="Escape"&&!V.ayuda){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)cerrar();return}
   const n=+e.key,esp=e.code==="Space"||e.code==="Enter"||e.code==="KeyE",l=q("pzMenu").querySelectorAll("[data-k]");
   if(V.fase==="duelo"){const k=TECLA_PESCA[e.code];if(k){e.preventDefault();e.stopImmediatePropagation();jugar(k)}return}
-  if(V.fase==="tuto"&&esp){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&l[0])l[0].click();return}
+  if(V.ayuda){if(["Escape","Enter","Space","KeyH"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)V.ayuda.cerrar()}else if(+e.key){e.preventDefault();e.stopImmediatePropagation()}return}
+  if(e.code==="KeyH"){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)abrirAyuda();return}
   if(["lanza","espera","pica"].includes(V.fase)){if(esp||n===1){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)tirar()}return}
   if(n>=1&&l[n-1]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!l[n-1].disabled)l[n-1].click()}};
  addEventListener("keydown",tecla,true);
  const xPez=()=>V.C?Math.min(560,235+V.C.dist*24):400;
  const cuadro=now=>{if(!V.vivo&&!d.isConnected)return;requestAnimationFrame(cuadro);const dt=Math.min(.1,(now-antes)/1000);antes=now;
-  if(V.vivo&&!JP.pausa()){correReloj(dt);V.t=(V.t||0)+dt;
+  if(V.vivo&&!JP.pausa()&&!V.ayuda){correReloj(dt);V.t=(V.t||0)+dt;
    if(V.fase==="lanza"&&V.t>.7){V.fase="espera";V.t=0;V.fx.push({t:"agua",x:400,v:.6})}
    else if(V.fase==="espera"&&V.t>=V.espera){V.fase="pica";V.t=0;V.fx.push({t:"agua",x:400,v:1});di("")}
    else if(V.fase==="pica"&&V.t>(PECES[V.pez].m==="ladron"?.95:1.8))acabar("Tardas en tirar: el pez se lleva el cebo.");
    else if(V.fase==="duelo")avanza(dt)}
-  pinta(now/1000,dt)};
+  if(!V.ayuda||!V.pintado){pinta(now/1000,dt);V.pintado=1}};
  const gotas=(px,py,n,abre,t,col="#e8f8ff")=>{x.fillStyle=col;for(let i=0;i<n;i++){const k=(t*1.7+i/n)%1;x.globalAlpha=1-k;x.fillRect(px+(ruido(i,3,7)-.5)*abre,py-k*34,3,3)}x.globalAlpha=1};
- // Un solo dibujo animado: cada columna sube y baja como un cuerpo que nada, más cuanto más cerca de la cola.
- const nada=(I,w,h,fase,amp,arco=0)=>{const n=24,sw=I.width/n,dw=w/n;for(let i=0;i<n;i++){const u=i/(n-1),dy=Math.sin(fase-u*4.2)*amp*u*u+arco*Math.sin(u*Math.PI);x.drawImage(I,i*sw,0,sw,I.height,-w/2+i*dw,-h/2+dy,dw+.6,h)}};
  // Efectos del agua dibujados (tira de 4 cuadros, pesca_fx_<nombre>.png); sin el dibujo se usa el de código.
  const efecto=(n,px,py,t,w=72,giro=1)=>{const I=ARTE["pesca_fx_"+n];if(!I)return;const f=Math.floor(t*10)%4,sw=I.width/4;x.save();x.translate(px,py);x.scale(giro,1);x.drawImage(I,f*sw,0,sw,I.height,-w/2,-w/2,w,w);x.restore()};
  // El pez: lo que hace se ve en el cuerpo, en el agua y en el sedal. Devuelve dónde tiene la boca.
@@ -495,7 +500,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   if(C.chispa>0){x.strokeStyle="#ffe860";x.lineWidth=2;for(let i=0;i<5;i++){const a=i*1.26+t*9;x.beginPath();x.moveTo(ax+Math.cos(a)*30,ay+Math.sin(a)*18);x.lineTo(ax+Math.cos(a+.3)*52,ay+Math.sin(a+.3)*30);x.lineTo(ax+Math.cos(a)*64,ay+Math.sin(a)*40);x.stroke()}}
   if(V.acc){const bien=PescaMotor.BUENA[C.hace]===V.acc;if(bien)gotas(ax,ay-24,7,80,t*.9,"#a8f070")}
   return[ax-(giro>0?52:-52)*Math.cos(rot),ay-(giro>0?0:-52*Math.sin(rot))]};
- const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const C=V.C;if(V.fase==="tuto")return pintaTuto(t);
+ const pinta=(t,dt)=>{x.setTransform(2,0,0,2,0,0);x.drawImage(fondo,0,0);const C=V.C;
   x.globalAlpha=.3;x.fillStyle="#d8f0ff";for(let i=0;i<26;i++){const y=132+i*8;x.fillRect((ruido(i,1,9)*640+t*(8+i))%680-40+(y>196?120:0),y,10+i,2)}x.globalAlpha=1;
   const ten=C?C.tension/100:0,px=112,pie=262,s=1.5,acc=C?V.acc:null,cana=V.cana&&V.cana.id||(laCana()||{}).id||"cana_pescar";
   // la caña enseña el botón puesto: arriba y atrás al tirar, suelta al soltar, casi en el agua al bajar, tumbada al ladear
@@ -522,7 +527,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   if(ten>.7){x.strokeStyle="#e0402c";x.lineWidth=10;x.globalAlpha=(ten-.7)*2.4*(.6+.4*Math.sin(t*14));x.strokeRect(5,5,630,350);x.globalAlpha=1}
   V.fx=V.fx.filter(f=>(f.v-=dt*1.3)>0);V.fx.forEach(f=>{x.fillStyle="#e8f8ff";x.globalAlpha=Math.min(1,f.v);const k=1-f.v;for(let i=0;i<12;i++){const a=i/11*Math.PI;x.fillRect(f.x+Math.cos(a)*k*46,212-Math.sin(a)*(k*50-k*k*34),3,3)}x.globalAlpha=1});
   if(V.muestra){const I=dibujoPez(V.muestra);x.fillStyle="rgba(20,14,6,.55)";x.beginPath();x.ellipse(370,130,130,72,0,0,7);x.fill();x.drawImage(I,274,82+Math.sin(t*3)*3,192,96)}};
- E.pj.tutoPesca?faseCebo():faseTuto();requestAnimationFrame(cuadro)}
+ faseCebo();if(!(E.pj.tutos&&E.pj.tutos.pesca))abrirAyuda();requestAnimationFrame(cuadro)}
 if(typeof window!=="undefined"&&typeof OBJ!=="undefined"){const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="pescar"?abrirPesca(o,c):ue?ue(o,c):undefined}
 
 // ---------- libro de peces: segunda parte del Bestiario ----------

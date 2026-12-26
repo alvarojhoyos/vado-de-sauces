@@ -41,8 +41,9 @@ await usar();await foto('0-sin-cana');ok(await p.evaluate(()=>!PESCA&&/necesitas
 await p.evaluate(()=>_dbg.cerrarModal());
 ok(await p.evaluate(()=>TIENDAS.almacen.vende(_dbg.E.pj).some(i=>i.id==="cana_pescar")&&_dbg.E.pj.cobre>=20),'el almacén vende la caña y se puede pagar con el dinero inicial');
 await p.evaluate(()=>{const v=_dbg.E.pj.inventario;v.push(consumible("cana_pescar"),consumible("lombrices",5))});
-await usar();await p.waitForSelector('#pzMenu [data-k=vale]');await p.waitForTimeout(700);await foto('0-tutorial');ok(await p.evaluate(()=>PESCA.fase==="tuto"),'la primera vez sale el tutorial');await p.keyboard.press('1');await p.click('#pzComo');await p.keyboard.press('1');await p.keyboard.press('Escape');await p.waitForTimeout(500);
-const min0=await p.evaluate(()=>_dbg.E.min);await usar();await p.waitForSelector('#pzMenu [data-k=lombrices]');ok(await p.evaluate(()=>PESCA.fase==="cebo"),'la segunda vez ya no sale');await foto('1-cebo');await p.keyboard.press('2');
+await usar();await p.waitForSelector('.ayuda-juego');await p.waitForTimeout(500);await foto('0-tutorial');ok(await p.evaluate(()=>PESCA.ayuda&&document.querySelectorAll('.ayuda-tarjetas article').length===4),'la primera vez sale la ayuda con los cuatro gestos');await p.keyboard.press('Enter');ok(await p.evaluate(()=>PESCA&&!PESCA.ayuda&&PESCA.fase==="cebo"),'se cierra y queda el cebo');
+await p.keyboard.press('h');ok(await p.locator('.ayuda-juego').count()===1,'H la vuelve a abrir');await p.keyboard.press('Escape');ok(await p.evaluate(()=>PESCA&&!PESCA.ayuda),'Esc cierra solo la ayuda');await p.keyboard.press('Escape');await p.waitForTimeout(500);
+const min0=await p.evaluate(()=>_dbg.E.min);await usar();await p.waitForSelector('#pzMenu [data-k=lombrices]');ok(await p.evaluate(()=>PESCA.fase==="cebo"&&!PESCA.ayuda),'la segunda vez ya no sale sola');await foto('1-cebo');await p.keyboard.press('2');
 await p.waitForFunction(()=>PESCA.fase==="espera");await foto('2-espera');await p.waitForFunction(()=>PESCA.fase==="pica",null,{timeout:15000});await p.evaluate(()=>{PESCA.pez="perca"});await foto('3-pica');await p.keyboard.press('Space');
 // se juega mirando al pez y pulsando la tecla que toca, igual que una persona
 const TEC={tirar:'ArrowUp',soltar:'ArrowLeft',bajar:'ArrowDown',ladear:'ArrowRight'};let i=0,antes='';const visto=new Set;

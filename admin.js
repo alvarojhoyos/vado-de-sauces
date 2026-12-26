@@ -80,7 +80,7 @@ function crearAdmin(J,aspecto){
   const elige=PescaMotor.elegirPez;PescaMotor.elegirPez=(x,r)=>o.pez||elige(x,r);cierra=()=>PescaMotor.elegirPez=elige;
   const pescar=()=>{if(PESCA)PESCA.cerrar(true);p.querySelectorAll("#escena").forEach(x=>x.remove());usarAldea(aldeaDeMapa(o.mapa));E.mapa=o.mapa;ponHora(o.hora);oficioUtil.oficio(E,"pesca").xp=6*(o.of-1)**2;J.ponMapa(MAPAS[o.mapa]);
    for(const id of["cana_pescar","lombrices","carne_cangrejo"]){const it=pj.inventario.find(i=>i.id===id);it?it.n=99:pj.inventario.push(itemBib(id,99))}
-   pj.tutoPesca=1;abrirPesca(MAPAS[o.mapa].objs.find(x=>x.usar==="pescar"),{E,k:"prueba",aviso:J.aviso})};
+   (pj.tutos=pj.tutos||{}).pesca=1;abrirPesca(MAPAS[o.mapa].objs.find(x=>x.usar==="pescar"),{E,k:"prueba",aviso:J.aviso})};
   for(const[id,k]of[["peMapa","mapa"],["peHora","hora"],["peOf","of"],["pePez","pez"]])$(id).onchange=e=>{o[k]=e.target.value;if(PESCA)pescar()};
   $("peIr").onclick=pescar},
  forja(){const o=ABRIR.forja.o=ABRIR.forja.o||{of:"30",pza:"espada|"},mats=new Set([...bibMateriales()]),propios=pj.inventario;
