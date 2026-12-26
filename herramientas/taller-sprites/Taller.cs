@@ -285,6 +285,8 @@ partial class Ventana : Form {
     }
 
     [STAThread] static int Main(string[] a) {
+        // Con la ventana abierta, lo que toca estado.json lo hace ella: si lo escribe otra copia, la ventana lo pisa con lo que tiene en memoria.
+        if (a.Length > 0 && (a[0] == "--recortar" || a[0] == "--aprobar") && Ordenes.Abierto()) { Ordenes.Pasar(AppDomain.CurrentDomain.BaseDirectory, a); return 0; }
         if (a.Length == 4 && a[0] == "--recortar") { // --recortar <id> <imagen> <carpeta>: solo el recorte, para pruebas
             var t = new Taller { Carpeta = a[3] }; t.Leer(); var x = t.Por[a[1]]; Directory.CreateDirectory(Path.GetDirectoryName(t.Original(x))); if (Path.GetFullPath(a[2]) != Path.GetFullPath(t.Original(x))) File.Copy(a[2], t.Original(x), true); t.Recortar(x); t.Guardar(); Console.WriteLine(x.Est + ": " + x.Nota); return 0;
         }

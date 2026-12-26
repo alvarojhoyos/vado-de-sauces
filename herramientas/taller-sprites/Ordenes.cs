@@ -12,11 +12,13 @@ static class Ordenes {
     [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int como);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    public static bool Abierto() { Mutex m; if (!Mutex.TryOpenExisting("TallerSpritesEredia", out m)) return false; m.Dispose(); return true; }
     static string Dir(string casa) { return Path.Combine(casa, "ordenes"); }
 
     /// Deja los argumentos en un archivo, uno por línea. Las rutas van completas.
     public static string Enviar(string casa, string[] a) {
         var l = a.ToArray(); for (int i = 0; i + 1 < l.Length; i++) if (l[i] == "--tanda") l[i + 1] = Path.GetFullPath(l[i + 1]);
+        if (l.Length == 4 && l[0] == "--recortar") l[2] = Path.GetFullPath(l[2]);
         Directory.CreateDirectory(Dir(casa)); var f = Path.Combine(Dir(casa), DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + "-" + Guid.NewGuid().ToString("N").Substring(0, 4));
         File.WriteAllLines(f + ".nuevo", l, new UTF8Encoding(false)); File.Move(f + ".nuevo", f + ".txt"); return f + ".txt";
     }
@@ -53,10 +55,17 @@ partial class Ventana {
         foreach (var a in Ordenes.Recoger(ta.Casa, entreDibujos || hilo == null)) if (a.Length == 0) Mostrar(); else Ejecutar(a);
         return 0;
     }
-    /// --tanda <zip>, --dibujar <id,id…>, --todo, --prueba. Trabajando se suman a la cola; parado, empieza. --salir: acaba el dibujo y se cierra.
+    /// --aprobar <ids>, --recortar <id> <imagen>, --tanda <zip>, --dibujar <id,id…>, --todo, --prueba. Trabajando se suman a la cola; parado, empieza. --salir: acaba el dibujo y se cierra.
     void Ejecutar(string[] p) {
         if (p.Contains("--salir")) { salir = true; if (hilo == null) BeginInvoke((Action)Close); else if (!parar) Boton(); return; }
-        bool empezar = false; Func<string, string> tras = k => { int i = Array.IndexOf(p, k); return i >= 0 && i + 1 < p.Length ? p[i + 1] : null; };
+        Func<string, string> tras = k => { int i = Array.IndexOf(p, k); return i >= 0 && i + 1 < p.Length ? p[i + 1] : null; };
+        // la carpeta que acompañe a estas dos se ignora: valen para la carpeta que tiene abierta la ventana
+        var ap = tras("--aprobar"); if (ap != null) { foreach (var x in ta.Por.Values.Where(y => ap.Split(',').Contains(y.Id) && y.Est == "revisar")) { x.Est = "hecho"; Pintar(x); Anotar("Aprobado: " + x.T); } ta.Guardar(); }
+        var re = tras("--recortar"); if (re != null) {
+            try { var x = ta.Por[re]; var o = ta.Original(x); Directory.CreateDirectory(Path.GetDirectoryName(o)); if (Path.GetFullPath(p[2]) != Path.GetFullPath(o)) File.Copy(p[2], o, true); ta.Recortar(x); ta.Guardar(); Pintar(x); Anotar("Recortado (" + x.Est + "): " + x.T); }
+            catch (Exception e) { Anotar("No pude recortar " + re + ": " + e.Message); }
+        }
+        bool empezar = false;
         var z = tras("--tanda"); if (z != null) { Anadir(z); empezar = true; }
         var d = tras("--dibujar"); if (d != null) {
             var ids = d.Split(','); foreach (var x in ta.Por.Values.Where(y => ids.Contains(y.Id))) { x.Est = ""; x.Nota = ""; Pintar(x); }
