@@ -40,8 +40,12 @@ function solidosDe(o){
  if(["chimenea","forja","horno_pan","estante","altar","banco_igl","mesa","carro","ruina"].includes(o.tipo)){const w={chimenea:2,forja:2,horno_pan:2,estante:2,altar:2,banco_igl:2,mesa:1,carro:2,ruina:1}[o.tipo];return Array.from({length:w},(_,i)=>[o.x+i,o.y])}
  if(["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo))return[];
  return[[o.x,o.y]]}
+// Cada mapa se pinta con los dibujos de su aldea, se pida desde donde se pida (al cargar la partida aún está puesta la de partida).
+// Un camino o una mazmorra no son de ninguna: se pintan con la de la partida, igual que al entrar.
 function prepararMapa(id){
  const m=MAPAS[id];if(m.listo)return m;
+ const antes=ALDEA.id;usarAldea(aldeaDeMapa(id)||(E&&E.aldea)||antes);try{return pintarMapa(id,m)}finally{usarAldea(antes)}}
+function pintarMapa(id,m){
  if(window.pedirPintura)pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)});
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
