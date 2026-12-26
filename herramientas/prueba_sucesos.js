@@ -13,6 +13,8 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
   const c=D.bfs(o.x,o.y);if(!c.length)return 0;const V={arriba:[0,-1],abajo:[0,1],izq:[-1,0],der:[1,0]};for(const d of c){if(d.startsWith("mirar:")){D.jugador.dir=d.slice(6);break}[D.jugador.x,D.jugador.y]=destinoPaso(D.mapa,D.jugador.x+V[d][0],D.jugador.y+V[d][1],d,(x,y)=>!!D.mapa.solido[y]&&D.mapa.solido[y][x]===0||!D.mapa.solido[y]?.[x])} // como el juego: escalones y rampas laterales (relieve.js)
  return 1};
  window.botones=()=>[...document.querySelectorAll('#modal button')];window.pulsa=t=>{const x=botones().find(x=>x.textContent.includes(t));if(x)x.click();return!!x};
+  // los sucesos con una persona esperan su dibujo (figuras.js): aquí se les pone uno de relleno para recorrer sus opciones
+ ESPERAN_DIBUJO.forEach(id=>{const k=document.createElement("canvas");k.width=k.height=64;ARTE["obj_"+id]=k});
  // deja la partida lista para que ocurra el suceso
  window.lista=s=>{const E=nueva(20,aldeaDeMapa(s.mapa)),H=_dbg.H;E.vencidos=Object.keys(ESPECIES).filter(e=>ESPECIES[e].jefe);Object.keys(ESPECIES).forEach(e=>E.bestiario[e]={derrotados:99});Object.keys(MAPAS).forEach(m=>E.visto[m]="0".repeat(1200));E.encargos=Array.from({length:20},(_,i)=>({id:"x"+i,npc:"",hecho:"cumplido"})); // lo que piden algunos en «si»
   s.op.forEach(o=>{for(const m of (o[3]+"").matchAll(/flags\.(\w+)/g))H.flags[m[1]]=1});(s.req||[]).forEach(k=>["hallo_"+k,"suc_"+k,k].forEach(f=>H.flags[f]=1));
@@ -22,6 +24,9 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
 for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
 await p.waitForTimeout(500);return p};
 const PARTES=4,ps=await Promise.all(Array.from({length:PARTES},abrir)),p=ps[0];
+// 0) sin su dibujo, un suceso con persona no se pone en el mapa ni se rumorea
+let w=await p.evaluate(()=>ESPERAN_DIBUJO.filter(id=>{const s=SUCESOS.find(s=>s.id===id),a=ARTE["obj_"+id];lista(s);delete ARTE["obj_"+id];const mal=!!objeto(s)||sucesoToca(s,_dbg.histEstado());ARTE["obj_"+id]=a;return mal}));
+ok(!w.length,'los sucesos con persona esperan su dibujo '+w.join(' '));
 // 1) cada opción de cada suceso: se llega andando, se elige, deja su marca, no se repite y sus consecuencias llegan en su día
 let r=(await Promise.all(ps.map((p,i)=>p.evaluate(([i,k])=>{const mal=[],raro=/undefined|NaN|\[object|null/;let n=0;
  for(const s of SUCESOS.filter((s,j)=>j%k===i))for(const[t,ef]of s.op){n++;const E=lista(s),H=_dbg.H,o=objeto(s),q=s.id+" «"+t+"»: ";if(!o){mal.push(q+"no está en el mapa");continue}
