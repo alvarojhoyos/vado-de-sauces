@@ -30,7 +30,7 @@
  gremio:{mapa:"ph_gremio",recepcion:"beltran",maestro:"aldara",
   senas:"La Casa del Gremio es la de piedra con techo azul, al oeste del corral grande.",
   alta:"—Inscripción completada. Hora, fecha y firma. Los encargos están en el tablón: elija uno, solicítelo aquí, cúmplalo y vuelva a cobrar. Le recomiendo empezar por las ratas de los pajares. Es una sugerencia oficial.",
-  consejo:"Y, si me permite una nota al margen: cuando vuelva con heridas, vaya a casa. El concejo le ha asignado una: cama, baúl y un candado que funciona, lo he comprobado tres veces. Fuera de aquí, busque posada antes de las diez."},
+  consejo:"Y, si me permite una nota al margen: cuando vuelva con heridas, vaya a casa. El concejo ya la ha puesto a su nombre: cama, baúl y un candado que funciona, lo he comprobado tres veces. Fuera de aquí, busque posada antes de las diez."},
  tablon:["ph_ratas","ph_zumba","ph_carne","ph_lobos","ph_uros"],
  casas:[], // casas de los jugadores: bastan las cuatro de la plaza (casas.js)
  posada:{mapa:"ph_posada",npc:"rosalba",nombre:"El Relevo",cuida:"Rosalba te arropó y echó al viento de la habitación.",despierta:[6,7]},

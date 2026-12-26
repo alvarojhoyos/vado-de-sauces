@@ -30,7 +30,7 @@
  gremio:{mapa:"mq_gremio",recepcion:"leonor",maestro:"kaldrax",
   senas:"La Casa del Gremio es la grande de techo rojo, en la pared oeste del cañón, pasado el puente de arriba.",
   alta:"—Nombre, fecha, clase. Ya está: figuras en el libro de rutas, así que si no vuelves saldremos a buscarte. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Yo empezaría por las ratas del barranco. Son pequeñas y nunca se pierden, qué envidia.",
-  consejo:"El concejo te ha dado una casa: cama, baúl y una mesa con un plato de más. Ese no lo quites. Si se te hace de noche en ruta, busca posada antes de las diez: el Tirón borra hasta las huellas."},
+  consejo:"El concejo ha puesto tu casa a tu nombre: cama, baúl y una mesa con un plato de más. Ese no lo quites. Si se te hace de noche en ruta, busca posada antes de las diez: el Tirón borra hasta las huellas."},
  tablon:["mq_ratas","mq_escarabajos","mq_ruda","mq_serpientes","mq_salteadores"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"piedra",

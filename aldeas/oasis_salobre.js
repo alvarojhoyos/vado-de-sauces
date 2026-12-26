@@ -30,7 +30,7 @@
  gremio:{mapa:"os_gremio",recepcion:"iven",maestro:"zaida",
   senas:"La Casa del Gremio es la blanca de techo azul, al norte de la plaza, a la izquierda.",
   alta:"—Ya tienes nombre en el libro y vaso en el estante. Aquí todo el mundo tiene un vaso con su marca: si lo ves vacío, alguien se ha olvidado de ti y hay que gritarle. Los encargos, en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Empieza por las ratas del almacén de sal. No sé qué les ven a la sal.",
-  consejo:"El concejo te ha dado una casa: cama, baúl y sombra, que aquí es el mejor mueble. Trabaja al alba y al atardecer. Y a las diez, bajo techo: el Tirón también cruza el desierto."},
+  consejo:"El concejo ha puesto tu casa a tu nombre: cama, baúl y sombra, que aquí es el mejor mueble. Trabaja al alba y al atardecer. Y a las diez, bajo techo: el Tirón también cruza el desierto."},
  tablon:["os_ratas","os_escorpiones","os_medusas","os_ruda","os_cangrejos"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"yeso",

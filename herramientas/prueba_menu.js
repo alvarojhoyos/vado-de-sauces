@@ -13,7 +13,7 @@ await p.click('#crMenu');ok(await ve('#titulo')&&await p.isDisabled('#ttCont'),"
 await p.click('#ttNueva');ok(await p.inputValue('#nombre')==='Lin',"al volver al creador sigue lo elegido");
 // partida
 const empieza=()=>p.evaluate(()=>empezarPartida(migrarPJ(crearPersonaje({nombre:"Lin",raza:"humano",clase:"mago",talento:"",aspecto:{},personalidad:"",rasgos:[],azar:["vit","vit","vit"]}))));
-const jugar=async()=>{await p.waitForSelector('.cine');for(let i=0;i<60&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!document.querySelector('.cine')});i++)await p.waitForTimeout(80);await p.click('#vamos')};
+const jugar=async()=>{await p.waitForSelector('.presenta');await p.click('.presenta .cine-saltar');await p.evaluate(()=>{const o=_dbg.E.antesDelRito&&_dbg.mapa.objs.find(o=>o.tipo==='sauce');if(o)_dbg.ruta=_dbg.bfs(o.x,o.y)});await p.waitForSelector('.cine');for(let i=0;i<60&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!document.querySelector('.cine')});i++)await p.waitForTimeout(80);await p.click('#vamos')};
 await empieza();await jugar();await foto('partida');
 await p.click('#dock [data-p=inventario]');await p.click('#libroX');
 ok(await p.evaluate(()=>{const d=document.querySelector('#dock');return d.scrollHeight<=d.clientHeight&&document.querySelector('#dockMenu').getBoundingClientRect().bottom<=innerHeight}),"la barra con el botón Menú cabe en 720 px de alto");

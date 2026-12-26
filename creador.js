@@ -50,5 +50,5 @@ $("rito").addEventListener("click",async()=>{const n=$("nombre").value.trim();if
  // sin talento: lo sortea empezarPartida, cuando ya se sabe en qué aldea nace (talentoAlAzar)
  const pj=crearPersonaje({nombre:n,raza:a.raza,clase:don.clase,aspecto:asp,personalidad:perso,rasgos});
  if(don.texto){pj.ritoTexto=don.texto;pj.ritoPorque=don.porque}
- window.empezarPartida(pj)});
+ window.empezarPartida(pj,true)});
 }
