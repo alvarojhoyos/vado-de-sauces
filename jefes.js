@@ -40,7 +40,7 @@ Object.assign(FICHA,{
  tenazas_pecio:{altos:["dff","vit"],bajos:["vel"],ataca:"fue",base:"Cortante",debil:{Contundente:1.5,Rayo:1.5,Cortante:.75,Perforante:.75,Agua:.5},animal:1,ajuste:[.95,1],
   habs:[{nombre:"Tenaza mayor",p:20,t:"Cortante",est:["Sangrado",30]},{nombre:"Golpe de quilla",p:15,t:"Contundente",est:["Aturdido",25]},{nombre:"Bajo el casco",apoyo:1,protege:1,d:"Se mete bajo su concha de tablas: Protección a sí mismo"}],
   mat:[["tabla_pecio","Tabla encostrada","cuero"],["pinza_mayor","Pinza mayor","colmillo"],["doblon_hundido","Doblón hundido","gema"]]},
- pico_pelado:{altos:["vel","vit","fue"],bajos:["mag"],ataca:"des",base:"Perforante",debil:{Rayo:1.5,Perforante:1.5,Necrótico:.5},animal:1,ajuste:[.85,.9],
+ pico_pelado:{altos:["vel","vit","fue"],bajos:["mag"],ataca:"des",base:"Perforante",debil:{Rayo:1.5,Perforante:1.5,Necrótico:.5},animal:1,ajuste:[.85,.8],
   llama:{esp:"buitre",n:1,umbral:.5,txt:"grazna hacia el cielo: ¡baja otro buitre!"},
   habs:[{nombre:"Picotazo",p:18,t:"Perforante",est:["Sangrado",35]},{nombre:"Batir de alas",p:12,t:"Viento",est:["Ceguera",35]},{nombre:"La bandada",info:1,d:"A media Vida llama a 1 buitre"}],
   mat:[["pluma_pelado","Pluma larga y gris","ala"],["pico_ganchudo","Pico ganchudo","colmillo"],["anillo_buche","Anillo del buche","amuleto"]]},
@@ -51,11 +51,11 @@ Object.assign(FICHA,{
   llama:{esp:"lobo",n:2,umbral:.5,txt:"aúlla sin mover la pata herida: ¡acuden 2 lobos!"},
   habs:[{nombre:"Mordisco desgarrador",p:18,t:"Perforante",est:["Sangrado",30]},{nombre:"Embestida de nieve",p:15,t:"Hielo",est:["Aturdido",25]},{nombre:"Aullido",info:1,d:"A media Vida llama a 2 lobos"}],
   mat:[["piel_cojo","Piel blanca con cicatrices","piel"],["colmillo_cojo","Colmillo amarillento","colmillo"],["cepo_roto","Cepo roto","amuleto"]]},
- capitan_peaje:{altos:["fue","des","car"],ataca:"des",base:"Cortante",debil:{},humano:1,ajuste:[.6,.6],
+ capitan_peaje:{altos:["fue","des","car"],ataca:"des",base:"Cortante",debil:{},humano:1,ajuste:[.6,.55],
   llama:{esp:"salteador_real",n:1,umbral:.5,txt:"grita «¡a mí el portazgo!»: ¡llega uno de sus hombres!"},
   habs:[{nombre:"Sablazo",p:20,t:"Cortante",est:["Sangrado",30]},{nombre:"Culatazo",p:14,t:"Contundente",est:["Aturdido",25]},{nombre:"Pagar o sangrar",info:1,d:"A media Vida llama a 1 salteador"}],
   mat:[["banda_capitan","Banda descolorida","tela"],["sable_mellado","Hoja de sable mellada","lanza"],["sello_portazgo","Sello de portazgo falso","amuleto"]]},
- sierpe_esclusa:{altos:["fue","vit","vel"],ataca:"fue",base:"Agua",debil:{Rayo:1.5,Cortante:1.5,Agua:.5},animal:1,ajuste:[.6,.65],
+ sierpe_esclusa:{altos:["fue","vit","vel"],ataca:"fue",base:"Agua",debil:{Rayo:1.5,Cortante:1.5,Agua:.5},animal:1,ajuste:[.6,.6],
   habs:[{nombre:"Constricción",p:15,t:"Contundente",est:["Enredado",50]},{nombre:"Dentellada",p:20,t:"Perforante",est:["Veneno",30]},{nombre:"Golpe de compuerta",p:25,t:"Agua",acierto:-15}],
   mat:[["escama_esclusa","Escama verdosa","cuero"],["colmillo_sierpe","Colmillo de sierpe","colmillo"],["llave_esclusa","Llave de la vieja esclusa","amuleto"]]}});
 

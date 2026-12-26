@@ -72,7 +72,7 @@ await pulsa('Y','B');const pelea=()=>ev(()=>{const D=_dbg;D.cerrarModal();D.entr
 await pelea();await ev(()=>{const D=_dbg;D.E.pj.vida=recursos(D.E.pj).vida;const e={tipo:'monstruo',esp:'rata',n:3,x:1,y:1,spawn:{},uid:'x'};D.ents.push(e);D.iniciarCombate(e)});await p.waitForSelector('#cbMenu [data-a]',{timeout:15000});await esp(200);
 ok(await ev(()=>document.activeElement.dataset.a)==='atacar','en combate el foco empieza en Atacar');ok(await ev(()=>[...document.querySelectorAll('#escena,#escena *')].every(e=>!e.scrollTop||/auto|scroll/.test(getComputedStyle(e).overflowY))),'la escena no se descoloca');await foto('12-combate');
 if(await ev(()=>_dbg.CB.enem.length>1)){const s=await ev(()=>_dbg.CB.sel);await pulsa('RB');ok(await ev(()=>_dbg.CB.sel)!==s,'RB cambia de objetivo')}else A.push('aviso: combate con un solo enemigo, objetivo sin probar');
-await pulsaEn('#cbMenu [data-a=tec]');ok(await ve('#cbVolver'),'se abren las técnicas');await foto('13-tecnicas');await pulsa('B');ok(await ve('#cbMenu [data-a=atacar]'),'B vuelve a las acciones');
+await pulsaEn('#cbMenu [data-a=obj]');ok(await ve('#cbVolver'),'se abren los objetos');await foto('13-objetos');await pulsa('B');ok(await ve('#cbMenu [data-a=atacar]'),'B vuelve a las acciones');
 await ev(()=>_dbg.CB.enem.forEach(m=>m.vida=1));for(let i=0;i<120&&!await ve('#modal');i++){if(await p.$('#cbMenu [data-a=atacar]'))await pulsaEn('#cbMenu [data-a=atacar]');await esp(250)}
 ok(await ve('#modal'),'el combate se acaba atacando con A');await foto('14-fin');for(let i=0;i<5&&await ve('#capa');i++)await pulsa('A');ok(!await ve('#capa'),'se cierra el resultado');
 // pesca

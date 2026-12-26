@@ -20,6 +20,7 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  const zona=Object.keys(ESPECIES).filter(e=>FICHA[e]&&!ESPECIES[e].jefe&&ESPECIES[e].nivel>=12&&ESPECIES[e].nivel<=20);
  ok(Object.keys(ESPECIES).filter(e=>FICHA[e]).every(e=>[1,12,20].every(n=>{const az=Math.random;Math.random=()=>.5;try{return JSON.stringify(crearMonstruoNivel(e,0,n))===JSON.stringify(crearMonstruo(e,0))}finally{Math.random=az}})),"hasta el nivel 20 ninguna criatura cambia");
  ok(zona.every(e=>{let u=0;for(let n=20;n<=50;n++){const N=crearMonstruoNivel(e,0,n).N;if(N<u||N>n||n>=30&&N!==n)return false;u=N}return true}),"del 21 al 50 suben sin saltos atrás, nunca por encima del jugador, y del 30 en adelante van a su nivel");
+ ok(zona.every(e=>!crearMonstruoNivel(e,0,20).vet&&crearMonstruoNivel(e,0,35).vet===1)&&Object.keys(ESPECIES).filter(e=>FICHA[e]&&ESPECIES[e].jefe).every(e=>!crearMonstruoNivel(e,0,50).vet),"veteranas: ninguna a nivel 20, completas a 35, y los jefes no cambian");
  // botín
  const altos=new Set(TRAMOS_ALTOS.flatMap(t=>t.slice(2).map(x=>x[0]))),cae=(e,n)=>{const s=new Set();for(let i=0;i<300;i++)botin(crearMonstruoNivel(e,0,n)).items.forEach(it=>altos.has(it.id)&&s.add(it.id));return s};
  ok(zona.every(e=>!cae(e,20).size),"a nivel 20 no cae ningún material nuevo");
@@ -44,9 +45,8 @@ await p.evaluate(()=>{document.querySelectorAll('.cine').forEach(c=>c.remove());
 await p.click('[data-k="h:tajo"]');const d1=await p.textContent('.hoja-detalle');ok(/Al evolucionar a «Tajo hondo»: .{8,}/.test(d1)&&/Pasa a costar 27 \(ahora 20\)/.test(d1)&&/Evolucionar · 3 puntos/.test(d1),"la ficha enseña qué gana: "+d1.replace(/\s+/g," "));await foto("altos-ficha");
 await p.click('[data-arb="h:tajo"]');await p.waitForTimeout(150);await p.click('[data-k="h:tajo"]');const d2=await p.textContent('.hoja-detalle');ok(/^Tajo hondo ✦/.test(d2.trim())&&/Evolucionada/.test(d2),"el botón evoluciona");await foto("altos-hecha");
 await p.evaluate(()=>{const D=_dbg;D.cerrarModal();const q=recursos(D.E.pj);D.E.pj.vida=q.vida;D.E.pj.energia=q.energia;D.iniciarCombate({tipo:"mon",esp:"osobuho",id:"x",x:0,y:0,n:1})});
-await p.waitForFunction(()=>_dbg.CB&&!_dbg.CB.ocupado&&document.querySelector('[data-a="hech"],[data-a="tec"]'),null,{timeout:15000});
-for(const a of["tec","hech"]){if(await p.$(`[data-a="${a}"]`)&&!await p.$('[data-h="tajo"]'))await p.click(`[data-a="${a}"]`)}
-ok(/Tajo hondo/.test(await p.textContent('[data-h="tajo"]')),"en combate sale con su nombre nuevo");await p.hover('[data-h="tajo"]');await foto("altos-combate");
+await p.waitForFunction(()=>_dbg.CB&&!_dbg.CB.ocupado&&document.querySelector('[data-a="atacar"]'),null,{timeout:15000});
+ok(/Tajo hondo/.test(await p.getAttribute('[data-h="tajo"]',"aria-label")),"en combate sale con su nombre nuevo");await p.hover('[data-h="tajo"]');await foto("altos-combate");
 // red: lo que ve el invitado
 {const r=await p.evaluate(()=>{const esp=Object.keys(ESPECIES).find(e=>FICHA[e]&&!ESPECIES[e].jefe&&ESPECIES[e].nivel>=12),m=crearMonstruoNivel(esp,0,40),r=N=>_dbg.remEnem({esp,N,v:9,vm:10}).N;return[m.N,r(m.N),r(),ESPECIES[esp].nivel]});ok(r[0]===40&&r[1]===40&&r[2]===r[3],"en red, el invitado ve la criatura con su nivel real (y sin el dato, con el de antes) "+r)}
 console.log(A.join('\n'));if(errs.length)console.log('ERRORES',errs);await b.close();srv.close();process.exitCode=errs.length||A.some(x=>/^FALLA/.test(x))?1:0})();

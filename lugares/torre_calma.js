@@ -23,7 +23,7 @@ Object.assign(FICHA,{
   habs:[{nombre:"Calambre",p:12,t:"Rayo",est:["Aturdido",20]}],mat:[["hollin_azul","Hollín azul","harapo"],["hilo_cobre","Hilo de cobre tibio","lingote"],["chispa_quieta","Chispa quieta","gema"]]},
  veleta_viva:{altos:["dff","fue"],bajos:["mag"],ataca:"fue",base:"Cortante",debil:{Rayo:1.5,Contundente:1.5,Cortante:.5,Perforante:.5,Viento:0},inmuneEst:["Veneno","Sangrado","Sueño"],ajuste:[.85,.85],
   habs:[{nombre:"Media vuelta",p:18,t:"Cortante"},{nombre:"Señalar al norte",est:["Marcado",70]},{nombre:"Cerrar filas",apoyo:1,protege:1,d:"Pliega las alas de hierro: Protección a sí misma"}],mat:[["pluma_hierro","Pluma de hierro","colmillo"],["eje_veleta","Eje de veleta","lingote"],["gallo_dorado","Gallo dorado","gema"]]},
- cierzo:{altos:["vel","mag","vol"],ataca:"mag",base:"Viento",debil:{Roca:1.5,Hielo:1.5,Viento:0,Perforante:.5},inmuneEst:["Enredado","Veneno","Sangrado","Miedo"],ajuste:[.6,.6],
+ cierzo:{altos:["vel","mag","vol"],ataca:"mag",base:"Viento",debil:{Roca:1.5,Hielo:1.5,Viento:0,Perforante:.5},inmuneEst:["Enredado","Veneno","Sangrado","Miedo"],ajuste:[.6,.53],
   llama:{esp:"chispa_suelta",n:2,umbral:.5,txt:"revienta dos frascos: ¡salen dos chispas!"},
   habs:[{nombre:"Cuarenta años de golpe",p:22,t:"Viento",acierto:-10},{nombre:"Portazo",p:15,t:"Contundente",est:["Aturdido",25]},{nombre:"Silbido por la cerradura",est:["Miedo",50]},{nombre:"Los que quedan en el estante",info:1,d:"A media Vida libera a 2 chispas"}],
   mat:[["silbido_frasco","Silbido en un frasco","pocion"],["cinta_brisela","Cinta de Brisela","tela"],["ojo_viento","Ojo del viento","gema"]]}});
