@@ -87,10 +87,12 @@ crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},a
  if(F.inmuneEst){m.inmuneA=m.inmuneA||{};F.inmuneEst.forEach(k=>m.inmuneA[k]=1e9)}
  if(F.petrificada)m.mods.push({id:"Petrificada",t:99,recibe:-50});
  return m};
-// Niveles 21-100: los enemigos de las zonas altas (nivel 12 o más, sin jefes) suben con el jugador. Hasta el 20 no cambia nada.
+// Niveles 21-100: los enemigos de las zonas altas (nivel 12 o más) suben con el jugador; los jefes, aparte (reforzarJefe). Hasta el 20 no cambia nada.
 // La distancia que les saca el jugador se cierra poco a poco: a nivel 20 es la de siempre y del 30 en adelante van a su par, para que el equipo y las evoluciones se noten.
 // Las criaturas de los lugares especiales (mazmorras.js) pasan del 20: nunca bajan de su nivel, y suben cuando el jugador las alcanza.
-function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],d=nivelPJ-20,sube=!S.jefe&&S.nivel>=12,x=d>0&&sube?Math.max(0,d+Math.round((20-S.nivel)*Math.min(1,d/10))):0,m=crearMonstruo(esp,noche+x),
+function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],d=nivelPJ-20;
+ if(S.jefe)return reforzarJefe(crearMonstruo(esp,noche+Math.round(subeJefe(esp,nivelPJ)*Math.max(0,nivelPJ-S.nivel))),nivelPJ);
+ const sube=S.nivel>=12,x=d>0&&sube?Math.max(0,d+Math.round((20-S.nivel)*Math.min(1,d/10))):0,m=crearMonstruo(esp,noche+x),
   r=sube?Math.pow(clamp((Math.min(nivelPJ,m.N)-VETERANA.desde)/(VETERANA.completa-VETERANA.desde),0,1),.75):0;
  if(x)m.vida=m.vidaMax=Math.round(m.vida/(1+.025*x*(1-r))/(r?1+VETERANA.largas*Math.max(0,m.N-40):1)); // a niveles muy altos, menos Vida de la que tocaría para que no se eternicen
  if(r){m.vet=r;m.vida=m.vidaMax=Math.round(m.vida*(1+VETERANA.vida*r));m.dm*=1+VETERANA.dm*r}

@@ -49,4 +49,4 @@ function jefesDeVuelta(E){for(const k of E.vencidos||[])if(REGRESO[k])jefeFuera(
  const vez=jefeVeces(window._dbg&&window._dbg.E,esp);if(!vez)return c0(esp,noche,nivelPJ);
  // vuelve con más nivel; si quien pelea ya lo supera, con el suyo
  const N=ESPECIES[esp].nivel,n=Math.min(100,Math.max(N+SUBE_JEFE*Math.min(vez,MAX_REGRESOS),nivelPJ||0)),m=crearMonstruo(esp,n-N+noche);
- m.vez=vez;m.nombre=nombreJefe(esp,vez);return m}}
+ m.vez=vez;m.nombre=nombreJefe(esp,vez);return reforzarJefe(m,nivelPJ)}}
