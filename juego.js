@@ -125,24 +125,41 @@ function entradaVisita(id,casa){const r=RUTINAS[id],de=[casa,r&&r.mapa];
  const pu=mapa.puertas.find(p=>de.includes(p.destino));if(pu&&libre(pu.x,pu.y+1))return[pu.x,pu.y+1];
  for(const s of(mapa.salidas||[]).filter(s=>de.includes(s.destino)))for(let y=s.y-1;y<=s.y+s.h;y++)for(let x=s.x-1;x<=s.x+s.w;x++)if(casillaNPC(x,y)&&libre(x,y))return[x,y];
  return r&&r.mapa===E.mapa&&libre(r.casa[0],r.casa[1])?r.casa:null}
+let andados=new Set(); // sucesos que ya te han venido a contar desde que entraste en este mapa
+// Para quien trae un suceso y no tiene puerta ni camino directo hasta aquí: entra por cualquier camino o puerta del mapa, lejos de ti.
+function entradaCualquiera(){const l=[];for(const s of mapa.salidas||[])for(let y=s.y-1;y<=s.y+s.h;y++)for(let x=s.x-1;x<=s.x+s.w;x++)if(casillaNPC(x,y)&&libre(x,y))l.push([x,y]);
+ for(const p of mapa.puertas)if(libre(p.x,p.y+1))l.push([p.x,p.y+1]);
+ return l.filter(([x,y])=>Math.abs(x-jugador.x)+Math.abs(y-jugador.y)>3&&rutaHastaMi({x,y}))[0]||null}
 function visitaBuscar(){
  if(bloqueo||charla||CB||sucesoAbierto||jugador.mov||E.multi&&MJ.act||!E.hist)return;
+ // Un suceso sin objeto en el mapa (s.anda): lo trae andando un vecino, a cualquier hora en que toque.
+ const S=histEstado();
+ for(const s of SUCESOS){if(!s.anda||s.mapa!==E.mapa||andados.has(s.id)||!(sucesoToca(s,S)||sucesoAjeno(s,S))||mjHistOcupada("suc_"+s.id))continue;
+  // Si quien lo cuenta atiende un mostrador, te viene a buscar otro vecino.
+  if([...s.anda,...Object.keys(NPCS).filter(n=>!s.anda.includes(n))].some(npc=>visitaVenir({s,npc})))return;
+  andados.add(s.id);novedadAnota(histH(),E.min);abrirSuceso(s);return} // nadie puede llegar hasta ti: se cuenta sin paseo
  const h=fecha(E.min).h,V=E.visitas||{};if(h<VISITA.horas[0]||h>=VISITA.horas[1]||V.ult!=null&&E.min-V.ult<VISITA.pausa)return;
- for(const c of visitasPendientes(E,histEstado(),ALDEA.id,mjMio)){const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id)||!c.h&&!novedadLibre(histH(),E.min))continue;
+ for(const c of visitasPendientes(E,S,ALDEA.id,mjMio)){
+  const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id)||!c.h&&!novedadLibre(histH(),E.min))continue;
   if(c.h){const b=HISTORIAS.find(x=>x.id===c.h);if(b.usaEnc&&encargosVivos().length>=HIST.maxEnc||mjHistOcupada(c.h))continue}
+  if(visitaVenir(c))return}}
+// Pone en camino hacia ti a c.npc. Devuelve si ha podido.
+function visitaVenir(c){const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id))return false;
   let e=ents.find(x=>x.tipo==="npc"&&x.id===id),nuevo=0;
   if(e){const fijo=esRecep(id)||trasMostrador(mapa,e.x,e.y),p=!fijo&&rutaHastaMi(e);
-   if(!p&&!mapa.interior)continue;e.ruta=p||[];visita={e,c,nuevo,fase:"va",origen:[e.x,e.y],dir:e.dir,quieto:p?0:1,atascado:0};e.visita=1;return} // dentro y tras el mostrador, te llama desde ahí
+   if(!p&&!mapa.interior)return false;e.ruta=p||[];visita={e,c,nuevo,fase:"va",origen:[e.x,e.y],dir:e.dir,quieto:p?0:1,atascado:0};e.visita=1;return true} // dentro y tras el mostrador, te llama desde ahí
   const casa=casaNPC(id),r=RUTINAS[id];
-  if(!casa||mapa.interior||aldeaDeMapa(casa)!==aldeaDeMapa(E.mapa)||E.mapa!==ALDEA.centro&&!(r&&r.mapa===E.mapa))continue;
-  const n=MAPAS[casa].npcs.find(n=>n.id===id);if(esRecep(id)||trasMostrador(MAPAS[casa],n.x,n.y))continue;
-  const en=entradaVisita(id,casa);if(!en)continue;e=npcNuevo(id,en[0],en[1],"abajo");const p=rutaHastaMi(e);if(!p)continue;
-  e.ruta=p;e.visita=1;ents.push(e);visita={e,c,nuevo:1,fase:"va",origen:en,dir:"abajo",quieto:0,atascado:0};return}}
+  if(!casa||mapa.interior||aldeaDeMapa(casa)!==aldeaDeMapa(E.mapa)||E.mapa!==ALDEA.centro&&!(r&&r.mapa===E.mapa))return false;
+  const n=MAPAS[casa].npcs.find(n=>n.id===id);if(esRecep(id)||trasMostrador(MAPAS[casa],n.x,n.y))return false;
+  const en=entradaVisita(id,casa)||c.s&&entradaCualquiera();if(!en)return false;e=npcNuevo(id,en[0],en[1],"abajo");const p=rutaHastaMi(e);if(!p)return false;
+  e.ruta=p;e.visita=1;ents.push(e);visita={e,c,nuevo:1,fase:"va",origen:en,dir:"abajo",quieto:0,atascado:0};return true}
 function visitaSoltar(){const{e,nuevo,dir}=visita;e.visita=0;e.ruta=[];e.destino="";e.dir=dir;if(nuevo)ents=ents.filter(z=>z!==e);visita=null}
 function visitaEntregar(){const v=visita,{e,c}=v;v.fase="vuelve";e.ruta=[];e.visita=2;ruta=[];
  const V=E.visitas=E.visitas||{};V.ult=E.min;
+ if(c.s){andados.add(c.s.id);novedadAnota(histH(),E.min);const r=(histH().eventos||{})[c.s.id];if(r)r.visto=1}
  const dx=Math.sign(e.x-jugador.x),dy=Math.sign(e.y-jugador.y);jugador.dir=dx>0?"der":dx<0?"izq":dy<0?"arriba":"abajo";
  if(c.h){if(!abrirHist(c.h,1))visitaSoltar();return}
+ if(c.s){abrirSuceso(c.s,null,c.s.anda.includes(c.npc)?"":`${conocido(c.npc)?nombreCorto(c.npc):"Alguien del lugar"} viene a buscarte y te lleva a verlo.`);return}
  V[c.k]=1;novedadAnota(histH(),E.min);if(c.ev){const r=(histH().eventos||{})[c.ev];if(r)r.visto=1} // ya te lo han contado
  hablar(e);if(!charla)return;charla.saludo=genSal(c.texto);linea(c.npc,charla.saludo);charla.gesto={g:c.gesto,t0:performance.now()};guardar()}
 function visitaTick(dt){
@@ -234,7 +251,7 @@ function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
  suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);llegadaAnota(histH(),aldeaDeMapa(id),E.min);mapa=prepararMapa(id);E.mapa=id;
- jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};
+ jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};andados=new Set();
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
  $("lugar").textContent=mapa.nombre;
@@ -323,7 +340,7 @@ function descansar(horas){cerrarModal();if(!puedeDescansar())return; // en red, 
  const pj=E.pj,plan=planComida(pj.inventario,horas),min=plan.horas*60,a=[pj.vida,pj.mana,pj.energia];
  for(const[it,n]of plan.usa){it.n=(it.n||1)-n;if(it.n<=0)pj.inventario.splice(pj.inventario.indexOf(it),1)}
  anotaDescanso();guardar();actualizarPanel();
- const listo=hecho=>{const r=recursos(pj);
+ const listo=hecho=>{const r=recursos(pj);cambiosTrasReposo();
   if(horas===DESCANSO_LARGO)recuperarParte(hecho/60/DESCANSO_LARGO,a);
   else if(pj.talento==="Buen Descanso"){pj.mana=Math.min(r.mana,pj.mana+Math.max(0,pj.mana-a[1]));pj.energia=Math.min(r.energia,pj.energia+Math.max(0,pj.energia-a[2]))}
   actualizarHUD();actualizarPanel();guardar();const g=(v,k)=>Math.max(0,Math.round(v-a[k]));
@@ -1686,9 +1703,9 @@ const enCasa=()=>!!miCasa()&&E.mapa===miCasa();
 function dormirYa(min,solo){const n=1+grupoIds().length;if(!enCasa()&&!cobrar(precioCama())){if(mjActivo())cerrarModal();return}anotaDescanso();charla=null;if(bloqueo)cerrarModal();if(solo){const pj=E.pj,a=[pj.vida,pj.mana,pj.energia];return reposoGrupo("dormir",min,h=>h>=min-1?dormido(n,min,1):despertar(h,h/min,a))}animarActividad("dormir",min,()=>dormido(n,min))}
 // Te levantas antes de las ocho horas: recuperas la parte que has dormido.
 function recuperarParte(p,[v,m,e]){const pj=E.pj,r=recursos(pj),k=(a,max,ya)=>Math.max(ya,Math.round(a+(max-a)*p));pj.vida=k(v,r.vida,pj.vida);pj.mana=k(m,r.mana,pj.mana);pj.energia=k(e,r.energia,pj.energia)}
-function despertar(h,p,a){recuperarParte(p,a);
+function despertar(h,p,a){recuperarParte(p,a);cambiosTrasReposo();
  const t=`Te levantas antes de tiempo: has dormido ${duracion(h)} y has recuperado esa parte del descanso.`;registrar(t);aviso(t,1);guardar();actualizarHUD();actualizarPanel()}
-function dormido(n,min,solo){registrar(`Duermes ocho horas ${enCasa()?"en tu casa":"en la posada"}${n>1?" con tu grupo":""}.`);if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;if(!solo)pasar(min);restaurar(1);guardar();actualizarHUD();actualizarPanel();
+function dormido(n,min,solo){registrar(`Duermes ocho horas ${enCasa()?"en tu casa":"en la posada"}${n>1?" con tu grupo":""}.`);if(n>1){E.dormirDia=E.dormirDia||{};const dd=fecha(E.min).diaAbs;grupoIds().forEach(id=>{if(E.dormirDia[id]!==dd){E.dormirDia[id]=dd;cambiarRel(id,1,"",1)}})}E.bajoTecho=true;if(!solo)pasar(min);restaurar(1);cambiosTrasReposo();guardar();actualizarHUD();actualizarPanel();
  abrirModal(`<h2>Duermes ocho horas</h2><p>${enCasa()?"Tu cama, tu manta y el crepitar de tu chimenea.":"Una cama limpia y el crepitar de la chimenea."} Despiertas descansado: Vida, Maná y Energía al máximo. Son las ${fecha(E.min).hora}.${n>1?" Tu grupo también ha descansado.":""}</p><div class="botones"><button id="ok">Levantarse</button></div>`,1);$("ok").onclick=()=>{cerrarModal();cronica(0)}}
 const comeDoble=pj=>pj.talento==="Buen Descanso"?2:1;
 function comer(){if(!cobrar(Math.max(1,Math.round(3*factorEconomia(E.mapa)))))return;pasar(30);const r=recursos(E.pj);E.pj.energia=Math.min(r.energia,E.pj.energia+Math.round(r.energia*.2*comeDoble(E.pj)));guardar();actualizarHUD();actualizarPanel();aviso(`Guiso caliente y pan: +${20*comeDoble(E.pj)} % de Energía.`);registrar("Comes un guiso caliente en la posada.")}
@@ -1810,14 +1827,14 @@ function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(
 let sucesoAbierto="",sucT=0,sucS=null;
 const sucesoPend=o=>{const s=sucesoPor(o.usar);if(!s)return false;if(Date.now()-sucT>1000){sucT=Date.now();sucS=histEstado()}return!!sucS&&(sucesoToca(s,sucS)||sucesoAjeno(s,sucS))};
 const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
-function abrirSuceso(s,o){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
+function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
  if(sucesoAjeno(s,S)){histViv()[id]=1;const x=s.op.find(o=>H.flags[o[1].flag])||s.op[0];(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:1});return}
  if(H.flags[id])return leer([sucesoYa(s,S)]);
- if(!sucesoToca(s,S))return leer([s.antes||o.texto]);
+ if(!sucesoToca(s,S))return leer([s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto)]);
  {const q=mjHistOcupada(id);if(q)return leer([`${q} está con esto. Espera a ver qué decide.`])}
  const op=s.op.filter(x=>!x[3]||x[3](S));sucesoAbierto=id;mjTick();
- abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
+ abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${(trae?[trae,...s.cuenta]:s.cuenta).map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
  $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
  $("modal").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(histH().flags[id]||histH().flags[id+"_pasa"]){cerrarModal();return abrirSuceso(s,o)} // otro se adelantó, o se acabó el plazo
  
@@ -1848,9 +1865,11 @@ function verEventos(){const H=histH();for(const s of EVENTOS){const r=(H.eventos
 // Criatura de un evento: sin «con», mientras dura; con una marca, desde que se cerró y los días que diga.
 window.eventoCriatura=(s,c)=>{if(!E||!E.hist)return false;const f=E.hist.flags,r=(E.hist.eventos||{})[s.id];return c.con?!!f[c.con]&&!!r&&(!c.dias||E.min<(r.cerrado??E.min)+c.dias*1440):eventoVivo(s,f)&&eventoHora(s,fecha(E.min).h)};
 window.cronicaActiva=(aldea,ef)=>!!E&&efectosPueblo(aldea,E,fecha(E.min).diaAbs).includes(ef); // criaturas de más de cronica.js
-// Lo que aparece o desaparece del mapa en el que ya estás (un evento de noche, por ejemplo). Nunca encima ni pegado a nadie.
+// Los objetos de los sucesos nunca aparecen ni desaparecen delante de ti (Alvaro, 26-12-2026): solo al entrar en la zona o al levantarte de un descanso.
+function cambiosTrasReposo(){if(!mapa||!jugador)return;revisarEventos();cambiosMapa(E,E.mapa,solidosDe,histEstado(),(x,y)=>[jugador,...ents].every(e=>Math.max(Math.abs(e.x-x),Math.abs(e.y-y))>1));if(!mapa.listo)mapa=prepararMapa(E.mapa)}
+// Lo demás que cambia en el mapa en el que ya estás: el suelo de un lugar especial (una palanca) y las criaturas de un evento. Nunca encima ni pegado a nadie.
 function refrescarMapa(){if(!mapa||bloqueo||charla||CB||PROBADOR||!jugador)return;
- suelosLugar(E,E.mapa);cambiosMapa(E,E.mapa,solidosDe,histEstado(),(x,y)=>[jugador,...ents].every(e=>Math.max(Math.abs(e.x-x),Math.abs(e.y-y))>3));if(!mapa.listo)mapa=prepararMapa(E.mapa);
+ suelosLugar(E,E.mapa);if(!mapa.listo)mapa=prepararMapa(E.mapa);
  if(mjGuia())(mapa.spawns||[]).forEach((s,si)=>{if(!s.cuando)return;const hay=ents.filter(e=>e.tipo==="monstruo"&&e.si===si),muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
   if(!s.cuando()){if(hay.length)ents=ents.filter(e=>!hay.includes(e)||e.pelea)}else for(let i=hay.length+muertos;i<s.n;i++)nacer(s,si,9)})}
 // La piedra sed: tres finales. Solo cuando el Engendro ha caído y Hagen te lo ha pedido.
@@ -1925,7 +1944,7 @@ const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fech
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioDescanso,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
+window._dbg={cambiosTrasReposo,HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioDescanso,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj){usarAldea(aldeaNueva());if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
  E={pj,aldea:ALDEA.id,v:PARTIDA_V,min:0,mapa:ALDEA.centro,bestiario:{},relaciones:{},bajoTecho:false,memoria:{resumen:pj.ritoPorque||"",ultimos:[]},semilla:Math.random().toString(36).slice(2,10)}; // la semilla va desde el principio: cargar la partida no la cambia
