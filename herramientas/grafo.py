@@ -4,8 +4,8 @@ Uso, desde la raíz del repo:
   python3 herramientas/grafo.py "guardar"             busca funciones y sus relaciones
   python3 herramientas/grafo.py explica "guardar()"   quién llama a una función y a quién llama ella
 
-index.html lleva incrustado el código que de verdad se ejecuta y graphify no lo ve, así que aquí se
-le pasa como un .js con las mismas líneas. juego.js y motor.js sueltos (copias viejas) se dejan fuera.
+index.html lleva algunos <script> incrustados que graphify no ve, así que aquí se le pasan como un
+.js con las mismas líneas.
 El grafo se guarda en la carpeta temporal y se rehace solo si el código cambia. No gasta tokens.
 """
 import hashlib, os, re, shutil, subprocess, sys, tempfile
@@ -13,7 +13,6 @@ from pathlib import Path
 
 VERSION = "0.9.91"
 RAIZ = Path(__file__).resolve().parent.parent
-FUERA = {"juego.js", "motor.js"}
 INCRUSTADO = "index_html.js"
 
 
@@ -48,7 +47,7 @@ def lanzar(args, carpeta):
 
 
 def preparar():
-    fuentes = {f.name: f.read_text(encoding="utf-8") for f in sorted(RAIZ.glob("*.js")) if f.name not in FUERA}
+    fuentes = {f.name: f.read_text(encoding="utf-8") for f in sorted(RAIZ.glob("*.js"))}
     fuentes[INCRUSTADO] = incrustado((RAIZ / "index.html").read_text(encoding="utf-8"))
     huella = hashlib.sha256("\0".join(k + "\0" + v for k, v in fuentes.items()).encode()).hexdigest()[:16]
     carpeta = Path(tempfile.gettempdir()) / f"vado-grafo-{huella}"
