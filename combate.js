@@ -496,7 +496,7 @@ function pieza(tipo,nivel,rareza,atrArma,estilo){const ran=RANURA_DE(tipo),es=es
 // Puede ser una escena con decisiones, un encargo directo o un cambio en el pueblo. Con busca:true el NPC te busca; si no, te lo ofrece al hablarle.
 // Todo sale del estado de la partida: no usa IA. Las decisiones dejan marcas (flags) que abren o cierran pasos posteriores.
 var histMundo=()=>false; // lo reemplaza el juego: ¿ya cambió esto en el pueblo?
-const HIST={pausa:1,esperaNpc:2,maxPend:4,pausaMin:60,esperaMin:240,maxEnc:5,encGana:3,pendGana:2}; // maxEnc: encargos de la gente a la vez; los ganados (encargos.js) dejan de abrirse con encGana en marcha o pendGana sin escuchar, para que las historias siempre quepan. // pausa y esperaNpc en días; las historias que ya tocan por nivel solo esperan pausaMin y esperaMin (minutos de juego)
+const HIST={pausa:1,esperaNpc:2,maxPend:2,pausaMin:60,esperaMin:240,maxEnc:5,encGana:3,pendGana:1}; // maxEnc: encargos de la gente a la vez; los ganados (encargos.js) dejan de abrirse con encGana en marcha o pendGana sin escuchar, para que las historias siempre quepan. // pausa y esperaNpc en días; las historias que ya tocan por nivel solo esperan pausaMin y esperaMin (minutos de juego)
 // Ritmo de las historias: cuando el grupo llega al nivel que la ficha de la aldea da a una historia, deja de esperar días, hace falta una sola baja donde pedía varias
 // y basta con cerca de la mitad de la confianza (nunca con alguien a quien le caes mal). Lo que cuenta la historia (jefe vencido, pista hallada, encargo cumplido) se sigue exigiendo.
 const RITMO=juntarAldeas("ritmo"),tocaPorNivel=(b,S)=>S.grupo>=(RITMO[b.id]||Infinity);
