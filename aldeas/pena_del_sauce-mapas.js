@@ -43,7 +43,7 @@ MAPAS.ps_plaza=(()=>{const m=mapaVacio(40,30,"roca");m.nombre="Peña del Sauce";
  // el medio: sauce, taberna y herrería
  edificio(m,"ps_taberna",3,19,6,4,{techo:"rojo",letrero:"jarra",puerta:3,chimenea:1},"La Cabra Coja");
  edificio(m,"ps_herreria",31,19,5,4,{techo:"rojo",pared:"piedra",letrero:"yunque",puerta:2,chimenea:3,letreroLado:"izq"},"Forja Zuncho");
- obj(m,"sauce",19,17,{solido:[[19,17],[20,17]],texto:"El Sauce de la Grieta. Creció en una rendija y abrió la peña en dos. Siete aros de hierro lo abrazan: uno por generación."});
+ alcorque(m,19,17);obj(m,"sauce",19,17,{solido:[[19,17],[20,17]],texto:"El Sauce de la Grieta. Creció en una rendija y abrió la peña en dos. Siete aros de hierro lo abrazan: uno por generación."});
  pon(m,"zuncho",[[17,18],[22,18]],(x,y,i)=>({...fijo(x,y),texto:i?"El zuncho más nuevo. En el hierro hay una fecha, 402, y una marca: Z.":"El primer zuncho, comido de óxido. Lleva una frase: «Cuando crezca, dadle sitio»."}));
  pon(m,"piedra_firmada",[[13,14],[26,14]],(x,y)=>({...fijo(x,y),texto:"El muro del rito: cientos de piedras del valle, cada una con un nombre. La tuya está arriba. Aún se ve limpia."}));
  obj(m,"losa_campana",14,18,{...fijo(14,18),texto:"La Losa del Refugio cuelga de dos cadenas. Al lado, un mazo más alto que Pocho."});

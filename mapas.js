@@ -5,6 +5,9 @@ function obj(m,tipo,x,y,extra={}){m.objs.push({tipo,x,y,...extra})}
 function edificio(m,id,x,y,w,h,estilo,nombre){obj(m,"casa",x,y,{w,h,estilo});if(id){const px=x+(estilo.puerta??Math.floor(w/2));m.puertas.push({x:px,y,destino:id,nombre})}}
 
 const MAPAS={};
+// Los sauces no crecen en el empedrado: a cada uno que cae en una plaza se le deja tierra con hierba al pie.
+function alcorque(m,x,y){rect(m,"pasto",x-1,y-2,4,4);rect(m,"pasto",x-2,y-1,6,2)}
+
 MAPAS.pueblo=(()=>{const m=mapaVacio(40,30);m.nombre="Vado de Sauces";m.zona="pueblo";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(ruido(x,y,21)<.05)m.suelo[y][x]="flores";
  rect(m,"agua",34,0,3,30);rect(m,"arena",33,0,1,30);rect(m,"arena",37,0,1,30);
@@ -20,7 +23,7 @@ MAPAS.pueblo=(()=>{const m=mapaVacio(40,30);m.nombre="Vado de Sauces";m.zona="pu
  edificio(m,"almacen",21,26,6,4,{techo:"azul",pared:"madera",letrero:"saco",puerta:2},"Almacén Merlán");
  edificio(m,"horno",28,26,5,4,{techo:"paja",letrero:"pan",puerta:2,chimenea:0,letreroLado:"izq"},"Horno y Despensa Trigal");
  edificio(m,null,13,8,5,4,{techo:"rojo",puerta:2});edificio(m,null,22,8,5,4,{techo:"paja",pared:"madera",puerta:2});
- obj(m,"sauce",19,16,{solido:[[19,16],[20,16]]});
+ alcorque(m,19,16);obj(m,"sauce",19,16,{solido:[[19,16],[20,16]]});
  [[14,11],[26,11],[14,19],[26,19],[18,9],[21,9]].forEach(([x,y])=>obj(m,"farol",x,y));
  obj(m,"pozo",24,13);
  obj(m,"banco",16,13);obj(m,"banco",16,18);obj(m,"banco",23,18);
