@@ -30,6 +30,7 @@ const R=await p.evaluate(([N,equipos,porClase,porSauce,porNivel,porEstilo,porLug
    if(yo.vida<yo.vidaMax*.4&&!yo.usado.aliento&&hs.some(([id])=>id==="segundo_aliento"))return{tipo:"hab",id:"segundo_aliento",obj:0}}
   if(fuerte){const s=hs.find(([id,h])=>(h.anima||h.protege||h.grupo&&h.mej)&&!h.p&&!yo.mods.some(m=>m.id==="Ánimo"||m.id==="Protección"||h.mej&&m.id===h.mej.id));if(s){const T=vivosA.filter(x=>x!==yo)[0]||yo;return{tipo:"hab",id:s[0],obj:0,...(D.esApoyo(HAB[s[0]])?dest(T):{})}}
    const e=hs.find(([id,h])=>h.est&&!h.p&&["Marcado"].includes(h.est[0])&&!en[0][0].estados.Marcado);if(e)return{tipo:"hab",id:e[0],obj:en[0][1]}}
+  const pacto=hs.find(([,h])=>h.esp==="pacto");if(pacto&&f>.5&&yo.mana<yo.manaMax*.25)return{tipo:"hab",id:pacto[0],obj:0};
   const meta=en.sort((a,b)=>a[0].vida-b[0].vida)[0];let mejor={v:0,a:{tipo:"atacar",obj:meta[1]}};
   const est=(m,pw,atr,t,h)=>Math.min(m.vida,danioBase(yo,m,pw,atr,t)*.92*probAcierto(yo,m,h)/100);mejor.v=est(meta[0],10,yo.ataca,yo.base)*1.15;
   for(const[id,h]of hs)if(h.p){const atr=atrHab(h,yo,pj.clase),v=(h.todos?en:[meta]).reduce((s,[m])=>s+Math.min(m.vida,est(m,h.p,atr,h.t||yo.base,h)*(h.golpes||1)),0);if(v>mejor.v)mejor={v,a:{tipo:"hab",id,obj:meta[1]}}}
