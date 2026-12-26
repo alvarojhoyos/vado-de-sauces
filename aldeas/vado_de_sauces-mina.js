@@ -162,7 +162,7 @@ A.explora={
 
 // Lo que se ve en los mapas (solo dibujos que ya existen).
 A.cambios=[
- {mundo:"velas_catorce",mapa:"posada",tipo:"antorcha",x:4,y:1,texto:"Una luz que no se apaga. Debajo, catorce nombres escritos con la letra de Doña Remedios."},
+ {mundo:"velas_catorce",mapa:"posada",tipo:"antorcha",x:3,y:1,texto:"Una luz que no se apaga. Debajo, catorce nombres escritos con la letra de Doña Remedios."},
  {mundo:"velas_catorce",mapa:"pueblo",tipo:"farol",x:14,y:27,texto:"Un farol encendido junto a la posada, por los catorce del Derrumbe."},
  {mundo:"trigal_limpio",mapa:"llanos_1",tipo:"fogata",x:30,y:17,texto:"Restos del fuego con el que Nilo quemó el trigo gris. La zanja de alrededor está recién cavada."},
  {mundo:"ronda_norte",mapa:"llanos_3",tipo:"fogata",x:26,y:4,texto:"El fuego de guardia del gremio. Desde aquí se ve a todo el que sube a las Faldas."},

@@ -105,29 +105,17 @@ if(typeof TIENDAS!=="undefined"&&TIENDAS.au_herreria){const v=TIENDAS.au_herreri
 // Lo que a veces deja un enemigo normal (antes, siempre una espada común): cualquier pieza de su nivel, la mitad de las veces con estilo.
 function piezaSuelta(n,rnd=Math.random){const al=l=>l[Math.floor(rnd()*l.length)],t=al(["espada","hacha","maza","lanza","daga","arco","baculo","tela","cuero","malla","redondo","casco","guantes","botas"]);return pieza(t,n,"Común","fue",rnd()<.5?al(estilosDe(t)):undefined)}
 
-// ---------- libros de armas y armaduras: partes del Bestiario, junto a Criaturas y Peces ----------
-const TIPO_NOMBRE={espada:"Espadas",hacha:"Hachas",maza:"Mazas",lanza:"Lanzas",daga:"Dagas",arco:"Arcos y ballestas",baculo:"Báculos",laud:"Instrumentos",tela:"Túnicas",cuero:"Cuero",malla:"Malla y placas",redondo:"Escudos redondos",cometa:"Escudos grandes",casco:"Cabeza",guantes:"Manos",botas:"Pies",amuleto:"Cuello",anillo:"Anillos"};
-const LIBROS={criaturas:"Criaturas",peces:"Peces",armas:"Armas",armaduras:"Armaduras"};
-const LIBRO_TIPOS={armas:["espada","hacha","maza","lanza","daga","arco","baculo","laud"],armaduras:["tela","cuero","malla","redondo","cometa","casco","guantes","botas","amuleto","anillo"]};
+// ---------- el Bestiario tiene dos partes: Criaturas y Peces ----------
+const LIBROS={criaturas:"Criaturas",peces:"Peces"};
 let libroVe="criaturas";
 function tabsLibro(el){const b=document.createElement("div");b.className="pz-tabs";b.innerHTML=Object.entries(LIBROS).map(([k,t])=>`<button data-v="${k}" aria-pressed="${k===libroVe}" class="${k===libroVe?"":"sec"}">${t}</button>`).join("");
  el.prepend(b);b.querySelectorAll("button").forEach(z=>z.onclick=()=>{libroVe=z.dataset.v;JP.actualizarPanel()})}
 // true = ya pintó otra parte y el Bestiario no debe pintar las criaturas.
 function libroExtra(el){if(libroVe==="criaturas"){queueMicrotask(()=>{if(JP.enBestiario()&&libroVe==="criaturas"&&!el.querySelector(".pz-tabs"))tabsLibro(el)});return false}
- libroVe==="peces"?libroPeces(el):libroEquipo(el,LIBRO_TIPOS[libroVe]);tabsLibro(el);return true}
+ libroPeces(el);tabsLibro(el);return true}
 // Ventajas y costes de un estilo para un personaje: [[1 ventaja | 0 coste, texto]].
 function rasgosEstilo(pj,it){const ef=efectosPieza(it),l=[...efectosTxt(it,ef),...modTxt(modEquipo(pj,it))],es=estiloDe(it),e=EQUIPO_TIPO[it.tipo],d=e?e.def*ef.def:0;
  if(e)l.unshift([d>=1||e.def<.5&&ef.def>=1?1:0,`defensa de la pieza: ${Math.round(d*100)} %`]);
  if(es&&es.base)l.push([1,`daño ${es.base}`]);if(it.ranura==="arma"&&it.dosManos)l.push([1,"doble bono por usar las dos manos"],[0,"sin escudo"]);else if(es&&es.dosManos===0)l.push([1,"deja una mano libre para el escudo"],[0,"la mitad de bono que a dos manos"]);
  if(["amuleto","anillo"].includes(it.tipo))l.unshift([1,`sube ${ATR_NOMBRE[it.atr]}`]);return l}
-function libroEquipo(el,tipos){const{esc}=JP,pj=JP.E().pj,V=pj.armeria=pj.armeria||{},armas=tipos.includes("espada");
- [...pj.inventario,...Object.values(pj.equipo)].forEach(i=>{if(i&&i.estilo)V[i.estilo]=1});
- const ids=tipos.flatMap(estilosDe),clases=l=>l.map(c=>CLASES[c].nombre.toLowerCase()).join(", ").replace(/, ([^,]+)$/," y $1"),
-  cab=t=>{const p=(pj.maestria||{})[t]||0;if(armas){if(pj.clase==="monje")return"Un monje pelea con las manos desnudas";const b=maestriaBase(pj.clase,t);return`Tu maestría: ${maestriaDe(pj,t)} % (${b===100?"arma de tu clase":b===90?"tu clase la conoce":"ajena a tu clase"}; llega al ${b+MAESTRIA_SUBE} %)`}
-   return TIPOS_ARMADURA.includes(t)?["redondo","cometa"].includes(t)&&pj.clase==="monje"?"Un monje no lleva escudo":`Tu maestría: ${p} de ${MAESTRIA_SUBE}. Costes −${Math.round(p*2.5)} %, ventajas +${p} %`:""},
-  carta=(t,id)=>{const it=pieza(t,1,"Común",CLASES[pj.clase].ataca,id),es=id&&ESTILOS[id],ve=!id||V[id],r=ve?rasgosEstilo(pj,it):[],lista=q=>r.filter(x=>x[0]===q).map(x=>`<li class="${q?"si":"no"}">${esc(x[1])}</li>`).join("");
-   return`<article class="${ve?"":"oculto"}"><canvas width="32" height="32" data-eq="${window.icoK(it)}"></canvas><div><b>${ve?id?esc(es.nombre):"Clásica":"Sin descubrir"}</b>${ve?`<p>${id?esc(es.d)+".":"La de siempre, sin sorpresas."}</p><ul class="eq-r">${lista(1)}${lista(0)}</ul>`:""}
-    ${ve&&es&&es.de?`<p class="nota${es.de.includes(pj.clase)?" eq-tuya":""}">La prefieren: ${clases(es.de)}. ${armas?`+${FAVORITO} % de maestría`:"La mitad de costes"}.</p>`:""}${id?`<p class="nota">Se vende en ${esc(ALDEAS[es.aldea].nombre)}. En otras aldeas, algún día.</p>`:""}</div></article>`};
- el.innerHTML=`<div class="pz-libro"><h2>${armas?"Libro de armas":"Libro de armaduras"}</h2><p>${ids.filter(k=>V[k]).length} de ${ids.length} estilos descubiertos. Se anotan al verlos en una tienda o tenerlos en las manos.</p>${tipos.map(t=>`<h3 class="eq-t">${TIPO_NOMBRE[t]} <small>${cab(t)}</small></h3><div class="pz-lista eq">${[undefined,...estilosDe(t)].map(id=>carta(t,id)).join("")}</div>`).join("")}</div>`;
- el.querySelectorAll("[data-eq]").forEach(c=>{const x=c.getContext("2d");x.drawImage(ICONO(c.dataset.eq),0,0,32,32);if(c.closest(".oculto")){x.globalCompositeOperation="source-in";x.fillStyle="#6a5236";x.fillRect(0,0,32,32)}})}
 if(typeof module!=="undefined")module.exports={ESTILOS,estilosDe};

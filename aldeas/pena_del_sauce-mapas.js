@@ -43,7 +43,7 @@ MAPAS.ps_plaza=(()=>{const m=mapaVacio(40,30,"roca");m.nombre="Peña del Sauce";
  // el medio: sauce, taberna y herrería
  edificio(m,"ps_taberna",3,19,6,4,{techo:"rojo",letrero:"jarra",puerta:3,chimenea:1},"La Cabra Coja");
  edificio(m,"ps_herreria",31,19,5,4,{techo:"rojo",pared:"piedra",letrero:"yunque",puerta:2,chimenea:3,letreroLado:"izq"},"Forja Zuncho");
- obj(m,"sauce",19,17,{solido:[[19,17],[20,17]],texto:"El Sauce de la Grieta. Creció en una rendija y abrió la peña en dos. Siete aros de hierro lo abrazan: uno por generación."});
+ alcorque(m,19,17);obj(m,"sauce",19,17,{solido:[[19,17],[20,17]],texto:"El Sauce de la Grieta. Creció en una rendija y abrió la peña en dos. Siete aros de hierro lo abrazan: uno por generación."});
  pon(m,"zuncho",[[17,18],[22,18]],(x,y,i)=>({...fijo(x,y),texto:i?"El zuncho más nuevo. En el hierro hay una fecha, 402, y una marca: Z.":"El primer zuncho, comido de óxido. Lleva una frase: «Cuando crezca, dadle sitio»."}));
  pon(m,"piedra_firmada",[[13,14],[26,14]],(x,y)=>({...fijo(x,y),texto:"El muro del rito: cientos de piedras del valle, cada una con un nombre. La tuya está arriba. Aún se ve limpia."}));
  obj(m,"losa_campana",14,18,{...fijo(14,18),texto:"La Losa del Refugio cuelga de dos cadenas. Al lado, un mazo más alto que Pocho."});
@@ -66,7 +66,7 @@ dentro("ps_gremio","gremio","Casa del Gremio","piedra_int","piedra",[["mostrador
 dentro("ps_taberna","taberna","La Cabra Coja","madera","piedra",[["mostrador",1,3,{w:4}],["chimenea",9,1],["mesa",3,6],["mesa",7,5],["taburete",2,6],["taburete",5,6],["taburete",6,5],["taburete",9,5],["estante",6,1],["barril",0,2],["barril",5,2]],[{id:"tome",x:2,y:2,dir:"abajo"}]);
 dentro("ps_posada","posada","El Descansillo","madera","piedra",[["mostrador",1,3,{w:3}],["cama",8,3],["cama",10,3],["estante",5,1],["alfombra",5,4,{w:2,h:4}],["ventana_int",9,1],["mesa",1,6]],[{id:"runa",x:2,y:2,dir:"abajo"}]);
 dentro("ps_herreria","herreria","Forja Zuncho","piedra_int","piedra",[["forja",8,2],["yunque",7,5],["armero",1,2],["barril",0,6],["cajas",3,6],["barril",11,7],["zuncho",4,3,{solido:[[4,3]],texto:"Medio zuncho, sin cerrar. Alguien lo ha golpeado, lo ha mirado y lo ha vuelto a golpear."}]],[{id:"borin",x:6,y:5,dir:"der"}]);
-dentro("ps_templo","templo","Templo de Aurel","piedra_int","piedra",[["altar",5,2],["banco_igl",2,5],["banco_igl",8,5],["banco_igl",2,6],["banco_igl",8,6],["ventana_int",2,1],["ventana_int",9,1],["mesa_alquimia",9,3],["barril",1,3,{texto:"Agua para el sauce. Hay cuatro regaderas. El árbol necesita una."}],["alfombra",6,3,{w:1,h:5}]],[{id:"hilda",x:6,y:3,dir:"abajo"}]);
+dentro("ps_templo","templo","Templo de Aurel","piedra_int","piedra",[["altar",5,2],["banco_igl",2,5],["banco_igl",8,5],["banco_igl",2,6],["banco_igl",8,6],["ventana_int",2,1],["ventana_int",8,1],["mesa_alquimia",9,2],["barril",1,3,{texto:"Agua para el sauce. Hay cuatro regaderas. El árbol necesita una."}],["alfombra",6,3,{w:1,h:5}]],[{id:"hilda",x:6,y:3,dir:"abajo"}]);
 dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["maniqui",10,3],["cajas",1,6],["telar",9,5],["cajas",10,7]],[{id:"nela",x:5,y:2,dir:"abajo"}]);
 
 // ---------- Terrazas de la Peña (niveles 1-4) ----------

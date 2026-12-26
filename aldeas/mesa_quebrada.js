@@ -30,11 +30,11 @@
  gremio:{mapa:"mq_gremio",recepcion:"leonor",maestro:"kaldrax",
   senas:"La Casa del Gremio es la grande de techo rojo, en la pared oeste del cañón, pasado el puente de arriba.",
   alta:"—Nombre, fecha, clase. Ya está: figuras en el libro de rutas, así que si no vuelves saldremos a buscarte. Los encargos están en el tablón: eliges uno, me lo pides, lo cumples y vuelves a cobrar. Yo empezaría por las ratas del barranco. Son pequeñas y nunca se pierden, qué envidia.",
-  consejo:"El concejo te ha dado una casa: cama, baúl y una mesa con un plato de más. Ese no lo quites. Si se te hace de noche en ruta, busca posada antes de las diez: el Tirón borra hasta las huellas."},
+  consejo:"El concejo ha puesto tu casa a tu nombre: cama, baúl y una mesa con un plato de más. Ese no lo quites. Si se te hace de noche en ruta, busca posada antes de las diez: el Tirón borra hasta las huellas."},
  tablon:["mq_ratas","mq_escarabajos","mq_ruda","mq_serpientes","mq_salteadores"],
  casas:[], // casas de los jugadores: bastan las cuatro de la aldea (casas.js)
  casaPared:"piedra",
- posada:{mapa:"mq_posada",npc:"bruna",nombre:"El Plato de Más",cuida:"Bruna te subió por el puente a hombros. Dice que pesas menos que el correo.",despierta:[6,7]},
+ posada:{mapa:"mq_posada",npc:"bruna",nombre:"El Plato de Más",cuida:"Bruna te subió por el puente a hombros. Dice que pesas menos que el correo.",despierta:[5,6]},
  comida:"bruna",
  sello:" de Herrumbre",
 
@@ -124,7 +124,7 @@
   cocina:{nombre:"Fogones de El Plato de Más",npc:"bruna",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
 
  rutinas:{
-  yago:{mapa:"mq_plaza",puesto:[16,25],radio:2,casa:[4,28],tarde:{desde:19,hasta:22,mapa:"mq_posada",pos:[4,6]}},
+  yago:{mapa:"mq_plaza",puesto:[16,25],radio:2,casa:[4,28],tarde:{desde:19,hasta:22,mapa:"mq_posada",pos:[4,5]}},
   zarina:{mapa:"mq_plaza",puesto:[20,13],radio:4,casa:[10,28]},
   lucio:{mapa:"mq_plaza",puesto:[11,18],radio:2,casa:[6,22]},
   neva:{mapa:"mq_plaza",puesto:[17,18],radio:4,casa:[30,22]}},

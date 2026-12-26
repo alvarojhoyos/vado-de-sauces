@@ -51,7 +51,7 @@ MAPAS.ph_plaza=(()=>{const m=mapaVacio(40,30);m.nombre="Prado Hondo";m.zona="ph_
  // corral: valla alrededor y hueco al sur
  for(let x=14;x<26;x++){obj(m,"valla_h",x,8);if(x<19||x>20)obj(m,"valla_h",x,15)}for(let y=9;y<15;y++){obj(m,"valla_v",14,y);obj(m,"valla_v",25,y)}
  obj(m,"yegua",17,11,fijo(17,11));obj(m,"yegua_torda",21,10,fijo(21,10));obj(m,"yegua",22,13,fijo(22,13));obj(m,"heno",16,14);obj(m,"heno",24,10);
- obj(m,"sauce",19,20,{solido:[[19,20],[20,20]],texto:"El Sauce del Viento. Todas sus ramas miran al sureste, y de cada una cuelgan cintas: una por cada niño nacido en Prado Hondo."});
+ alcorque(m,18,20);obj(m,"sauce",19,20,{solido:[[19,20],[20,20]],texto:"El Sauce del Viento. Todas sus ramas miran al sureste, y de cada una cuelgan cintas: una por cada niño nacido en Prado Hondo."});
  pon(m,"farol",[[13,17],[26,17],[13,22],[26,22]]);obj(m,"pozo",15,19);obj(m,"banco",23,22);obj(m,"banco",16,22);
  obj(m,"carro",36,16);obj(m,"yunque",35,20);pon(m,"barril",[[10,20],[2,27]]);obj(m,"cajas",36,27);obj(m,"heno",36,21);obj(m,"puesto_mercado",22,18);
  obj(m,"cartel",18,3,{texto:"Norte: Dehesa de las Yeguas. Más allá, las Colinas de los Túmulos."});obj(m,"cartel",37,12,{texto:"Este: Cañada del Carrizo. También se llega a las colinas siguiendo el arroyo."});
@@ -69,7 +69,7 @@ dentro("ph_gremio","gremio","Casa del Gremio","madera","piedra",[["mostrador",1,
 dentro("ph_taberna","taberna","La Espuela","madera","yeso",[["mostrador",1,3,{w:4}],["chimenea",9,1],["mesa",3,6],["mesa",7,5],["taburete",2,6],["taburete",5,6],["taburete",6,5],["taburete",9,5],["sacos",0,2],["barril",5,2],["ventana_int",7,1]],[{id:"tilda",x:2,y:2,dir:"abajo"}]);
 dentro("ph_posada","posada","El Relevo","madera","yeso",[["mostrador",1,3,{w:3}],["cama",8,3],["cama",10,3],["telar",5,2],["alfombra",5,4,{w:2,h:4}],["ventana_int",9,1],["heno",0,6]],[{id:"rosalba",x:2,y:2,dir:"abajo"}]);
 dentro("ph_herreria","herreria","Herrería Clavijo","piedra_int","piedra",[["forja",8,2],["yunque",7,5],["armero",1,2],["heno",0,6],["cajas",3,6],["barril",11,7]],[{id:"gaspar",x:6,y:5,dir:"der"}]);
-dentro("ph_templo","templo","Templo de Aurel","piedra_int","piedra",[["altar",5,2],["banco_igl",2,5],["banco_igl",8,5],["banco_igl",2,6],["banco_igl",8,6],["ventana_int",2,1],["ventana_int",9,1],["mesa_alquimia",9,3],["alfombra",6,3,{w:1,h:5}],["cartel",1,3,{texto:"En el muro, los nombres de todos los jinetes enterrados en las colinas, cada uno junto al de su caballo. Uno de los más viejos está rascado: solo se lee el del caballo."}]],[{id:"lino",x:6,y:3,dir:"abajo"}]);
+dentro("ph_templo","templo","Templo de Aurel","piedra_int","piedra",[["altar",5,2],["banco_igl",2,5],["banco_igl",8,5],["banco_igl",2,6],["banco_igl",8,6],["ventana_int",2,1],["ventana_int",8,1],["mesa_alquimia",9,2],["alfombra",6,3,{w:1,h:5}],["cartel",1,3,{texto:"En el muro, los nombres de todos los jinetes enterrados en las colinas, cada uno junto al de su caballo. Uno de los más viejos está rascado: solo se lee el del caballo."}]],[{id:"lino",x:6,y:3,dir:"abajo"}]);
 dentro("ph_tienda","almacen","Casa Trébol","madera","yeso",[["mostrador",4,3,{w:4}],["estante",0,1],["estante",9,1],["maniqui",10,3],["cajas",1,6],["cajas",10,6],["sacos",2,4]],[{id:"quico",x:5,y:2,dir:"abajo"}]);
 
 // ---------- Dehesa de las Yeguas (niveles 1-4) ----------

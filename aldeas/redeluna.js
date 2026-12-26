@@ -18,7 +18,7 @@
   alta:"—Listo. Ya estás en el libro. Los encargos… *bosteza* …en el tablón. Eliges uno, me lo pides, lo haces y me despiertas para cobrar.",
   consejo:"Y si vas a dormir, pregunta por Amparo. Tiene una lámpara encendida toda la noche. No es para ti, pero alumbra igual."},
  tablon:["rl_salteadores","rl_grajos","rl_plumas","rl_garzas","rl_nacar"],
- posada:{mapa:"rl_posada",npc:"amparo",nombre:"La Lámpara Seca",cuida:"Amparo te dejó sopa y una lámpara encendida.",despierta:[6,7]},
+ posada:{mapa:"rl_posada",npc:"amparo",nombre:"La Lámpara Seca",cuida:"Amparo te dejó sopa y una lámpara encendida.",despierta:[5,6]},
  comida:"amparo",
  sello:" de Ginebra",
 
