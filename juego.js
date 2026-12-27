@@ -887,6 +887,9 @@ function saludoBase(id,nuevo){const lx=listosDe(id)[0];if(lx)return`—¡Ah, ere
  const hs=histSaludo(id);if(hs)return hs;if(va)return va;
  if(esRecep(id)&&E.gremio)return"—¡Hola de nuevo! ¿Vienes por trabajo? Los avisos están en el tablón; elige uno y me lo pides.";
  return genSal(NPCS[id].saludo)}
+// Los botones rojos de la charla: oficio del vecino, regalo y, si va en tu grupo, lo de compañero. Se repintan con cada respuesta (puede unirse o irse).
+function pintarServ(id){const s=$("serv");if(!s)return;s.innerHTML="";
+ [...serviciosNPC(id),...(DIALOGO[id]?[["Ofrecerle un regalo",()=>regaloMenu(id)]]:[]),...opcionesCompania(id)].forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;s.append(b)})}
 function hablar(npc,callado){const N=NPCS[npc.id];
  const dd={arriba:"abajo",abajo:"arriba",izq:"der",der:"izq"}[jugador.dir];npc.dir=dd;
  E.relaciones[npc.id]={...nuevaRel(),...(E.relaciones[npc.id]||{})};
@@ -898,7 +901,6 @@ function hablar(npc,callado){const N=NPCS[npc.id];
   <div class="escribir"><button id="cerrar" class="sec">Despedirse</button></div></div></div>`,1);
  $("modal").className="m-charla";
  charla={id:npc.id,saludo:saludoNPC(npc.id)};contar("charlas");escenaCharla(N);linea(npc.id,charla.saludo);charla.gesto={g:gestoSaludo,t0:performance.now()};
- [...serviciosNPC(npc.id),...(DIALOGO[npc.id]?[["Ofrecerle un regalo",()=>regaloMenu(npc.id)]]:[])].forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;$("serv").append(b)});
  opciones(opcionesBase(npc.id));pintarRel(npc.id);
  $("cerrar").onclick=()=>{if(proponeCompania(npc.id))return;charla=null;cerrarModal()};
  // lo que tiene que contarte («?») abre la charla; con callado, quien llama ya trae de qué hablar
@@ -1955,8 +1957,8 @@ function darRegalo(id,it){const D=DIALOGO[id],pj=E.pj;
  registrar(`Regalas ${it.nombre} a ${NPCS[id].nombre}.`);guardar();actualizarPanel();pintarRel(id);charlaMenu(id)}
 // Lo que se puede decir en cada momento lo decide hilo.js. Quien no tiene frases (DIALOGO) solo ofrece lo suyo.
 function charlaMenu(id){opciones(opcionesBase(id))}
-const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,histCharla,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,opcionesCompania,enGrupo,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu});
-{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);return DIALOGO[id]&&charla?HILO_CHARLA.opcionesCharla(id,[...l,...opcionPendiente(id)]):[...histOpciones(id,1),...opcionesCompania(id),...opcionesEscolta(id),...l,...opcionPendiente(id)]}}
+const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,histCharla,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu});
+{const ob=opcionesBase;opcionesBase=function(id){const l=ob(id);if(charla&&charla.id===id)pintarServ(id);return DIALOGO[id]&&charla?HILO_CHARLA.opcionesCharla(id,[...l,...opcionPendiente(id)]):[...histOpciones(id,1),...opcionesEscolta(id),...l,...opcionPendiente(id)]}}
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}

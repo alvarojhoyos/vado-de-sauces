@@ -26,7 +26,7 @@ const RAMAS={
  secreto:[["No se lo contaré a nadie.",c3("Lo sé. Por eso te lo he contado.","Gracias. Contaba con ello.","Más te vale. …Gracias."),"asiente","",1],["¿Y qué piensas hacer?",c3("Todavía no lo sé. Hablarlo ya me ha ayudado.","Esperar y ver. No tengo prisa.","Lo que pueda. Como siempre."),"pensativo",""]],
  rumor:[["¿Tú crees que es verdad?",c3("Algo habrá. La gente no inventa tanto.","La mitad, como mucho.","Yo solo repito lo que oigo."),"pensativo",""],["Iré a mirarlo.",c3("Ten cuidado, y luego me cuentas cómo ha ido.","Si ves algo, avísame.","Allá tú. Luego no digas que no te avisé."),"asiente","",1]],
  zona:[["¿Algún consejo más?",c3("Sal de día, lleva comida y vuelve antes de que te pese el cansancio.","Ve con la bolsa preparada y no pelees sin fuerzas.","Sí: no vayas solo a hacerte el valiente."),"serio",""],["Tendré cuidado.",c3("Así me gusta. Quiero verte volver.","Bien. Con eso ya llevas media ventaja.","Eso dicen todos. Cumple."),"asiente","",1]]};
-window.hiloCharla=J=>{const{fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,opcionesCompania,enGrupo,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu}=J;
+window.hiloCharla=J=>{const{fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu}=J;
 const hiloDe=()=>J.charla.hilo=J.charla.hilo||{pasos:0,dichos:{},vuelta:0};
 const caracter=id=>{const h=(DIALOGO[id]||{}).halago;return h>0?"calido":h<0?"aspero":"sereno"};
 const deTurno=l=>l[hiloDe().pasos%l.length];
@@ -68,7 +68,7 @@ function contarFavor(id,f,antes){const h=hiloDe(),C=J.E.charlas=J.E.charlas||{},
 // ---------- de qué hablar ----------
 // Lista completa, en orden, de lo que se puede sacar con ese vecino ahora mismo: [clave, botón, función]. Lo dicho no vuelve a salir hasta la próxima charla.
 const ZONA_VADO={ribera:"la Ribera",bosque:"el Bosque Hondaverde",faldas:"las Faldas",mina:"la Mina Honda"};
-// Con qué puedes empezar: cómo le va (una vez al día), su secreto, un tema nuevo, la compañía y, una vez tras cada suceso, lo suyo, un aviso o un rumor.
+// Con qué puedes empezar: cómo le va (una vez al día), su secreto, un tema nuevo y, una vez tras cada suceso, lo suyo, un aviso o un rumor.
 function temasCharla(id){const D=DIALOGO[id],O=OPCIONES_NPC[id]||{},sin=O.sin||[],S=histEstado(),c=confDe(id),h=hiloDe(),C=J.E.charlas=J.E.charlas||{},r=C[id]=C[id]||{},ya=r.ya=r.ya||{};
  const di=(k,txt,f)=>[k,txt,()=>{h.tema=k;h.dichos[k]=1;linea("yo",txt);pasar(TIEMPO.charla);f()}],tema=x=>["t_"+x.t.id,"✦ "+(x.t.pregunta||x.t.tema),()=>{h.tema="t_"+x.t.id;h.dichos[h.tema]=1;hablarTema(id,x)}];
  const zona=z=>ALDEA.zonas.find(x=>x.id===z)||{},zonas=Object.keys(D.zona||{}).filter(z=>!ya["z_"+z]&&!S.vencido({ribera:"juncia",bosque:"corteza",mina:"engendro"}[z]||zona(z).jefe)); // a quien ya venció al jefe de la zona no hace falta advertirle
@@ -81,7 +81,6 @@ function temasCharla(id){const D=DIALOGO[id],O=OPCIONES_NPC[id]||{},sin=O.sin||[
  if(c>-2&&O.propia&&ya.propia!==sello)l.push(di("propia",O.propia[0],()=>{ya.propia=sello;const f=fecha(J.E.min),[t,g]=O.propia[1]({E:J.E,S:J.histCharla(),pj:J.E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});responder(id,t,g)}));
  if(c>-2){zonas.forEach(z=>l.push(di("z_"+z,`¿Qué sabes de ${ZONA_VADO[z]||zona(z).nombre||z}?`,()=>{ya["z_"+z]=1;h.zona=z;responder(id,D.zona[z],"pensativo","zona")})));
   if(!sin.includes("rumores")&&ya.rumor!==sello)l.push(di("rumor",O.rumor||"¿Qué se cuenta por ahí?",()=>{ya.rumor=sello;responder(id,sigRumor(id),"pensativo","rumor")}))}
- const v=opcionesCompania(id);if(enGrupo(id))l.push(["viaje","Sobre nuestro viaje…",()=>opciones([...v,["Hablar de otra cosa",()=>charlaMenu(id)]])]);else v.forEach((x,i)=>l.push(["compa"+i,...x]));
  return l.filter(([k])=>!h.dichos[k])}
 // Las que siguen a lo último que dijiste. "r": reaccionas a cómo le va.
 function opcionesRama(id){const h=hiloDe();if(h.rama==="r")return opcionesReaccion(id);

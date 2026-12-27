@@ -20,7 +20,7 @@ r=await p.evaluate(()=>{const mal=[],pierde=[],asoma=[];let max=0;for(const id i
   for(let i=0;i<20;i++){bot().forEach(t=>vistos.add(t));if(!pulsa("Hablar de otra cosa…"))break} // todo con lo que se puede empezar
   let k=0;for(;k<80&&bot().length;k++){const l=bot();max=Math.max(max,l.length);l.forEach(t=>vistos.add(t));if(new Set(l).size!==l.length)mal.push(id+": opción repetida "+l.join("|"));
    if(/undefined|NaN|\[object|null/.test(document.querySelector('.ch-dialogo').innerText+l.join()))mal.push(id+": texto raro "+dice());
-   const x=l.find(t=>!/^Hablar de otra cosa|Sobre nuestro viaje|acompañarme/.test(t)&&!REAC.test(t))||l.find(t=>/^Hablar de otra/.test(t));if(!x)break;if(/algo más, ¿verdad|Eso no es todo|Qué ha pasado/.test(x)){asoma.push(id)}if(x==="Ahora no puedo"||!pulsa(l.includes("Ahora no puedo")?"Ahora no puedo":x))if(!l.includes("Ahora no puedo"))break}
+   const x=l.find(t=>!/^Hablar de otra cosa|acompañarme/.test(t)&&!REAC.test(t))||l.find(t=>/^Hablar de otra/.test(t));if(!x)break;if(/algo más, ¿verdad|Eso no es todo|Qué ha pasado/.test(x)){asoma.push(id)}if(x==="Ahora no puedo"||!pulsa(l.includes("Ahora no puedo")?"Ahora no puedo":x))if(!l.includes("Ahora no puedo"))break}
   if(k>=80)mal.push(id+": la charla no acaba");total.forEach(t=>vistos.has(t)||t==="¿Qué tal todo?"||pierde.push(id+": no se llega a «"+t+"»"))}
  return{mal,pierde,max,sin:Object.keys(DIALOGO).filter(id=>(DIALOGO[id].pide||[]).length&&!asoma.includes(id))}});
 ok(r.mal,'todas las charlas se recorren de principio a fin');ok(r.pierde,'no se pierde ningún tema');ok(r.max>3?['llega a '+r.max]:[],`nunca más de ${r.max} opciones a la vez`);if(r.sin.length)A.push('aviso: sin asunto en todo el recorrido: '+r.sin.join());
