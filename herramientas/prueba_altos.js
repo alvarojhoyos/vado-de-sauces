@@ -20,7 +20,8 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  const zona=Object.keys(ESPECIES).filter(e=>FICHA[e]&&!ESPECIES[e].jefe&&ESPECIES[e].nivel>=12&&ESPECIES[e].nivel<=20);
  ok(Object.keys(ESPECIES).filter(e=>FICHA[e]).every(e=>[1,12,20].every(n=>{const az=Math.random;Math.random=()=>.5;try{return JSON.stringify(crearMonstruoNivel(e,0,n))===JSON.stringify(crearMonstruo(e,0))}finally{Math.random=az}})),"hasta el nivel 20 ninguna criatura cambia");
  ok(zona.every(e=>{let u=0;for(let n=20;n<=50;n++){const N=crearMonstruoNivel(e,0,n).N;if(N<u||N>n||n>=30&&N!==n)return false;u=N}return true}),"del 21 al 50 suben sin saltos atrás, nunca por encima del jugador, y del 30 en adelante van a su nivel");
- ok(zona.every(e=>!crearMonstruoNivel(e,0,20).vet&&crearMonstruoNivel(e,0,35).vet===1)&&Object.keys(ESPECIES).filter(e=>FICHA[e]&&ESPECIES[e].jefe).every(e=>!crearMonstruoNivel(e,0,50).vet),"veteranas: ninguna a nivel 20, completas a 35, y los jefes no cambian");
+ ok(zona.every(e=>!crearMonstruoNivel(e,0,20).vet&&crearMonstruoNivel(e,0,35).vet===1),"veteranas: ninguna a nivel 20, completas a 35");
+ ok(Object.keys(ESPECIES).filter(e=>FICHA[e]&&ESPECIES[e].jefe).every(e=>{const n=ESPECIES[e].nivel,a=crearMonstruoNivel(e,0,Math.min(20,n)),b=crearMonstruoNivel(e,0,n),c=crearMonstruoNivel(e,0,50);return!a.vet&&!b.vet&&a.N===n&&b.N===n&&c.vet===1&&c.N===50}),"jefes: igual para quien llega con su nivel o menos; a nivel 50 suben hasta el jugador");
  // botín
  const altos=new Set(TRAMOS_ALTOS.flatMap(t=>t.slice(2).map(x=>x[0]))),cae=(e,n)=>{const s=new Set();for(let i=0;i<300;i++)botin(crearMonstruoNivel(e,0,n)).items.forEach(it=>altos.has(it.id)&&s.add(it.id));return s};
  ok(zona.every(e=>!cae(e,20).size),"a nivel 20 no cae ningún material nuevo");
