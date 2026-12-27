@@ -191,6 +191,13 @@ body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1p
 .cat{margin:8px 0 2px;border-bottom:2px solid var(--line)}
 .art{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px;border-bottom:1px solid var(--line)}.art small{display:block;color:var(--mut);font-size:13px}.art button{min-width:84px}
 .mision{border-bottom:1px solid var(--line);padding:8px 0}.mision p{margin:4px 0!important}
+.receta-l{padding:0}.receta-l>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 4px;cursor:pointer;list-style:none}.receta-l>summary::-webkit-details-marker{display:none}
+.receta-l>summary::before{content:"▸";color:var(--mut);width:12px}.receta-l[open]>summary::before{content:"▾"}.receta-l>summary span{flex:1;min-width:0}.receta-l>summary small{display:block;color:var(--mut);font-size:13px}
+.receta-l>summary em{font-style:normal;font-size:13px;white-space:nowrap}.receta-l .hay,.ings .hay{color:#7de07a}.receta-l .falta,.ings .falta{color:#ff9a8a}.receta-l[open]{background:#ffffff08;border-radius:6px}.receta-l[open]>:not(summary){margin-left:8px;margin-right:8px}.receta-l[open]>button{margin-bottom:8px}
+.receta-l select,.receta-l input{width:calc(100% - 16px);margin-bottom:6px}.receta-l select[hidden]{display:none}
+.ings{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 8px 8px}.ings span{display:flex;align-items:center;gap:4px;font-size:14px}
+.piezas{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:6px 0}button.pz,label.pz.art{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:6px 2px;background:#0003;border:1px solid var(--line);border-radius:6px;font-size:12px;font-weight:400;text-align:center;color:inherit;cursor:pointer}
+button.pz[aria-pressed=true],label.pz:has(:checked){border-color:var(--oro);background:#ffffff14;box-shadow:0 0 0 1px var(--oro)}label.pz input{align-self:flex-start;margin:0 0 -8px 2px}
 .habs{list-style:none;padding:0;margin:6px 0}.habs li{padding:6px 0;border-bottom:1px solid var(--line);display:grid;gap:2px}.habs li.no b{color:var(--mut)}.habs span{font-size:14px;color:var(--mut)}.habs button{justify-self:start;min-height:36px;padding:4px 10px;font-size:14px}
 button.mas{min-height:0;padding:0 7px;font-size:14px;margin-left:6px;line-height:20px}
 #serv:empty{display:none}
@@ -289,7 +296,7 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .hoja-h em{position:absolute;left:50%;top:82%;transform:translateX(-50%);font:400 clamp(9px,1.6cqw,14px) system-ui,sans-serif;font-style:normal;color:#e8dcc0;background:#120c06;border-radius:5px;padding:0 3px;white-space:nowrap}
 .hoja-h.puede{animation:brota 1.6s ease-in-out infinite}.hoja-h.puede::before{filter:brightness(1.15) drop-shadow(0 0 3px #f6d860)}
 .hoja-h.abierta::before{filter:saturate(.8) brightness(.85)}.hoja-h.sellada::before{filter:saturate(.6) brightness(.55)}.hoja-h.dormida::before{filter:saturate(.4) brightness(.45)}
-.hoja-h.sel{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #f3e2b8);z-index:3}.hoja-h:focus-visible{outline:3px solid #f6d860}
+.sauce-arbol:has(.hoja-h:focus) .hoja-h[data-va]{z-index:4}.sauce-arbol:has(.hoja-h:focus) .hoja-h[data-va]::after{content:attr(data-va);position:absolute;left:-4%;top:-4%;width:1.5em;line-height:1.5em;text-align:center;font:700 clamp(9px,1.5cqw,13px) system-ui,sans-serif;background:#f6e39a;color:#120c06;border:1px solid #120c06;border-radius:50%}.hoja-h.sel{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #f3e2b8);z-index:3}.hoja-h:focus-visible{outline:3px solid #f6d860}
 .sauce-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}.sauce-mas{position:relative}.sauce-mas .hoja-h{position:relative;transform:none;width:6.25%}.sauce-leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px;font-size:14px}.sauce-leyenda span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:var(--clase);border:1px solid #120c06}
 @keyframes brota{50%{filter:drop-shadow(0 0 6px #f6d860)}}@media (prefers-reduced-motion:reduce){.hoja-h.puede{animation:none}}
 @media (max-width:760px){.sauce-arbol .hoja-h{width:8.5%}.hoja-h canvas{width:60%;height:60%}}

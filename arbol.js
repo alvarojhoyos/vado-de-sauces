@@ -134,8 +134,8 @@ function detalleHoja(pj,x){
  const h=habRango(HAB[x.id],x.rg);
  return`<h4>${U.esc(h.nombre)}${x.rg?" "+ROM[x.rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h,baseDe(pj),pj))}.</p>${pieHoja(pj,x)}`}
 const lv=pj=>pj.nivel;
-// Dónde cuelga cada hoja en arte/arbol/sauce.png. rotulo: la punta de la rama [x,y] en %. hojas: [x,y,giro], de abajo arriba;
-// el giro apoya el rabillo en la madera con la punta hacia arriba. El árbol se ve 1,4 veces más ancho. Si cambia el dibujo del sauce, hay que volver a medirlas.
+// Dónde cuelga cada hoja en arte/arbol/sauce.png. rotulo: la punta de la rama [x,y] en %. hojas: [x,y,giro], de abajo arriba (ese es el orden
+// que siguen las flechas: cada una más alta que la anterior); el giro apoya el rabillo en la madera con la punta hacia arriba. El árbol se ve 1,4 veces más ancho. Si cambia el dibujo del sauce, hay que volver a medirlas.
 const RAMAS_SAUCE={
  subclase:{rotulo:[9.7,12.5],hojas:[[30.5,37.5,-80],[3.9,31.9,-95],[15.9,30.1,-45],[4.1,17,-45]]},
  clase:{rotulo:[35.3,1.2],hojas:[[43.4,27,-45],[28.9,21.9,-80],[39.6,20.7,-25],[45.5,16.9,5],[30.9,12.6,-45],[24.7,10.7,-65],[42.4,5.9,5],[36.6,5.7,-45]]},
@@ -145,16 +145,35 @@ const RAMAS_SAUCE={
 const COLOR_CODICE="#f3e2b8",
 // La hoja entera va teñida de su clase (arte/arbol/hoja_<clase>.png, herramientas/pintar_hojas.py).
  hojaClase=(pj,x)=>x.cod||x.tipo==="codice"?"codice":x.tipo==="hab"?(COLOR_DON[HAB[x.id].c]?HAB[x.id].c:""):x.k==="a:mas"?"":pj.clase,colorHoja=(pj,x)=>x.cod||x.tipo==="codice"?COLOR_CODICE:COLOR_DON[x.tipo==="hab"?HAB[x.id].c:x.k==="a:mas"?"":pj.clase]||"";
+// Hoja a la que se pasa desde otra: arriba y abajo siguen la rama; izquierda y derecha van a la rama vecina, a la misma altura
+// (o a su última hoja si es más corta). null si por ese lado no hay más. Lo usan las flechas del teclado y la cruceta (mando.js).
+function hojaVecina(b,dir){const h=[...b.closest(".sauce-arbol").querySelectorAll(".hoja-h")],c=+b.dataset.col,f=+b.dataset.fila,
+  de=n=>h.filter(x=>+x.dataset.col===n).sort((p,q)=>p.dataset.fila-q.dataset.fila);
+ if(dir==="arriba"||dir==="abajo")return de(c)[f+(dir==="arriba"?1:-1)]||null;
+ const v=de(c+(dir==="der"?1:-1));return v[Math.min(f,v.length-1)]||null}
+// La hoja con el foco (flechas o mando) señala en sus vecinas la dirección que lleva a cada una.
+const FLECHAS_HOJA={arriba:"▲",abajo:"▼",izq:"◀",der:"▶"};
+if(typeof addEventListener==="function")addEventListener("focusin",e=>{const b=e.target;if(!b.matches||!b.matches(".hoja-h"))return;
+ b.closest(".sauce-arbol").querySelectorAll("[data-va]").forEach(x=>delete x.dataset.va);
+ for(const d in FLECHAS_HOJA){const n=hojaVecina(b,d);if(n)n.dataset.va=FLECHAS_HOJA[d]}});
+// Teclado: las flechas recorren las hojas y Enter pasa al botón de aprender o subir. El mando mueve el foco él mismo.
+if(typeof addEventListener==="function")addEventListener("keydown",e=>{const d={ArrowUp:"arriba",ArrowDown:"abajo",ArrowLeft:"izq",ArrowRight:"der"}[e.code];
+ if(!d&&e.code!=="Enter"||e.ctrlKey||e.altKey||e.metaKey||!e.isTrusted)return;
+ const z=document.querySelector("#libro .arbol-zona");if(!z||!z.getClientRects().length||e.target.closest("input,textarea,select,.hoja-detalle")&&!d)return;
+ const foco=document.activeElement,enHoja=foco&&foco.matches(".hoja-h"),b=enHoja?foco:z.querySelector(".hoja-h.sel");if(!b)return;
+ if(!d){if(!enHoja)return;e.preventDefault();b.click();const a=document.querySelector("#libro .hoja-detalle button:not([disabled])");if(a)a.focus();return}
+ e.preventDefault();const n=hojaVecina(b,d)||b,k=n.dataset.k;n.click(); // el clic repinta el árbol: se enfoca la hoja nueva
+ const q=document.querySelector(`#libro .hoja-h[data-k="${k}"]`);if(q){q.focus({preventScroll:true});q.scrollIntoView({block:"nearest"})}},true);
 function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=ramas.flatMap(r=>r.hojas);
  if(!todas.some(x=>x.k===selArbol))selArbol=(todas.find(x=>x.estado==="puede")||todas.find(x=>x.estado==="tiene")||todas[0]).k;
  const brotan=todas.filter(x=>x.estado==="puede").length,sel=todas.find(x=>x.k===selArbol);
  const cuenta=r=>r.id==="codice"&&!pj.codice?"0 de 9":r.id==="aprendidas"?`${r.hojas.length-1} hoja${r.hojas.length===2?"":"s"}`:`${r.hojas.filter(x=>x.estado==="tiene").length} de ${r.hojas.length}`;
  const lbl={tiene:"aprendida",puede:"puede brotar",abierta:"faltan puntos",sellada:"sin brotar",dormida:"dormida"};
- const hojaBtn=(x,p)=>`<button style="${p?`left:${p[0]}%;top:${p[1]}%;--giro:${p[2]}deg;`:""}--clase:${colorHoja(pj,x)||"#9a8c70"};${hojaClase(pj,x)?`--hoja:url(arte/arbol/hoja_${hojaClase(pj,x)}.png)`:""}" class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}"${tipHoja(pj,x)} aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button>`;
+ const hojaBtn=(x,p,c,f)=>`<button data-col="${c}" data-fila="${f}" style="${p?`left:${p[0]}%;top:${p[1]}%;--giro:${p[2]}deg;`:""}--clase:${colorHoja(pj,x)||"#9a8c70"};${hojaClase(pj,x)?`--hoja:url(arte/arbol/hoja_${hojaClase(pj,x)}.png)`:""}" class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}"${tipHoja(pj,x)} aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button>`;
  // Cada rama enseña su rótulo y sus hojas en los huecos del dibujo; lo que no cabe va debajo del árbol.
- const dibujaRama=r=>{const g=RAMAS_SAUCE[r.id];return`<section class="rama rama-${r.id}" aria-label="Rama ${r.nombre}"><header style="left:${g.rotulo[0]}%;top:${g.rotulo[1]}%;--clase:${r.id==="codice"?COLOR_CODICE:r.id==="aprendidas"?"#9a8c70":COLOR_DON[pj.clase]}"><b>${r.nombre}</b><small>${U.esc(r.sub)}</small><small class="cuenta">${cuenta(r)}</small></header>
-   ${r.hojas.slice(0,g.hojas.length).map((x,i)=>hojaBtn(x,g.hojas[i])).join("")}</section>`};
- const sobran=rs=>{const v=rs.flatMap(r=>r.hojas.slice(RAMAS_SAUCE[r.id].hojas.length));return v.length?`<div class="sauce-mas">${v.map(x=>hojaBtn(x)).join("")}</div>`:""};
+ const dibujaRama=(r,c)=>{const g=RAMAS_SAUCE[r.id];return`<section class="rama rama-${r.id}" aria-label="Rama ${r.nombre}"><header style="left:${g.rotulo[0]}%;top:${g.rotulo[1]}%;--clase:${r.id==="codice"?COLOR_CODICE:r.id==="aprendidas"?"#9a8c70":COLOR_DON[pj.clase]}"><b>${r.nombre}</b><small>${U.esc(r.sub)}</small><small class="cuenta">${cuenta(r)}</small></header>
+   ${r.hojas.slice(0,g.hojas.length).map((x,i)=>hojaBtn(x,g.hojas[i],c,i)).join("")}</section>`};
+ const sobran=rs=>{const v=rs.flatMap((r,c)=>{const n=RAMAS_SAUCE[r.id].hojas.length;return r.hojas.slice(n).map((x,i)=>hojaBtn(x,null,c,n+i))});return v.length?`<div class="sauce-mas">${v.join("")}</div>`:""};
  // Leyenda: solo los colores que salen en este árbol.
  const colores=new Map([[COLOR_DON[pj.clase],CLASES[pj.clase].nombre]]);for(const x of todas){const c=x.tipo==="hab"&&!x.cod&&HAB[x.id].c;if(COLOR_DON[c])colores.set(COLOR_DON[c],CLASES[c].nombre)}
  if(pj.codice)colores.set(COLOR_CODICE,"Códice");

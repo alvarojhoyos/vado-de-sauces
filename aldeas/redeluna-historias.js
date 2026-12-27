@@ -277,7 +277,7 @@ A.sucesos=[
   ya:[[F("rl_mesa_come"),"La mesa. El plato treinta y dos sigue puesto."],[0,"La mesa larga, recogida. Huele a romero."]],
   despues:[["rl_mesa_come",3,"Te despiertas con sabor a romero. No has cenado romero."],["rl_mesa_sirve",3,"En la puerta de Amparo ha aparecido una cuchara pequeña, mojada. La ha guardado en el cajón de las de siempre."],["rl_mesa_recoge",3,"La ropa que Oliva tendió hace un mes se ha secado hoy. Toda. De golpe."]],
   dicen:{amparo:[[F("rl_mesa_sirve"),"¿Le pusiste más al pequeño? Siempre pedía más. …¿Le pusiste más?","triste","Más. Bien."],[0,"Romero. Mi madre le ponía romero a todo. A las natillas. Romero.","triste","Romero."]],oliva:[[0,"¿Treinta y dos platos? ¡Te esperaban! ¿No es precioso? Es horrible, pero ¿no es precioso?","sorprendido","Precioso."]]}},
- {id:"rl_e_campana",mapa:"rl_plaza",tipo:"campanario",x:19,y:11,pone:1,nivel:15,tema:"La noche de la campana",cita:"la noche de la campana",pregunta:"Anoche se oyó una campana en Redeluna. ¿Qué hacemos?",
+ {id:"rl_e_campana",mapa:"rl_plaza",tipo:"campana_barco",x:19,y:11,pone:1,nivel:15,tema:"La noche de la campana",cita:"la noche de la campana",pregunta:"Anoche se oyó una campana en Redeluna. ¿Qué hacemos?",
   cuando:{si:S=>S.mat("vecino_fondo")>=3&&!venc(S,"campanera"),horas:[19,23],prob:80,dura:3},hasta:["au_decidir"],
   anuncia:"En Redeluna no hay campanas. Esta tarde ha sonado una. Venía del lago. La gente ha salido a la plaza con lo que tenía en la mano y nadie sabe si contestar.",
   criaturas:[{mapa:"alto_1",especie:"vecino_fondo",n:2,area:[16,2,21,27]}],
