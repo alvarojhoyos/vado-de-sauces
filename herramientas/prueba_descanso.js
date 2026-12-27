@@ -45,7 +45,7 @@ await p.evaluate(()=>{_dbg.cerrarModal();_dbg.entrarMapa('faldas_1',6,6);_dbg.en
 const ritmo=async(antes,despues)=>{if(antes)await antes();await p.waitForTimeout(400);const lee=()=>p.evaluate(()=>[_dbg.E.min,performance.now()]),a=await lee();await p.waitForTimeout(6000);const z=await lee();if(despues)await despues();return(z[0]-a[0])/(z[1]-a[1])*1000};
 const R={quieto:await ritmo(),andando:await ritmo(()=>p.keyboard.down('ArrowRight'),()=>p.keyboard.up('ArrowRight')),
  'con una ventana':await ritmo(()=>p.evaluate(()=>_dbg.abrirDescanso()),()=>p.evaluate(()=>_dbg.cerrarModal())),
- peleando:await ritmo(()=>p.evaluate(()=>{_dbg.iniciarCombate(_dbg.ents.find(e=>e.tipo==='monstruo'));if(!_dbg.CB)throw new Error('sin combate')}))};
+ peleando:await ritmo(()=>p.evaluate(()=>{_dbg.E.pj.vida=99999;_dbg.iniciarCombate(_dbg.ents.find(e=>e.tipo==='monstruo'));if(!_dbg.CB)throw new Error('sin combate')}))};
 for(const[k,v]of Object.entries(R))ok(Math.abs(v-25/18)<.25,`reloj ${k}: ${v.toFixed(2)} min de juego por segundo`);
 await p.reload();await p.waitForFunction(()=>window._dbg&&window.empezarPartida);await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Lin",raza:"humano",clase:"guerrero",talento:"",aspecto:{},personalidad:"",rasgos:[]})));
 for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);

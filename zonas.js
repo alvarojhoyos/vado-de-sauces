@@ -90,11 +90,17 @@ crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},a
 // Niveles 21-100: los enemigos de las zonas altas (nivel 12 o más, sin jefes) suben con el jugador. Hasta el 20 no cambia nada.
 // La distancia que les saca el jugador se cierra poco a poco: a nivel 20 es la de siempre y del 30 en adelante van a su par, para que el equipo y las evoluciones se noten.
 // Las criaturas de los lugares especiales (mazmorras.js) pasan del 20: nunca bajan de su nivel, y suben cuando el jugador las alcanza.
-function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],d=nivelPJ-20,x=d>0&&!S.jefe&&S.nivel>=12?Math.max(0,d+Math.round((20-S.nivel)*Math.min(1,d/10))):0,m=crearMonstruo(esp,noche+x);
- if(x)m.vida=m.vidaMax=Math.round(m.vida/(1+.025*x));return m}
+function crearMonstruoNivel(esp,noche,nivelPJ){const S=ESPECIES[esp],d=nivelPJ-20,sube=!S.jefe&&S.nivel>=12,x=d>0&&sube?Math.max(0,d+Math.round((20-S.nivel)*Math.min(1,d/10))):0,m=crearMonstruo(esp,noche+x),
+  r=sube?Math.pow(clamp((Math.min(nivelPJ,m.N)-VETERANA.desde)/(VETERANA.completa-VETERANA.desde),0,1),.75):0;
+ if(x)m.vida=m.vidaMax=Math.round(m.vida/(1+.025*x*(1-r))/(r?1+VETERANA.largas*Math.max(0,m.N-40):1)); // a niveles muy altos, menos Vida de la que tocaría para que no se eternicen
+ if(r){m.vet=r;m.vida=m.vidaMax=Math.round(m.vida*(1+VETERANA.vida*r));m.dm*=1+VETERANA.dm*r}
+ return m}
 // Turno de los monstruos nuevos: llamar refuerzos, furia, curarse o protegerse. Lo demás lo decide el turno de siempre.
 const _accion=accionMonstruo;
 accionMonstruo=function(C,m,log,rnd){const F=FICHA[m.esp]||{};
+ if(m.carga){m.carga=0;const h={nombre:"Golpe descargado",p:VETERANA.golpe};golpe(C,m,C.pj,h,m.ataca,m.base,conFx(log,fxMon(h,m.esp),m),rnd);return}
+ if(m.vet&&!F.furia&&!m.furia&&m.vida<m.vidaMax*.4){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:VETERANA.furia*m.vet});log(`${m.nombre}, malherido, se enfurece: sus golpes duelen más.`,{a:m,mejora:1,fx:"com_animo"})} // no le gasta el turno
+ if(m.vet&&!m.estados.Confusión&&!m.estados.Provocado&&rnd()<VETERANA.carga*m.vet){m.carga=1;log(`${m.nombre} toma impulso: su próximo golpe será mucho más fuerte. Cúbrete.`,{a:m,mejora:1,fx:"com_animo"});return}
  if(F.petrificada&&m.mods.some(x=>x.id==="Petrificada")){m.mods=m.mods.filter(x=>x.id!=="Petrificada");log(`${m.nombre} despierta de su piedra.`)}
  if(F.llama&&!m.llamo&&m.vida<m.vidaMax*F.llama.umbral){m.llamo=1;C.enem.push(...Array.from({length:F.llama.n},()=>crearMonstruo(F.llama.esp)));log(`${m.nombre} ${F.llama.txt}`);C.nuevos=1;if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.info)||{nombre:"Llamada"});return}
  if(F.furia&&!m.furia&&m.vida<m.vidaMax*.5){m.furia=1;m.mods.push({id:"Ánimo",t:99,hace:apoyo(m)});log(`${m.nombre} se enfurece.`,{a:m,mejora:1,fx:"com_animo"});if(C.bestVisto)C.bestVisto(m,F.habs.find(h=>h.nombre==="Furia")||{nombre:"Furia"});return}

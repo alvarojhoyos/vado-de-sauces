@@ -640,7 +640,7 @@ const FAVOR_HECHO=id=>{const R=E.relaciones[id]||{};return R.favor||(R.recuerdos
 // ---------- Grupos: hasta 4 contando al líder; el tamaño crece con el nivel (5→2, 10→3, 15→4) ----------
 const TAM_GRUPO_MAX=4; // los compañeros de historia los decide Alvaro (companeroHistoria en la ficha de la aldea natal)
 // Lo que ganan los enemigos, [Vida, daño], por cada compañero: un jugador pesa más que un vecino, que pega y aguanta menos. Medido con herramientas/simular_grupo.js (niveles 1 a 20).
-const ESCALA_NPC={todos:[.7,.4],juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]},ESCALA_JUG={todos:[1,.6],juncia:[1,1],engendro:[1,.8],cierzo:[1.3,1],llavero:[1.3,1]};
+const ESCALA_NPC={todos:[.7,.4],juncia:[.8,1],corteza:[.8,.6],engendro:[.8,.6]},ESCALA_JUG={todos:[1,.72],juncia:[1,1.1],engendro:[1,.9],cierzo:[1.3,1],llavero:[1.3,1],pico_pelado:[1,1],capitan_peaje:[1,1],sierpe_esclusa:[1,1]};
 // Ajusta Vida y daño del enemigo a los compañeros que hay ahora. m.esc = lo ya aplicado, así que se puede repetir cuando entra alguien o llegan refuerzos.
 function escalarGrupo(m,alis){alis=alis.filter(a=>!a.mascota); // la mascota no hace más fuertes a los enemigos
  const e=[1,1],x=m.esc||e;m.esc=alis.reduce((s,a)=>{const T=a.hum?ESCALA_JUG:ESCALA_NPC,[v,d]=T[m.esp]||T.todos;return[s[0]+v,s[1]+d]},e);
@@ -781,22 +781,12 @@ const opcionesEscolta=id=>E.escolta&&E.escolta.id===id?[["Aquí te dejo",()=>dej
 {const morir0=morir;morir=function(pj){const x=E&&escoltaDe();if(x)escoltaFin(x,false,`Caíste en el camino y ${primerNombre(x.npc)} se volvió por su cuenta.`);return morir0(pj)}}
 //<<COMBATE-GRUPO
 // Combate en grupo: los aliados son una lista aparte (C.alis); C.act sigue siendo [jugador, ...enemigos].
-const fotoC=c=>({v:c.vida,m:c.mana,e:c.ene,f:c.fuera||(c.vida<=0?1:0),ch:Object.keys(c.estados).concat(c.mods.map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[])});
+const fotoC=c=>({t:c.ct||0,v:c.vida,m:c.mana,e:c.ene,f:c.fuera||(c.vida<=0?1:0),ch:Object.keys(c.estados).concat(c.mods.map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[])});
 const fotosAli=C=>(C.alis||[]).map(fotoC);
 const esApoyo=h=>!!(h&&!h.grupo&&(h.cura||h.escudo||h.regen||h.anima||h.protege||h.y&&h.y.limpia&&!h.mej));
 const objApoyo=o=>!!(o&&(o.vida||o.quita||o.mana||o.ene||o.eneP)),accApoyo=a=>a.tipo==="hab"?esApoyo(HAB[a.id]):a.tipo==="objeto"&&objApoyo(OBJ[a.id]);
 const apoyoAli=(C,acc)=>!!((C.alis||[]).some(a=>a.vida>0)&&acc&&accApoyo(acc));
-{const ronda0=ronda,am0=accionMonstruo,ap0=accionPJ,KS=["vida","vidaMax","estados","mods","escudo"],KO=[...KS,"mana","manaMax","ene","eneMax"]; // un objeto también puede dar Maná o Energía; con una habilidad, el coste es de quien la usa
- // 1) Cada aliado vivo actúa tras la ronda normal: efectos de turno, ataque y fin de turno.
- ronda=function(C,acc,rnd=Math.random){if(C.multi)return rondaMulti(C,acc,rnd);const ev=ronda0(C,acc,rnd);if(!C.alis||!C.alis.length||C.fin)return ev;
-  const P=C.pj,log=(txt,x={})=>ev.push({txt,...x,snap:{p:fotoC(P),e:C.enem.map(fotoC)},al:fotosAli(C)});
-  for(const A of C.alis){if(C.fin)break;if(A.vida<=0)continue;
-   if(!inicioTurno(C,A,log)){finTurno(C,A,log);continue}
-   const vv=vivos(C.enem);if(!vv.length)break;const o=vv[rnd()*vv.length|0];
-   const cm=A.ataca==="mag"?4:0;let pw=A.poder;if(cm&&A.mana>=cm){A.mana-=cm;pw=Math.round(pw*1.3)}else if(A.manaMax)A.mana=Math.min(A.manaMax,A.mana+3);
-   const ce=A.ataca==="mag"?0:4;if(ce&&A.ene>=ce){A.ene-=ce;pw=Math.round(pw*1.3)}else if(ce)A.ene=Math.min(A.eneMax,A.ene+3);
-   golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxArma(A.armaEq,A.base)),rnd);finTurno(C,A,log);fin(C)}
-  return ev};
+{const am0=accionMonstruo,ap0=accionPJ,KS=["vida","vidaMax","estados","mods","escudo"],KO=[...KS,"mana","manaMax","ene","eneMax"]; // un objeto también puede dar Maná o Energía; con una habilidad, el coste es de quien la usa
  // 2) Los enemigos reparten sus golpes entre el jugador y los aliados vivos.
  accionMonstruo=function(C,m,log,rnd){const al=(C.alis||[]).filter(a=>a.vida>0);if(!al.length)return am0(C,m,log,rnd);
   const log2=(t,x={})=>log(t,{...x,al:fotosAli(C)}),cand=(C.pj.vida>0?[null]:[]).concat(al),por=(m.estados.Provocado||{}).por,i=cand.findIndex(c=>(c||C.pj).mods.some(x=>x.id==="Interponerse")),j=i<0&&por?cand.findIndex(c=>(c||C.pj)===por):i,k=cand[j<0?rnd()*cand.length|0:j]; // Interponerse: quien lo usa recibe los ataques de todos. Provocado: va a por quien lo provocó
@@ -817,7 +807,6 @@ function conCtx(C,H,fn){const s=[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.
  try{return fn()}finally{[C.pj,C.pjBase,C.rangos,C.clase,C.inv,C.sauce,C.best]=s}}
 function crearHumano(pj,jid,flojera){const H=combatientePJ(pj,!!flojera);H.hum=1;H.jid=jid;H.sauceQ=clamp(pj.sauceQ|0,0,3);H.rangos=pj.hab||{};H.clase=pj.clase;H.pjBase=pj.atr;H.habs=habilidadesDe(pj);
  H.inv=(pj.inventario||[]).filter(i=>i&&i.id).map(i=>({id:i.id,nombre:i.nombre,n:i.n||1,...(i.kg!==undefined?{kg:+i.kg}:{})}));H.inv0=H.inv.map(i=>({...i}));return H}
-const finMulti=C=>{const hv=[C.pj,...C.alis.filter(a=>a.hum)];if(hv.every(x=>x.vida<=0))C.fin="derrota";else if(!vivos(C.enem).length)C.fin="victoria"};
 // acción recibida de la red -> acción válida para ese jugador
 function accHumano(C,H,a){const ok={tipo:"defender"};if(!a||typeof a!=="object")return ok;const r={tipo:a.tipo,obj:Number.isInteger(a.obj)?a.obj:0};
  if(a.tipo==="atacar"||a.tipo==="defender")return r;
@@ -829,37 +818,16 @@ function ataqueAliadoNPC(C,A,log,rnd){const vv=vivos(C.enem);if(!vv.length)retur
  const cm=A.ataca==="mag"?4:0;let pw=A.poder;if(cm&&A.mana>=cm){A.mana-=cm;pw=Math.round(pw*1.3)}else if(A.manaMax)A.mana=Math.min(A.manaMax,A.mana+3);
  const ce=A.ataca==="mag"?0:4;if(ce&&A.ene>=ce){A.ene-=ce;pw=Math.round(pw*1.3)}else if(ce)A.ene=Math.min(A.eneMax,A.ene+3);
  golpe(C,A,o,{nombre:"Golpe de "+A.nombre,p:pw,t:A.base},A.ataca,A.base,conFx(log,fxArma(A.armaEq,A.base)),rnd)}
-function rondaMulti(C,acc,rnd=Math.random){
- const ev=[],P=C.pj,log=(txt,x={})=>{const sn=C.alisOff&&x.al?x.al[0]:fotoC(P);ev.push({txt,...x,snap:{p:sn,e:C.enem.map(fotoC)},al:C.alisOff&&x.al?x.al.slice(1):fotosAli(C)})};
- C.log=log;C.ronda=(C.ronda||0)+1;const accs=C.accsH||{};
- if(acc.tipo==="huir"){const vm=Math.max(...vivos(C.enem).map(vel));let p=clamp(50*vel(P)/vm,10,100)+modSum(P,"huida");if(P.talento==="Pies de Junco")p=100;if(C.enem.some(e=>e.jefe))p=0;if(P.estados.Enredado)p=0;
-  if(rnd()*100<p){log(C.alis.length?"Escapáis.":"Escapas.");C.fin="huida";C.accsH={};return ev}log(C.alis.length?"No lográis escapar.":"No logras escapar.")}
- const accDe=c=>c===P?acc:c.hum?accHumano(C,c,accs[c.jid]):null;
- const prio=c=>{const a=accDe(c);return a&&c.pj&&((a.tipo==="hab"&&HAB[a.id]&&HAB[a.id].prio)||(C.ronda===1&&c.talento==="Sueño Ligero"))?1:0};
- const lista=[P,...C.alis.filter(a=>a.vida>0),...vivos(C.enem)];
- lista.forEach(c=>c._az=rnd());lista.sort((a,b)=>prio(b)-prio(a)||vel(b)-vel(a)||b.a.sue-a.a.sue||a._az-b._az);lista.forEach((c,i)=>c._orden=i);
- const run=(c,fn)=>c.hum?conCtx(C,c,fn):fn();
- for(const c of lista){if(C.fin)break;if(c.vida<=0||c.fuera)continue;
-  if(!run(c,()=>inicioTurno(C,c,log))){run(c,()=>finTurno(C,c,log));finMulti(C);continue}
-  if(c===P){if(acc.tipo!=="huir")accionPJ(C,acc,log,rnd)}
-  else if(c.hum){const a=accDe(c);run(c,()=>{
-    if(a.dest!==undefined&&accApoyo(a)){
-     const T=a.dest==="h"?P:C.alis[a.dest];if(T&&T!==c&&T.vida>0){const real=C.alis;C.alis=[P,...real];C.alisOff=1;const a2={...a,aliado:C.alis.indexOf(T)};delete a2.dest;
-      try{accionPJ(C,a2,log,rnd)}finally{C.alis=real;C.alisOff=0}return}}
-    accionPJ(C,{...a,aliado:undefined},log,rnd)})}
-  else if(C.alis.includes(c))ataqueAliadoNPC(C,c,log,rnd);
-  else accionMonstruo(C,c,log,rnd);
-  run(c,()=>finTurno(C,c,log));finMulti(C)}
- (C.diferido||[]).filter(d=>d.ronda===C.ronda).forEach(d=>{if(d.obj.vida>0&&!C.fin){run(d.de,()=>golpe(C,d.de,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},d.de.ataca,d.t,log,rnd));finMulti(C)}});
- C.accsH={};return ev}
 //>>COMBATE-MULTI
+// La barra de turnos (combate.js) usa estas piezas del combate en grupo y en red.
+Object.assign(globalThis,{fotoC,fotosAli,conCtx,accHumano,accApoyo,ataqueAliadoNPC});
 // Talento «Guardia del Vado»: una vez por turno y sin gastar la acción, golpe de Poder 10 al enemigo que ataca a un aliado (después de su ataque) o que intenta huir (antes de que se vaya).
 // Vale para el anfitrión y para los jugadores que se unen (alis con hum).
 {const am=accionMonstruo;accionMonstruo=function(C,m,log,rnd){
  const P=C.pj,todos=C.bando=[P,...(C.alis||[])],guardias=todos.filter(c=>c.talento==="Guardia del Vado");if(!guardias.length)return am(C,m,log,rnd);
  const atacados=new Set();
- const guardia=vale=>{for(const G of guardias){if(m.vida<=0)return;if(G.vida<=0||G.guardiaR===C.ronda||G.estados["Aturdido"]||G.estados["Sueño"]||!vale(G))continue;
-   G.guardiaR=C.ronda;const pega=()=>golpe(C,G,m,{p:10,nombre:"Guardia del Vado",basico:1},G.ataca,G.base,log,rnd);G.hum?conCtx(C,G,pega):pega()}};
+ const guardia=vale=>{for(const G of guardias){if(m.vida<=0)return;if(G.vida<=0||G.guardado||G.estados["Aturdido"]||G.estados["Sueño"]||!vale(G))continue;
+   G.guardado=1;const pega=()=>golpe(C,G,m,{p:10,nombre:"Guardia del Vado",basico:1},G.ataca,G.base,log,rnd);G.hum?conCtx(C,G,pega):pega()}};
  const log2=(t,x={})=>{if(m.fuera==="huyó"){m.fuera=undefined;guardia(()=>true);if(m.vida<=0)return;m.fuera="huyó"}
   if(x.obj&&todos.includes(x.obj))atacados.add(x.obj);log(t,x)};
  am(C,m,log2,rnd);if(!m.fuera)guardia(G=>[...atacados].some(c=>c!==G))}}
@@ -1422,8 +1390,9 @@ let CB=null;
 const bestDe=esp=>{if(!ESPECIES[esp])return{derrotados:1,ataques:[],tipos:{},estados:{}}; // el rival de un duelo no va al bestiario
  const b=E.bestiario[esp]=E.bestiario[esp]||{};b.visto=1;b.derrotados=b.derrotados||0;b.ataques=b.ataques||[];b.tipos=b.tipos||{};b.estados=b.estados||{};return b};
 const COLOR_TIPO={Cortante:"#e8eef6",Contundente:"#d8c8a0",Perforante:"#f0f0d0",Fuego:"#ff7a30",Hielo:"#9ee0ff",Agua:"#4aa0ff",Rayo:"#ffe94a",Roca:"#b08a5a",Viento:"#c8f0d8",Naturaleza:"#6ad060",Ácido:"#b0e040",Luz:"#fff3a0",Sombra:"#9a5ae0",Necrótico:"#80a080",Psíquico:"#f070d0",Arcano:"#a08cff"};
-const POS_ENEM=[[[470,222]],[[430,232],[548,206]],[[415,240],[525,206],[578,252]],[[408,244],[500,204],[590,236],[530,262]],[[408,244],[500,204],[590,236],[530,262],[450,196]],[[408,244],[500,204],[590,236],[530,262],[450,196],[600,190]]];
-const W_ESC=640,H_ESC=360,POS_ALI=[[60,236],[246,236],[60,322]];
+const POS_ENEM=[[[468,238]],[[432,260],[552,190]],[[408,264],[492,176],[580,264]],[[410,192],[414,262],[540,196],[552,262]],[[398,190],[402,262],[488,226],[568,182],[576,262]],[[390,188],[392,262],[480,190],[482,262],[576,188],[576,262]]];
+const W_ESC=640,H_ESC=360,POS_ALI=[[56,180],[92,270],[262,178]],POS_PJ=[190,236];
+globalThis.POS_PJ=POS_PJ;
 // rem: {enem, alis} cuando el combate lo resuelve otro jugador y aquí solo se muestra y se eligen las acciones propias.
 // Mascota de «Amigo de Bestias»: un perro pastor que pelea a tu lado (Poder 6, como dice el talento). Solo en solitario; el multijugador queda pendiente. No se guarda en la partida.
 function ponerPerro(C){if(mjActivo()||E.pj.talento!=="Amigo de Bestias")return;const N=E.pj.nivel,K=CLASES.guerrero,v=Math.max(25,Math.round(C.pj.vidaMax*.4)),a={};
@@ -1442,16 +1411,17 @@ function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].
  C.sauce=()=>{if(E.pj.talento!=="Suerte del Sauce")return false;const d=fecha(E.min).diaAbs;if(!E.sauce||E.sauce.dia!==d)E.sauce={dia:d,n:0};if(E.sauce.n>=3)return false;E.sauce.n++;return true};
  bestDe(e.esp);C.enem.forEach(m=>{if(!m.pj)vistaAqui(m.esp)});CB=C;bloqueo={};
  const nombreN=n>1?`${n} ${S.nombre.toLowerCase().replace(/^(\S+)/,m=>m.endsWith("o")||m.endsWith("e")?m+"s":m.endsWith("a")?m+"s":m+"es")}`:S.nombre.toLowerCase();
- const d=document.createElement("div");d.id="escena";d.innerHTML=`<div class="esc-caja"><canvas width="${W_ESC*2}" height="${H_ESC*2}"></canvas>
+ const d=document.createElement("div");d.id="escena";d.className="combate";d.innerHTML=`<div class="esc-caja"><canvas width="${W_ESC*2}" height="${H_ESC*2}"></canvas>
   <div class="esc-banda arriba"></div><div class="esc-banda abajo"></div>
   <div class="esc-titulo">${du?"Duelo de entrenamiento contra "+esc(S.nombre):S.jefe?"¡"+esc(C.enem[0].nombre)+"!":"¡Te salen al paso "+esc(nombreN)+"!"}${C.lobunas?"<small>Criaturas alteradas: están más fuertes</small>":""}</div>
   <div class="esc-log" id="cbLog" aria-live="polite"></div>
   <div id="cbCartas"></div>
-  <div class="esc-pie"><div class="esc-yo" id="cbYo"></div><div class="esc-info" id="cbInfo"></div><div class="esc-menu" id="cbMenu"></div></div></div>`;
- document.body.append(d);C.dom=d;C.cv=d.querySelector("canvas");C.cx=C.cv.getContext("2d");C.cx.imageSmoothingEnabled=false;
+  <div class="esc-yo" id="cbYo"></div><div class="cb-ult" id="cbUlt"></div><button class="cb-verreg sec" id="cbVerReg" title="Registro del combate">Registro</button><div class="esc-info" id="cbInfo" hidden></div>
+  <div class="esc-pie"><div class="esc-menu" id="cbMenu"></div><div class="cb-barra" id="cbBarra" aria-label="Orden de los turnos"><span class="cb-meta">¡Actúa!</span></div></div></div>`;
+ document.body.append(d);C.dom=d;C.cv=d.querySelector("canvas");d.querySelector("#cbVerReg").onclick=()=>{C.verReg=!C.verReg;info("")};C.cx=C.cv.getContext("2d");C.cx.imageSmoothingEnabled=false;
  // actores de la escena
  const noche=esNoche();C.fondo=fondoEscena(noche);
- C.act=[{c:C.pj,img:spritePJ(aspectoPJ(E.pj),"der",0),x:150,y:262,s:1.5,dx:-320,dy:0,a:1,fl:0}];
+ C.act=[{c:C.pj,img:spritePJ(aspectoPJ(E.pj),"der",0),x:POS_PJ[0],y:POS_PJ[1],s:1.5,dx:-320,dy:0,a:1,fl:0}];
  C.enem.forEach((m,i)=>C.act.push(actorEnem(C,m,i,320)));
  C.actAli=C.alis.map((A,i)=>{let img;try{img=spritePJ(A.ap||NPCS[A.id].a,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}const p=POS_ALI[i]||POS_ALI[0];return{c:A,img,x:p[0],y:p[1],s:1.3,dx:-320,dy:0,a:1,fl:0,vacio:0,ali:1}});C.alFoto=fotosAli(C);if(!rem&&!du)ponerPerro(C);
  C.fx=[];C.tw=[];C.t0=performance.now();C.vivo=true;requestAnimationFrame(t=>cuadroEscena(C,t));
@@ -1461,10 +1431,12 @@ function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].
  pintarCartas();pintarYo();
  if(S.jefe)narrarCombate(C,"inicio_jefe").then(t=>bandaNarr(C,t));
  C.entrada=(async()=>{d.classList.add("entra");await anim(C,550,p=>{const q=1-Math.pow(1-p,3);C.act.forEach((a,i)=>a.dx=(i?320:-320)*(1-q));C.actAli.forEach(a=>a.dx=-320*(1-q))});
-  C.fx.push({t:"destello",v:1});await espera(700);d.classList.add("listo");if(rem||CB!==C)return;C.ocupado=0;pintarMenu();
-  $("cbLog").innerHTML=`<p>${S.jefe?"No se puede huir de un jefe.":"Elige tu acción. Haz clic en un enemigo para apuntarle."}</p>`;info("")})()}
+  C.fx.push({t:"destello",v:1});await espera(700);d.classList.add("listo");if(rem||CB!==C)return;
+  cbDecir(S.jefe?"No se puede huir de un jefe.":"Haz clic en un enemigo para apuntarle.");C.ocupado=0;turno(null)})()}
+// Mensaje corto sobre la escena (y en el registro).
+function cbDecir(t){const l=$("cbLog");if(l){const p=document.createElement("p");p.textContent=t;l.append(p)}const u=$("cbUlt");if(u)u.textContent=t}
 const _vacio={};function vacioArriba(img){const k=img.width+"x"+img.height+img.toDataURL().length;if(_vacio[k]!==undefined)return _vacio[k];const d=img.getContext("2d").getImageData(0,0,img.width,img.height).data;let y=0;for(;y<img.height;y++){let hay=0;for(let x=0;x<img.width;x++)if(d[(y*img.width+x)*4+3]){hay=1;break}if(hay)break}return _vacio[k]=y}
-function actorEnem(C,m,i,dx=0){if(C.duelo){let img;try{img=spritePJ(m.ap,"izq",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"izq",0)}return{c:m,img,x:470,y:262,s:1.5,dx,dy:0,a:1,fl:0,vacio:vacioArriba(img)}}const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=(TAM[m.esp]||3)/2;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
+function actorEnem(C,m,i,dx=0){if(C.duelo){let img;try{img=spritePJ(m.ap,"izq",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"izq",0)}return{c:m,img,x:470,y:POS_PJ[1],s:1.5,dx,dy:0,a:1,fl:0,vacio:vacioArriba(img)}}const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=(TAM[m.esp]||3)/2;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function anim(C,dur,fn){return new Promise(r=>C.tw.push({t0:performance.now(),dur,fn,r}))}
 function fondoEscena(noche){noche=noche&&!(typeof mapa!=="undefined"&&mapa&&mapa.interior); /* T89: dentro de la Torre no hay cielo nocturno */const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
@@ -1488,7 +1460,6 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
  lista.forEach(a=>{const im=a.gi||a.img,w=im.width*a.s,h=im.height*a.s,bob=a.c===C.pj||a.ali?0:Math.round(Math.sin(t*3+a.x)*2),sx=a.sh?Math.round((Math.random()-.5)*a.sh):0;
   x.save();x.globalAlpha=a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);
   if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h)}x.restore()});
- (C.actAli||[]).forEach(a=>{if(a.a<=0)return;const f=(C.alFoto||[])[C.alis.indexOf(a.c)],v=f?f.v:a.c.vida,w=72,bx=Math.round(a.x+a.dx-w/2),by=Math.round(a.y-a.img.height*a.s-4);x.save();x.globalAlpha=a.a;x.fillStyle="rgba(10,8,6,.8)";x.fillRect(bx-1,by-1,w+2,8);x.fillStyle=v/a.c.vidaMax>.3?"#5fcf6a":"#d8503a";x.fillRect(bx,by,Math.round(w*Math.max(0,v)/a.c.vidaMax),6);if(a.c.manaMax){x.fillStyle="rgba(10,8,6,.8)";x.fillRect(bx-1,by+7,w+2,5);x.fillStyle="#4a8be0";x.fillRect(bx,by+8,Math.round(w*Math.max(0,f?f.m:a.c.mana)/a.c.manaMax),3)}if(a.c.eneMax){x.fillStyle="rgba(10,8,6,.8)";x.fillRect(bx-1,by+12,w+2,5);x.fillStyle="#e0b040";x.fillRect(bx,by+13,Math.round(w*Math.max(0,f?f.e:a.c.ene)/a.c.eneMax),3)}x.font="bold 11px 'Cinzel',monospace";x.textAlign="center";x.lineWidth=3;x.strokeStyle="#140e0a";const nm=a.c.nombre.split(" ")[0];x.strokeText(nm,bx+w/2,by-3);x.fillStyle="#fff";x.fillText(nm,bx+w/2,by-3);x.restore()});
  // flecha sobre el objetivo
  const sel=C.act.find(a=>a.c===C.enem[C.sel]);if(sel&&!C.ocupado&&sel.c.vida>0){const ax=sel.x+sel.dx,ay=sel.y-(sel.img.height-sel.vacio)*sel.s-8+Math.sin(t*6)*4;x.fillStyle="#1a1410";x.beginPath();x.moveTo(ax-10,ay-3);x.lineTo(ax+10,ay-3);x.lineTo(ax,ay+10);x.fill();x.fillStyle="#f6d860";x.beginPath();x.moveTo(ax-7,ay-1);x.lineTo(ax+7,ay-1);x.lineTo(ax,ay+7);x.fill()}
  // efectos
@@ -1532,8 +1503,9 @@ const aspectoActor=(C,a)=>a.c===C.pj?aspectoPJ(E.pj):a.c.ap||(a.ali?(NPCS[a.c.id
 function gestoActor(C,a,x){if(!a)return null;const o=aspectoActor(C,a),G=o&&gestoPJ(o,gestoDe(x.fx,o.arma,x.magico),C.act.indexOf(a)>0?"izq":"der");if(!G)return null;
  const turno=a.gt={},mover=(de,h,ms)=>anim(C,ms,p=>{if(a.gt===turno)a.gi=G.img(Math.round(de+(h-de)*p))});
  return{pega:ms=>mover(0,G.golpe,ms),vuelve:()=>mover(G.golpe,G.n-1,Math.max(1,G.n-1-G.golpe)*70).then(()=>{if(a.gt===turno)a.gi=null})}}
-async function reproducir(C,x){aprenderDe(C,x);const log=$("cbLog");if(x.txt){const p=document.createElement("p");p.textContent=x.txt;if(x.crit)p.className="crit";log.append(p);while(log.children.length>12)log.firstChild.remove();if($("cbInfo").dataset.reg==="1")info("");const f=fecha(E.min);if(!E.ultTurno||E.ultTurno.n!==C.nTurno)E.ultTurno={n:C.nTurno,f:`${f.dia} de ${f.mes}, ${f.hora}`,lineas:[]};E.ultTurno.lineas.push(x.txt)}
+async function reproducir(C,x){aprenderDe(C,x);const log=$("cbLog");if(x.txt){const p=document.createElement("p");p.textContent=x.txt;if(x.crit)p.className="crit";log.append(p);$("cbUlt").textContent=x.txt;$("cbUlt").classList.toggle("crit",!!x.crit);while(log.children.length>12)log.firstChild.remove();if($("cbInfo").dataset.reg==="1")info("");const f=fecha(E.min);if(!E.ultTurno||E.ultTurno.n!==C.nTurno)E.ultTurno={n:C.nTurno,f:`${f.dia} de ${f.mes}, ${f.hora}`,lineas:[]};E.ultTurno.lineas.push(x.txt)}
  if(x.al)C.alFoto=x.al;
+ if(x.turno){aplicarFoto(C,x.snap);await espera(x.a===C.pj?200:380);return} // la barra avanza hasta quien actúa
  // aparecen enemigos nuevos (grito de banda)
  if(C.act.length-1<C.enem.length){for(let i=C.act.length-1;i<C.enem.length;i++){const a=actorEnem(C,C.enem[i],i,320);C.act.push(a);await anim(C,400,p=>a.dx=320*(1-p))}C.act.slice(1).forEach((a,i)=>{const pos=(POS_ENEM[Math.min(C.enem.length,6)-1])[i%6];a.x=pos[0];a.y=pos[1]})}
  const A=x.a&&actorDe(C,x.a),O=x.obj&&actorDe(C,x.obj);
@@ -1574,66 +1546,87 @@ const EST_COLOR={Veneno:["#2f7a34"],Quemadura:["#c2561e"],Sangrado:["#a02828"],A
 const chVivo=c=>Object.keys(c.estados||{}).concat((c.mods||[]).map(m=>m.id)).concat(c.escudo?["Escudo "+c.escudo.v]:[]);
 const chipsDe=l=>(l||[]).map(s=>{const c=EST_COLOR[s]||(/^Escudo/.test(s)?["#2f5fa0"]:["#2f7f6f"]);return`<em style="background:${c[0]};color:${c[1]||"#fff"}" data-est="${esc(s)}">${esc(s)}</em>`}).join("");
 function pintarYo(){const C=CB;if(!C)return;const P=C.pj,f=C.foto?C.foto.p:{v:P.vida,m:P.mana,e:P.ene,ch:chVivo(P)};
- // Solo tus barras: las de los compañeros van sobre sus cabezas. Sus estados sí se listan aquí, porque arriba no se dibujan.
- const otros=(C.alis||[]).map((A,i)=>{const ch=((C.alFoto||[])[i]||fotoC(A)).ch;return ch&&ch.length?`<div class="chips"><small>${esc(A.nombre.split(" ")[0])}</small>${chipsDe(ch)}</div>`:""}).join("");
- $("cbYo").innerHTML=`<b>${esc(P.nombre)}</b> <small>nivel ${P.N}</small><label>Vida</label>${barraMini(f.v,P.vidaMax,"v")}<label>Maná</label>${barraMini(f.m,P.manaMax,"m")}<label>Energía</label>${barraMini(f.e,P.eneMax,"e")}<div class="chips">${chipsDe(f.ch)}</div>`+otros}
+ // Arriba a la izquierda, tus cifras; al pie de cada combatiente, solo su barra de Vida y sus estados.
+ $("cbYo").innerHTML=`<b>${esc(P.nombre)}</b> <small>nivel ${P.N}</small><label>Vida</label>${barraMini(f.v,P.vidaMax,"v")}<label>Maná</label>${barraMini(f.m,P.manaMax,"m")}<label>Energía</label>${barraMini(f.e,P.eneMax,"e")}<div class="chips">${chipsDe(f.ch)}</div>`;pintarCartas()}
 function pintarCartas(){const C=CB;if(!C)return;if(C.enem[C.sel]&&(C.enem[C.sel].vida<=0||C.enem[C.sel].fuera))C.sel=C.enem.findIndex(m=>m.vida>0&&!m.fuera);
- $("cbCartas").innerHTML=C.enem.map((m,i)=>{const a=actorDe(C,m);if(!a)return"";const f=C.foto?C.foto.e[i]:null,v=f?f.v:m.vida,fuera=f?f.f:(m.vida<=0||m.fuera),b=bestDe(m.esp);if(fuera)return"";
-  return`<button class="carta${i===C.sel?" sel":""}" data-i="${i}" style="left:${100*a.x/W_ESC}%;top:${100*(a.y-(a.img.height-a.vacio)*a.s-30)/H_ESC}%"><b>${esc(m.nombre)}</b>${b.derrotados?`<div class="mini v"><i style="width:${Math.max(0,100*v/m.vidaMax)}%"></i></div>`:""}<div class="chips">${chipsDe(f?f.ch:chVivo(m))}</div></button>`}).join("");
- $("cbCartas").querySelectorAll(".carta").forEach(bt=>bt.onclick=()=>{if(C.ocupado)return;C.sel=+bt.dataset.i;pintarCartas();pintarMenu()})}
+ const pie=a=>`left:${100*a.x/W_ESC}%;top:${100*(a.y+4)/H_ESC}%`,vida=(v,max)=>`<div class="mini v"><i style="width:${Math.max(0,100*v/max)}%"></i></div>`;
+ const amigo=(c,f,a)=>a&&a.a>0?`<div class="cb-pie ali" style="${pie(a)}"><b>${esc(c===C.pj?c.nombre:c.nombre.split(" ")[0])}</b>${vida(f?f.v:c.vida,c.vidaMax)}<div class="chips">${c===C.pj?"":chipsDe(f?f.ch:chVivo(c))}</div></div>`:"";
+ $("cbCartas").innerHTML=amigo(C.pj,C.foto&&C.foto.p,actorDe(C,C.pj))+(C.alis||[]).map((c,i)=>amigo(c,(C.alFoto||[])[i],actorDe(C,c))).join("")+C.enem.map((m,i)=>{const a=actorDe(C,m);if(!a)return"";const f=C.foto?C.foto.e[i]:null,v=f?f.v:m.vida,fuera=f?f.f:(m.vida<=0||m.fuera);if(fuera)return"";
+  return`<button class="carta cb-pie${i===C.sel?" sel":""}" data-i="${i}" style="${pie(a)}"><b>${esc(m.nombre)}</b>${vida(v,m.vidaMax)}<div class="chips">${chipsDe(f?f.ch:chVivo(m))}</div></button>`}).join("");
+ $("cbCartas").querySelectorAll(".carta").forEach(bt=>bt.onclick=()=>{if(C.ocupado)return;C.sel=+bt.dataset.i;pintarCartas();pintarMenu()});pintarBarra(C)}
+// La cara de cada combatiente sobre la barra: tus aliados por arriba y los enemigos por abajo.
+function cara(a){if(!a.cara){const c=document.createElement("canvas");c.width=c.height=28;const x=c.getContext("2d"),im=a.img,l=Math.min(im.width,im.height-(a.vacio||0))*.62,y=a.vacio!==undefined&&a.vacio?a.vacio:vacioArriba(im);x.imageSmoothingEnabled=false;x.drawImage(im,(im.width-l)/2,y,l,l,0,0,28,28);a.cara=c}return a.cara}
+function pintarBarra(C){const d=$("cbBarra");if(!d||!C.act)return;C.caras=C.caras||new Map();
+ const l=[[C.pj,C.foto&&C.foto.p,1],...(C.alis||[]).map((c,i)=>[c,(C.alFoto||[])[i],1]),...C.enem.map((c,i)=>[c,C.foto&&C.foto.e[i],0])],vivos=new Set();
+ for(const[c,f,ali]of l){const a=actorDe(C,c);if(!a||(f?f.f:c.vida<=0||c.fuera))continue;vivos.add(c);
+  let e=C.caras.get(c);if(!e){e=document.createElement("span");e.className="cb-cara "+(ali?"ali":"ene");e.append(cara(a));d.append(e);C.caras.set(c,e)}
+  const t=Math.min(100,f?f.t||0:c.ct||0);e.style.left=t+"%";e.classList.toggle("actua",t>=100);e.title=c.nombre}
+ C.caras.forEach((e,c)=>{if(!vivos.has(c)){e.remove();C.caras.delete(c)}})}
 function estimado(h,pw,atr,tipo){const C=CB,m=C.enem[C.sel];if(!m||!pw)return"";const b=bestDe(m.esp),et=m.pj?ETIQ(relacion(m,tipo)):b.tipos[tipo];
  if(!et)return`<p class="nota">Aún no sabes cómo le afecta ${esc(tipo.toLowerCase())} a ${esc(m.nombre.toLowerCase())}.</p>`;
  const[a,z]=rangoDanio(C.pj,m,pw,atr,tipo),g=h&&h.golpes||1;return`<p class="efi">Contra ${esc(m.pj?m.nombre:m.nombre.toLowerCase())}: ${et} · ${a*g}–${z*g} de daño</p>`}
 function infoReg(){const L=[...$("cbLog").children].map(p=>`<p${p.className?` class="${p.className}"`:""}>${p.innerHTML}</p>`).join("");return`<div class="cb-reg">${L||"<p>…</p>"}</div>`}
-function info(html){const q=$("cbInfo");clearTimeout(CB&&CB.tInfo);q.dataset.reg=html?"":"1";q.innerHTML=html||infoReg();q.scrollTop=html?0:q.scrollHeight} // T-registro (V): sin habilidad señalada, el panel muestra el registro del combate
+function info(html){const q=$("cbInfo");if(!q)return;clearTimeout(CB&&CB.tInfo);q.dataset.reg=html?"":"1";q.innerHTML=html||(CB&&CB.verReg?infoReg():"");q.hidden=!q.innerHTML;q.scrollTop=html?0:q.scrollHeight} // sin nada señalado, el recuadro se quita (o enseña el registro si se ha pedido)
 // Al señalar una acción: su descripción y, encima, qué significa cada palabra clave que nombra. Al salir, la descripción espera un momento y no se va mientras el ratón esté en ella, para poder pasar por sus palabras.
 function verAccion(html){info(html);const q=$("cbInfo"),g=glosaDe(q.textContent);g?ponerTip(g,q):quitarTip();q.onmouseleave=dejarAccion}
 function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C.tInfo);C.tInfo=setTimeout(()=>{if(CB===C&&$("cbInfo")&&!$("cbInfo").matches(":hover"))info("")},400)}
-// Listas largas del combate (técnicas, hechizos, objetos): 6 por página. La página se recuerda por menú durante el combate.
-const POR_PAG=6;
+// Barra de abajo: habilidades como iconos (8 por página) a los lados y, en el centro, atacar, cubrirse y escapar.
+const POR_PAG=8;
 function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
-const botonesPag=g=>g.n<2?"":`<div class="pag"><button class="sec volver" data-pag="${g.p-1}" aria-label="Página anterior">◀</button><span>Página ${g.p+1} de ${g.n}</span><button class="sec volver" data-pag="${g.p+1}" aria-label="Página siguiente">▶</button></div>`;
-function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();const C=CB,P=C.pj,el=$("cbMenu");quitarTip();if(C.fin||C.ocupado){el.innerHTML="";return}
- const atrDe=h=>atrHab(h,P,C.clase);
- if(C.menu==="principal"){const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0);
-  const B=[["atacar","Atacar","⚔"],["tec","Técnicas","✦"],["hech","Hechizos","✧"],["obj","Objetos","⚗"],["defender","Defender","⛨"],["huir","Huir","➜"]];
-  el.innerHTML=B.map(([k,t,ic],i)=>`<button data-a="${k}" class="${k==="defender"||k==="huir"?"sec":""}"${k==="huir"&&jefe?" disabled":""}><i>${ic}</i>${k==="huir"&&C.duelo?"Rendirse":t}<kbd>${i+1}</kbd></button>`).join("");
-  const desc=k=>{if(k==="huir"&&C.duelo)return"<h4>Rendirse</h4><p>El duelo termina y gana tu rival. No pierdes nada.</p>";if(k==="atacar")return`<h4>Atacar</h4><p>${ACC_DESC.atacar} Tipo: ${esc(P.base)}.</p>${estimado(null,10,P.ataca,P.base)}`;if(k==="huir"&&jefe)return`<h4>Huir</h4><p>${C.remoto?`Solo ${esc(C.alis[0].nombre)}, que empezó el combate, puede decidir la huida.`:"No se puede huir de un jefe."}</p>`;return`<h4>${{tec:"Técnicas",hech:"Hechizos",obj:"Objetos",defender:"Defender",huir:"Huir"}[k]}</h4><p>${ACC_DESC[k]}</p>`};
-  info("");
-  el.querySelectorAll("[data-a]").forEach(b=>{const k=b.dataset.a;if(!TACTIL){b.onmouseenter=b.onfocus=()=>verAccion(desc(k));b.onmouseleave=b.onblur=dejarAccion}b.onclick=()=>{if(["tec","hech","obj"].includes(k)){C.menu=k;pintarMenu()}else confirmar(C,b,desc(k),()=>turno({tipo:k,obj:C.sel}))}});return}
+function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();const C=CB,P=C.pj,el=$("cbMenu");quitarTip();
+ const otro=C.turnoDe&&C.turnoDe!==P?C.turnoDe:null;
+ if(C.fin||C.ocupado||otro||P.vida<=0){el.innerHTML=C.fin||C.ocupado?"":`<p class="cb-espera">${P.vida<=0?"Has caído. El resto del grupo sigue luchando…":`Turno de ${esc(otro.nombre)}…`}</p>`;if(!C.fin&&!C.ocupado)info("");return}
  if(C.menu==="objetivo"){const vivosA=C.alis.map((A,i)=>[A,i]).filter(([A])=>A.vida>0);
-  el.innerHTML=`<div class="lista-h"><button class="fila-h" data-t="yo"><b>${esc(P.nombre)} (tú)</b><small>${Math.max(0,Math.round(P.vida))}/${P.vidaMax}</small></button>`+vivosA.map(([A,i])=>`<button class="fila-h" data-t="${i}"><b>${esc(A.nombre)}</b><small>${Math.round(A.vida)}/${A.vidaMax}</small></button>`).join("")+`</div><button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
+  el.innerHTML=`<div class="cb-quien"><button class="fila-h" data-t="yo"><b>${esc(P.nombre)} (tú)</b><small>${Math.max(0,Math.round(P.vida))}/${P.vidaMax}</small></button>`+vivosA.map(([A,i])=>`<button class="fila-h" data-t="${i}"><b>${esc(A.nombre)}</b><small>${Math.round(A.vida)}/${A.vidaMax}</small></button>`).join("")+`<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button></div>`;
   info("<h4>¿A quién?</h4><p>Elige quién recibe la acción.</p>");$("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const acc={...C.pend};if(b.dataset.t!=="yo")acc.aliado=+b.dataset.t;C.pend=null;turno(acc)});return}
- let filas=[],datos={},vacia="";
- if(C.menu==="obj"){const tope=C.duelo&&C.duelo.objs>=DUELO.objs,l=tope?[]:(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]&&!OBJ[i.id].util&&!(typeof pezReservado==="function"&&pezReservado(E.pj,i.id)));l.forEach(i=>datos[claveObj(i)]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(objDe(i).d)}. Gasta tu turno.${C.duelo?" Al acabar el duelo lo recuperas.":""}</p>`);
-  filas=l.map(i=>`<button class="fila-h"${rarAttr(i)} data-o="${claveObj(i)}"><canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><b>${esc(i.nombre)}</b><small>×${i.n}</small></button>`);vacia=tope?`Ya has usado ${DUELO.objs} objetos, el máximo en un duelo.`:"No llevas objetos que se puedan usar."}
- else{const g=C.menu==="tec"?"ene":"mana",ids=habilidadesDe(E.pj).filter(id=>HAB[id].g===g);
-  filas=ids.map(id=>{const rg=C.rangos[id],h=habRango(HAB[id],rg),c=costoHab(h,P.N),pw=h.p,falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
+ const atrDe=h=>atrHab(h,P,C.clase),obj=C.menu==="obj",datos={};let filas,vacia;
+ if(obj){const tope=C.duelo&&C.duelo.objs>=DUELO.objs,l=tope?[]:(C.invR||E.pj.inventario).filter(i=>i.id&&OBJ[i.id]&&!OBJ[i.id].util&&!(typeof pezReservado==="function"&&pezReservado(E.pj,i.id)));
+  l.forEach(i=>datos[claveObj(i)]=`<h4>${esc(i.nombre)} ×${i.n}</h4><p>${esc(objDe(i).d)}. Gasta tu turno.${C.duelo?" Al acabar el duelo lo recuperas.":""}</p>`);
+  filas=l.map(i=>[`data-o="${claveObj(i)}"${rarAttr(i)}`,`<canvas class="ico" width="32" height="32" data-ic="${icoK({id:i.id,tipo:OBJ[i.id].icono})}"></canvas><small>×${i.n}</small>`,i.nombre,""]);vacia=tope?`Ya has usado ${DUELO.objs} objetos, el máximo en un duelo.`:"No llevas objetos que se puedan usar."}
+ else{filas=habilidadesDe(E.pj).map(id=>{const g=HAB[id].g,rg=C.rangos[id],h=habRango(HAB[id],rg),c=costoHab(h,P.N),pw=h.p,falta=(g==="ene"?P.ene:P.mana)<c,sinArma=armaFalta(id,P);
    datos[id]=`<h4>${esc(nomRango(HAB[id],rg))}</h4><p>${esc(habDesc(h,P.base,E.pj))}.</p><p class="nota">Cuesta ${c} de ${g==="ene"?"Energía":"Maná"}.${falta?" No te alcanza.":""}${sinArma?" "+sinArma+".":""}</p>${pw?estimado(h,pw,atrDe(h),h.t||P.base):""}`;
-   return`<button class="fila-h" data-h="${id}"${falta||sinArma?' aria-disabled="true"':""}><canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><b>${esc(h.nombre)}</b><small>${c} ${g==="ene"?"En.":"Maná"}</small></button>`});vacia=`No conoces ${g==="ene"?"técnicas":"hechizos"}.`}
- C.pags=C.pags||{};const pg=paginar(filas,C.pags[C.menu]);
- el.innerHTML=`<div class="lista-h">${pg.l.join("")||`<p class="nota">${vacia}</p>`}</div>${botonesPag(pg)}<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>`;
+   return[`data-h="${id}"${falta||sinArma?' aria-disabled="true"':""}`,`<canvas class="ico" width="16" height="16" data-hab="${id}"></canvas><small class="${g}">${c}</small>`,h.nombre,""]});vacia="No conoces habilidades."}
+ C.pags=C.pags||{};const pg=paginar(filas,C.pags[C.menu]),hueco=(f,i)=>f?`<button class="cb-ico" ${f[0]} aria-label="${esc(f[2])}">${f[1]}<kbd>${i+1}</kbd></button>`:'<span class="cb-ico vacio"></span>',
+  lado=a=>`<div class="cb-lado">${[0,1,2,3].map(i=>hueco(pg.l[a+i],a+i)).join("")}</div>`,flecha=(d,t)=>`<button class="cb-pag sec" data-pag="${pg.p+d}" aria-label="${d<0?"Página anterior":"Página siguiente"}"${pg.n<2?" disabled":""}>${t}<kbd>${d<0?"Q":"E"}</kbd></button>`;
+ const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0),centro=(k,t,ic,tecla,no)=>`<button class="cb-accion ${k}" data-a="${k}"${no?" disabled":""}><i>${ic}</i>${t}<kbd>${tecla}</kbd></button>`;
+ el.innerHTML=flecha(-1,"◀")+lado(0)+`<div class="cb-centro">${centro("atacar","Atacar","⚔","A")}${centro("defender","Cubrirse","⛨","C")}${centro("huir",C.duelo?"Rendirse":"Escapar","➜","H",jefe)}</div>`+lado(4)+flecha(1,"▶")+
+  centro("obj",obj?"Habilidades":"Objetos",obj?"✦":"⚗","O")+(obj?'<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>':"")+(filas.length?pg.n>1?`<span class="cb-num">${pg.p+1}/${pg.n}</span>`:"":`<span class="cb-num">${vacia}</span>`);
  el.querySelectorAll("canvas[data-ic]").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.ic),0,0));el.querySelectorAll("canvas[data-hab]").forEach(c=>c.getContext("2d").drawImage(iconoHab(HAB[c.dataset.hab]),0,0));
  info("");
- $("cbVolver").onclick=()=>{C.menu="principal";pintarMenu()};
+ const desc=k=>{if(k==="atacar")return`<h4>Atacar</h4><p>${ACC_DESC.atacar} Tipo: ${esc(P.base)}.</p>${estimado(null,10,P.ataca,P.base)}`;
+  if(k==="huir")return C.duelo?"<h4>Rendirse</h4><p>El duelo termina y gana tu rival. No pierdes nada.</p>":jefe?`<h4>Escapar</h4><p>${C.remoto?`Solo ${esc(C.alis[0].nombre)}, que empezó el combate, puede decidir la huida.`:"No se puede huir de un jefe."}</p>`:`<h4>Escapar</h4><p>${ACC_DESC.huir}</p>`;
+  return`<h4>${k==="obj"?obj?"Habilidades":"Objetos":"Cubrirse"}</h4><p>${k==="obj"&&obj?"Vuelve a las habilidades.":ACC_DESC[k]}</p>`};
+ const volver=$("cbVolver");if(volver)volver.onclick=()=>{C.menu="principal";pintarMenu()};
  el.querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{C.pags[C.menu]=+b.dataset.pag;C.armado=null;pintarMenu()});
- el.querySelectorAll("[data-h],[data-o]").forEach(b=>{const k=b.dataset.h||b.dataset.o;if(!TACTIL){b.onmouseenter=b.onfocus=()=>verAccion(datos[k]);b.onmouseleave=b.onblur=dejarAccion}b.onclick=()=>b.getAttribute("aria-disabled")?verAccion(datos[k]):confirmar(C,b,datos[k],()=>{const acc=b.dataset.h?{tipo:"hab",id:k,obj:C.sel}:{tipo:"objeto",id:k.split("@")[0],...(k.includes("@")?{kg:+k.split("@")[1]}:{})};if(apoyoAli(C,acc)){C.pend=acc;C.menu="objetivo";pintarMenu()}else turno(acc)})})}
+ const señala=(b,t)=>{if(!TACTIL){b.onmouseenter=b.onfocus=()=>verAccion(t);b.onmouseleave=b.onblur=dejarAccion}};
+ el.querySelectorAll("[data-a]").forEach(b=>{const k=b.dataset.a;señala(b,desc(k));b.onclick=()=>{if(k==="obj"){C.menu=obj?"principal":"obj";pintarMenu()}else confirmar(C,b,desc(k),()=>turno({tipo:k,obj:C.sel}))}});
+ el.querySelectorAll("[data-h],[data-o]").forEach(b=>{const k=b.dataset.h||b.dataset.o;señala(b,datos[k]);b.onclick=()=>b.getAttribute("aria-disabled")?verAccion(datos[k]):confirmar(C,b,datos[k],()=>{const acc=b.dataset.h?{tipo:"hab",id:k,obj:C.sel}:{tipo:"objeto",id:k.split("@")[0],...(k.includes("@")?{kg:+k.split("@")[1]}:{})};if(apoyoAli(C,acc)){C.pend=acc;C.menu="objetivo";pintarMenu()}else turno(acc)})});
+ // con el teclado, la selección se queda donde estaba
+ if(C.foco){const b=el.querySelector(C.foco);if(b)b.focus()}}
 // En pantallas táctiles no hay "pasar el ratón": el primer toque muestra qué hace la acción y el segundo la usa.
 const TACTIL=matchMedia("(pointer:coarse)").matches;
 function confirmar(C,b,texto,fn){if(!TACTIL||C.armado===b.dataset.a+"|"+(b.dataset.h||b.dataset.o||"")){C.armado=null;return fn()}
  C.armado=b.dataset.a+"|"+(b.dataset.h||b.dataset.o||"");$("cbMenu").querySelectorAll(".armado").forEach(x=>x.classList.remove("armado"));b.classList.add("armado");verAccion((texto||"")+`<p class="nota">Toca otra vez para usarla.</p>`)}
-addEventListener("keydown",e=>{const C=CB;if(!C||C.ocupado||C.fin)return;
+addEventListener("keydown",e=>{const C=CB;if(!C||C.ocupado||C.fin||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+ const m=$("cbMenu"),pulsa=q=>{const b=m.querySelector(q);if(b&&!b.disabled){b.click();e.preventDefault();return 1}};
+ const marca=b=>{if(!b)return;const d=b.dataset;C.foco=d.h?`[data-h="${d.h}"]`:d.o?`[data-o="${d.o}"]`:d.a?`[data-a="${d.a}"]`:null;b.focus();e.preventDefault()};
  if(e.code==="Escape"&&C.menu!=="principal"){C.menu="principal";pintarMenu();return}
- if(e.code==="ArrowLeft"||e.code==="ArrowRight"){const b=$("cbMenu").querySelectorAll("[data-pag]")[e.code==="ArrowLeft"?0:1];if(b){b.click();e.preventDefault();return}}
- const n=+e.key;if(n>=1&&n<=9){const b=$("cbMenu").querySelectorAll("button:not(.volver)")[n-1];if(b&&!b.disabled){b.click();e.preventDefault()}}
- if(e.code==="Tab"&&C.menu==="principal"){const v=C.enem.map((m,i)=>i).filter(i=>C.enem[i].vida>0&&!C.enem[i].fuera);if(v.length){C.sel=v[(v.indexOf(C.sel)+1)%v.length];pintarCartas();pintarMenu();e.preventDefault()}}});
-async function turno(acc){const C=CB;if(acc&&acc.tipo==="hab")contar("hab",acc.id);contar("acc",acc&&acc.tipo||"atacar");C.menu="principal";C.ocupado=1;C.nTurno=(C.nTurno||0)+1;pintarMenu();$("cbLog").innerHTML="";info("");
- C.alFoto=fotosAli(C);const ev=ronda(C,acc);for(const x of ev){if(CB!==C)return;await reproducir(C,x)}
+ if(e.code==="KeyQ")return void pulsa("[data-pag]");if(e.code==="KeyE")return void pulsa("[data-pag]:nth-of-type(n+2)");
+ if(e.code==="KeyA")return void pulsa("[data-a=atacar]");if(e.code==="KeyC")return void pulsa("[data-a=defender]");if(e.code==="KeyH")return void pulsa("[data-a=huir]");if(e.code==="KeyO")return void pulsa("[data-a=obj]");
+ if(e.code==="KeyT"){const l=C.enem.map((x,i)=>i).filter(i=>C.enem[i].vida>0&&!C.enem[i].fuera);if(l.length){C.sel=l[(l.indexOf(C.sel)+1)%l.length];pintarCartas();pintarMenu()}return}
+ if(/^Arrow/.test(e.code)){const l=[...m.querySelectorAll("button:not(:disabled)")],i=l.indexOf(document.activeElement);if(!l.length)return;
+  if(e.code==="ArrowUp")return marca(m.querySelector("[data-a=atacar]")||l[0]);if(e.code==="ArrowDown")return marca(m.querySelector("[data-a=defender]")||l[0]);
+  return marca(i<0?m.querySelector("[data-a=atacar]")||l[0]:l[(i+(e.code==="ArrowRight"?1:-1)+l.length)%l.length])}
+ const n=+e.key;if(n>=1&&n<=8){const b=[...m.querySelectorAll(".cb-lado>*")][n-1];if(b&&b.tagName==="BUTTON"){b.click();e.preventDefault()}}});
+addEventListener("mousedown",()=>{if(CB)CB.foco=null},true);
+// acc = lo que eliges en tu turno; null = empieza el combate (la barra avanza hasta que alguien tenga que elegir).
+async function turno(acc){const C=CB;if(!C)return;if(acc&&(!C.turnoDe||C.turnoDe===C.pj)){if(acc.tipo==="hab")contar("hab",acc.id);contar("acc",acc.tipo);C.nTurno=(C.nTurno||0)+1;$("cbLog").innerHTML=""}C.menu="principal";C.ocupado=1;pintarMenu();info("");
+ C.alFoto=fotosAli(C);const ev=acc?ronda(C,acc):arrancarCombate(C);for(const x of ev){if(CB!==C)return;await reproducir(C,x)}
  C.alFoto=fotosAli(C);C.ocupado=0;C.foto=null;pintarYo();pintarCartas();
  if(!C.fin&&!C.narroBaja&&C.pj.vida>0&&C.pj.vida<C.pj.vidaMax*.2){C.narroBaja=1;narrarCombate(C,"vida_baja").then(t=>bandaNarr(C,t))}
  if(C.fin){const t={victoria:"¡Victoria!",derrota:"Caes…",huida:"Escapas"}[C.fin];const b=document.createElement("div");b.className="esc-fin "+C.fin;b.textContent=t;C.dom.querySelector(".esc-caja").append(b);await espera(1200);terminarCombate(C)}
- else pintarMenu()}
+ else{pintarMenu();if(C.multi){C.tReq=Date.now();cbHostIntentar(C)}}}
 function cerrarEscena(C){C.vivo=false;C.dom.classList.add("sale");setTimeout(()=>C.dom.remove(),350);bloqueo=null}
 // Icono de cada habilidad: un símbolo de 16×16 según lo que hace, sobre el color de su tipo.
 const GLIFO={golpe:["......##",".....###","....###.","#..###..",".####...","..##....",".#.#....","#...#..."],fuego:["...#....","..##....","..###.#.",".#####..",".######.","########",".######.","..####.."],hielo:["...#....",".#.#.#..","..###...","#######.","..###...",".#.#.#..","...#....","........"],
@@ -1963,7 +1956,7 @@ const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fech
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={revisarHistorias,abrirHist,cambiosTrasReposo,HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},rondaDuelo,dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioLargo,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,set ruta(r){ruta=r},get E(){return E}}; // solo para pruebas
+window._dbg={revisarHistorias,abrirHist,cambiosTrasReposo,HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioLargo,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,set ruta(r){ruta=r},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj,camino){usarAldea(aldeaNueva());camino=camino&&ALDEA.sauce.mapa===ALDEA.centro; // sin sauce en la plaza de entrada (Aurelia, solo por ?aldea=) no hay paseo
  if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
@@ -2402,7 +2395,7 @@ function trPintar(){const T=MJ.trato;if(!T||T.fase!=="activo")return;const pj=E.
 //<<MULTI-FASE3 (combate con varios jugadores: el que provoca el encuentro es el anfitrión del combate)
 const cbEnMapa=jid=>{const R=MJ.rem[jid];return mjViva(jid)&&!!R&&R.mapa===E.mapa};
 MJ.ic0=iniciarCombate;MJ.turno0=turno;
-const cbAbrir=(C,id)=>{C.multi={id,mapa:E.mapa,ofertas:{}};C.accsH={};C.pendHum=[]}; // empieza solo, pero otros pueden unirse
+const cbAbrir=(C,id)=>{C.multi={id,mapa:E.mapa,ofertas:{},sig:0};C.accsH={};C.pendHum=[]}; // empieza solo, pero otros pueden unirse
 iniciarCombate=function(e){
  if(!mjActivo()||bloqueo||CB||MJ.cbHost||MJ.cbRem)return MJ.ic0(e);
  const jefe=e.spawn.jefe,ya=jefe&&E.multi.miembros.find(m=>m.jid!==E.multi.jid&&mjViva(m.jid)&&MJ.rem[m.jid].jf===e.esp);
@@ -2413,26 +2406,28 @@ iniciarCombate=function(e){
  H.t=setTimeout(cbComenzar,2500);bloqueo={};teclas={};ruta=[];aviso("¡Combate! Avisando a tus compañeros…")};
 function cbComenzar(){const H=MJ.cbHost;if(!H||H.ini)return;H.ini=1;clearTimeout(H.t);bloqueo=null;
  MJ.ic0(H.e);const C=CB;if(!C){MJ.cbHost=null;return}
- C.multi={id:H.id,mapa:E.mapa,ofertas:H.no};C.accsH={};C.pendHum=[];
+ C.multi={id:H.id,mapa:E.mapa,ofertas:H.no,sig:0};C.accsH={};C.pendHum=[];
  Object.keys(H.pjs).forEach(j=>cbAgregar(C,j,H.pjs[j],1));
  cbEnviarRonda(C,[])}
 // Entran los que dijeron que sí mientras se eligen las acciones: es el comienzo del turno siguiente.
-function cbEntran(C){if(C.fin||!C.pendHum.length||C.ocupado&&!C.esperandoH)return;const n=C.alis.length;C.pendHum.splice(0).forEach(p=>cbMeter(C,p));if(C.alis.length===n)return;
- C.tReq=Date.now();C.alFoto=fotosAli(C);pintarYo();pintarCartas();cbEnviarRonda(C,[])}
+function cbEntran(C){if(C.fin||!C.pendHum.length||C.ocupado)return;const n=C.alis.length;C.pendHum.splice(0).forEach(p=>cbMeter(C,p));if(C.alis.length===n)return;
+ C.alFoto=fotosAli(C);pintarYo();cbEnviarRonda(C,[])}
 function cbMeter(C,p){if(!C.alis.some(a=>a.jid===p.jid)&&!cbAgregar(C,p.jid,p,0))mjEnviar("cb_x",{a:p.jid,id:C.multi.id,motivo:"No queda sitio en ese combate."})}
 function cbAgregar(C,jid,d,inicial){if(C.alis.length>=3||!d||typeof d.pj!=="object"||!d.pj)return false;let Hm;
  try{const pj=JSON.parse(JSON.stringify(d.pj));if(!CLASES[pj.clase]||!pj.atr||!pj.equipo||!Number.isFinite(+pj.nivel))return false;Hm=crearHumano(pj,jid,C.flojera);Hm.nombre=mjNombre(jid)||Hm.nombre;Hm.ap=d.ap}catch(e){return false}
  let img;try{img=spritePJ(d.ap,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}
  const i=C.actAli.length,p=POS_ALI[i]||POS_ALI[0];C.alis.push(Hm);C.enem.forEach(m=>escalarGrupo(m,C.alis));C.actAli.push({c:Hm,img,x:p[0],y:p[1],s:1.3,dx:inicial?-320:0,dy:0,a:1,fl:0,vacio:0,ali:1});C.alFoto=fotosAli(C);return true}
-function cbEstado(C){const f=c=>({n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm:c.vidaMax,m:Math.round(c.mana||0),mm:c.manaMax||0,e:Math.round(c.ene||0),em:c.eneMax||0,f:c.fuera||c.vida<=0?1:0,ch:chVivo(c)});
+function cbEstado(C){const f=c=>({t:c.ct||0,n:c.nombre,v:Math.max(0,Math.round(c.vida)),vm:c.vidaMax,m:Math.round(c.mana||0),mm:c.manaMax||0,e:Math.round(c.ene||0),em:c.eneMax||0,f:c.fuera||c.vida<=0?1:0,ch:chVivo(c)});
  return{en:C.enem.map(m=>({...f(m),esp:m.esp,N:m.N})),al:C.alis.map(a=>({...f(a),jid:a.jid||"",npc:a.id||""})),ho:f(C.pj)}}
 // Cada ronda viaja con lo que pasó (los mismos eventos que anima la escena del anfitrión), con los combatientes por índice: "h" anfitrión, "e0" enemigo, "a0" aliado.
 function cbEventos(C,ev){const ref=c=>!c?"":c===C.pj?"h":C.enem.includes(c)?"e"+C.enem.indexOf(c):C.alis.includes(c)?"a"+C.alis.indexOf(c):"";
- return ev.slice(0,80).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),por:ref(x.por),snap:x.snap,al:x.al}})}
-function cbEnviarRonda(C,ev){C.multi.ult={id:C.multi.id,esp:C.ent.esp,sig:(C.ronda||0)+1,ev:cbEventos(C,ev),st:cbEstado(C),pide:C.alis.filter(a=>a.hum&&a.vida>0).map(a=>a.jid)};C.multi.tUlt=Date.now();mjEnviar("cb_ronda",C.multi.ult)}
-{const r1=ronda;ronda=function(C,acc,rnd){C.bando=[C.pj,...(C.alis||[])];const ev=r1(C,acc,rnd);if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>cbMeter(C,p))}cbEnviarRonda(C,ev)}return ev}}
-turno=function(acc){const C=CB;if(C&&C.duelo)return dueloElegir(C,acc);if(C&&C.remoto)return remElegir(C,acc);if(!C||!C.multi)return MJ.turno0(acc);if(C.esperandoH)return;cbEntran(C);C.accHost=acc;C.menu="principal";C.esperandoH=1;C.tReq=Date.now();C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>");cbHostIntentar(C)};
-function cbHostIntentar(C,forzar){if(!C.esperandoH)return;const falta=C.alis.some(a=>a.hum&&a.vida>0&&!C.accsH[a.jid]);if(falta&&!forzar)return;C.esperandoH=0;const acc=C.accHost;C.accHost=null;C.ocupado=0;MJ.turno0(acc)}
+ return ev.slice(0,160).map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),por:ref(x.por),snap:x.snap,al:x.al}})}
+function cbEnviarRonda(C,ev){const q=C.turnoDe;C.multi.ult={id:C.multi.id,esp:C.ent.esp,sig:++C.multi.sig,ev:cbEventos(C,ev),st:cbEstado(C),pide:q&&q!==C.pj&&q.hum?[q.jid]:[]};C.multi.tUlt=Date.now();mjEnviar("cb_ronda",C.multi.ult)}
+{const r1=ronda,a1=arrancarCombate,grupo=C=>C.bando=[C.pj,...(C.alis||[])],envia=(C,ev)=>{if(C.multi){if(!C.fin){(C.pendHum||[]).splice(0).forEach(p=>cbMeter(C,p))}cbEnviarRonda(C,ev)}return ev};
+ ronda=function(C,acc,rnd){grupo(C);return envia(C,r1(C,acc,rnd))};arrancarCombate=function(C,rnd){grupo(C);return envia(C,a1(C,rnd))}}
+turno=function(acc){const C=CB;if(C&&C.duelo)return dueloElegir(C,acc);if(C&&C.remoto)return remElegir(C,acc);if(!C||!C.multi||!acc)return MJ.turno0(acc);if(C.ocupado||C.turnoDe!==C.pj)return;cbEntran(C);return MJ.turno0(acc)};
+// Es el turno de alguien que se unió: se resuelve cuando llega lo que ha elegido (o, si tarda, se cubre).
+function cbHostIntentar(C,forzar){const q=C.turnoDe;if(!q||q===C.pj||C.ocupado||C.fin||!C.accsH[q.jid]&&!forzar)return;MJ.turno0({tipo:"defender"})}
 {const tc1=terminarCombate,tc0=C=>{tc1(C);if(C.fin!=="victoria"&&C.ent.uid&&mjActivo())mjEnviar("ml",{mapa:C.mapa0,uid:C.ent.uid})};terminarCombate=function(C){C.mapa0=E.mapa;if(!C.multi)return tc0(C);
  const hum=C.alis.filter(a=>a.hum),n=1+hum.length,P=C.pj,rep={};hum.forEach(h=>rep[h.jid]={cobre:0,items:[]});
  const caidos=C.enem.filter(m=>m.vida<=0&&!m.fuera);let xp=0;const b0=botin;
@@ -2476,7 +2471,7 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
   const C=CB;if(!C||!C.multi||C.multi.id!==m.id||C.fin)return mjEnviar("cb_x",{a:m.de,id:m.id,motivo:"Ese combate ya ha terminado."});
   if(C.alis.some(a=>a.jid===m.de))return;C.pendHum=C.pendHum.filter(p=>p.jid!==m.de);C.pendHum.push({jid:m.de,pj:m.pj,ap:m.ap});mjEnviar("cb_ok",{a:m.de,id:m.id});cbEntran(C);return}
  if(k==="cb_no"&&m.a===yo){const H=MJ.cbHost;if(H&&H.id===m.id&&!H.ini){if(m.no){H.no[m.de]="no";delete H.pjs[m.de]}H.esperan=H.esperan.filter(j=>j!==m.de);if(!H.esperan.length)cbComenzar()}else if(m.no&&CB&&CB.multi&&CB.multi.id===m.id){CB.multi.ofertas[m.de]="no";CB.pendHum=CB.pendHum.filter(p=>p.jid!==m.de)}return}
- if(k==="cb_acc"&&m.a===yo){const C=CB;if(C&&C.multi&&C.multi.id===m.id&&m.sig===(C.ronda||0)+1&&C.alis.some(a=>a.hum&&a.jid===m.de&&a.vida>0)){C.accsH[m.de]=m.acc;cbHostIntentar(C)}return}
+ if(k==="cb_acc"&&m.a===yo){const C=CB;if(C&&C.multi&&C.multi.id===m.id&&m.sig===C.multi.sig&&C.turnoDe&&C.turnoDe.jid===m.de){C.accsH[m.de]=m.acc;cbHostIntentar(C)}return}
  if(k==="cb_pide"){if(m.a===yo&&CB&&CB.multi)delete CB.multi.ofertas[m.de];return}
  if(k==="cb_x"){if(m.a&&m.a!==yo)return;if(MJ.rem[m.de]&&(MJ.rem[m.de].pe||{}).id===m.id&&!m.a)MJ.rem[m.de].pe=null;if(MJ.cbRem&&MJ.cbRem.id===m.id&&!MJ.cbRem.panel)cbRemCerrar(typeof m.motivo==="string"?m.motivo.slice(0,80):"");return}
  if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel){R.ok=1;R.t=Date.now()}return}
@@ -2492,9 +2487,9 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
   const entra=m.sig===R.sig&&Array.isArray(m.st&&m.st.al)&&m.st.al.length>(R.nAl||0); // misma ronda con alguien más: acaba de entrar otro
   if(m.sig===R.sig&&!entra||R.fin||!ESPECIES[m.esp])return;R.nAl=((m.st||{}).al||[]).length;R.t=Date.now();R.panel=1;if(!$("capa").hidden){cerrarModal()}
   const t=x=>typeof x==="string"?x.slice(0,200):"",nn=v=>mjNum(v,0,99999),ch=l=>Array.isArray(l)?l.slice(0,10).map(t):[];
-  const fc=c=>(c=c||{},{n:t(c.n),v:nn(c.v),vm:nn(c.vm)||1,m:nn(c.m),mm:nn(c.mm),e:nn(c.e),em:nn(c.em),f:c.f?1:0,ch:ch(c.ch),jid:t(c.jid),npc:NPCS[c.npc]?c.npc:"",esp:ESPECIES[c.esp]?c.esp:m.esp,N:nn(c.N)});
-  const ft=f=>(f=f||{},{v:nn(f.v),m:nn(f.m),e:nn(f.e),f:f.f?1:0,ch:ch(f.ch)}),l=(x,n)=>(Array.isArray(x)?x:[]).slice(0,n),st=m.st||{};
-  const ev=l(m.ev,80).map(x=>{const o={};for(const c in x)if(["number","boolean"].includes(typeof x[c]))o[c]=x[c];else if(typeof x[c]==="string")o[c]=t(x[c]);const s=x.snap||{};return{...o,snap:{p:ft(s.p),e:l(s.e,8).map(ft)},al:l(x.al,3).map(ft)}});
+  const fc=c=>(c=c||{},{t:nn(c.t),n:t(c.n),v:nn(c.v),vm:nn(c.vm)||1,m:nn(c.m),mm:nn(c.mm),e:nn(c.e),em:nn(c.em),f:c.f?1:0,ch:ch(c.ch),jid:t(c.jid),npc:NPCS[c.npc]?c.npc:"",esp:ESPECIES[c.esp]?c.esp:m.esp,N:nn(c.N)});
+  const ft=f=>(f=f||{},{t:nn(f.t),v:nn(f.v),m:nn(f.m),e:nn(f.e),f:f.f?1:0,ch:ch(f.ch)}),l=(x,n)=>(Array.isArray(x)?x:[]).slice(0,n),st=m.st||{};
+  const ev=l(m.ev,160).map(x=>{const o={};for(const c in x)if(["number","boolean"].includes(typeof x[c]))o[c]=x[c];else if(typeof x[c]==="string")o[c]=t(x[c]);const s=x.snap||{};return{...o,snap:{p:ft(s.p),e:l(s.e,8).map(ft)},al:l(x.al,3).map(ft)}});
   const q={esp:m.esp,ev,pide:l(m.pide,4).map(t),st:{en:l(st.en,8).map(fc),al:l(st.al,3).map(fc),ho:fc(st.ho)}};R.sig=nn(m.sig);remCola(R,()=>entra&&R.C?remEstado(R,q.st):remRonda(R,q));return}
  if(k==="cb_fin"&&m.a===yo&&!R.fin){R.fin=1;remCola(R,()=>remFinal(R,m))}}
 function cbEnviarPJ(host,id){try{mjEnviar("cb_pj",{a:host,id,pj:{...JSON.parse(JSON.stringify(E.pj)),sauceQ:sauceHoy()},ap:aspectoPJ(E.pj)})}catch(e){}}
@@ -2521,13 +2516,13 @@ function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
 // Todo pasa en orden: cada ronda espera a que termine de verse la anterior.
 function remCola(R,fn){R.cola=(R.cola||Promise.resolve()).then(()=>MJ.cbRem===R?fn():0).catch(e=>console.error(e))}
 const remAliado=(R,a)=>{const A={nombre:a.n,id:a.npc,ap:a.jid?(MJ.rem[a.jid]||{}).a:null,estados:{},mods:[]};remPoner(A,a);return A};
-const remPoner=(c,f)=>Object.assign(c,{vida:f.f?0:f.v,vidaMax:f.vm,mana:f.m,manaMax:f.mm,ene:f.e,eneMax:f.em});
+const remPoner=(c,f)=>Object.assign(c,{ct:f.t,vida:f.f?0:f.v,vidaMax:f.vm,mana:f.m,manaMax:f.mm,ene:f.e,eneMax:f.em});
 const remEnem=e=>{const m=crearMonstruo(e.esp,e.N?e.N-ESPECIES[e.esp].nivel:0); // con su nivel real, para que el daño estimado sea el bueno
- m.vida=e.f?0:e.v;m.vidaMax=e.vm;if(typeof e.n==="string")m.nombre=e.n.slice(0,60);return m};
+ m.ct=e.t;m.vida=e.f?0:e.v;m.vidaMax=e.vm;if(typeof e.n==="string")m.nombre=e.n.slice(0,60);return m};
 // Pone la escena como la tiene el anfitrión y añade a quien acabe de entrar, sin tocar el turno.
 function remEstado(R,st){const C=R.C,k=st.al.findIndex(a=>a.jid===E.multi.jid);if(k<0||!C.vivo)return;const otros=st.al.filter((_,i)=>i!==k);
  for(let i=C.alis.length;i<otros.length+1;i++){const A=remAliado(R,otros[i-1]),p=POS_ALI[i]||POS_ALI[0];let img;try{img=spritePJ(A.ap||NPCS[A.id].a,"der",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"der",0)}C.alis.push(A);C.actAli.push({c:A,img,x:p[0],y:p[1],s:1.3,dx:0,dy:0,a:1,fl:0,vacio:0,ali:1})}
- remPoner(C.pj,st.al[k]);[st.ho,...otros].forEach((a,i)=>remPoner(C.alis[i],a));st.en.forEach((e,i)=>{C.enem[i].vida=e.f?0:e.v;C.enem[i].vidaMax=e.vm});
+ remPoner(C.pj,st.al[k]);[st.ho,...otros].forEach((a,i)=>remPoner(C.alis[i],a));st.en.forEach((e,i)=>{C.enem[i].ct=e.t;C.enem[i].vida=e.f?0:e.v;C.enem[i].vidaMax=e.vm});
  C.alFoto=[st.ho,...otros];C.foto={p:st.al[k],e:st.en};pintarYo();pintarCartas();R.k=k;}
 async function remRonda(R,m){const yo=E.multi.jid,k=m.st.al.findIndex(a=>a.jid===yo),st=m.st;
  if(k<0)return;
@@ -2543,20 +2538,19 @@ async function remRonda(R,m){const yo=E.multi.jid,k=m.st.al.findIndex(a=>a.jid==
    await reproducir(C,{...x,a:quien(x.a),obj:quien(x.obj),por:quien(x.por),snap:{p:x.al[k],e:x.snap.e},al:[x.snap.p,...x.al.filter((_,i)=>i!==k)]})}}
  if(MJ.cbRem!==R||!C.vivo)return;
  remEstado(R,st);
- if(m.pide.includes(yo)&&C.pj.vida>0&&st.en.some(e=>!e.f)){C.ocupado=0;pintarMenu();if(nuevo){$("cbLog").innerHTML="<p>Elige tu acción. Haz clic en un enemigo para apuntarle.</p>";info("")}}
- else info(C.pj.vida>0?"":"<p>Has caído. El resto del grupo sigue luchando…</p>")}
-function remElegir(C,acc){const R=MJ.cbRem;if(!R||R.C!==C||C.ocupado)return;const a={tipo:acc.tipo,id:acc.id,obj:C.sel};
+ const pide=m.pide[0],i=otros.findIndex(a=>a.jid===pide);C.turnoDe=pide===yo?C.pj:C.alis[i+1]||C.alis[0];
+ C.ocupado=0;pintarMenu();if(nuevo)cbDecir("Haz clic en un enemigo para apuntarle.")}
+function remElegir(C,acc){const R=MJ.cbRem;if(!R||R.C!==C||C.ocupado||!acc||C.turnoDe!==C.pj)return;const a={tipo:acc.tipo,id:acc.id,obj:C.sel};
  if(acc.aliado!==undefined)a.dest=acc.aliado===0?{k:"h"}:{k:"a",i:acc.aliado-1+(acc.aliado-1>=R.k?1:0)};
  if(acc.tipo==="hab")contar("hab",acc.id);contar("acc",acc.tipo);
  if(acc.tipo==="objeto"){const it=C.invR.find(i=>i.id===acc.id&&i.kg===acc.kg);if(it&&--it.n<=0)C.invR.splice(C.invR.indexOf(it),1)}
- mjEnviar("cb_acc",{a:R.host,id:R.id,sig:R.sig,acc:a});C.menu="principal";C.ocupado=1;pintarMenu();info("<p>Esperando al resto del grupo…</p>")}
+ mjEnviar("cb_acc",{a:R.host,id:R.id,sig:R.sig,acc:a});C.menu="principal";C.turnoDe={nombre:C.pj.nombre};C.ocupado=1;pintarMenu()}
 async function remFinal(R,m){const C=R.C;if(C&&C.vivo){C.fin=["victoria","derrota"].includes(m.res)?m.res:"huida";pintarMenu();const b=document.createElement("div");b.className="esc-fin "+C.fin;b.textContent={victoria:"¡Victoria!",derrota:"Caes…",huida:"Escapáis"}[C.fin];C.dom.querySelector(".esc-caja").append(b);await espera(1200)}
  if(MJ.cbRem===R)remFin(m)}
 // ---- latido del combate (anfitrión: tiempo de espera, caído, ofertas; remoto: conexión) ----
 function cbTick(){if(!E||!E.multi)return;const C=CB,ahora=Date.now();
- if(C&&C.multi){if(C.esperandoH&&ahora-C.tReq>45000)cbHostIntentar(C,true); // 45 s sin elegir: se defiende
+ if(C&&C.multi){const q=C.turnoDe;if(q&&q!==C.pj&&(ahora-C.tReq>45000||!mjViva(q.jid,10000)))cbHostIntentar(C,true); // 45 s sin elegir, o se cortó: se cubre
   if(C.multi.ult&&ahora-C.multi.tUlt>4000)C.alis.forEach(a=>{if(a.hum&&mjViva(a.jid)&&MJ.rem[a.jid].cb!==C.multi.id+":"+C.multi.ult.sig){C.multi.tUlt=ahora;mjEnviar("cb_ronda",{...C.multi.ult,a:a.jid})}}) // se le perdió la última ronda
-  if(!C.fin&&!C.ocupado&&!C.esperandoH&&C.pj.vida<=0)turno({tipo:"defender"});
   cbEntran(C);
   if(!C.fin)for(const m of E.multi.miembros){const j=m.jid,O=C.multi.ofertas;if(j===E.multi.jid||C.alis.some(a=>a.jid===j)||C.pendHum.some(p=>p.jid===j))continue;
    if(!cbEnMapa(j)){delete O[j];continue}if(C.alis.length+C.pendHum.length>=3||O[j]==="no"||ahora-(O[j]||0)<3000)continue;O[j]=ahora;mjEnviar("cb_oferta",{a:j,id:C.multi.id,mapa:C.multi.mapa,esp:C.ent.esp})}} // se repite hasta que conteste: puede estar cargando o en otra cosa
@@ -2570,27 +2564,15 @@ setInterval(cbTick,500);
 //<<DUELO (combate de entrenamiento entre dos jugadores del mismo mapa)
 // Pelean dos copias de los personajes, sanas y descansadas: E.pj no se toca, así que al acabar, o si se corta, no hay nada que devolver. Sin experiencia, botín, reloj ni contadores.
 // Quien reta resuelve cada ronda (h) y el retado (r) la recibe; los dos la ven con el mismo código (dueloVer), cada uno desde su lado.
-const DUELO={dano:.6,objs:3,rondas:30,turno:45000,espera:30000,corte:20000};
+const DUELO={dano:.6,objs:3,rondas:60,turno:45000,espera:30000,corte:20000};
+globalThis.DUELO=DUELO;
 function dueloHumano(d,jid){try{const pj=JSON.parse(JSON.stringify(d.pj));if(!CLASES[pj.clase]||!pj.atr||!pj.equipo||!Number.isFinite(+pj.nivel))return null;
  const H=crearHumano(pj,jid,false);H.nombre=mjNombre(jid);H.ap=d.ap;H.vida=H.vidaMax;H.mana=H.manaMax;H.ene=H.eneMax;H.duelo=1;H.dm=DUELO.dano;return[H.vida,H.mana,H.ene,...Object.values(H.a)].every(Number.isFinite)?H:null}catch(e){return null}}
-// Una ronda: C.pj = quien reta, C.enem[0] = el retado. En el turno de cada uno, él es C.pj y el otro su único enemigo.
-function rondaDuelo(C,accH,accR,rnd=Math.random){const P=C.pj,B=C.enem[0],ev=[];let q=P;C.alis=[];C.ronda=(C.ronda||0)+1;
- const otro=c=>c===P?B:P,log=(txt,x={})=>ev.push({txt,...x,q,f:[fotoC(P),fotoC(B)]});C.log=log;
- const con=(c,fn)=>{const en=C.enem,bd=C.bando;q=c;conCtx(C,c,()=>{C.enem=[otro(c)];C.bando=[c];C.sauce=()=>c.talento==="Suerte del Sauce"&&(c.usado.sauce=(c.usado.sauce||0)+1)<=3;try{fn()}finally{C.enem=en;C.bando=bd}});C.fin=null};
- const valida=(c,a)=>{const v=conCtx(C,c,()=>accHumano(C,c,a));return v.tipo==="objeto"&&(c.objs=(c.objs||0)+1)>DUELO.objs?{tipo:"defender"}:{...v,obj:0,dest:undefined}},acc=new Map([[P,valida(P,accH)],[B,valida(B,accR)]]);
- const prio=c=>{const a=acc.get(c);return(a.tipo==="hab"&&HAB[a.id].prio)||(C.ronda===1&&c.talento==="Sueño Ligero")?1:0},lista=[P,B];
- lista.forEach(c=>c._az=rnd());lista.sort((a,b)=>prio(b)-prio(a)||vel(b)-vel(a)||b.a.sue-a.a.sue||a._az-b._az);lista.forEach((c,i)=>c._orden=i);
- for(const c of lista){if(P.vida<=0||B.vida<=0)break;const o=otro(c);
-  con(c,()=>{if(inicioTurno(C,c,log)){let a=acc.get(c);if(c.estados.Provocado&&a.tipo!=="atacar"){log(`${c.nombre} cae en la provocación y solo piensa en atacar.`);a={tipo:"atacar",obj:0}}
-   C.bando=[o];const corta=a.tipo==="hab"&&HAB[a.id].g==="mana"&&cortaHechizo(C,c,HAB[a.id],log,rnd);C.bando=[c];if(corta);else if(a.tipo==="hab"&&HAB[a.id].esp==="calmar")log(`${o.nombre} no es un animal: ${HAB[a.id].nombre} no funciona.`);else accionPJ(C,a,log,rnd)}
-   finTurno(C,c,log)})}
- (C.diferido||[]).filter(d=>d.ronda===C.ronda).forEach(d=>{const c=otro(d.obj);if(P.vida>0&&B.vida>0)con(c,()=>golpe(C,c,d.obj,{p:d.p,nombre:"Palma de eco (eco)",nofalla:1},c.ataca,d.t,log,rnd))});
- return ev}
 // null = sigue; g: "h", "r" o "" (empate)
-function dueloFinal(C){const P=C.pj,B=C.enem[0],a=P.vida/P.vidaMax,b=B.vida/B.vidaMax;if(P.vida<=0)return{g:"r"};if(B.vida<=0)return{g:"h"};return C.ronda>=DUELO.rondas?{g:a>b?"h":b>a?"r":"",mot:"tiempo"}:null}
+function dueloFinal(C){const P=C.pj,B=C.enem[0],a=P.vida/P.vidaMax,b=B.vida/B.vidaMax;if(P.vida<=0)return{g:"r"};if(B.vida<=0)return{g:"h"};return(C.ronda||0)>=DUELO.rondas?{g:a>b?"h":b>a?"r":"",mot:"tiempo"}:null}
 const dueloEstado=()=>{const D=MJ.duelo;return D&&["lista","pelea"].includes(D.fase)?D.id+":"+D.sig:""};
 const dueloAp=()=>({pj:JSON.parse(JSON.stringify(E.pj)),ap:aspectoPJ(E.pj)});
-const DUELO_REGLAS=`<p class="nota">Los dos empezáis con la Vida, el Maná y la Energía al máximo, y los golpes hacen el ${DUELO.dano*100} % del daño normal para que dure más. Al terminar todo vuelve a estar como antes: no se pierde ni se gana nada, y los objetos usados (hasta ${DUELO.objs}) vuelven a la bolsa. Si nadie cae en ${DUELO.rondas} turnos, gana quien conserve más Vida.</p>`;
+const DUELO_REGLAS=`<p class="nota">Los dos empezáis con la Vida, el Maná y la Energía al máximo, y los golpes hacen el ${DUELO.dano*100} % del daño normal para que dure más. Al terminar todo vuelve a estar como antes: no se pierde ni se gana nada, y los objetos usados (hasta ${DUELO.objs}) vuelven a la bolsa. Si nadie cae en ${DUELO.rondas} turnos (contando los de los dos), gana quien conserve más Vida.</p>`;
 const dueloNivel=jid=>{const n=(MJ.rem[jid]||{}).nv;return`${esc((CLASES[mjClase(jid)]||{}).nombre||mjClase(jid)).toLowerCase()}${n?` de nivel ${n}`:""}`};
 function iniciarDuelo(jid){if(!mjLibre()||MJ.duelo||MJ.trato)return;const R=MJ.rem[jid];if(!mjViva(jid)||!R||R.mapa!==E.mapa)return aviso("Tiene que estar conectado y en tu mismo mapa.");
  MJ.duelo={id:jidNuevo(),con:jid,host:1,fase:"esperando",t:Date.now(),sig:0,objs:0};mjEnviar("du_prop",{a:jid,id:MJ.duelo.id});
@@ -2607,29 +2589,29 @@ function dueloMsg(m){const k=m.k,D=MJ.duelo;if(typeof m.id!=="string"||!/^[a-z0-
  if(!D||D.id!==m.id||D.con!==m.de){if(k==="du_si"||k==="du_acc"&&!(MJ.duUlt&&MJ.duUlt.m.id===m.id))mjEnviar("du_x",{a:m.de,id:m.id,motivo:"ya no está en el duelo"});return}
  if(k==="du_x")return D.fin?0:dueloAnular(`${mjNombre(m.de)} ${typeof m.motivo==="string"?m.motivo.slice(0,60):"ha dejado el duelo"}.`);
  if(k==="du_si"&&D.host&&D.fase==="esperando"){const yo=dueloHumano(dueloAp(),E.multi.jid),el=dueloHumano(m,m.de);if(!yo||!el)return dueloAnular("No se pudo empezar el duelo.","no puede empezar el duelo");
-  dueloEscena(D,yo,el);D.accs={};D.aus={h:0,r:0};mjEnviar("du_ini",{a:D.con,id:D.id,...dueloAp()});return dueloManda(D,[])}
+  dueloEscena(D,yo,el);D.aus={h:0,r:0};mjEnviar("du_ini",{a:D.con,id:D.id,...dueloAp()});return dueloManda(D,arrancarCombate(D.C))}
  if(k==="du_ini"&&!D.host&&D.fase==="lista"){const yo=dueloHumano(dueloAp(),E.multi.jid),el=dueloHumano(m,m.de);if(!yo||!el)return dueloAnular("No se pudo empezar el duelo.","no puede empezar el duelo");return dueloEscena(D,yo,el)}
- if(k==="du_acc"&&D.host&&D.C&&!D.fin){const a=m.acc;if(!a||typeof a!=="object")return;if(a.tipo==="rendirse")return dueloManda(D,[],{g:"h",mot:"rinde"});if(m.sig===D.sig&&!D.accs.r){D.accs.r=a;dueloResolver(D)}return}
+ if(k==="du_acc"&&D.host&&D.C&&!D.fin){const a=m.acc;if(!a||typeof a!=="object")return;if(a.tipo==="rendirse")return dueloManda(D,[],{g:"h",mot:"rinde"});if(m.sig===D.sig&&D.C.turnoDe===D.C.enem[0]){D.aus.r=0;dueloResolver(D,a)}return}
  if(k==="du_ronda"&&!D.host&&D.C&&!D.fin&&Number.isInteger(m.sig)&&m.sig>D.sig){
-  const t=x=>typeof x==="string"?x.slice(0,200):"",nn=v=>mjNum(v,0,99999),ft=f=>(f=f||{},{v:nn(f.v),m:nn(f.m),e:nn(f.e),f:f.f?1:0,ch:(Array.isArray(f.ch)?f.ch:[]).slice(0,10).map(t)}),ff=f=>[0,1].map(i=>ft(Array.isArray(f)?f[i]:0)),l=["h","r"];
-  const ev=(Array.isArray(m.ev)?m.ev:[]).slice(0,80).filter(x=>x&&typeof x==="object").map(x=>{const o={};for(const c in x)if(["number","boolean"].includes(typeof x[c]))o[c]=x[c];else if(typeof x[c]==="string")o[c]=t(x[c]);return{...o,f:ff(x.f)}});
-  return dueloVer(D,{sig:m.sig,ev,st:ff(m.st),fin:m.fin&&typeof m.fin==="object"?{g:l.includes(m.fin.g)?m.fin.g:"",mot:t(m.fin.mot)}:null})}}
+  const t=x=>typeof x==="string"?x.slice(0,200):"",nn=v=>mjNum(v,0,99999),ft=f=>(f=f||{},{t:nn(f.t),v:nn(f.v),m:nn(f.m),e:nn(f.e),f:f.f?1:0,ch:(Array.isArray(f.ch)?f.ch:[]).slice(0,10).map(t)}),ff=f=>[0,1].map(i=>ft(Array.isArray(f)?f[i]:0)),l=["h","r"];
+  const ev=(Array.isArray(m.ev)?m.ev:[]).slice(0,160).filter(x=>x&&typeof x==="object").map(x=>{const o={};for(const c in x)if(["number","boolean"].includes(typeof x[c]))o[c]=x[c];else if(typeof x[c]==="string")o[c]=t(x[c]);return{...o,f:ff(x.f)}});
+  return dueloVer(D,{sig:m.sig,ev,st:ff(m.st),de:m.de2==="r"?"r":"h",fin:m.fin&&typeof m.fin==="object"?{g:l.includes(m.fin.g)?m.fin.g:"",mot:t(m.fin.mot)}:null})}}
 function dueloAceptar(){const D=MJ.duelo;if(!D)return;D.fase="lista";D.t=Date.now();mjEnviar("du_si",{a:D.con,id:D.id,...dueloAp()});
  abrirModal("<h2>Duelo de entrenamiento</h2><p>Preparando el duelo…</p>")}
 function dueloEscena(D,yo,el){cerrarModal();$("aviso").hidden=true;ruta=[];[[yo,el],[el,yo]].forEach(([c,o])=>{if(c.talento==="Cortadones"&&MAGICOS.has(o.ataca))c.dm*=1.2});MJ.ic0({spawn:{}},{duelo:D,pj:yo,enem:[el]});D.C=CB;D.fase="pelea";D.tReq=Date.now();D.cola=D.C.entrada}
 // Solo quien reta: cierra la ronda, la manda y la enseña.
 function dueloManda(D,ev,fin){const C=D.C,ref=c=>c===C.pj?"h":c===C.enem[0]?"r":"";
- const m={id:D.id,sig:D.sig+1,ev:ev.map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),por:ref(x.por),q:ref(x.q),f:x.f}}),st:[fotoC(C.pj),fotoC(C.enem[0])],fin:fin||null};
- MJ.duUlt={a:D.con,m,t:Date.now()};mjEnviar("du_ronda",{a:D.con,...m});dueloVer(D,m)}
-function dueloResolver(D,forzar){const A=D.accs,C=D.C;if(D.fin||!forzar&&!(A.h&&A.r))return;
- for(const k of["h","r"])D.aus[k]=A[k]?0:D.aus[k]+1;D.accs={};
- for(const k of["h","r"])if(D.aus[k]>1)return dueloAnular(`El duelo queda anulado: ${k==="h"?"llevas":mjNombre(D.con)+" lleva"} dos turnos sin elegir.`,k==="h"?"lleva dos turnos sin elegir. El duelo queda anulado":"ha anulado el duelo: llevabas dos turnos sin elegir");
- dueloManda(D,rondaDuelo(C,A.h,A.r),dueloFinal(C))}
-function dueloElegir(C,acc){const D=C.duelo;if(C.ocupado||D.fin||MJ.duelo!==D)return;const a={tipo:acc.tipo==="huir"?"rendirse":acc.tipo,id:acc.id};
+ const m={id:D.id,sig:D.sig+1,de2:C.turnoDe===C.enem[0]?"r":"h",ev:ev.map(x=>{const o={};for(const k in x)if(["string","number","boolean"].includes(typeof x[k]))o[k]=x[k];return{...o,a:ref(x.a),obj:ref(x.obj),por:ref(x.por),q:ref(x.q),f:x.f}}),st:[fotoC(C.pj),fotoC(C.enem[0])],fin:fin||null};
+ MJ.duUlt={a:D.con,m,t:Date.now()};mjEnviar("du_ronda",{a:D.con,...m});dueloVer(D,{...m,de:m.de2})}
+function dueloResolver(D,acc){const C=D.C;if(D.fin)return;dueloManda(D,ronda(C,acc),dueloFinal(C))}
+// Se acabó el tiempo de quien tenía el turno: se cubre; a la segunda vez seguida, el duelo se anula.
+function dueloTarde(D){const k=D.C.turnoDe===D.C.enem[0]?"r":"h";if(++D.aus[k]>1)return dueloAnular(`El duelo queda anulado: ${k==="h"?"llevas":mjNombre(D.con)+" lleva"} dos turnos sin elegir.`,k==="h"?"lleva dos turnos sin elegir. El duelo queda anulado":"ha anulado el duelo: llevabas dos turnos sin elegir");
+ dueloResolver(D,{tipo:"defender"})}
+function dueloElegir(C,acc){const D=C.duelo;if(!acc||C.ocupado||D.fin||MJ.duelo!==D||C.turnoDe!==C.pj)return;const a={tipo:acc.tipo==="huir"?"rendirse":acc.tipo,id:acc.id};
  if(D.host&&a.tipo==="rendirse")return dueloManda(D,[],{g:"r",mot:"rinde"});
  if(a.tipo==="objeto"){D.objs++;const it=C.invR.find(i=>i.id===a.id&&i.kg===a.kg);if(it&&--it.n<=0)C.invR.splice(C.invR.indexOf(it),1)}
- C.menu="principal";C.ocupado=1;pintarMenu();info(`<p>Esperando a ${esc(mjNombre(D.con))}…</p>`);
- if(D.host){D.accs.h=a;return dueloResolver(D)}
+ C.menu="principal";C.ocupado=1;pintarMenu();info("");
+ if(D.host){D.aus.h=0;return dueloResolver(D,a)}
  D.acc={a:D.con,id:D.id,sig:D.sig,acc:a};D.tAcc=Date.now();mjEnviar("du_acc",D.acc)}
 // El motor habla de tú a quien actúa: para el rival se pasa a tercera persona.
 const DUELO_TXT=[[/^Te pones/,"se pone"],[/^Te transformas/,"se transforma"],[/^Bebes/,"bebe"],[/^Usas/,"usa"]];
@@ -2637,14 +2619,13 @@ function dueloTxt(t,q,propio){if(!t||propio||t.includes(q))return t;for(const[re
 // Cada ronda espera a que termine de verse la anterior.
 function dueloVer(D,m){D.sig=m.sig;D.acc=null;if(m.fin)D.fin=m.fin;D.cola=D.cola.then(async()=>{const C=D.C,vale=()=>MJ.duelo===D&&C.vivo;if(!vale())return;
  const y=D.host?0:1,yo="hr"[y],quien=r=>r===yo?C.pj:r?C.enem[0]:null,foto=f=>({p:f[y],e:[f[1-y]]});
- C.ocupado=1;C.menu="principal";pintarMenu();C.nTurno=(C.nTurno||0)+1;
- if(m.ev.length){$("cbLog").innerHTML="";info("")}
+ C.ocupado=1;C.menu="principal";pintarMenu();C.nTurno=(C.nTurno||0)+1;info("");
  for(const x of m.ev){if(!vale())return;await reproducir(C,{...x,txt:dueloTxt(x.txt,(quien(x.q)||{}).nombre,x.q===yo),a:quien(x.a),obj:quien(x.obj),por:quien(x.por),snap:foto(x.f)})}
  if(!vale())return;
- if(!D.host)[C.pj,C.enem[0]].forEach((c,i)=>{const f=m.st[i?1-y:y];c.vida=f.f?0:f.v;c.mana=f.m;c.ene=f.e});
+ if(!D.host)[C.pj,C.enem[0]].forEach((c,i)=>{const f=m.st[i?1-y:y];c.ct=f.t;c.vida=f.f?0:f.v;c.mana=f.m;c.ene=f.e});
  C.foto=foto(m.st);pintarYo();pintarCartas();
  if(m.fin)return dueloCerrar(D,m.fin,yo);
- D.tReq=Date.now();C.ocupado=0;pintarMenu();if(!m.ev.length){$("cbLog").innerHTML="<p>Elige tu acción. Tu rival elige a la vez.</p>";info("")}}).catch(e=>{console.error(e);if(MJ.duelo===D)dueloAnular("El duelo se ha interrumpido.","ha tenido un problema con el duelo")})}
+ D.tReq=Date.now();if(!D.host)C.turnoDe=m.de===yo?C.pj:C.enem[0];C.ocupado=0;pintarMenu()}).catch(e=>{console.error(e);if(MJ.duelo===D)dueloAnular("El duelo se ha interrumpido.","ha tenido un problema con el duelo")})}
 async function dueloCerrar(D,f,yo){const C=D.C,n=mjNombre(D.con),r=!f.g?"huida":f.g===yo?"victoria":"derrota";C.fin=r;pintarMenu();
  const b=document.createElement("div");b.className="esc-fin "+r;b.textContent={victoria:"¡Ganas!",derrota:"Pierdes",huida:"Empate"}[r];C.dom.querySelector(".esc-caja").append(b);await espera(1200);if(MJ.duelo!==D)return;
  dueloAnular();const t=(r==="huida"?`Empatas el duelo con ${n}`:r==="victoria"?`Ganas el duelo contra ${n}`:`Pierdes el duelo contra ${n}`)+(f.mot==="rinde"?r==="victoria"?", que se rinde":" al rendirte":f.mot==="tiempo"?` tras ${DUELO.rondas} turnos${r==="huida"?"":", por la Vida que os quedaba"}`:"")+".";
@@ -2658,9 +2639,9 @@ function dueloTick(){if(!mjActivo())return;const ahora=Date.now(),U=MJ.duUlt,D=M
  if(PAUSA_RED)D.tReq=ahora;
  if(!mjViva(D.con,DUELO.corte))return dueloAnular(`Se cortó la conexión con ${n}. El duelo queda anulado y todo sigue como antes.`,"perdió la conexión. El duelo queda anulado");
  if(!mjViva(D.con)||String(R.du||"").startsWith(D.id+":"))D.fuera=0;else if(!D.fuera)D.fuera=ahora;else if(ahora-D.fuera>8000)return dueloAnular(`${n} ya no está en el duelo: queda anulado y todo sigue como antes.`,"ya no está en el duelo"); // cerró el juego y volvió a entrar
- if(!D.host&&D.C&&D.C.ocupado&&ahora-D.tReq>3*DUELO.turno)return dueloAnular(`${n} no responde: el duelo queda anulado.`,"ha anulado el duelo por falta de respuesta"); // p. ej. tiene el juego minimizado
+ if(!D.host&&D.C&&!D.fin&&ahora-D.tReq>3*DUELO.turno)return dueloAnular(`${n} no responde: el duelo queda anulado.`,"ha anulado el duelo por falta de respuesta"); // p. ej. tiene el juego minimizado
  if(D.acc&&ahora-D.tAcc>4000){D.tAcc=ahora;mjEnviar("du_acc",D.acc)}
- if(D.host&&D.C&&ahora-D.tReq>DUELO.turno&&!(D.accs.h&&D.accs.r)&&!(D.C.ocupado&&!D.accs.h)){D.tReq=ahora;dueloResolver(D,1)}}
+ if(D.host&&D.C&&!D.C.ocupado&&ahora-D.tReq>DUELO.turno){D.tReq=ahora;dueloTarde(D)}}
 setInterval(dueloTick,500);
 //>>DUELO
 function cargar(){let g=null;try{g=JSON.parse(localStorage.getItem(CLAVE))}catch(e){}

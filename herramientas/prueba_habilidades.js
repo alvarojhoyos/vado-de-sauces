@@ -28,7 +28,7 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
   c=C0(nuevo("paladin","Juramento de Deuda"));usa(c,"sub_juramento_de_deuda");ok(c.enem[0].estados.Marcado&&c.pj.mods.some(m=>m.id==="Ánimo"),"Voto de deuda marca al enemigo y da Ánimo");
   const al=()=>D.combatienteCompanero("mirelle",100);c=C0(nuevo("custodio"),"jabali",[al()]);usa(c,"bastion");ok(c.alis[0].mods.some(m=>m.id==="Bastión"),"Bastión protege también a los compañeros");
   c=C0(nuevo("clerigo"),"jabali",[al()]);c.alis[0].vida=1;c.enem[0].estados.Aturdido={t:9};usa(c,"curacion_en_masa");ok(c.alis[0].vida>1,"Hogar encendido cura a todo el grupo");
-  c=C0(nuevo("custodio"),"jabali",[al(),al()]);c.alis.forEach(a=>a.vida=a.vidaMax=1e6);let otros=0;for(let i=0;i<150;i++){c.pj.estados={};otros+=usa(c,"interponerse").filter(x=>x.obj&&c.alis.includes(x.obj)).length}ok(!otros,"Interponerse: ningún golpe llega a los aliados en 150 turnos");
+  c=C0(nuevo("custodio"),"jabali",[al(),al()]);c.alis.forEach(a=>a.vida=a.vidaMax=1e6);let otros=0;c.pj.mods=[{id:"inmune",t:1e9,inmune:1}];for(let i=0;i<150;i++){c.pj.estados={};otros+=usa(c,"interponerse").filter(x=>x.obj&&c.alis.includes(x.obj)).length}ok(!otros,"Interponerse: ningún golpe llega a los aliados en 150 turnos");
   c=C0(nuevo("mago","Escuela de la Guarda"));c.pj.estados={Ceguera:{t:3}};c.pj.a.vel=1e4;usa(c,"sub_escuela_de_la_guarda");ok(!c.pj.estados.Ceguera&&c.pj.mods.some(m=>m.recibe===-30),"Contrañuda limpia estados y protege");
   c=C0(nuevo("clerigo","Vigilia Armada"));usa(c,"sub_vigilia_armada");ok(c.pj.mods.some(m=>m.id==="Vigilia"),"Golpe de vigilia deja la guardia puesta")}
  // glosario
@@ -45,7 +45,7 @@ const con=async(...a)=>{await p.evaluate(a=>empezarPartida(nuevoPJ(...a)),a);awa
 const palabra=async(sel,k,donde)=>{const l=p.locator(`${sel} .kw[data-kw="${k}"]`).first();if(!await l.count())return ok(false,`${donde}: no subraya ${k}`);await l.hover();const t=await tip();ok(t.startsWith(k)&&t.length>k.length+15,`${donde}: ${t.slice(0,90)}`);await quieto();ok(await tip()==="",`${donde}: al salir se quita`)};
 // Habilidades
 await con("monje","Los Cuatro Vientos");await p.evaluate(()=>{const E=_dbg.E;E.pj.nivel=12;E.pj.hab.paso_del_viento=1;E.pj.puntosHab=9;_dbg.abrirPanel("habilidades")});await p.waitForTimeout(100);
-await p.hover('[data-k="h:paso_del_viento"]');{const t=await tip();ok(/Paso de brisa/.test(t)&&/Presteza ?\+Velocidad/.test(t)&&/Prioridad ?Ese turno/.test(t)&&/Viento ?Tipo de daño/.test(t),'Habilidades, al pasar por la hoja: '+t.slice(0,80));await foto("hoja")}
+await p.hover('[data-k="h:paso_del_viento"]');{const t=await tip();ok(/Paso de brisa/.test(t)&&/Presteza ?\+Velocidad/.test(t)&&/Prioridad ?Después/.test(t)&&/Viento ?Tipo de daño/.test(t),'Habilidades, al pasar por la hoja: '+t.slice(0,80));await foto("hoja")}
 await p.click('[data-k="h:paso_del_viento"]');await p.waitForTimeout(100);await quieto();await palabra(".hoja-detalle","Presteza","Habilidades, detalle");
 // Personaje e inventario
 await p.evaluate(()=>{_dbg.E.pj.talento="Paso de Gato";_dbg.E.pj.inventario=[consumible("antidoto")];_dbg.abrirPanel("personaje")});await p.waitForTimeout(100);await palabra("#contenido","Crítico","Personaje, talento");
@@ -59,13 +59,13 @@ await p.evaluate(()=>_dbg.abrirTienda("almacen"));await p.waitForTimeout(150);{c
 // Combate
 await p.evaluate(()=>{const D=_dbg;D.E.pj.energia=500;D.iniciarCombate({tipo:"mon",esp:"rata",id:"x",x:0,y:0,n:1})});
 if(!await p.evaluate(()=>!!_dbg.CB))ok(false,"no arrancó el combate");else{
- await p.waitForFunction(()=>_dbg.CB&&!_dbg.CB.ocupado&&document.querySelector('[data-a="tec"]'),null,{timeout:15000});await p.click('[data-a="tec"]');await p.hover('[data-h="paso_del_viento"]');
+ await p.waitForFunction(()=>_dbg.CB&&!_dbg.CB.ocupado&&document.querySelector('[data-a="atacar"]'),null,{timeout:15000});await p.hover('[data-h="paso_del_viento"]');
  {const t=await tip();ok(/Presteza ?\+Velocidad/.test(t)&&/Viento/.test(t),"Combate, al señalar la técnica: "+t.slice(0,90));await foto("combate")}
- await p.evaluate(()=>{const C=_dbg.CB;C.pj.ene=0;C.menu="principal";document.querySelector('#cbVolver').click();document.querySelector('[data-a="tec"]').click()});await quieto();const e=p.locator('[data-h="paso_del_viento"]');await e.hover();
+ await p.evaluate(()=>{const C=_dbg.CB;C.pj.ene=0;C.menu="principal";document.querySelector('[data-a="obj"]').click();document.querySelector('[data-a="obj"]').click()});await quieto();const e=p.locator('[data-h="paso_del_viento"]');await e.hover();
  ok(/Presteza/.test(await tip())&&/No te alcanza/.test(await p.textContent('#cbInfo')),"Combate: también se explica la que no puedes usar");await e.click({force:true});ok(await p.evaluate(()=>_dbg.CB.nTurno===undefined||_dbg.CB.nTurno===0),"y pulsarla no gasta el turno");
  // del botón a la descripción, y de ahí a una palabra
  await p.evaluate(()=>{const i=document.querySelector('#cbInfo').getBoundingClientRect();window._ci=[i.left+i.width/2,i.top+i.height/2]});const[x,y]=await p.evaluate(()=>_ci);await p.mouse.move(x,y);await p.waitForTimeout(600);await palabra("#cbInfo","Presteza","Combate, dentro de la descripción");await p.waitForTimeout(600);ok(!/Paso de brisa/.test(await p.textContent('#cbInfo')),"al salir vuelve el registro del combate");
- await p.evaluate(()=>{const C=_dbg.CB;C.pj.estados.Veneno={t:3};C.pj.mods.push({id:"Presteza",t:3,vel:10});document.querySelector('#cbVolver').click();_dbg.pintarYo()});
+ await p.evaluate(()=>{const C=_dbg.CB;C.pj.estados.Veneno={t:3};C.pj.mods.push({id:"Presteza",t:3,vel:10});_dbg.pintarYo()});
  if(await p.locator('#cbYo [data-est="Presteza"]').count()){await p.hover('#cbYo [data-est="Presteza"]');ok(/Velocidad/.test(await tip()),"Combate, etiqueta: "+(await tip()).slice(0,80));await foto("etiqueta")}else ok(false,"no salió la etiqueta")}
 console.log(A.join('\n'));errs.forEach(e=>console.log('FALLA error de página: '+e));
 await b.close();srv.close();if(errs.length||A.some(x=>x.startsWith('FALLA')))process.exitCode=1})();

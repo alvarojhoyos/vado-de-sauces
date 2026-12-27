@@ -11,7 +11,7 @@ const PASIVAS={
  picaro:[["bolsillo_hondo",4,"Bolsillo hondo",{oro:.1}],["ojo_de_rendija",8,"Ojo de rendija",{crit:5}]],
  custodio:[["raiz_en_el_suelo",4,"Raíz en el suelo",{recibe:-5}],["paciencia_de_piedra",8,"Paciencia de piedra",{recibeMag:-10}]],
  bardo:[["voz_que_cura",4,"Voz que cura",{cura:.1}],["compas",8,"Compás",{evade:8}]],
- brujo:[["marca_del_trato",4,"Marca del trato",{dmg:.05}],["piel_de_humo",8,"Piel de humo",{recibeMag:-10}]],
+ brujo:[["marca_del_trato",4,"Marca del trato",{dmg:.05}],["piel_de_humo",8,"Piel de humo",{recibe:-12}]],
  clerigo:[["manos_tibias",4,"Manos tibias",{cura:.1}],["fe_de_cirio",8,"Fe de cirio",{recibeMag:-10}]],
  druida:[["corteza",4,"Corteza",{recibe:-5}],["savia",8,"Savia",{cura:.1}]],
  hechicero:[["pulso_de_brasa",4,"Pulso de brasa",{dmg:.05}],["chispa_suelta",8,"Chispa suelta",{crit:5}]],

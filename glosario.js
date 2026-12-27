@@ -3,11 +3,11 @@
 // Los estados (Veneno, Aturdido…) salen de EST_EFECTO y los atributos de ATR_DESC. Va después de codice.js y antes de juego.js.
 const TIPOS_DANO=["Cortante","Contundente","Perforante","Fuego","Hielo","Rayo","Viento","Agua","Roca","Naturaleza","Luz","Sombra","Arcano","Psíquico","Necrótico","Ácido"];
 const GLOSARIO={
- Presteza:["+Velocidad durante 3 turnos (10 % + Carisma ÷ 4, máximo 50 %). Con más Velocidad actúas antes que los enemigos y huyes mejor"],
+ Presteza:["+Velocidad durante 3 turnos (10 % + Carisma ÷ 4, máximo 50 %). Con más Velocidad tu barra de turnos avanza más rápido (actúas antes y más veces) y huyes mejor"],
  Ánimo:["Haces más daño durante 3 turnos: +10 % + Carisma ÷ 4 (máximo 50 %)"],
  Protección:["Más Defensa física y mágica durante 3 turnos: +10 % + Carisma ÷ 4 (máximo 50 %)"],
  Regeneración:["Recuperas Vida al final de cada turno, más cuanta más Magia tengas","Regeneración(?! de Vida)"],
- Prioridad:["Ese turno actúas antes que nadie, sin importar la Velocidad","[Pp]rioridad"],
+ Prioridad:["Después de usarla, tu barra de turnos arranca adelantada: vuelves a actuar antes","[Pp]rioridad"],
  Escudo:["Absorbe daño antes de que pierdas Vida. Se va al gastarse o a los 3 turnos. Cuanto más Poder y atributo, más absorbe","Escudo(?= de Poder| \\d)|escudo(?= de \\d| \\(Poder)"],
  Crítico:["Golpe que hace ×1,5 de daño. Tu probabilidad es 5 % + Suerte ÷ 2 (máximo 40 %) y algunas habilidades suman más. «Seguro» = siempre sale","[Cc]rítico(?: seguro)?"],
  Inmune:["No le entra ningún estado alterado mientras dure","[Ii]nmune"],

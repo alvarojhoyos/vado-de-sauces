@@ -366,7 +366,7 @@ body{height:100dvh}
 #tactil{display:none}
 /* Rareza: borde del icono (gris, verde, azul, morado, amarillo) */
 [data-rar="0"]{--rar:#a8a8a8}[data-rar="1"]{--rar:#56c456}[data-rar="2"]{--rar:#4a90f0}[data-rar="3"]{--rar:#b066e6}[data-rar="4"]{--rar:#f5c530}
-canvas.ico[data-rar],.art[data-rar] canvas.ico,.det-cab[data-rar] canvas.ico,.esc-menu .fila-h[data-rar] canvas{border:2px solid var(--rar);box-shadow:0 0 6px -1px var(--rar)}
+canvas.ico[data-rar],.art[data-rar] canvas.ico,.det-cab[data-rar] canvas.ico,.esc-menu .fila-h[data-rar] canvas,.cb-ico[data-rar] canvas{border:2px solid var(--rar);box-shadow:0 0 6px -1px var(--rar)}
 .ranura[data-rar],.celda[data-rar],.pj-slot[data-rar],.inv3 .ranura[data-rar],.inv3 .celda[data-rar]{border:2px solid var(--rar)!important;box-shadow:inset 0 0 10px -3px var(--rar)}
 .inv3 .sel{outline:3px solid #fff3c4;outline-offset:1px}
 /* Los textos del juego no se seleccionan con el ratón; los campos donde se escribe o se copia, sí */
@@ -432,6 +432,43 @@ body{user-select:none;-webkit-user-select:none}input,textarea,[contenteditable],
  .esc-menu>button{min-height:48px}
  .esc-log{width:94%}.esc-log p{font-size:12px}
 }
+/* ---------- combate: habilidades en iconos, barra de velocidad y vida al pie de cada uno ---------- */
+#escena.combate .esc-yo{position:absolute;left:1%;top:1.5%;width:23%;z-index:3;max-height:40%;opacity:0;transition:opacity .3s}#escena.combate.listo .esc-yo{opacity:1}
+.cb-ult{position:absolute;left:25.5%;right:12%;top:1.5%;z-index:3;text-align:center;pointer-events:none;color:#f3e2b8;font-size:clamp(12px,1.25vw,17px);text-shadow:0 1px 2px #000,0 0 6px #000,0 0 6px #000}.cb-ult.crit{color:#ffb030;font-weight:700}
+#escena.combate .cb-verreg{position:absolute;right:1%;top:1.5%;z-index:3;min-height:0;padding:2px 10px;font-size:clamp(11px,1vw,14px)}
+#escena.combate .esc-info{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);width:max-content;min-width:24%;max-width:52%;max-height:46%;z-index:5}#escena.combate .esc-info[hidden]{display:none}
+.cb-pie{position:absolute;transform:translateX(-50%);width:12%;display:grid;gap:1px;justify-items:center;align-content:start;z-index:2;color:#f3e7c4;font-size:clamp(10px,1vw,14px);line-height:1.15;text-shadow:0 1px 2px #000,0 0 4px #000;opacity:0;transition:opacity .3s}
+#escena.listo .cb-pie{opacity:1}.cb-pie b{font-weight:700;white-space:nowrap}
+#escena.combate .cb-pie .mini{min-width:0;width:100%;height:7px;border:1px solid #000}
+#escena.combate button.carta.cb-pie{background:none;border:1px solid transparent;padding:0 2px;min-width:0;min-height:0}#escena.combate button.carta.cb-pie.sel{border-color:#f6d860;background:#0006;border-radius:4px}
+.cb-pie .chips em{font-size:clamp(9px,.85vw,12px);padding:0 3px;text-shadow:none}
+#escena.combate .esc-pie{height:auto;display:grid;grid-template-columns:1fr;grid-template-rows:auto auto;gap:4px;padding:2% 1% .8%}
+#escena.combate .esc-menu{display:flex;align-items:flex-end;justify-content:center;gap:.5%;min-height:clamp(66px,8.4vw,128px)}
+.cb-lado{display:flex;gap:.3vw;align-items:center}
+#escena.combate .esc-menu>button,.cb-centro>button{position:relative}
+#escena.combate .esc-menu .cb-ico,.cb-ico{position:relative;width:clamp(34px,4.3vw,66px);aspect-ratio:1;padding:2px;min-height:0;display:grid;place-items:center;background:linear-gradient(#4a3420,#24180c);border:2px solid #8a6a2a;border-radius:8px;color:#f3e2b8}
+.cb-ico canvas{width:100%;height:100%;image-rendering:pixelated;border:0;padding:0;background:none}
+.cb-ico small{position:absolute;right:-2px;bottom:-3px;background:#140e0a;border-radius:4px;padding:0 4px;font-size:clamp(9px,.9vw,12px);font-weight:700}.cb-ico small.ene{color:#f0c050}.cb-ico small.mana{color:#8cbcff}
+.cb-ico:hover,.cb-ico:focus-visible{border-color:#f6d860;filter:brightness(1.2)}.cb-ico[aria-disabled]{opacity:.4}
+.cb-ico.vacio{display:block;opacity:.25;pointer-events:none}
+.esc-menu kbd{position:absolute;left:-3px;top:-5px;font-size:clamp(8px,.75vw,11px);opacity:.85}
+.cb-centro{display:grid;grid-template-columns:auto auto;gap:3px;justify-items:center;margin:0 .6vw}
+#escena.combate .cb-accion{position:relative;width:clamp(48px,5.2vw,80px);height:clamp(30px,3.9vw,60px);padding:2px;min-height:0;display:grid;place-items:center;align-content:center;background:linear-gradient(#a23a30,#701f1c);border:3px solid #8a6a2a;border-radius:999px;font-size:clamp(10px,1vw,14px);line-height:1.05}
+#escena.combate .cb-accion i{font-style:normal;font-size:1.35em}
+#escena.combate .cb-accion.atacar{grid-column:1/-1;width:clamp(56px,6.4vw,98px);height:clamp(34px,4.3vw,66px)}
+#escena.combate .cb-accion.obj{background:linear-gradient(#6a4a2c,#3e2a18);height:clamp(34px,4.3vw,66px);border-radius:10px;margin-left:.6vw}
+#escena.combate .cb-accion:hover:not(:disabled),#escena.combate .cb-accion:focus-visible{filter:brightness(1.2)}#escena.combate .cb-accion:disabled{opacity:.4}
+#escena.combate .cb-pag{position:relative;width:clamp(22px,2.4vw,36px);height:clamp(34px,4.3vw,66px);padding:0;min-height:0}#escena.combate .cb-pag:disabled{opacity:.25}
+#escena.combate .volver{min-height:0;padding:3px 8px;grid-column:auto;align-self:center}
+.cb-num{align-self:center;font-size:clamp(10px,.95vw,13px);color:#cdb88a;max-width:14%;text-align:center}
+.cb-espera{align-self:center;margin:0;color:#f6e39a;font-weight:700}
+.cb-quien{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+.cb-barra{position:relative;height:clamp(30px,3.6vw,54px);margin:0 8% 0 2%}
+.cb-barra::before{content:"";position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:linear-gradient(90deg,#2b2f6a,#4a56b8);border:1px solid #d8b45a}
+.cb-meta{position:absolute;left:100%;top:50%;transform:translate(clamp(10px,1.3vw,20px),-50%);font:700 clamp(10px,1.1vw,16px) "Cinzel",serif;color:#f6e39a;white-space:nowrap}
+.cb-cara{position:absolute;top:0;width:clamp(16px,2vw,30px);height:clamp(16px,2vw,30px);transform:translateX(-50%);transition:left .35s linear;border-radius:50%;overflow:hidden;background:#24180c;border:2px solid #6fb0ff;z-index:1}
+.cb-cara.ene{top:auto;bottom:0;border-color:#e0584a}.cb-cara.actua{border-color:#f6d860;box-shadow:0 0 8px #f6d860;z-index:2}.cb-cara canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+@media (orientation:portrait) and (max-width:700px){#escena.combate .esc-pie{position:fixed;top:56.25vw;bottom:auto;height:auto}#escena.combate .esc-menu{flex-wrap:wrap}#escena.combate .esc-yo{width:36%;font-size:10px}#escena.combate .esc-info{position:fixed;bottom:8px;max-width:96%}}
 </style>
 </head>
 <body>
