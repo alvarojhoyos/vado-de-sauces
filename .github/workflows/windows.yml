@@ -105,6 +105,17 @@ jobs:
           Copy-Item $suelto.FullName $instalado.FullName -Force
           $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
           node prueba-actualizar.mjs $entregado.FullName $version $suelto.FullName $instalado.FullName
+      - name: Partida de la versión publicada anterior
+        working-directory: escritorio
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $anterior = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --limit 10 --json tagName --jq ".[].tagName" | Where-Object { $_ -ne "v$version" } | Select-Object -First 1
+          gh release download $anterior --repo $env:GITHUB_REPOSITORY --pattern vado-de-sauces.exe --dir juego-anterior
+          $entregado = (Get-ChildItem ../juego -Recurse -Filter vado-de-sauces.exe)[0]
+          node prueba-desde-anterior.mjs "$PWD\juego-anterior\vado-de-sauces.exe" $entregado.FullName
       - uses: actions/upload-artifact@v4
         if: always()
         with:
