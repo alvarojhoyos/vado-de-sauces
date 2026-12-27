@@ -39,5 +39,8 @@ const j=await p.evaluate(()=>{const mal=[],D=_dbg;usarAldea(ALDEA_BASE);const E=
  const viv=n=>E.encargos=Array.from({length:n},(_,i)=>({id:"h9"+i,npc:"x"+i,titulo:"x",tipo:"cazar",esp:"rata",n:3,prog:0,K:1,nivel:1,dia:0}));
  const n=Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id==="tobias")),q=MAPAS[n].npcs.find(n=>n.id==="tobias");D.cerrarModal();D.entrarMapa(n,q.x,q.y+1);
  viv(5);if(D.abrirHist("vs_g_tob_jabali"))mal.push("se abre con cinco en marcha");if(!G().length)mal.push("se pierde con cinco en marcha");viv(1);if(!D.abrirHist("vs_g_tob_jabali"))mal.push("no se abre con sitio");
+ // el diario marca el avance de los encargos de la gente, como el del gremio
+ D.cerrarModal();viv(1);E.encargos[0].npc="tobias";E.encargos[0].prog=2;E.encargos.push({id:"h99",npc:"tobias",titulo:"y",tipo:"entregar",entrega:"pielJabali",n:4,K:1,nivel:1,dia:0});document.querySelector('#libroTabs [data-p="misiones"]').click();
+ const t=[...document.querySelectorAll('.encargo .prog')].map(e=>e.textContent);if(!t.includes("Progreso: 2/3")||!t.includes("Progreso: 0/4"))mal.push("el diario no marca el avance: "+t);
  return mal});ok(j,'en la partida: la hazaña lo abre, con cinco en marcha espera, y las partidas antiguas siguen');ok(errs,'sin errores de página');
 console.log(r.tabla.join('\n')+'\n'+A.join('\n'));await b.close();srv.close();process.exit(A.some(l=>l.startsWith('FALLA'))?1:0)})();
