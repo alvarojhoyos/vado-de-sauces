@@ -19,8 +19,15 @@ const r=await p.evaluate(()=>{const E=_dbg.E,R={},$=i=>document.getElementById(i
  E.grupo=[];E.grupoSalio={};abre("tino");E.relaciones.tino.confianza=0;$("cerrar").click();R.frio=$("capa").hidden;
  abre("tino");E.relaciones.tino.confianza=5;$("cerrar").click();R.rel=!$("capa").hidden&&pulsa("Ven conmigo")&&enGrupo("tino");
  E.grupo=[];E.grupoPropuso={};E.pj.nivel=1;abre("tino");$("cerrar").click();R.nivel1=$("capa").hidden;
+ // en el grupo: botones rojos fijos, sin «Sobre nuestro viaje»
+ const rojos=()=>[...document.querySelectorAll("#serv button")].map(x=>x.textContent),rojo=t=>[...document.querySelectorAll("#serv button")].find(x=>x.textContent===t).click();
+ E.pj.nivel=10;E.grupo=["greta"];abre("greta");R.rojos=["Ver su perfil","Ofrecerle equipo","Aquí nos separamos"].every(t=>rojos().includes(t));
+ pulsa("¿Qué tal todo?");R.siguen=rojos().includes("Ver su perfil")&&!botones().some(t=>/viaje|perfil|equipo/i.test(t));
+ rojo("Aquí nos separamos");R.fuera=!enGrupo("greta")&&!rojos().includes("Ver su perfil");
+ abre("greta");R.sin=!rojos().includes("Ofrecerle equipo");
  return R});
 ok(r.solos===0,'a nivel 10 nadie entra solo en el grupo');ok(r.sinInvitar,'no hay botón para invitar');ok(r.propone,'al despedirte lo propone y pide respuesta');
 ok(r.no&&r.cierra,'«Ahora no» no une y la segunda despedida cierra');ok(r.pendiente>=0&&r.n<=3,'queda a la vista, entre tres como máximo ('+r.pendiente+' de '+r.n+')');ok(r.une,'aceptando se une');
 ok(r.frio,'sin confianza no se ofrece');ok(r.rel,'con confianza se ofrece');ok(r.nivel1,'a nivel 1 no se ofrece');
+ok(r.rojos,'en el grupo, perfil, equipo y separarse son botones rojos');ok(r.siguen,'siguen a la vista al responder y no se repiten en las respuestas');ok(r.fuera&&r.sin,'al separarse desaparecen');
 A.forEach(l=>console.log(l));errs.forEach(e=>console.log('FALLA error de página: '+e));await b.close();srv.close();process.exit(A.some(l=>l.startsWith('FALLA'))||errs.length?1:0)})();
