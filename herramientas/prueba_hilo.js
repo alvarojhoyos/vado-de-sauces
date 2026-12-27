@@ -42,10 +42,14 @@ r=await p.evaluate(()=>{const mal=[],abre=()=>con("tobias"),E=()=>_dbg.E;
  con("brokk");pulsa("¿Qué tal todo?");_dbg.charla.hilo.gesto="triste";_dbg.charlaMenu("brokk");const c0=(E().relaciones.brokk||{}).confianza;pulsa(/Quejarse|Así andan/);if(!(E().relaciones.brokk.confianza>c0))mal.push("a Brokk no le gusta la franqueza");
  // decir que no: no insiste ese día
  abre();_dbg.charla.hilo.abierto=1;pulsa("¿Qué tal todo?");if(!pulsa("Ahora no puedo"))mal.push("no se puede rechazar");_dbg.cerrarModal();_dbg.hablarCon("tobias");_dbg.charla.hilo.abierto=1;if(_dbg.HILO_CHARLA.favorDe("tobias"))mal.push("insiste el mismo día");
- // historia pendiente: no sale al saludar, sí tras la primera respuesta, y se abre entera
- const h=HISTORIAS.find(b=>b.npc==="tobias"&&!b.busca&&!b.gana);con("tobias",(E,H)=>H.pend.push({id:h.id}));if(bot().some(t=>t.includes(h.tema)))mal.push("la historia sale en una pestaña");pulsa("¿Qué tal todo?");if(!pulsa(/verdad\?|no es todo|ha pasado/))mal.push("la historia no asoma");if(!_dbg.charla.hist||!dice().includes(h.esc.inicio.dice.slice(0,20)))mal.push("la historia no se abre: "+dice());
+ // lo que tiene que contarte abre la charla; contado, no salen otros temas
+ const h=HISTORIAS.find(b=>b.npc==="tobias"&&!b.busca&&!b.gana);con("tobias",(E,H)=>H.pend.push({id:h.id}));if(!_dbg.charla.hist||_dbg.charla.hist.id!==h.id)mal.push("no empieza por lo que tiene que contarte: "+dice());
+ for(let i=0;i<8&&_dbg.charla.hist;i++)pulsa(bot()[0]);if(_dbg.charla.hist||bot().length)mal.push("tras la historia quedan opciones: "+bot());
+ _dbg.cerrarModal();_dbg.hablarCon("tobias");if(_dbg.charla.hist||!bot().includes("¿Qué tal todo?"))mal.push("la siguiente charla no vuelve a los temas: "+bot());
+ // un tema no salta a otro asunto ni ofrece respuestas genéricas
+ con("tobias",E=>E.relaciones.tobias={confianza:4,recuerdos:[],saludado:1});const pro=OPCIONES_NPC.tobias.propia[0];for(let i=0;i<5&&!pulsa(pro);i++)pulsa("Hablar de otra cosa…");if(bot().length)mal.push("tras «"+pro+"» siguen respuestas: "+bot());
  // con cinco encargos en marcha una historia que da encargo espera, sin quedarse en blanco
- const g=HISTORIAS.find(b=>b.npc==="tobias"&&!b.busca&&b.usaEnc);con("tobias",(E,H)=>{H.pend.push({id:g.id});E.encargos=[1,2,3,4,5].map(i=>({id:"h9"+i,npc:"x"+i,titulo:"x",tipo:"cazar",esp:"rata",n:3,prog:0,K:1,nivel:1,dia:0}))});pulsa("¿Qué tal todo?");pulsa(/verdad\?|no es todo|ha pasado/);if(!/Luego te lo cuento/.test(dice())||!bot().length||!_dbg.H.pend.length)mal.push("con cinco encargos se atasca");
+ const g=HISTORIAS.find(b=>b.npc==="tobias"&&!b.busca&&b.usaEnc);con("tobias",(E,H)=>{H.pend.push({id:g.id});E.encargos=[1,2,3,4,5].map(i=>({id:"h9"+i,npc:"x"+i,titulo:"x",tipo:"cazar",esp:"rata",n:3,prog:0,K:1,nivel:1,dia:0}))});if(_dbg.charla.hist||!bot().includes("¿Qué tal todo?")||!_dbg.H.pend.length)mal.push("con cinco encargos se atasca: "+bot());
  // escolta
  con("fenna");_dbg.charla.hilo.abierto=1;pulsa("¿Qué tal todo?");if(!pulsa(/verdad\?|no es todo|ha pasado/)||!bot().includes("Te acompaño"))mal.push("la escolta no sale hablando: "+bot());
  // preguntar por una zona orienta el favor
