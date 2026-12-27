@@ -9,7 +9,7 @@ Object.assign(MUNDO,{
 // Lo que deja un evento y se ve en el mapa: solo cuando exista su dibujo (obj_<mundo>.png).
 A.cambios=(A.cambios||[]).concat([{mundo:"ev_al_hielo",mapa:"lago_1",tipo:"cartel",x:12,y:18,conArte:1,texto:MUNDO.ev_al_hielo}]);
 A.sucesos=(A.sucesos||[]).concat([
- {id:"al_e_puerta",mapa:"al_plaza",tipo:"puerta_hielo",x:16,y:25,pone:1,nivel:2,tema:"La puerta cerrada",cita:"la puerta de Olaf",pregunta:"Olaf ha cerrado su puerta. ¿Eso es grave?",
+ {id:"al_e_puerta",mapa:"al_plaza",tipo:"puerta_hielo",x:11,y:4,enPuerta:1,pone:1,nivel:2,tema:"La puerta cerrada",cita:"la puerta de Olaf",pregunta:"Olaf ha cerrado su puerta. ¿Eso es grave?",
   cuando:{dias:[3,4,5,12,13,14,21,22,23],horas:[18,24],prob:75,dura:2},
   anuncia:"Esta noche hay ventisca en Albanieve, y en el pueblo de las puertas entornadas hay una cerrada. Es la de Olaf, el cazador. Nadie sabe qué se hace en esos casos, porque nunca había pasado.",
   cuenta:["El hielo ha sellado la puerta por fuera. O sea: lleva horas cerrada. Dentro hay luz. Seis vecinos la miran desde la nieve sin acercarse. Aquí nunca se llama a las puertas, porque siempre están abiertas. Nadie sabe qué hacer.","Por la rendija se oye a Olaf. No llora. Está contando algo en voz baja, una cosa y otra cosa, como quien pone una mesa: «El plato. La cuchara pequeña. El vaso»."],

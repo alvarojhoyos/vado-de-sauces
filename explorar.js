@@ -10,6 +10,7 @@
 //   [{id, mapa, tipo, x, y, nivel, tema, cita, pregunta, pista, dicen (como en hallazgos), cuenta:[líneas], op:[[botón, efecto, "qué pasa", condición S=>… opcional]], ya:"texto al volver" o [[marca | S=>… | 0, texto]],
 //     req:[hallazgos, sucesos o marcas que deben cumplirse todos], si:S=>…, hasta:[marcas con las que ya no ocurre], antes:"texto del objeto mientras no toca",
 //     pone:1 (el objeto lo pone el suceso; se va al resolverse, salvo queda:1 o queda:"marca"), despues:[[marca, días, "texto", efecto]]}]
+//     Con enPuerta:1 el objeto no queda suelto: se pinta sobre la puerta de la casa sin interior más cercana a (x, y). Para lo que pasa en la puerta de alguien.
 //   El efecto es el de HISTORIAS (rel, flag, mundo, oro, dar, enc, evento, quitar, xp) y además combate:[especie, n], que empieza al cerrar el texto, y de:"vecino" (quien paga el encargo). Cada opción lleva su flag.
 //   Marcas que deja: suc_<id>, la flag elegida, suc_<id>_gana al vencer su combate y suc_<id>_ok al cumplir su encargo. Todas sirven en «despues», en «dicen» y en las condiciones de otras historias.
 //   En red decide quien lo abre primero y vale para todos; el dinero, los objetos y el aprecio son de quien decidió. Los demás se enteran al pasar por el sitio, y desde entonces siguen la subtrama.
@@ -86,9 +87,12 @@ const hallazgoLista=E=>HALLAZGOS.filter(h=>hallado(E,h)).map(h=>({tema:h.tema,ma
 function cambiosMapa(E,id,solidosDe,S,cabe){const M=MAPAS[id];if(!M)return;
  const tapado=(x,y)=>!M.suelo[y]||!M.suelo[y][x]||[...(M.puertas||[]),...(M.npcs||[])].some(p=>p.x===x&&p.y===y)||M.objs.some(o=>!o.cambio&&solidosDe(o).some(([a,b])=>a===x&&b===y)); // en un mapa editado puede no haber sitio
  const puesto=s=>s.pone&&!s.anda&&s.mapa===id&&S&&(S.flags["suc_"+s.id]?sucesoAjeno(s,S)||s.queda&&(s.queda===1||S.flags[s.queda]):sucesoToca(s,S));
- const son=[...CAMBIOS.filter(c=>c.mapa===id&&E.hist&&E.hist.mundo&&E.hist.mundo[c.mundo]),...SUCESOS.filter(puesto),...HALLAZGOS.filter(h=>h.pone&&h.mapa===id&&hallazgoToca(E,h))].filter(c=>(!c.conArte||ARTE["obj_"+c.mundo])&&!tapado(c.x,c.y)&&(!cabe||M.objs.some(o=>o.cambio===c)||cabe(c.x,c.y))),hay=M.objs.filter(o=>o.cambio);
+ const son=[...CAMBIOS.filter(c=>c.mapa===id&&E.hist&&E.hist.mundo&&E.hist.mundo[c.mundo]),...SUCESOS.filter(puesto),...HALLAZGOS.filter(h=>h.pone&&h.mapa===id&&hallazgoToca(E,h))].filter(c=>(!c.conArte||ARTE["obj_"+c.mundo])&&(c.enPuerta||!tapado(c.x,c.y))&&(!cabe||M.objs.some(o=>o.cambio===c)||cabe(c.x,c.y))),hay=M.objs.filter(o=>o.cambio);
  if(son.length===hay.length&&hay.every(o=>son.includes(o.cambio)))return;
- M.objs=M.objs.filter(o=>!o.cambio);son.forEach(c=>obj(M,c.tipo,c.x,c.y,c.cuenta?{texto:c.op?c.tema:c.ya,usar:(c.op?"suc_":"hallo_")+c.id,cambio:c}:{texto:c.texto,cambio:c}));M.listo=0}
+ M.objs=M.objs.filter(o=>!o.cambio);son.forEach(c=>{const [x,y]=c.enPuerta?puertaCerca(M,c):[c.x,c.y];obj(M,c.tipo,x,y,{...(c.cuenta?{texto:c.op?c.tema:c.ya,usar:(c.op?"suc_":"hallo_")+c.id}:{texto:c.texto}),...(c.enPuerta?{orden:y+.1}:{}),cambio:c})});M.listo=0}
+// La puerta de la casa sin interior más cercana (en un mapa editado las casas pueden haberse movido; sin ninguna, el sitio del suceso).
+function puertaCerca(M,c){const lejos=([x,y])=>Math.abs(x-c.x)+Math.abs(y-c.y);
+ return M.objs.filter(o=>o.tipo==="casa").map(o=>[o.x+(o.estilo.puerta??Math.floor(o.w/2)),o.y]).filter(([x,y])=>!(M.puertas||[]).some(p=>p.x===x&&p.y===y)).sort((a,b)=>lejos(a)-lejos(b))[0]||[c.x,c.y]}
 // Dibujo propio de un suceso o de un cambio del pueblo: obj_<id del suceso> u obj_<clave de MUNDO>. Sin él se ve el objeto de su «tipo»; un cambio con «conArte» solo aparece cuando su dibujo existe.
 {const ta=window.tipoArte;window.tipoArte=o=>{const c=o.cambio,id=c&&(c.id||c.mundo),k="suc_"+id;if(!id||!ARTE["obj_"+id]||!PROP[o.tipo])return ta?ta(o):o.tipo;if(!PROP[k]){const im=ARTE["obj_"+id];PROP[k]=UTIL_MAPA.pngProp(id,PROP[o.tipo],{luz:PROP[o.tipo]().luz&&[im.width/4,im.height/4]})}return k}}
 {const ponerHallazgos=()=>[...HALLAZGOS.filter(h=>!h.pone).map(h=>[h,"hallo_"]),...SUCESOS.filter(s=>!s.pone).map(s=>[s,"suc_"])].forEach(([h,pre])=>{const M=MAPAS[h.mapa],u=pre+h.id;if(!M||M.objs.some(o=>o.usar===u))return;const lejos=o=>Math.abs(o.x-h.x)+Math.abs(o.y-h.y);
