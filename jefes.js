@@ -7,13 +7,20 @@
 const SITIOS_JEFE={
  tajamontes:["faldas_2",29,14],
  dosmarcas:["carrizo_2",27,17],
- hilandera_cornisa:["pinar_2",26,14],
+ hilandera_cornisa:["cantera_1",6,3],
  tenazas_pecio:["palmeral_2",20,15],
- pico_pelado:["caravanas_2",20,24],
+ pico_pelado:["marena_1",34,5],
  madre_escoria:["vidrio_2",11,15],
- cojo_blanco:["escarcha_2",28,15],
+ cojo_blanco:["lago_1",27,25],
  capitan_peaje:["camino_2",5,26],
- sierpe_esclusa:["vega_2",28,15]};
+ sierpe_esclusa:["vega_2",28,15],
+ // El primer jefe de cada aldea, de nivel 4: hace lo que Grukk en el Vado. Están en la segunda parte de la primera zona, lejos de las salidas.
+ toro_viejo:["dehesa_2",4,15],
+ cuerno_partido:["terrazas_2",4,14],
+ aguijon_negro:["salinas_2",4,14],
+ gran_cornudo:["barranco_2",13,6],
+ chispa_negra:["laderas_2",36,8],
+ asta_vieja:["trampas_2",3,16]};
 
 Object.assign(ESPECIES,{
  tajamontes:{nombre:"Tajamontes",nivel:16,rango:"jefe",vista:0,jefe:1,como:"ogro"},
@@ -58,6 +65,45 @@ Object.assign(FICHA,{
  sierpe_esclusa:{altos:["fue","vit","vel"],ataca:"fue",base:"Agua",debil:{Rayo:1.5,Cortante:1.5,Agua:.5},animal:1,ajuste:[.6,.6],
   habs:[{nombre:"Constricción",p:15,t:"Contundente",est:["Enredado",50]},{nombre:"Dentellada",p:20,t:"Perforante",est:["Veneno",30]},{nombre:"Golpe de compuerta",p:25,t:"Agua",acierto:-15}],
   mat:[["escama_esclusa","Escama verdosa","cuero"],["colmillo_sierpe","Colmillo de sierpe","colmillo"],["llave_esclusa","Llave de la vieja esclusa","amuleto"]]}});
+
+// ---------- primer jefe de cada aldea (nivel 4) ----------
+// Los números son los de Grukk (fuerza y Vitalidad altas, Destreza baja, golpes de Poder 20 y 10) para que cuesten lo mismo que él.
+const PRIMEROS={ // id: [aldea, nombre, especie de la que toma el dibujo, cuántas llama a media Vida, tipo de daño, debilidad, golpe fuerte, golpe flojo, materiales]
+ toro_viejo:["prado_hondo","El Toro Viejo","uro",1,"Contundente","Perforante","Embestida","Coz",[["cuerno_toro_viejo","Cuerno astillado","colmillo"],["cuero_toro_viejo","Cuero marcado","cuero"],["esquila_toro","Esquila del toro viejo","amuleto"]]],
+ cuerno_partido:["pena_del_sauce","Cuernopartido","cabra_risco",1,"Contundente","Perforante","Topetazo","Patada de piedras",[["cuerno_partido_m","Cuerno partido","colmillo"],["lana_vieja","Vellón gris","tela"],["campanilla_risco","Campanilla abollada","amuleto"]]],
+ aguijon_negro:["oasis_salobre","La Aguijón Negro","escorpion_blanco",1,"Perforante","Contundente","Aguijonazo","Pinzazo",[["aguijon_negro_m","Aguijón negro","colmillo"],["placa_negra","Placa oscura","cuero"],["perla_sal","Perla de sal","gema"]]],
+ gran_cornudo:["mesa_quebrada","El Gran Cornudo","escarabajo_cuerno",1,"Contundente","Fuego","Cornada","Golpe de caparazón",[["cuerno_grande","Cuerno curvado","colmillo"],["caparazon_grande","Caparazón grueso","cuero"],["piedra_pulida","Piedra pulida","gema"]]],
+ chispa_negra:["hornalba","Chispanegra","diablillo_brasa",2,"Fuego","Hielo","Zarpazo ardiente","Puñado de ceniza",[["cuerno_ahumado","Cuerno ahumado","colmillo"],["pellejo_tiznado","Pellejo tiznado","cuero"],["ascua_fria","Ascua que no quema","gema"]]],
+ asta_vieja:["albanieve","Astavieja, la liebre","liebre_cornuda",2,"Perforante","Fuego","Embestida de astas","Patada de nieve",[["asta_vieja_m","Asta retorcida","colmillo"],["piel_liebre_vieja","Piel de liebre vieja","piel"],["cascabel_cazador","Cascabel de cazador","amuleto"]]]};
+for(const[e,[,nombre,como,n,base,debil,h1,h2,mat]]of Object.entries(PRIMEROS)){
+ ESPECIES[e]={nombre,nivel:4,rango:"jefe",vista:0,jefe:1,como};
+ FICHA[e]={altos:["fue","vit"],bajos:["des"],ataca:"fue",base,debil:{[debil]:1.5},animal:1,ajuste:[.95,.94],llama:{esp:como,n,umbral:.5,txt:"pide ayuda: ¡acuden los suyos!"},
+  habs:[{nombre:h1,p:20,t:base},{nombre:h2,p:10,t:"Contundente",est:["Aturdido",20]},{nombre:"Los suyos",info:1,d:"A media Vida llama ayuda"}],mat};
+ TAM[e]=3.8;FX_CRIATURA[e]="com_golpe"}
+
+// ---------- encargos del tablón ----------
+// Uno contra cada primer jefe (no caduca, como el de Grukk) y algunos donde una aldea daba mucha menos experiencia que el Vado: [id, título, nivel, K, plazo, criatura o material, cuántos, quién lo pide, texto]
+const PELIGRO=" Peligro: es un jefe y no se puede huir de él.";
+const DE_JEFE=[
+ ["ph_jefe_toro","El toro del prado","toro_viejo","beltran","Un uro enorme y viejo se ha quedado con el oeste de la Dehesa Larga, pasado el primer prado, y embiste a quien se acerca."],
+ ["ps_jefe_cuerno","El dueño de las terrazas","cuerno_partido","fermin","Un macho de risco con un cuerno partido no deja sembrar el oeste de las segundas terrazas."],
+ ["os_jefe_aguijon","El aguijón de las salinas","aguijon_negro","iven","Un escorpión negro, grande como un carro, vive al oeste de las salinas, pasada la primera parte. Nadie quiere recoger la sal allí."],
+ ["mq_jefe_cornudo","El escarabajo del barranco","gran_cornudo","leonor","Un escarabajo enorme ha cortado la senda del noroeste del barranco, en su segunda parte. Las mulas no quieren pasar."],
+ ["ho_jefe_chispa","La banda de Chispanegra","chispa_negra","cosme","Un diablillo más grande que los demás manda en el noreste de las laderas, pasada la primera parte, y quema lo que encuentra."],
+ ["al_jefe_asta","La liebre que no huye","asta_vieja","eirlys","Hay una liebre vieja, grande como un ternero, al oeste del Valle de las Trampas, pasada la primera parte. Rompe las trampas y ataca a quien las revisa."]];
+window.AVISOS_FIJOS=DE_JEFE.map(f=>f[0]);
+avisosTablon(DE_JEFE.map(([id,titulo,esp,pide,desc])=>[id,titulo,4,5,10,esp,1,pide,desc+PELIGRO]));
+for(const[id,,esp]of DE_JEFE)ALDEAS[PRIMEROS[esp][0]].tablon.push(id);
+avisosTablon([
+ ["al_t_lobos4","Lobos junto a los cepos",4,2,8,"lobo",6,"joren","Los lobos se llevan lo que cae en mis cepos antes de que yo llegue. Abate 6."],
+ ["al_t_cuellos","Cuellos de piel",5,2,9,"cola_zorro",3,"grom","Con cola de zorro de nieve se hacen buenos cuellos de abrigo. Grom necesita 3."],
+ ["al_t_zorros6","Demasiados zorros",6,2,8,"zorro_nieve",5,"sigrid","Hay más zorros de nieve que otros inviernos y se comen la caza pequeña. Abate 5."],
+ ["ps_t_cabras4","Cabras en el huerto",4,2,8,"cabra_risco",5,"dorna","Las cabras de risco bajan a las terrazas y se comen lo sembrado. Abate 5."],
+ ["ps_t_sierpes","Serpientes en el pinar",5,2,8,"serpiente",4,"fermin","En el pinar han mordido a dos recogedores de piñas. Abate 4 serpientes."],
+ ["ps_t_muda","Piel de serpiente",6,2,9,"muda",3,"nela","Para una de mis pruebas necesito 3 mudas de serpiente. Están en el pinar."],
+ ["os_t_buitres8","Buitres sobre las dunas",8,2,8,"buitre",4,"zaida","Los buitres atacan a quien camina solo por las dunas. Abate 4."],
+ ["os_t_emplumar","Plumas para las flechas",9,2,9,"pluma_buitre",3,"tecla","Para emplumar flechas quiero 3 plumas de buitre carroñero."],
+ ["os_t_buitres10","La bandada de las dunas",10,2,8,"buitre",6,"iven","La bandada ha crecido y ya sigue a las caravanas. Abate 6 buitres."]]);
 
 Object.assign(TAM,{tajamontes:5,dosmarcas:3.6,hilandera_cornisa:4.4,tenazas_pecio:4.2,pico_pelado:4.4,madre_escoria:4.4,cojo_blanco:4.6,capitan_peaje:3.8,sierpe_esclusa:4.8});
 for(const e in SITIOS_JEFE)GRUPO[e]=[1,1];

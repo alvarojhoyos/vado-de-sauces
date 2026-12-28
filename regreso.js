@@ -6,6 +6,12 @@ const ESPERA_JEFE=7*1440, // minutos de juego hasta que vuelve
  MAX_REGRESOS=5;
 const hecha=id=>E=>!!((E.hist||{}).hechas||{})[id],marcado=(...l)=>E=>l.some(f=>((E.hist||{}).flags||{})[f]);
 const REGRESO={
+ toro_viejo:{relevo:"El Novillo Manchado",cae:"El Toro Viejo se tumba en la hierba y no vuelve a levantarse.",vuelve:"Otro toro ha ocupado el prado del oeste de la dehesa."},
+ cuerno_partido:{relevo:"El Hijo de Cuernopartido",cae:"Cuernopartido cae. Más arriba, un cabrito grande se queda mirando.",vuelve:"Otra vez hay un macho de risco que no deja sembrar las terrazas."},
+ aguijon_negro:{relevo:"La Cría del Aguijón",cae:"La Aguijón Negro deja de moverse. Algo pequeño y oscuro se entierra en la sal.",vuelve:"Vuelve a haber un escorpión negro en las salinas."},
+ gran_cornudo:{relevo:"El Segundo Cornudo",cae:"El Gran Cornudo vuelca y se queda patas arriba.",vuelve:"Otro escarabajo enorme corta la senda del barranco."},
+ chispa_negra:{relevo:"Chispanegra la Joven",cae:"Chispanegra se apaga. Los demás diablillos ya discuten quién manda.",vuelve:"Los diablillos tienen jefe nuevo en las laderas."},
+ asta_vieja:{relevo:"La Nieta de Astavieja",cae:"Astavieja cae sobre la nieve. Los cazadores podrán revisar sus trampas.",vuelve:"Otra liebre enorme rompe trampas en el valle."},
  grukk:{relevo:"Grukk el Joven",cae:"Grukk no vuelve a levantarse. Entre los suyos ya discuten quién se queda con la Torre.",vuelve:"Dicen que la banda de la Torre tiene jefe nuevo, y que también se hace llamar Grukk."},
  juncia:{relevo:"La Hija de Juncia",cae:"Madre Juncia se hunde entre los juncos. Más allá, algo que la llamaba madre se queda mirando.",vuelve:"Los pescadores dicen que vuelve a haber humo de caldero en el Remanso."},
  corteza:{relevo:"El Retoño de Corteza",cae:"El Viejo Corteza se queda quieto. A sus pies, un brote ya se mueve un poco.",vuelve:"En el Corazón del bosque hay otro roble que no está donde estaba ayer."},
