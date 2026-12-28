@@ -7,13 +7,20 @@
 const SITIOS_JEFE={
  tajamontes:["faldas_2",29,14],
  dosmarcas:["carrizo_2",27,17],
- hilandera_cornisa:["pinar_2",26,14],
+ hilandera_cornisa:["cantera_1",6,3],
  tenazas_pecio:["palmeral_2",20,15],
- pico_pelado:["caravanas_2",20,24],
+ pico_pelado:["marena_1",34,5],
  madre_escoria:["vidrio_2",11,15],
- cojo_blanco:["escarcha_2",28,15],
+ cojo_blanco:["lago_1",27,25],
  capitan_peaje:["camino_2",5,26],
- sierpe_esclusa:["vega_2",28,15]};
+ sierpe_esclusa:["vega_2",28,15],
+ // El primer jefe de cada aldea, de nivel 4: hace lo que Grukk en el Vado. Están en la segunda parte de la primera zona, lejos de las salidas.
+ toro_viejo:["dehesa_2",4,15],
+ cuerno_partido:["terrazas_2",4,14],
+ aguijon_negro:["salinas_2",4,14],
+ gran_cornudo:["barranco_2",13,6],
+ chispa_negra:["laderas_2",36,8],
+ asta_vieja:["trampas_2",3,16]};
 
 Object.assign(ESPECIES,{
  tajamontes:{nombre:"Tajamontes",nivel:16,rango:"jefe",vista:0,jefe:1,como:"ogro"},
@@ -59,10 +66,71 @@ Object.assign(FICHA,{
   habs:[{nombre:"Constricción",p:15,t:"Contundente",est:["Enredado",50]},{nombre:"Dentellada",p:20,t:"Perforante",est:["Veneno",30]},{nombre:"Golpe de compuerta",p:25,t:"Agua",acierto:-15}],
   mat:[["escama_esclusa","Escama verdosa","cuero"],["colmillo_sierpe","Colmillo de sierpe","colmillo"],["llave_esclusa","Llave de la vieja esclusa","amuleto"]]}});
 
+// ---------- primer jefe de cada aldea (nivel 4) ----------
+// Los números son los de Grukk (fuerza y Vitalidad altas, Destreza baja, golpes de Poder 20 y 10) para que cuesten lo mismo que él.
+const PRIMEROS={ // id: [aldea, nombre, especie de la que toma el dibujo, cuántas llama a media Vida, tipo de daño, debilidad, golpe fuerte, golpe flojo, materiales]
+ toro_viejo:["prado_hondo","El Toro Viejo","uro",1,"Contundente","Perforante","Embestida","Coz",[["cuerno_toro_viejo","Cuerno astillado","colmillo"],["cuero_toro_viejo","Cuero marcado","cuero"],["esquila_toro","Esquila del toro viejo","amuleto"]]],
+ cuerno_partido:["pena_del_sauce","Cuernopartido","cabra_risco",1,"Contundente","Perforante","Topetazo","Patada de piedras",[["cuerno_partido_m","Cuerno partido","colmillo"],["lana_vieja","Vellón gris","tela"],["campanilla_risco","Campanilla abollada","amuleto"]]],
+ aguijon_negro:["oasis_salobre","La Aguijón Negro","escorpion_blanco",1,"Perforante","Contundente","Aguijonazo","Pinzazo",[["aguijon_negro_m","Aguijón negro","colmillo"],["placa_negra","Placa oscura","cuero"],["perla_sal","Perla de sal","gema"]]],
+ gran_cornudo:["mesa_quebrada","El Gran Cornudo","escarabajo_cuerno",1,"Contundente","Fuego","Cornada","Golpe de caparazón",[["cuerno_grande","Cuerno curvado","colmillo"],["caparazon_grande","Caparazón grueso","cuero"],["piedra_pulida","Piedra pulida","gema"]]],
+ chispa_negra:["hornalba","Chispanegra","diablillo_brasa",2,"Fuego","Hielo","Zarpazo ardiente","Puñado de ceniza",[["cuerno_ahumado","Cuerno ahumado","colmillo"],["pellejo_tiznado","Pellejo tiznado","cuero"],["ascua_fria","Ascua que no quema","gema"]]],
+ asta_vieja:["albanieve","Astavieja, la liebre","liebre_cornuda",2,"Perforante","Fuego","Embestida de astas","Patada de nieve",[["asta_vieja_m","Asta retorcida","colmillo"],["piel_liebre_vieja","Piel de liebre vieja","piel"],["cascabel_cazador","Cascabel de cazador","amuleto"]]]};
+for(const[e,[,nombre,como,n,base,debil,h1,h2,mat]]of Object.entries(PRIMEROS)){
+ ESPECIES[e]={nombre,nivel:4,rango:"jefe",vista:0,jefe:1,como};
+ FICHA[e]={altos:["fue","vit"],bajos:["des"],ataca:"fue",base,debil:{[debil]:1.5},animal:1,ajuste:[.95,.94],llama:{esp:como,n,umbral:.5,txt:"pide ayuda: ¡acuden los suyos!"},
+  habs:[{nombre:h1,p:20,t:base},{nombre:h2,p:10,t:"Contundente",est:["Aturdido",20]},{nombre:"Los suyos",info:1,d:"A media Vida llama ayuda"}],mat};
+ TAM[e]=3.8;FX_CRIATURA[e]="com_golpe"}
+
+// ---------- encargos del tablón ----------
+// Uno contra cada primer jefe (no caduca, como el de Grukk) y algunos donde una aldea daba mucha menos experiencia que el Vado: [id, título, nivel, K, plazo, criatura o material, cuántos, quién lo pide, texto]
+const PREFIJO={prado_hondo:"ph",pena_del_sauce:"ps",oasis_salobre:"os",mesa_quebrada:"mq",hornalba:"ho",albanieve:"al"},PELIGRO=" Peligro: es un jefe y no se puede huir de él.";
+const DE_JEFE=[
+ ["ph_jefe_toro","El toro del prado","toro_viejo","beltran","Un uro enorme y viejo se ha quedado con el oeste de la Dehesa Larga, pasado el primer prado, y embiste a quien se acerca."],
+ ["ps_jefe_cuerno","El dueño de las terrazas","cuerno_partido","fermin","Un macho de risco con un cuerno partido no deja sembrar el oeste de las segundas terrazas."],
+ ["os_jefe_aguijon","El aguijón de las salinas","aguijon_negro","iven","Un escorpión negro, grande como un carro, vive al oeste de las salinas, pasada la primera parte. Nadie quiere recoger la sal allí."],
+ ["mq_jefe_cornudo","El escarabajo del barranco","gran_cornudo","leonor","Un escarabajo enorme ha cortado la senda del noroeste del barranco, en su segunda parte. Las mulas no quieren pasar."],
+ ["ho_jefe_chispa","La banda de Chispanegra","chispa_negra","cosme","Un diablillo más grande que los demás manda en el noreste de las laderas, pasada la primera parte, y quema lo que encuentra."],
+ ["al_jefe_asta","La liebre que no huye","asta_vieja","eirlys","Hay una liebre vieja, grande como un ternero, al oeste del Valle de las Trampas, pasada la primera parte. Rompe las trampas y ataca a quien las revisa."]];
+window.AVISOS_FIJOS=DE_JEFE.map(f=>f[0]);
+avisosTablon(DE_JEFE.map(([id,titulo,esp,pide,desc])=>[id,titulo,4,5,10,esp,1,pide,desc+PELIGRO]));
+for(const[id,,esp]of DE_JEFE)ALDEAS[PRIMEROS[esp][0]].tablon.push(id);
+avisosTablon([
+ ["al_t_lobos4","Lobos junto a los cepos",4,2,8,"lobo",6,"joren","Los lobos se llevan lo que cae en mis cepos antes de que yo llegue. Abate 6."],
+ ["al_t_cuellos","Cuellos de piel",5,2,9,"cola_zorro",3,"grom","Con cola de zorro de nieve se hacen buenos cuellos de abrigo. Grom necesita 3."],
+ ["al_t_zorros6","Demasiados zorros",6,2,8,"zorro_nieve",5,"sigrid","Hay más zorros de nieve que otros inviernos y se comen la caza pequeña. Abate 5."],
+ ["ps_t_cabras4","Cabras en el huerto",4,2,8,"cabra_risco",5,"dorna","Las cabras de risco bajan a las terrazas y se comen lo sembrado. Abate 5."],
+ ["ps_t_sierpes","Serpientes en el pinar",5,2,8,"serpiente",4,"fermin","En el pinar han mordido a dos recogedores de piñas. Abate 4 serpientes."],
+ ["ps_t_muda","Piel de serpiente",6,2,9,"muda",3,"nela","Para una de mis pruebas necesito 3 mudas de serpiente. Están en el pinar."],
+ ["os_t_buitres8","Buitres sobre las dunas",8,2,8,"buitre",4,"zaida","Los buitres atacan a quien camina solo por las dunas. Abate 4."],
+ ["os_t_emplumar","Plumas para las flechas",9,2,9,"pluma_buitre",3,"tecla","Para emplumar flechas quiero 3 plumas de buitre carroñero."],
+ ["os_t_buitres10","La bandada de las dunas",10,2,8,"buitre",6,"iven","La bandada ha crecido y ya sigue a las caravanas. Abate 6 buitres."]]);
+
 Object.assign(TAM,{tajamontes:5,dosmarcas:3.6,hilandera_cornisa:4.4,tenazas_pecio:4.2,pico_pelado:4.4,madre_escoria:4.4,cojo_blanco:4.6,capitan_peaje:3.8,sierpe_esclusa:4.8});
 for(const e in SITIOS_JEFE)GRUPO[e]=[1,1];
 
 // Se añaden al final de las criaturas de cada mapa (las partidas guardadas recuerdan las demás por su posición) y también sobre los mapas del editor.
+// ---------- jefes altos de cada aldea (niveles 9 a 16) ----------
+// Para que cada aldea tenga la misma escalera que el Vado (4, 9, 13, 16 y 20). «ajuste» [vida, daño] por nivel, medido contra Juncia, Corteza y Tajamontes.
+const AJUSTE_ALTO={9:[.68,.68],13:[.72,.72],16:[.62,.66]};
+const ALTOS={ // id: [aldea, quién pide, nivel, mapa, x, y, especie del dibujo, nombre, tipo de daño, debilidad, golpe fuerte, golpe con estado, estado, probabilidad, materiales, título del encargo, texto del encargo]
+ huargo_colinas:["prado_hondo","aldara",13,"tumulos_2",3,15,"huargo","El Huargo de las Colinas","Perforante","Fuego","Dentellada","Aullido de caza","Miedo",40,[["colmillo_colinas","Colmillo largo","colmillo"],["piel_colinas","Piel parda","piel"],["collar_viejo","Collar de pastor","amuleto"]],"El lobo de las colinas","Un huargo enorme vive al oeste del Alto de los Primeros, en los túmulos, y mata al ganado que sube."],
+ guardian_arreos:["prado_hondo","beltran",16,"catacumba_1",33,15,"gargola","El Guardián de los Arreos","Contundente","Contundente","Mazazo de piedra","Grito de piedra","Aturdido",25,[["lasca_guardian","Lasca de guardián","harapo"],["hebilla_arreo","Hebilla de arreo","amuleto"],["ojo_piedra","Ojo de piedra","gema"]],"La estatua que camina","En la Galería de los Arreos, en las catacumbas, hay una gárgola grande que no deja tocar las monturas."],
+ derrumbe_cantera:["pena_del_sauce","dorna",13,"cantera_2",33,13,"golem_escombros","El Derrumbe","Roca","Agua","Puño de escombros","Lluvia de piedras","Aturdido",25,[["cincel_perdido","Cincel perdido","daga"],["veta_clara","Trozo de veta clara","gema"],["polvo_derrumbe","Polvo prensado","harapo"]],"Las piedras de la galería","En las galerías de la cantera se ha levantado un montón de escombros del tamaño de una casa. Nadie puede picar."],
+ losa_vieja:["pena_del_sauce","fermin",16,"gruta_1",36,15,"cangrejo_losa","La Losa Vieja","Cortante","Rayo","Pinza de losa","Golpe de losa","Aturdido",25,[["losa_vieja_m","Losa con percebes","cuero"],["pinza_losa","Pinza de losa","colmillo"],["perla_gruta","Perla de gruta","gema"]],"La losa de la acequia","Donde baja la acequia, en la gruta, un cangrejo de losa enorme tapa el paso del agua."],
+ gusano_ciudad:["oasis_salobre","zaida",13,"dunas_2",34,26,"gusano_sal","El Gusano de la Ciudad","Perforante","Agua","Mordisco de sal","Sacudir la arena","Ceguera",35,[["diente_gusano_viejo","Diente de gusano viejo","colmillo"],["anillo_sal","Anillo con costra de sal","amuleto"],["piel_gusano_vieja","Piel dura de gusano","cuero"]],"Lo que cava en la ciudad","En la ciudad enterrada de las dunas hay un gusano de sal que derrumba las casas que quedan."],
+ sanguijuela_madre:["oasis_salobre","iven",16,"cisternas_1",34,16,"sanguijuela_aljibe","La Sanguijuela Madre","Ácido","Fuego","Ventosa enorme","Chorro de salmuera","Debilitado",30,[["ventosa_madre","Ventosa grande","colmillo"],["cuero_madre","Cuero resbaladizo","cuero"],["moneda_aljibe","Moneda del aljibe","gema"]],"La madre del aljibe","Entre las columnas de las cisternas vive una sanguijuela gigante. Mientras siga allí, no se puede sacar agua."],
+ capataz_vendado:["mesa_quebrada","kaldrax",13,"marena_2",34,14,"momia","El Capataz Vendado","Contundente","Fuego","Golpe de bastón","Polvo de vendas","Ceguera",35,[["venda_capataz","Venda de capataz","tela"],["silbato_hueso","Silbato de hueso","amuleto"],["moneda_ruta","Moneda de la ruta","gema"]],"El muerto que da órdenes","En la fila de faroles del Mar de Arena hay una momia que manda a las otras. Las caravanas no pueden pasar."],
+ chacal_mayor:["mesa_quebrada","leonor",16,"tumbas_1",32,14,"chacal_tumba","El Chacal Mayor","Perforante","Fuego","Mordisco de carroña","Risa hueca","Miedo",40,[["colmillo_mayor","Colmillo de chacal mayor","colmillo"],["pelaje_mayor","Pelaje ceniciento","piel"],["sello_chacal","Sello roído","amuleto"]],"El jefe de los chacales","En las tumbas, junto a la caravana entera, hay un chacal tan alto como una mula que manda a la manada."],
+ gran_cieno:["hornalba","marga",9,"banos_2",30,3,"cieno","El Gran Cieno","Ácido","Fuego","Ola de cieno","Salpicón","Ralentizado",35,[["baba_espesa","Baba espesa","harapo"],["tapon_bronce","Tapón de bronce","amuleto"],["piedra_bano","Piedra de baño","gema"]],"El canal atascado","En el canal nuevo de los baños hay un cieno enorme. El agua caliente no llega al pueblo."],
+ escarbador_rojo:["hornalba","ignara",16,"tubos_1",33,15,"escarbador","El Escarbador Rojo","Perforante","Hielo","Garra al rojo","Temblor","Aturdido",25,[["garra_roja","Garra roja","colmillo"],["placa_roja","Placa de caparazón rojo","cuero"],["obsidiana_viva","Obsidiana tibia","gema"]],"Lo que abre los tubos","En la garganta de los tubos de lava hay un escarbador rojo que rompe las paredes. Ignara teme que abra paso a la lava."],
+ oso_orilla:["albanieve","sigrid",13,"lago_2",35,26,"oso_hielo","El Oso de la Orilla","Cortante","Fuego","Zarpazo","Rugido helado","Miedo",40,[["garra_orilla","Garra de oso viejo","colmillo"],["piel_orilla","Piel de oso de la orilla","piel"],["arpon_roto","Punta de arpón rota","lanza"]],"El oso al otro lado del lago","En la orilla de enfrente del Lago Helado hay un oso de hielo mucho más grande que los demás. Nadie puede pescar allí."],
+ armino_mayor:["albanieve","eirlys",16,"galerias_1",33,16,"armino_hondo","El Gran Armiño","Perforante","Fuego","Mordisco a la nuca","Cola de escarcha","Ralentizado",35,[["colmillo_armino_mayor","Colmillo de gran armiño","colmillo"],["piel_armino_mayor","Piel blanquísima","piel"],["broche_cazador","Broche de cazador","amuleto"]],"Algo blanco en las galerías","En las Galerías de Hielo caza un armiño del tamaño de un caballo. Los que entran no lo ven venir."]};
+for(const[e,[,,nivel,mapa,x,y,como,nombre,base,debil,h1,h2,est,p,mat]]of Object.entries(ALTOS)){
+ SITIOS_JEFE[e]=[mapa,x,y];
+ ESPECIES[e]={nombre,nivel,rango:"jefe",vista:0,jefe:1,como};
+ FICHA[e]={altos:["fue","vit"],bajos:["int"],ataca:"fue",base,debil:{[debil]:1.5},animal:1,ajuste:AJUSTE_ALTO[nivel],habs:[{nombre:h1,p:22,t:base},{nombre:h2,p:14,t:base,est:[est,p]}],mat};
+ TAM[e]=4.6;FX_CRIATURA[e]="com_golpe";GRUPO[e]=[1,1]}
+avisosTablon(Object.entries(ALTOS).map(([e,a])=>[PREFIJO[a[0]]+"_jefe_"+e,a[15],a[2],4,10,e,1,a[1],a[16]+PELIGRO]));
 const ponerJefes=()=>{for(const[e,[id,x,y]]of Object.entries(SITIOS_JEFE)){const M=MAPAS[id],l=M.spawns=M.spawns||[];if(!l.some(s=>s.especie===e))l.push({especie:e,area:[x-1,y-1,x+1,y+1],n:1,jefe:1})}};
 ponerJefes();{const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();ponerJefes()}}
 window.SITIOS_JEFE=SITIOS_JEFE;
