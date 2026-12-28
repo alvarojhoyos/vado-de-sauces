@@ -1443,6 +1443,15 @@ function iniciarCombate(e,rem){const du=rem&&rem.duelo,S=du?{nombre:rem.enem[0].
 function cbDecir(t){const l=$("cbLog");if(l){const p=document.createElement("p");p.textContent=t;l.append(p)}const u=$("cbUlt");if(u)u.textContent=t}
 const _vacio={};function vacioArriba(img){const k=img.width+"x"+img.height+img.toDataURL().length;if(_vacio[k]!==undefined)return _vacio[k];const d=img.getContext("2d").getImageData(0,0,img.width,img.height).data;let y=0;for(;y<img.height;y++){let hay=0;for(let x=0;x<img.width;x++)if(d[(y*img.width+x)*4+3]){hay=1;break}if(hay)break}return _vacio[k]=y}
 function actorEnem(C,m,i,dx=0){if(C.duelo){let img;try{img=spritePJ(m.ap,"izq",0)}catch(e){img=spritePJ(aspectoPJ(E.pj),"izq",0)}return{c:m,img,x:470,y:POS_PJ[1],s:1.5,dx,dy:0,a:1,fl:0,vacio:vacioArriba(img)}}const n=C.enem.length,pos=(POS_ENEM[Math.min(n,6)-1]||POS_ENEM[5])[i%6],img=sprMonstruo(m.esp,0,1),sc=(TAM[m.esp]||3)/2;return{c:m,img,x:Math.min(pos[0],630-img.width*sc/2),y:pos[1],s:sc,dx,dy:0,a:1,fl:0,f:0,vacio:vacioArriba(img)}}
+// Pies en el suelo: los dibujos traen filas vacías debajo (3 a 10 px) y, al escalarlos, la figura quedaba en el aire sobre su sombra.
+// Solo estas criaturas flotan a propósito: no se bajan y son las únicas que se mecen.
+const FLOTAN=new Set(["chupasangre","arpia","buitre","murcielago_cantera","murcielago_ceniza","polilla_helada","chispa_suelta","catorce"]);
+const _hueco=new WeakMap();function vacioAbajo(img){let n=_hueco.get(img);if(n!==undefined)return n;const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height).data;
+ for(n=0;n<c.height;n++){const y=c.height-1-n;let hay=0;for(let i=0;i<c.width&&!hay;i++)hay=d[(y*c.width+i)*4+3]>60;if(hay)break} // los píxeles casi transparentes no cuentan como pies
+ _hueco.set(img,n);return n}
+const flota=a=>!!a.c&&FLOTAN.has(a.c.esp);
+// Cuánto baja el dibujo para que los pies caigan en el centro de la sombra. img: la postura sobre la que se mide.
+const bajar=(a,img=a.img)=>flota(a)?0:Math.round(vacioAbajo(img)*a.s)+2;
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function anim(C,dur,fn){return new Promise(r=>C.tw.push({t0:performance.now(),dur,fn,r}))}
 function fondoEscena(noche){noche=noche&&!(typeof mapa!=="undefined"&&mapa&&mapa.interior); /* T89: dentro de la Torre no hay cielo nocturno */const c=document.createElement("canvas");c.width=W_ESC;c.height=H_ESC;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
@@ -1463,11 +1472,11 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
  const lista=[...C.act,...(C.actAli||[])].filter(a=>a.a>0).sort((a,b)=>a.y-b.y);
  lista.forEach(a=>{x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse(a.x+a.dx,a.y+2,a.img.width*a.s*.32,10,0,0,7);x.fill()});
  C.fx.forEach(f=>{if(f.detras&&f.v>0)pintaFx(x,f)});
- lista.forEach(a=>{const im=a.gi||a.img,w=im.width*a.s,h=im.height*a.s,bob=a.c===C.pj||a.ali?0:Math.round(Math.sin(t*3+a.x)*2),sx=a.sh?Math.round((Math.random()-.5)*a.sh):0;
-  x.save();x.globalAlpha=a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);
-  if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h);x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy-h+bob),w,h)}x.restore()});
+ lista.forEach(a=>{const im=a.gi||a.img,w=im.width*a.s,h=im.height*a.s,bob=flota(a)?Math.round(Math.sin(t*3+a.x)*2):0,py=bajar(a,a.gi?a.gi0:a.img),sx=a.sh?Math.round((Math.random()-.5)*a.sh):0;
+  x.save();x.globalAlpha=a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h);
+  if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h);x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h)}x.restore()});
  // flecha sobre el objetivo
- const sel=C.act.find(a=>a.c===C.enem[C.sel]);if(sel&&!C.ocupado&&sel.c.vida>0){const ax=sel.x+sel.dx,ay=sel.y-(sel.img.height-sel.vacio)*sel.s-8+Math.sin(t*6)*4;x.fillStyle="#1a1410";x.beginPath();x.moveTo(ax-10,ay-3);x.lineTo(ax+10,ay-3);x.lineTo(ax,ay+10);x.fill();x.fillStyle="#f6d860";x.beginPath();x.moveTo(ax-7,ay-1);x.lineTo(ax+7,ay-1);x.lineTo(ax,ay+7);x.fill()}
+ const sel=C.act.find(a=>a.c===C.enem[C.sel]);if(sel&&!C.ocupado&&sel.c.vida>0){const ax=sel.x+sel.dx,ay=sel.y+bajar(sel)-(sel.img.height-sel.vacio)*sel.s-8+Math.sin(t*6)*4;x.fillStyle="#1a1410";x.beginPath();x.moveTo(ax-10,ay-3);x.lineTo(ax+10,ay-3);x.lineTo(ax,ay+10);x.fill();x.fillStyle="#f6d860";x.beginPath();x.moveTo(ax-7,ay-1);x.lineTo(ax+7,ay-1);x.lineTo(ax,ay+7);x.fill()}
  // efectos
  C.fx=C.fx.filter(f=>{f.v-=f.vel||.04;if(f.v<=0)return false;x.save();
   if(f.t==="hab"&&!f.detras)pintaFx(x,f);
@@ -1481,7 +1490,7 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
   x.restore();return true})}
 const chispas=(x,y,col,n=16,g=0)=>({t:"chispas",col,g,vel:.03,v:1,p:Array.from({length:n},()=>{const a=Math.random()*6.3,s=1+Math.random()*3;return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(g?2:0),s:2+Math.random()*3}})});
 function actorDe(C,c){return C.act.find(a=>a.c===c)||(C.actAli||[]).find(a=>a.c===c)}
-function centro(a){return[a.x+a.dx,a.y-(a.img.height-(a.vacio||0))*a.s*.55]}
+function centro(a){return[a.x+a.dx,a.y+bajar(a)-(a.img.height-(a.vacio||0))*a.s*.55]}
 // Dónde has visto cada especie (ids de mapa), para volver a buscarla.
 const vistaAqui=esp=>{if(!ESPECIES[esp]||!MAPAS[E.mapa])return;const b=bestDe(esp),z=b.zonas=b.zonas||[];if(!z.includes(E.mapa))z.push(E.mapa)};
 function zonasVistasHTML(x){const l=(x.zonas||[]).filter(m=>MAPAS[m]);if(!l.length)return`<p class="nota">Vuelve a cruzarte con ella y quedará anotado dónde.</p>`;
@@ -1507,7 +1516,7 @@ function pintaFx(x,f){const im=ARTE[`fx_${f.id}_${Math.max(0,f.k)}`],a=f.a,[cx,c
 // Gestos del cuerpo (gestos.js): quien actúa mueve el cuerpo hasta el cuadro del golpe y luego vuelve a su postura. null = como siempre.
 const aspectoActor=(C,a)=>a.c===C.pj?aspectoPJ(E.pj):a.c.ap||(a.ali?(NPCS[a.c.id]||{}).a:null);
 function gestoActor(C,a,x){if(!a)return null;const o=aspectoActor(C,a),G=o&&gestoPJ(o,gestoDe(x.fx,o.arma,x.magico),C.act.indexOf(a)>0?"izq":"der");if(!G)return null;
- const turno=a.gt={},mover=(de,h,ms)=>anim(C,ms,p=>{if(a.gt===turno)a.gi=G.img(Math.round(de+(h-de)*p))});
+ a.gi0=G.img(0);const turno=a.gt={},mover=(de,h,ms)=>anim(C,ms,p=>{if(a.gt===turno)a.gi=G.img(Math.round(de+(h-de)*p))});
  return{pega:ms=>mover(0,G.golpe,ms),vuelve:()=>mover(G.golpe,G.n-1,Math.max(1,G.n-1-G.golpe)*70).then(()=>{if(a.gt===turno)a.gi=null})}}
 async function reproducir(C,x){aprenderDe(C,x);const log=$("cbLog");if(x.txt){const p=document.createElement("p");p.textContent=x.txt;if(x.crit)p.className="crit";log.append(p);$("cbUlt").textContent=x.txt;$("cbUlt").classList.toggle("crit",!!x.crit);while(log.children.length>12)log.firstChild.remove();if($("cbInfo").dataset.reg==="1")info("");const f=fecha(E.min);if(!E.ultTurno||E.ultTurno.n!==C.nTurno)E.ultTurno={n:C.nTurno,f:`${f.dia} de ${f.mes}, ${f.hora}`,lineas:[]};E.ultTurno.lineas.push(x.txt)}
  if(x.al)C.alFoto=x.al;
