@@ -6,6 +6,18 @@ const ESPERA_JEFE=7*1440, // minutos de juego hasta que vuelve
  MAX_REGRESOS=5;
 const hecha=id=>E=>!!((E.hist||{}).hechas||{})[id],marcado=(...l)=>E=>l.some(f=>((E.hist||{}).flags||{})[f]);
 const REGRESO={
+ huargo_colinas:{relevo:"El Huargo Joven",cae:"El Huargo de las Colinas cae entre los túmulos.",vuelve:"Vuelve a faltar ganado en las colinas: hay un huargo nuevo."},
+ guardian_arreos:{relevo:"El Segundo Guardián",cae:"El Guardián de los Arreos se parte en pedazos.",vuelve:"Otra estatua se ha puesto en pie en la Galería de los Arreos."},
+ derrumbe_cantera:{relevo:"El Segundo Derrumbe",cae:"El Derrumbe se deshace en piedras sueltas.",vuelve:"Las piedras de la cantera se han vuelto a juntar."},
+ losa_vieja:{relevo:"La Losa Joven",cae:"La Losa Vieja queda volcada y no se mueve más.",vuelve:"La acequia vuelve a estar tapada: hay otra losa con pinzas."},
+ gusano_ciudad:{relevo:"La Cría de la Ciudad",cae:"El Gusano de la Ciudad se queda tieso sobre la arena.",vuelve:"La arena de la ciudad enterrada vuelve a moverse."},
+ sanguijuela_madre:{relevo:"La Hija del Aljibe",cae:"La Sanguijuela Madre se hunde y no sale.",vuelve:"El agua de las cisternas vuelve a moverse sola."},
+ capataz_vendado:{relevo:"El Segundo Capataz",cae:"El Capataz Vendado cae y sus vendas se sueltan.",vuelve:"Las caravanas avisan: otro muerto da órdenes en la fila de faroles."},
+ chacal_mayor:{relevo:"El Chacal Heredero",cae:"El Chacal Mayor cae y la manada se calla.",vuelve:"Se vuelven a oír risas en las tumbas: la manada tiene jefe nuevo."},
+ gran_cieno:{relevo:"El Nuevo Cieno",cae:"El Gran Cieno se deshace por el canal.",vuelve:"El canal de los baños vuelve a estar atascado."},
+ escarbador_rojo:{relevo:"La Cría Roja",cae:"El Escarbador Rojo se queda quieto junto a la pared.",vuelve:"Vuelven a sonar golpes en los tubos de lava."},
+ oso_orilla:{relevo:"El Oso Joven",cae:"El Oso de la Orilla cae sobre el hielo.",vuelve:"Lúa avisa: otro oso grande ronda la orilla de enfrente."},
+ armino_mayor:{relevo:"El Armiño Heredero",cae:"El Gran Armiño queda tendido en el hielo.",vuelve:"Se ven huellas nuevas y enormes en las galerías."},
  toro_viejo:{relevo:"El Novillo Manchado",cae:"El Toro Viejo se tumba en la hierba y no vuelve a levantarse.",vuelve:"Otro toro ha ocupado el prado del oeste de la dehesa."},
  cuerno_partido:{relevo:"El Hijo de Cuernopartido",cae:"Cuernopartido cae. Más arriba, un cabrito grande se queda mirando.",vuelve:"Otra vez hay un macho de risco que no deja sembrar las terrazas."},
  aguijon_negro:{relevo:"La Cría del Aguijón",cae:"La Aguijón Negro deja de moverse. Algo pequeño y oscuro se entierra en la sal.",vuelve:"Vuelve a haber un escorpión negro en las salinas."},
