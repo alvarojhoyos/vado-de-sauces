@@ -1055,9 +1055,9 @@ function histArrancar(b,auto){const yo=charla;if(!yo)return;yo.hist=b;yo.eco=his
  if(auto)aviso(b.aviso||"",0);if(yo.eco)linea("",`${mjNombre(histH().hechas[b.id].por)} ya habló de esto y decidió: «${histH().hechas[b.id].eleccion}». Ahora te lo cuentan a ti.`);
  histNodo(b,"inicio")}
 function histNodo(b,nid){const n=b.esc[nid];if(!n||!charla)return;const S=histEstado();
- const y=$("chYo");if(y)y.textContent="";const trae=nid==="inicio"&&(histH().traido||{})[b.id]&&TRAE[b.id]||{};decir({dice:genH(trae.dice?trae.dice(S):n.dice),accion:[trae.accion,n.accion].filter(Boolean).join(" "),gesto:n.gesto||"neutral"});
+ const y=$("chYo");if(y)y.textContent="";const trae=nid==="inicio"&&(histH().traido||{})[b.id]&&TRAE[b.id]||{},eco=nid==="inicio"&&b.pf&&b.pf.eco.find(e=>S.flags[e[0]]);decir({dice:(eco?eco[1]+" ":"")+genH(trae.dice?trae.dice(S):n.dice),accion:[trae.accion,n.accion].filter(Boolean).join(" "),gesto:n.gesto||"neutral"});
  if(n.fin){histSalir(b);return}
- let l=(n.op||[]).filter(o=>!o[3]||o[3](S)),no=[];
+ let l=(n.op||[]).filter(o=>!o[3]||o[3](S)).slice(0,b.pf&&nid.startsWith("pf_")?3:9),no=[];
  if(charla.eco&&n.op){const H=histH(),e=H.hechas[b.id].eleccion,ini=nid==="inicio",ya=n.op.filter(o=>ini?o[0]===e:o[1]&&o[1].flag&&H.flags[o[1].flag]);if(ya.length)l=ya;
   if(ini)no=[["Yo no habría hecho eso",()=>{histElegir(b,"Yo no habría hecho eso",null,"",n);histSalir(b)}]]}
  opciones([...l.map(([t,ef,sig])=>[t,()=>histElegir(b,t,ef,sig,n)]),...no])}
