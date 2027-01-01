@@ -169,6 +169,12 @@ function catReceta(r){const d=r.da;if(d.pieza)return catRanura(RANURA_DE(d.pieza
 function porCategorias(lista,cat,fila){const g={};lista.forEach((x,i)=>{const c=cat(x);(g[c]=g[c]||[]).push(fila(x,i))});
  return ORDEN_CAT.filter(c=>g[c]).map(c=>`<h4 class="cat">${c}</h4>${g[c].join("")}`).join("")}
 
+// Tiendas y baúl: un cuadro por categoría y solo se ve la lista del cuadro abierto. clave: columna (p. ej. "comprar").
+const CAT_ABIERTA={};
+function cuadrosCat(lista,cat,icono,fila,clave){const g={};lista.forEach((x,i)=>{const c=cat(x);(g[c]=g[c]||[]).push(i)});
+ const cs=ORDEN_CAT.filter(c=>g[c]);let a=CAT_ABIERTA[clave];if(a===undefined&&cs.length===1)a=cs[0];if(a&&!g[a])a="";
+ return`<div class="cats">${cs.map(c=>`<button class="cuadro-cat" data-cat="${clave}|${c}" aria-expanded="${c===a}"><canvas class="ico" width="32" height="32" data-i="${icono(lista[g[c][0]])}"></canvas><b>${c}</b><small>${g[c].length}</small></button>`).join("")}</div>${a?`<h4 class="cat">${a}</h4>${g[a].map(i=>fila(lista[i],i)).join("")}`:cs.length?'<p class="nota">Elige un tipo para ver sus objetos.</p>':""}`}
+
 // Artículo delante del nombre de una especie: «del lobo de pradera», «de la rata de granero».
 const ESP_FEM=/^(Rata|Serpiente|Araña|Dríade|Arpía|Gárgola|Cabra|Medusa|Garza|Salamandra|Rana|Polilla|Chispa|Veleta|Anguila|Sanguijuela) |^(Arpía|Gárgola|Salamandra)$/;
 function deEspecie(n){if(n.startsWith("El "))return`del ${n.slice(3)}`;if(n.startsWith("La "))return`de la ${n.slice(3)}`;

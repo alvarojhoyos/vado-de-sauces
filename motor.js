@@ -40,7 +40,7 @@ function efectosPieza(it){const r={esquiva:it&&LIGERAS[it.tipo]||0,dan:0,crit:it
  for(const e of[estiloDe(it),...(it&&Array.isArray(it.rasgos)?it.rasgos:[])])if(e){for(const k of["dan","crit","acierto","perfora","def","vamp","esquiva"])r[k]+=n(e[k]);for(const g of["mod","res","est","elem"])for(const k in e[g]||{})r[g][k]=n(r[g][k])+n(e[g][k])}
  return r}
 const RANURAS={anillo1:"Anillo",cabeza:"Cabeza",cuello:"Collar",arma:"Arma principal",cuerpo:"Armadura",secundaria:"Mano secundaria",manos:"Guantes",pies:"Botas",anillo2:"Anillo"};
-const BOLSA_MAX=20; // espacios; los objetos iguales se apilan en uno
+const BOLSA_MAX=35; // espacios; los objetos iguales se apilan en uno
 // ---- Requisitos, peso y maestría con arma ----
 // Fuerza que piden la malla y los escudos (nivel 1); sube +3 cada 4 niveles de la pieza. Sin ella no te los puedes poner; lo que ya llevabas puesto en una partida guardada se queda.
 const REQ_TIPO={malla:["fue",12],cometa:["fue",12],redondo:["fue",10]};
