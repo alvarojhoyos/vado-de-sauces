@@ -8,7 +8,7 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  const nuevo=clase=>migrarPJ(crearPersonaje({nombre:clase,raza:"humano",clase,talento:"",aspecto:{},personalidad:"",rasgos:[],azar:["car","car","car"]})),con=(clase,...l)=>{const pj=nuevo(clase);l.forEach(it=>pj.equipo[it.ranura]=it);return pj};
  empezarPartida(nuevo("guerrero"));
  // datos
- const K=["tipo","nombre","d","dan","crit","acierto","perfora","est","base","dosManos","def","mod","res","atr","de","aldea","retirado"],tiposDano=new Set([...Object.values(TIPO_ARMA),...Object.values(FICHA).flatMap(F=>[F.base,...Object.keys(F.debil||{}),...F.habs.map(h=>h.t)])]);
+ const K=['tag',"tipo","nombre","d","dan","crit","acierto","perfora","est","base","dosManos","def","mod","res","atr","de","aldea","retirado"],tiposDano=new Set([...Object.values(TIPO_ARMA),...Object.values(FICHA).flatMap(F=>[F.base,...Object.keys(F.debil||{}),...F.habs.map(h=>h.t)])]);
  for(const[id,e]of Object.entries(ESTILOS)){const mal=t=>ok(0,`${id}: ${t}`);if(!EQUIPO_TIPO[e.tipo]&&!TIPO_ARMA[e.tipo]&&!["amuleto","anillo"].includes(e.tipo))mal("tipo");if(!e.nombre||!e.d||!ALDEAS[e.aldea])mal("faltan nombre, texto o aldea");
   Object.keys(e).forEach(k=>K.includes(k)||mal("campo "+k));Object.keys(e.mod||{}).forEach(k=>ATR.includes(k)||mal("atributo "+k));Object.keys(e.est||{}).forEach(k=>DUR[k]||mal("estado "+k));[e.base,...Object.keys(e.res||{})].forEach(k=>!k||tiposDano.has(k)||mal("daño "+k));(e.de||[]).forEach(c=>CLASES[c]||mal("clase "+c));
   if(ARTE&&OBJ[id])mal("id repetido");

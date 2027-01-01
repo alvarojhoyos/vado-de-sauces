@@ -1934,7 +1934,7 @@ const sucesoPend=o=>{const s=sucesoPor(o.usar);if(!s)return false;if(Date.now()-
 const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
 function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
  if(sucesoAjeno(s,S)){histViv()[id]=1;const x=s.op.find(o=>H.flags[o[1].flag])||s.op[0];(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
-  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:1});return}
+  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:alegra(x[1])});return}
  if(H.flags[id])return leer([sucesoYa(s,S)]);
  if(!sucesoToca(s,S))return leer([s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto)]);
  {const q=mjHistOcupada(id);if(q)return leer([`${q} está con esto. Espera a ver qué decide.`])}
@@ -1946,7 +1946,7 @@ function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;suc
   const[t,ef,que]=op[+b.dataset.n],out={lineas:[]};dejarVerde("f:"+id);H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histDecidir("",ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
   pasar(TIEMPO.charla);out.lineas.forEach(([x])=>registrar(x));guardar();actualizarHUD();actualizarPanel();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
-  $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})};escenaSuceso(s,paraEscena(),ef.combate?{combate:ef.combate}:{bien:1})})}
+  $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})};escenaSuceso(s,paraEscena(),ef.combate?{combate:ef.combate}:{bien:alegra(ef)})})}
 // Lo que un suceso trae días después. El texto y los cambios del pueblo son de todos; dinero, objetos y aprecio, de quien decidió.
 function revisarSucesos(){revisarEventos();const H=histH(),V=H.sucVistas=H.sucVistas||{},D=H.sucesos=H.sucesos||{},hoy=histEstado().dia;
  SUCESOS.forEach(s=>{if(vivido(E,"suc_"+s.id)&&!D[s.id])D[s.id]={dia:hoy,que:""}});

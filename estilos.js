@@ -2,6 +2,7 @@
 // Un estilo es una variante de un tipo (estoque = espada): cambia para bien y para mal cómo pelea. El tipo manda en lo demás (maestría, habilidades que lo exigen, dibujo del cuerpo).
 // La pieza solo guarda it.estilo = id; los números se leen de aquí. Sin estilo, es la pieza clásica de siempre.
 // Nunca cambiar ni borrar un id ya publicado: rompería partidas guardadas.
+// tag = cómo se describe la pieza si el nombre de su tipo («Pesada», «Flexible»…) la contradice.
 // Campos (unidades en efectosPieza, en el motor): dan, crit, acierto, perfora (puntos de porcentaje) · est {estado: %} con el ataque básico · base = tipo de daño del ataque ·
 // dosManos 1/0 si no es lo normal de su tipo · def = se suma al multiplicador de defensa · mod {atributo: fracción} · res {tipo de daño: fracción} · atr = atributo que sube (joyas) ·
 // de = clases que lo prefieren (arma: +5 % de maestría; armadura: mitad de costes) · aldea = donde se vende siempre (en las demás aparece algún día).
@@ -45,15 +46,15 @@ const ESTILOS={
  // --- túnicas (de serie: poca defensa, +12 % Magia) ---
  toga:{tipo:"tela",nombre:"Toga de erudito",def:-.2,mod:{mag:.05},de:["mago"],aldea:"hornalba",d:"Tela fina llena de bolsillos. Pensada para leer, no para que te peguen"},
  habito:{tipo:"tela",nombre:"Hábito de peregrino",mod:{mag:-.06,vol:.12,dfm:.06},de:["clerigo","monje"],aldea:"prado_hondo",d:"Lana áspera y cabeza clara. Menos Magia y más Voluntad"},
- vestidura_acolchada:{tipo:"tela",nombre:"Vestidura acolchada",def:.15,mod:{mag:-.07},de:["brujo","bardo"],aldea:"albanieve",d:"Tres capas de lana. Para el golpe y también un poco el gesto"},
+ vestidura_acolchada:{tipo:"tela",nombre:"Vestidura acolchada",tag:"Acolchada",def:.15,mod:{mag:-.07},de:["brujo","bardo"],aldea:"albanieve",d:"Tres capas de lana. Para el golpe y también un poco el gesto"},
  manto_viaje:{tipo:"tela",nombre:"Manto de viaje",mod:{mag:-.06,vel:.08},de:["druida","hechicero"],aldea:"mesa_quebrada",d:"Ligero y con polvo de muchos caminos"},
  // --- cuero (de serie: +5 % Destreza) ---
- brigantina:{tipo:"cuero",nombre:"Brigantina",def:.15,mod:{vel:-.07,des:-.05},de:["barbaro","explorador"],aldea:"vado_de_sauces",d:"Placas cosidas entre dos cueros. Casi una malla, casi igual de incómoda"},
+ brigantina:{tipo:"cuero",nombre:"Brigantina",tag:"Reforzada",def:.15,mod:{vel:-.07,des:-.05},de:["barbaro","explorador"],aldea:"vado_de_sauces",d:"Placas cosidas entre dos cueros. Casi una malla, casi igual de incómoda"},
  cuero_sombra:{tipo:"cuero",nombre:"Cuero de sombra",def:-.18,mod:{des:.07},de:["picaro"],aldea:"oasis_salobre",d:"Fino, oscuro y sin hebillas que suenen"},
  pieles_norte:{tipo:"cuero",nombre:"Pieles del norte",def:.05,res:{Hielo:-.25,Fuego:.2},de:["barbaro","druida"],aldea:"albanieve",d:"Pelo por dentro y por fuera. No te acerques mucho a la hoguera"},
  mandil_fragua:{tipo:"cuero",nombre:"Mandil de fragua",def:.05,res:{Fuego:-.25,Hielo:.2},de:["explorador"],aldea:"hornalba",d:"Cuero curado al calor. Las chispas resbalan; el frío, no"},
  // --- malla (de serie: mucha defensa, −15 % Velocidad) ---
- loriga:{tipo:"malla",nombre:"Loriga ligera",def:-.15,mod:{vel:.08},de:["clerigo"],aldea:"prado_hondo",d:"Media manga y anilla fina. Protege menos y deja correr más"},
+ loriga:{tipo:"malla",nombre:"Loriga ligera",tag:"Media armadura",def:-.15,mod:{vel:.08},de:["clerigo"],aldea:"prado_hondo",d:"Media manga y anilla fina. Protege menos y deja correr más"},
  armadura_placas:{tipo:"malla",nombre:"Armadura de placas",def:.2,mod:{vel:-.08,des:-.05},de:["paladin","custodio"],aldea:"pena_del_sauce",d:"Acero entero. Nada te mueve, ni siquiera tú"},
  coraza_laminar:{tipo:"malla",nombre:"Coraza laminar",res:{Cortante:-.12,Contundente:.1},de:["guerrero"],aldea:"mesa_quebrada",d:"Láminas atadas donde los filos resbalan. Un mazazo las hunde"},
  malla_forrada:{tipo:"malla",nombre:"Malla forrada",res:{Contundente:-.12,Perforante:.1},de:["guerrero"],aldea:"vado_de_sauces",d:"Con guata debajo para los golpes. Las puntas entran mejor"},
