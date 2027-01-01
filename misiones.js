@@ -30,9 +30,26 @@ MISIONES.push(
  {id:"z_escarbador",titulo:"Escarbadores en las Galerías",nivel:17,K:3,plazo:10,esp:"escarbador",n:2,pide:"corvin",zona:"mina",desc:"Algo cava bajo las Galerías de la Mina Honda y ataca desde abajo. Corvin paga por 2 escarbadores muertos."},
  {id:"z_catorce",titulo:"Los Catorce",nivel:17,K:3,plazo:12,esp:"catorce",n:8,pide:"hagen",zona:"mina",desc:"Sombras de mineros vagan por la Mina Honda. Hagen pide darles descanso: 8. No dice por qué le importa tanto."},
  {id:"z_engendro",titulo:"Lo que duerme en la Veta",nivel:20,K:5,plazo:16,esp:"engendro",n:1,pide:"hagen",zona:"mina",desc:"En lo más hondo de la Mina Honda, La Veta, algo de piedra sed respira. Es el enemigo más duro del valle: ve con nivel 20 y bien preparado. No se puede huir."});
-// Un aviso sale cuando tu nivel está entre 8 por encima y 2 por debajo del suyo; el de un jefe ya vencido no vuelve a salir.
+// Un aviso sale si es de tu nivel: hasta 2 por encima y 2 por debajo. Si ya superaste todo lo de la aldea, salen solo los más duros que queden.
+// El de un jefe ya vencido no vuelve a salir.
+const vencidoYa=(m,p)=>!!(ESPECIES[m.esp]&&ESPECIES[m.esp].jefe&&(p.vencidos||[]).includes(m.esp));
 tablonApto=m=>{const p=window.pjTablon&&window.pjTablon();if(!p)return true;
- if(ESPECIES[m.esp]&&ESPECIES[m.esp].jefe&&(p.vencidos||[]).includes(m.esp))return false;return m.nivel<=p.nivel+2&&m.nivel>=p.nivel-8};
+ if(vencidoYa(m,p)||m.nivel>p.nivel+2)return false;
+ let techo=0;for(const x of MISIONES)if(x.nivel>techo&&x.nivel<=p.nivel+2&&deAqui(x)&&!vencidoYa(x,p))techo=x.nivel;
+ return m.nivel>=Math.min(p.nivel,techo)-2};
+// Al subir de nivel se retiran del tablón los avisos que se quedaron pequeños (no los que llevas) y entran otros en su lugar.
+{const avanzar=avanzarTablon;avanzarTablon=function(M,dia,listo){const res=avanzar(M,dia,listo);if(!(window.pjTablon&&window.pjTablon()))return res;
+ const fijos=["grukk",...(window.AVISOS_FIJOS||[])],libre=p=>M.activas[p.id]===undefined;
+ M.tablon=M.tablon.filter(p=>{if(!libre(p)||!MISIONES.some(m=>m.id===p.id))return true;const m=MISIONES.find(x=>x.id===p.id);
+  return fijos.includes(p.id)?m.nivel>=pjTablon().nivel-6:tablonApto(m)}); // el aviso de un jefe aguanta algo más
+ const r=rngDia(dia,3),l=MISIONES.filter(m=>!M.tablon.some(p=>p.id===m.id)&&M.activas[m.id]===undefined&&(M.enfria[m.id]||0)<=dia&&deAqui(m)&&tablonApto(m));
+ while(M.tablon.filter(libre).length<3&&l.length){const m=l.splice(Math.floor(r()*l.length),1)[0];M.tablon.push({id:m.id,desde:dia,hasta:dia+durAviso(r)});res.nuevos.push(m.id)}
+ return res}}
+// Cuando lo de esta aldea ya te queda pequeño, el tablón señala dónde hay trabajo de tu nivel.
+window.rumboTrabajo=nivel=>{if(MISIONES.some(m=>deAqui(m)&&m.nivel>=nivel-2&&m.nivel<=nivel+2))return"";
+ const n={};for(const m of MISIONES)if(m.nivel>=nivel-2&&m.nivel<=nivel+2){const a=aldeaDeNpc(m.pide);if(a&&a!==ALDEA.id&&ALDEAS[a])n[a]=(n[a]||0)+1}
+ const l=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,2).map(a=>ALDEAS[a].nombre);
+ return l.length?`Lo de aquí ya te queda pequeño. Hay encargos de tu nivel en ${l.join(" y en ")}.`:""};
 
 // T35: encargos nuevos en los Llanos, la Ribera y el Bosque (los de entrega usan materiales de monstruos; sin zona = Llanos).
 MISIONES.push(
