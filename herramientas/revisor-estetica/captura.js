@@ -1,5 +1,5 @@
 // Revisor de estética: se añade al final de una copia de index.html y dibuja láminas numeradas con lo que el juego enseña.
-// index_revisor.html#indice  -> escribe en <pre id="revIndice"> los grupos y sus nombres
+// index_revisor.html#indice  -> deja en window.REV_INDICE los grupos y sus nombres; al acabar, window.REV_LISTO
 // index_revisor.html#<grupo>.<pagina> -> dibuja esa lámina en la esquina superior izquierda
 (async()=>{
 const ANCHO=1560,ALTO=1120,espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -34,10 +34,8 @@ if(grupo==="referencia"){
  document.body.append(cv);return}
 if(grupo==="indice"){
  const o={};for(const g in G)o[g]={titulo:G[g].titulo,c:G[g].c,f:G[g].f,ids:G[g].ids()};
- const p=document.createElement("pre");p.id="revIndice";p.textContent=btoa(unescape(encodeURIComponent(JSON.stringify(o))));document.body.append(p);return}
+ window.REV_INDICE=JSON.stringify(o);return}
 const g=G[grupo],n=+pag||0;
-// sin ventana el navegador casi no da cuadros de animación: se cambian por relojes para que el combate llegue a su menú
-if(grupo==="pantallas"){window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),60)}
 if(grupo==="pantallas"){
  const q=s=>document.querySelector(s),que=g.ids()[n];if(que==="titulo"){const a=[...document.querySelectorAll("#titulo button")].find(b=>b.textContent.trim()==="Admin");if(a){let s=a;while(s){const t=s.nextElementSibling;s.remove();s=t}}return}
  try{q("#ttNueva")?.click();await espera(300);empezarPartida(migrarPJ(crearPersonaje({nombre:"Lin",raza:"humano",clase:"mago",talento:"",aspecto:{},personalidad:"",rasgos:[],azar:["vit","vit","vit"]})));
@@ -46,6 +44,8 @@ if(grupo==="pantallas"){
   if(que==="inventario")q("#dock [data-p=inventario]").click();
   if(que==="habilidades")q("#dock [data-p=habilidades]").click();
   if(que==="combate")_dbg.iniciarCombate({tipo:"mon",esp:"lobo",id:"x",x:0,y:0,n:2});
+  // la entrada al combate dura unos segundos antes de enseñar el menú
+  if(que==="combate")await espera(7000);
   if(que==="tienda")_dbg.abrirTienda(Object.keys(TIENDAS)[0]);
  }catch(e){console.log("revisor",que,e.message)}
  return}
@@ -61,4 +61,4 @@ for(let i=0;i<items.length;i++){
  x.font="13px sans-serif";x.fillStyle="#e8e2d0";x.fillText(String(items[i]).slice(0,Math.floor((W-70)/7)),cx+56,cy+21);
 }
 document.body.append(cv);
-})();
+})().then(()=>{window.REV_LISTO=1},e=>{window.REV_ERROR=String(e&&e.message||e)});
