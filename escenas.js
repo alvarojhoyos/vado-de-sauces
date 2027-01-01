@@ -1,6 +1,7 @@
 // Ventanas animadas: lo que pasa en un suceso o evento y la entrega de la tarjeta al entrar en el gremio.
 // Todo se compone con dibujos que ya existen (fondo de la zona, vecinos, criaturas y objetos); no pide arte nuevo.
-// Un suceso sin entrada en ESCENAS sale solo: los vecinos de «dicen», su objeto y las criaturas de su combate.
+// Un suceso sin entrada en ESCENAS sale solo: su objeto y las criaturas de su combate.
+// Vecinos: solo los que están allí («gente»), o quien viene andando a contarlo (s.anda). «dicen» es lo que comentan después y no cuenta.
 // El estado del juego vive dentro de index.html: lo que hace falta llega en «j» ({ap:aspecto del jugador, mon:dibujo de criatura, obj:dibujo de objeto}).
 // Entrada: gente:[ids de NPC], bichos:[[especie, cuántos]] (se ven desde el principio), aire:"nieve"|"ceniza"|"polvo"|"luces"|"velas", noche:1, corre:1.
 const ESCENAS={
@@ -9,20 +10,24 @@ const ESCENAS={
  ev_velas:{gente:["remedios","pip"],aire:"velas",noche:1},
  ev_marca:{bichos:[["contrabandista",3]],aire:"luces",noche:1},
  al_e_puerta:{aire:"nieve"},
- al_e_zorros:{bichos:[["zorro_nieve",4]],aire:"nieve"},
- al_e_hielo:{aire:"nieve"},
- ho_e_ceniza:{aire:"ceniza"},
- ho_e_rio:{bichos:[["babosa_lava",1]],aire:"ceniza"},
- mq_e_puente:{aire:"polvo"},
- mq_e_huespedes:{noche:1},
- mq_e_kaldrax:{aire:"luces",noche:1},
- os_e_medusas:{bichos:[["medusa_varada",3]],aire:"luces",noche:1},
+ al_e_zorros:{gente:["bersi","joren"],bichos:[["zorro_nieve",4]],aire:"nieve"},
+ al_e_hielo:{gente:["lua"],aire:"nieve"},
+ ho_e_rio:{gente:["greta"],bichos:[["babosa_lava",1]],aire:"ceniza"},
+ mq_e_puente:{gente:["lucio"],aire:"polvo"},
+ mq_e_huespedes:{gente:["kaldrax"],noche:1},
+ mq_e_kaldrax:{gente:["kaldrax"],aire:"luces",noche:1},
+ os_e_medusas:{gente:["omar"],bichos:[["medusa_varada",3]],aire:"luces",noche:1},
  os_e_tormenta:{aire:"polvo"},
  ps_e_cabras:{bichos:[["cabra_risco",3]],corre:1},
  ps_e_cascotes:{aire:"polvo"},
- ph_e_carrera:{aire:"polvo",corre:1},
  ph_e_yeguas:{bichos:[["cuatrero",2]]},
- ph_e_potrillo:{aire:"luces",noche:1}};
+ ph_e_potrillo:{aire:"luces",noche:1},
+ ho_e_ceniza:{gente:["ignara"],aire:"ceniza"},
+ ho_e_enviada:{gente:["tizon"]},
+ ph_e_carrera:{gente:["lino","osric"],aire:"polvo",corre:1},
+ lle_ph_yegua:{gente:["aldara","milo"]},
+ ps_e_queso:{gente:["tome","vera","fermin"]},
+ au_e_subasta:{gente:["leocadia"]}};
 const ESC_W=640,ESC_H=300;
 
 // Dibuja en bucle mientras el lienzo siga en la ventana. cuadro(x, segundos)
@@ -47,7 +52,7 @@ const objetoSuceso=(s,j)=>{try{return ARTE["obj_"+s.id]||j.obj({tipo:s.tipo,v:0}
 // Monta la escena de un suceso en el lienzo de la ventana abierta. fin: nada al empezar; tras elegir, {combate:[especie,n]} o {bien:1}.
 function escenaSuceso(s,j,fin){const cv=document.querySelector("#modal canvas.escena");if(!cv)return;
  const D=ESCENAS[s.id]||{},yo=spritePJ(j.ap,"der",0),yo1=spritePJ(j.ap,"der",1);
- const gente=(D.gente||Object.keys(s.dicen||{})).filter(id=>NPCS[id]).slice(0,3).map(id=>[0,1].map(k=>spritePJ(NPCS[id].a,"izq",k)));
+ const gente=(D.gente||(s.anda||[]).slice(0,1)).filter(id=>NPCS[id]).slice(0,3).map(id=>[0,1].map(k=>spritePJ(NPCS[id].a,"izq",k)));
  const combate=fin&&fin.combate,especies=combate?[combate]:D.bichos||s.op.map(o=>o[1].combate).filter(Boolean).slice(0,1);
  const bichos=especies.flatMap(([esp,n])=>Array.from({length:Math.min(n||1,4)},()=>[0,1].map(k=>j.mon(esp,k,1))));
  const obj=objetoSuceso(s,j),suelo=ESC_H-28;
