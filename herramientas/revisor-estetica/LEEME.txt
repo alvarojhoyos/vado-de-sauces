@@ -8,5 +8,5 @@ Abre RevisorEstetica.exe.
    Marca «Arreglar» o «Dejar así», pulsa «Copiar mi decisión» y pégasela a Claude.
 
 Funciona a la vez que el Taller: ninguno espera al otro.
-No cambia nada del juego. Si una lámina no ha cambiado desde la última vez, no gasta.
+No cambia nada del juego. Solo pregunta por lo nuevo o cambiado desde la última vez: lo demás no gasta.
 Para a los 90 % del límite semanal de Codex, para dejarle sitio al Taller.
