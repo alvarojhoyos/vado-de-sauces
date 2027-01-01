@@ -99,18 +99,18 @@ function escenaSuceso(s,j,fin){const cv=document.querySelector("#modal canvas.es
  animarLienzo(cv,(x,t)=>{
   fondoSuceso(x,s.mapa);const entra=escSuave(t/1.4);
   if(D.noche){x.fillStyle="rgba(10,16,55,.45)";x.fillRect(0,0,ESC_W,ESC_H)}
-  if(obj){const e=Math.min(2,130/obj.height,190/obj.width),w=obj.width*e,h=obj.height*e;x.drawImage(obj,ESC_W*.42-w/2,suelo-h-30,w,h)}
+  if(obj){const e=Math.min(2,130/obj.height,190/obj.width),w=obj.width*e,h=obj.height*e;pintaFino(x,obj,ESC_W*.42-w/2,suelo-h-30,w,h)}
   // tú, por la izquierda
   {const andando=entra<1,img=andando&&Math.floor(t*7)%2?yo1:yo,salto=fin&&fin.bien?Math.abs(Math.sin(t*5))*8*Math.max(0,1-t/3):0;
-   const px=-90+entra*130;sombra(x,px+48,suelo,30);x.drawImage(img,px,suelo-img.height*1.5-salto,img.width*1.5,img.height*1.5)}
+   const px=-90+entra*130;sombra(x,px+48,suelo,30);pintaFino(x,img,px,suelo-img.height*1.5-salto,img.width*1.5,img.height*1.5)}
   gente.forEach((l,i)=>{const andando=entra<1,img=l[andando&&Math.floor(t*7+i)%2?1:0],salto=fin&&fin.bien?Math.abs(Math.sin(t*5+i+1))*8*Math.max(0,1-t/3):0;
    const px=ESC_W+i*40-entra*(ESC_W-170-i*62),y=suelo-(i%2)*14,resp=andando?0:Math.round(Math.sin(t*2.2+i*2));
-   sombra(x,px+40,y,28);x.drawImage(img,px,y-img.height*1.4-salto+resp,img.width*1.4,img.height*1.4)});
+   sombra(x,px+40,y,28);pintaFino(x,img,px,y-img.height*1.4-salto+resp,img.width*1.4,img.height*1.4)});
   bichos.forEach((l,i)=>{const img=l[Math.floor(t*4+i)%2];if(!img)return;const e=Math.min(1.6,120/img.height);
    let px=ESC_W*.55+i*58-(bichos.length-1)*20,y=suelo-22-(i%2)*18,salto=D.corre?Math.abs(Math.sin(t*6+i*1.7))*16:Math.abs(Math.sin(t*2.5+i*1.7))*4;
    if(D.corre)px+=Math.sin(t*1.4+i*2)*60;
    if(combate){const g=Math.max(0,Math.sin(t*4-i*.8));px-=escSuave(t)*70+g*g*26}
-   px+=(1-entra)*260;sombra(x,px+img.width*e/2,y,img.width*e*.32);x.drawImage(img,px,y-img.height*e-salto,img.width*e,img.height*e)});
+   px+=(1-entra)*260;sombra(x,px+img.width*e/2,y,img.width*e*.32);pintaFino(x,img,px,y-img.height*e-salto,img.width*e,img.height*e)});
   if(D.aire)aire(x,D.aire,t);
   if(combate&&t<.5){x.fillStyle=`rgba(200,40,30,${.45*(1-t*2)})`;x.fillRect(0,0,ESC_W,ESC_H)}
   if(t<.4){x.fillStyle=`rgba(0,0,0,${1-t/.4})`;x.fillRect(0,0,ESC_W,ESC_H)}})}
@@ -134,7 +134,7 @@ function escenaTarjeta(recepcion,j){const cv=document.querySelector("#modal canv
   // pared de tablas y mostrador
   for(let i=0;i<W;i+=40){x.fillStyle=i%80?"#3b2a1c":"#443020";x.fillRect(i,0,40,H)}
   [70,W-110].forEach((px,i)=>{const b=.75+.25*Math.sin(t*9+i*3);x.fillStyle=`rgba(255,170,60,${.16*b})`;x.beginPath();x.arc(px+20,70,60,0,7);x.fill();x.fillStyle="#2a1a10";x.fillRect(px+16,74,8,26);x.fillStyle="#ffb040";x.fillRect(px+14,58-b*6,12,18+b*4);x.fillStyle="#ffe890";x.fillRect(px+17,64,6,10)});
-  const resp=Math.round(Math.sin(t*2.2));x.drawImage(quien,W/2-quien.width*1.5,205-quien.height*2.6+resp,quien.width*3,quien.height*3);
+  const resp=Math.round(Math.sin(t*2.2));pintaFino(x,quien,W/2-quien.width*1.5,205-quien.height*2.6+resp,quien.width*3,quien.height*3);
   x.fillStyle="#8a6034";x.fillRect(0,195,W,26);x.fillStyle="#5a3c20";x.fillRect(0,221,W,H-221);x.fillStyle="#b88a50";x.fillRect(0,195,W,4);for(let i=30;i<W;i+=110){x.fillStyle="#4a3018";x.fillRect(i,235,70,H-250)}
   const desliza=escSuave((t-.4)/.9),sube=escSuave((t-1.5)/.8),sello=Math.max(0,Math.min(1,(t-2.7)/.22));
   if(t>.4){const golpe=t>2.9&&t<3.15?Math.sin(t*90)*5:0;x.save();x.translate(W/2+golpe,208+(H/2-208)*sube);

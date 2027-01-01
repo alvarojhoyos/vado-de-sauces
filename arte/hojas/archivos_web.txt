@@ -87,6 +87,15 @@ arte/hojas/tarde_5.png
 arte/hojas/tarde_6.png
 arte/hojas/fino_0.png
 arte/hojas/fino_1.png
+arte/hojas/fino_2.png
+arte/hojas/fino_3.png
+arte/hojas/fino_4.png
+arte/hojas/fino_5.png
+arte/hojas/fino_6.png
+arte/hojas/fino_7.png
+arte/hojas/fino_8.png
+arte/hojas/fino_9.png
+arte/hojas/fino_10.png
 arte/hojas/pj_1.png
 arte/hojas/gestos_pj_1.png
 arte/hojas/pj_2.png

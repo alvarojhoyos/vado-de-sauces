@@ -1,18 +1,57 @@
-"""Hace los dibujos finos (<nombre>_hd.png, el doble de píxeles) de criaturas que ya están en el juego, desde el original grande del Taller.
+"""Trae los dibujos finos (<nombre>_hd.png, el doble de píxeles) de criaturas, vecinos, retratos y objetos.
 Uso, desde la raíz del repo (necesita Pillow, numpy y scipy):
+  python3 herramientas/dibujo_fino.py --taller <carpeta>
+    Lo normal. La carpeta es lo que recorta el Taller (TallerSprites.exe --recortar, o su carpeta «dibujos»): trae cada _hd
+    cuyo PNG normal es el mismo, píxel a píxel, que el del juego.
   python3 herramientas/dibujo_fino.py <carpeta con los originales> [especie ...]
+    Solo criaturas cuyo PNG normal no salió del Taller actual: busca dónde cae el original sobre él.
+Cada fino guarda la huella de su PNG normal: si el normal cambia, hacer_atlas.py retira el fino.
 Cada figura cae justo donde está en el PNG normal, así que el juego no cambia ninguna medida.
 No escribe el fino si el original ya no es el del juego (otra silueta) o si apenas se notaría.
 También apunta los finos en arte/lista.js. Después hay que pasar hacer_atlas.py."""
-import re, sys
+import hashlib, re, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 from scipy import ndimage
 
 MON = Path(__file__).resolve().parent.parent / "arte" / "monstruos"
 IGUAL = 0.80   # parecido mínimo de la silueta con la del PNG normal (1 = idéntica)
 GANA = 0.26    # diferencia mínima con el normal agrandado para que valga la pena
+
+
+def huella(im):
+    return hashlib.md5(im.convert("RGBA").tobytes()).hexdigest()
+
+
+def guardar(im, ruta):
+    """Escribe el fino con la huella de su PNG normal."""
+    t = PngInfo(); t.add_text("normal", huella(Image.open(ruta.with_name(ruta.name.replace("_hd.png", ".png")))))
+    im.save(ruta, optimize=True, pnginfo=t)
+
+
+def apuntar():
+    """Añade a lista.js los finos que falten."""
+    lista = MON.parent / "lista.js"; t = lista.read_text(encoding="utf-8"); puestos = set(re.findall(r'"([^"]+)"', t))
+    nuevos = [r for r in sorted(f"{p.parent.name}/{p.name}" for p in MON.parent.glob("*/*_hd.png")) if r not in puestos]
+    if nuevos:
+        i = t.rindex("]"); lista.write_text(t[:i].rstrip().rstrip(",") + ",\n" + "".join(f' "{r}",\n' for r in nuevos) + t[i:], encoding="utf-8")
+    return len(nuevos)
+
+
+def del_taller(carpeta, gana=0.13):
+    """Trae los _hd cuyo normal es idéntico al del juego y se notan. Las vistas de un vecino y las expresiones de un retrato van siempre."""
+    n = 0
+    for p in sorted(Path(carpeta).rglob("*_hd.png")):
+        normal = p.with_name(p.name.replace("_hd.png", ".png")); d = MON.parent / p.parent.name / normal.name
+        if p.parent.name not in ("monstruos", "npcs", "retratos", "objetos") or not normal.exists() or not d.exists(): continue
+        a, f = Image.open(d).convert("RGBA"), Image.open(p).convert("RGBA")
+        if huella(a) != huella(Image.open(normal)) or f.size != (a.width * 2, a.height * 2): continue
+        g, o = np.asarray(a.resize(f.size, 0)).astype(float), np.asarray(f).astype(float); amb = (g[..., 3] > 127) & (o[..., 3] > 127)
+        if p.parent.name in ("monstruos", "objetos") and np.abs(g[amb, :3] - o[amb, :3]).mean() / g[amb, :3].std() < gana: continue
+        guardar(f, d.with_name(p.name)); n += 1
+    return n
 
 
 def figuras(a, n):
@@ -97,6 +136,8 @@ def especie(esp, original):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--taller":
+        print(del_taller(sys.argv[2]), "dibujos finos;", apuntar(), "nuevos en lista.js"); sys.exit()
     orig = {re.sub(r"_(frente|lado)_0$", "", p.stem): p for p in sorted(Path(sys.argv[1]).rglob("*.png"))}
     quiero = sys.argv[2:] or sorted(orig)
     hechos = 0
@@ -104,9 +145,5 @@ if __name__ == "__main__":
         r = especie(e, orig[e]); vale = all(o is not None and u >= IGUAL for _, o, u, _ in r) and max(d for *_, d in r) >= GANA  # las dos posturas o ninguna
         for p, o, igual, dif in r:
             print(f"{'fino ' if vale else 'FUERA'} {p.stem} silueta {igual:.2f} ganancia {dif:.2f}")
-            if vale: Image.fromarray(o).save(p.with_name(p.stem + "_hd.png"), optimize=True); hechos += 1
-    lista = MON.parent / "lista.js"; t = lista.read_text(encoding="utf-8"); puestos = set(re.findall(r'"([^"]+)"', t))
-    nuevos = [r for r in sorted("monstruos/" + p.name for p in MON.glob("*_hd.png")) if r not in puestos]
-    if nuevos:
-        i = t.rindex("]"); lista.write_text(t[:i].rstrip().rstrip(",") + ",\n" + "".join(f' "{r}",\n' for r in nuevos) + t[i:], encoding="utf-8")
-    print(hechos, "dibujos finos;", len(nuevos), "nuevos en lista.js")
+            if vale: guardar(Image.fromarray(o), p.with_name(p.stem + "_hd.png")); hechos += 1
+    print(hechos, "dibujos finos;", apuntar(), "nuevos en lista.js")
