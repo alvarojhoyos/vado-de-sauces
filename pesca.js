@@ -293,12 +293,12 @@ const PescaMotor=(()=>{
   else{if(bien){dd=-1.6;dn=4*F;df=-18}else{dd=.5;dn=h==="descansa"?4*F:26*F;df=-6}}
   if(p.m==="corredor"&&h==="tira"){if(bien)df-=8;else dd+=.8}
   if(p.m==="acorazado"&&dd<0&&C.fuerza>50)dd*=.4;
-  if(!bien&&dn>0)dn*=C.lleva-C.tarda<.65-.06*p.r?.3:1+.18*p.r; // acaba de cambiar: hay un instante para reaccionar
+  if(!bien&&dn>0)dn*=C.lleva-C.tarda<.65-.06*p.r?.3:1.1+.18*p.r; // acaba de cambiar: hay un instante para reaccionar
   // Si pasa el momento sin el botón que toca, el pez lo aprovecha: se lleva sedal, se repone o tensa más.
-  if(!bien&&C.lleva-C.tarda>1.3){if(h==="descansa")df+=10;else{dd+=.6;df+=5;dn+=8*F}}
+  if(!bien&&C.lleva-C.tarda>1.2){if(h==="descansa")df+=10;else{dd+=.6;df+=5;dn+=10*F}}
   // La rapidez cuenta: se juzga solo la primera pulsación tras cada gesto (aporrear botones no vale).
   C.premio=Math.max(0,C.premio-dt);C.susto=Math.max(0,C.susto-dt);
-  if(!C.juzgado&&acc!==C.antes&&acc){C.juzgado=1;C.gestos++;if(!bien)C.susto=.4;else if(C.lleva-C.tarda<=PESCA_RAPIDO){C.rapidos++;C.premio=.6;C.fuerza=Math.max(0,C.fuerza-7);C.tension=Math.max(8,C.tension-6)}else if(C.lleva-C.tarda<=PESCA_RAPIDO*1.6){C.premio=.25;C.fuerza=Math.max(0,C.fuerza-3)}}
+  if(!C.juzgado&&acc!==C.antes&&acc){C.juzgado=1;C.gestos++;if(!bien){C.susto=.4;C.tension+=2}else if(C.lleva-C.tarda<=PESCA_RAPIDO){C.rapidos++;C.premio=.6;C.fuerza=Math.max(0,C.fuerza-7);C.tension=Math.max(8,C.tension-6)}else if(C.lleva-C.tarda<=PESCA_RAPIDO*1.6){C.premio=.25;C.fuerza=Math.max(0,C.fuerza-3)}}
   C.antes=acc;
   const s=dt/1.4,antes=C.tension;
   C.dist=Math.max(0,C.dist+dd*s);C.tension+=dn*s;C.fuerza=tope(C.fuerza+df*s,0,100);
