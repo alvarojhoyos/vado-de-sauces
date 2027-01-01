@@ -86,13 +86,17 @@ class Revisor : Form {
         var tRevisar = new TabPage("Revisar"); tRevisar.Controls.AddRange(new Control[] { intro, bTraer, ayuda, lista, bRevisar, bParar, lm, modelo, limite, registro });
         tInforme = new TabPage("Informe"); informe = new PanelInforme(Salida);
         informe.Contado = n => tInforme.Text = "Informe (" + n + ")"; tInforme.Controls.Add(informe);
-        var pestanas = new TabControl { Dock = DockStyle.Fill }; pestanas.TabPages.Add(tRevisar); pestanas.TabPages.Add(tInforme); Controls.Add(pestanas);
+        var pestanas = new TabControl { Dock = DockStyle.Fill }; pestanas.TabPages.Add(tRevisar); pestanas.TabPages.Add(tInforme);
+        var tAntes = new TabPage("Antes y después"); var comparar = new PanelComparar(Base, Juego, Salida); tAntes.Controls.Add(comparar); pestanas.TabPages.Add(tAntes);
+        pestanas.SelectedIndexChanged += (s, e) => { if (pestanas.SelectedTab == tAntes) comparar.Cargar(); };
+        Controls.Add(pestanas);
         Ocupado(false);
         Shown += (s, e) => {
             informe.Cargar();
             LeerIndice(); int r = Array.IndexOf(args, "--revisar"); var ids = r >= 0 && r + 1 < args.Length ? args[r + 1].Split(',') : null;
             if (args.Contains("--traer") || args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--traer")) Traer(); else if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains("todo") || ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna"); } });
-            else if (grupos.Count == 0 && File.Exists(Path.Combine(Juego, "index.html"))) { Decir("El juego ya está descargado."); EnHilo(Preparar); }
+            // una lista hecha por una versión anterior no trae los tamaños del juego: se rehace (no gasta)
+            else if (File.Exists(Path.Combine(Juego, "index.html")) && (grupos.Count == 0 || !File.ReadAllText(Path.Combine(Juego, "revisor-indice.json")).Contains("\"juego\""))) { Decir("El juego ya está descargado."); EnHilo(Preparar); }
             else if (grupos.Count == 0) Decir("Empieza por «Traer el juego actual».");
         };
         FormClosing += (s, e) => { parar = true; if (codex != null) codex.Cortar(); };
@@ -144,7 +148,7 @@ class Revisor : Form {
         using (var nav = new Navegador()) { nav.Abrir(Url("indice"), 1600, 1200, () => parar); indice = nav.Valor("window.REV_INDICE||''"); }
         if (indice == "") throw new Exception("El juego no contestó. Vuelve a pulsar «Traer el juego actual».");
         File.WriteAllText(Path.Combine(Juego, "revisor-indice.json"), indice, new UTF8Encoding(false));
-        Ui(LeerIndice);
+        Ui(LeerIndice); Ui(informe.Cargar);
         Decir("Listo. Marca qué quieres revisar.");
     }
 

@@ -9,7 +9,7 @@ using System.Text;
 using System.Windows.Forms;
 using Dic = System.Collections.Generic.Dictionary<string, object>;
 
-class Hallazgo { public string Id, Lamina, Grupo, Cosa, Que, Gravedad, Problema, Recomendacion, Huella = ""; public Rectangle Celda; }
+class Hallazgo { public string Id, Lamina, Grupo, Cosa, Que, Gravedad, Problema, Recomendacion, Huella = ""; public Rectangle Celda; public double Juego; }
 
 class PanelInforme : UserControl {
     const int ANCHO = 1560, ALTO = 1120;
@@ -19,7 +19,7 @@ class PanelInforme : UserControl {
     readonly TextBox texto = new TextBox { Dock = DockStyle.Bottom, Height = 150, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
     readonly ComboBox ver = new ComboBox { Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
     readonly Label cuenta = new Label { AutoSize = true, Margin = new Padding(8, 9, 3, 3) };
-    Dic decisiones = new Dic(); List<Hallazgo> todos = new List<Hallazgo>(); Bitmap imagen; Rectangle corte;
+    Dic decisiones = new Dic(); List<Hallazgo> todos = new List<Hallazgo>(); Bitmap imagen; Rectangle corte; double real;
     readonly HashSet<string> marcadas = new HashSet<string>(); bool llenando;
     public Action<int> Contado = n => { };
 
@@ -44,6 +44,13 @@ class PanelInforme : UserControl {
             int w = (int)(corte.Width * k), h = (int)(corte.Height * k);
             e.Graphics.InterpolationMode = k >= 1 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
             e.Graphics.DrawImage(imagen, new Rectangle((foto.Width - w) / 2, (foto.Height - h) / 2, w, h), corte, GraphicsUnit.Pixel);
+            if (real <= 0) return;
+            // esquina: la misma cosa al tamaño con que se ve en el juego
+            var trozo = new Rectangle(corte.X + 3, corte.Y + 30, corte.Width - 6, corte.Height - 33);
+            var en = new Rectangle(foto.Width - (int)(trozo.Width * real) - 6, 6, (int)(trozo.Width * real), (int)(trozo.Height * real));
+            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBilinear; e.Graphics.DrawImage(imagen, en, trozo, GraphicsUnit.Pixel);
+            e.Graphics.DrawRectangle(Pens.Gold, en);
+            e.Graphics.DrawString("En el juego", Font, Brushes.White, en.X + 3, en.Y + 3);
         };
     }
     static Button B(string t, Action a) { var b = new Button { Text = t, AutoSize = true, Height = 30 }; b.Click += (s, e) => a(); return b; }
@@ -54,7 +61,7 @@ class PanelInforme : UserControl {
     public void Cargar() {
         var f = Path.Combine(salida, "resultados.json"); var fd = Path.Combine(salida, "decisiones.json");
         if (File.Exists(fd)) decisiones = (Dic)Codex.J.DeserializeObject(File.ReadAllText(fd, Encoding.UTF8));
-        var l = new List<Hallazgo>();
+        var l = new List<Hallazgo>(); var tam = Tamanos(); double zoom = Zoom();
         if (File.Exists(f)) foreach (var k in (Dic)Codex.J.DeserializeObject(File.ReadAllText(f, Encoding.UTF8))) {
             var d = (Dic)k.Value; int c = Convert.ToInt32(d["c"]), fi = Convert.ToInt32(d["f"]), lam = Convert.ToInt32(d["lamina"]);
             object hs; var huellas = d.TryGetValue("huellas", out hs) ? ((System.Collections.IEnumerable)hs).Cast<object>().ToArray() : null;
@@ -68,6 +75,7 @@ class PanelInforme : UserControl {
                     Celda = pantalla ? Rectangle.Empty : new Rectangle(i % c * (ANCHO / c), i / c * (ALTO / fi), ANCHO / c, ALTO / fi) });
             }
         }
+        foreach (var h in l) { double v; if (tam.TryGetValue(h.Grupo + "|" + h.Cosa, out v)) h.Juego = v * zoom; }
         todos = l.OrderBy(x => Peso(x.Gravedad)).ThenBy(x => x.Grupo).ThenBy(x => x.Lamina).ToList();
         // las decisiones de antes se atan al dibujo que se vio
         bool nuevas = false;
@@ -78,6 +86,17 @@ class PanelInforme : UserControl {
     void Guardar() { Directory.CreateDirectory(salida); File.WriteAllText(Path.Combine(salida, "decisiones.json"), Codex.J.Serialize(decisiones), new UTF8Encoding(false)); }
 
     // una decisión vale mientras el dibujo no cambie
+    // la escala del mapa que elige el juego para esta pantalla (juego.js, ajustarTamano)
+    public static double Zoom() { var a = Screen.PrimaryScreen.WorkingArea; return Math.Max(1, Math.Min(4, Math.Floor(Math.Min(a.Width / 480.0, (a.Height - 100) / 260.0) * 2) / 2)); }
+    Dictionary<string, double> Tamanos() {
+        var t = new Dictionary<string, double>(); var f = Path.Combine(salida, "..", "juego", "revisor-indice.json"); if (!File.Exists(f)) return t;
+        foreach (var k in (Dic)Codex.J.DeserializeObject(File.ReadAllText(f, Encoding.UTF8))) {
+            var g = (Dic)k.Value; object j; if (!g.TryGetValue("juego", out j)) continue;
+            var ids = (object[])g["ids"]; var v = (object[])j;
+            for (int i = 0; i < ids.Length && i < v.Length; i++) t[g["titulo"] + "|" + ids[i]] = Convert.ToDouble(v[i]);
+        }
+        return t;
+    }
     string Decision(Hallazgo h) {
         object v, w; if (!decisiones.TryGetValue(h.Id, out v)) return "";
         if (h.Huella != "" && decisiones.TryGetValue("huella:" + h.Id, out w) && Convert.ToString(w) != h.Huella) return "";
@@ -102,7 +121,7 @@ class PanelInforme : UserControl {
         marcadas.IntersectWith(aqui);
         lista.EndUpdate(); llenando = false;
         if (lista.Items.Count > 0 && lista.SelectedItems.Count == 0) lista.Items[0].Selected = true;
-        if (lista.Items.Count == 0) { imagen = null; foto.Invalidate(); texto.Text = todos.Count == 0 ? "Todavía no hay nada que mirar." : "Nada en esta vista."; }
+        if (lista.Items.Count == 0) { real = 0; imagen = null; foto.Invalidate(); texto.Text = todos.Count == 0 ? "Todavía no hay nada que mirar." : "Nada en esta vista."; }
         int pendientes = todos.Count(h => Decision(h) != "dejar");
         cuenta.Text = pendientes + " pendientes, " + todos.Count(h => Decision(h) == "arreglar") + " para arreglar, " + (todos.Count - pendientes) + " aprobadas";
         Contado(pendientes);
@@ -111,6 +130,7 @@ class PanelInforme : UserControl {
     void Mostrar() {
         if (lista.SelectedItems.Count == 0) return;
         var h = (Hallazgo)lista.SelectedItems[0].Tag; var f = Path.Combine(salida, "laminas", h.Lamina + ".png");
+        real = h.Juego;
         if (imagen != null) { imagen.Dispose(); imagen = null; }
         // se lee a memoria para no dejar el archivo bloqueado mientras la revisión lo rehace
         if (File.Exists(f)) using (var m = new MemoryStream(File.ReadAllBytes(f))) using (var b = new Bitmap(m)) imagen = new Bitmap(b);

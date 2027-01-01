@@ -7,6 +7,8 @@ Abre RevisorEstetica.exe.
 4. Pestaña «Informe»: eliges cada cosa de la lista y ves su imagen y la recomendación.
    Marca las casillas que quieras y pulsa «Aprobar» (desaparecen hasta que cambie su dibujo; se ven en «Ver: Aprobado»)
    o «Arreglar». «Copiar mi decisión» sirve para pegársela a Claude.
+5. Pestaña «Antes y después»: el dibujo que hay en el juego al lado del nuevo del Taller. Pulsa sobre el que te quedas.
+   Los «después» aceptados quedan en revision\aceptados.txt.
 
 Funciona a la vez que el Taller: ninguno espera al otro.
 No cambia nada del juego. Solo pregunta por lo nuevo o cambiado desde la última vez: lo demás no gasta.
