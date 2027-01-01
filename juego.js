@@ -24,7 +24,7 @@ let PROBADOR=null; // Admin abierto (admin.js): no se guarda nada y el mundo y e
 let TITULO=false; // pantalla de título abierta: el juego queda en pausa detrás
 // Arte al doble: lo dibujado a 64 px (esc 2) va tal cual; lo viejo de 32 px se amplía x2.
 const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
-const dib=(c,img,x,y)=>c.drawImage(img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
+const dib=(c,img,x,y)=>pintaFino(c,img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
 
 // ---------- preparar mapas (fondo pintado una vez, 3 cuadros de agua) ----------
 const CACHE={};
@@ -35,7 +35,8 @@ function objArte(o){
  let a;
  if(o.tipo==="casa")a=casa(o.w,o.h,o.estilo);else if(o.tipo==="arbol")a=arbol(o.v||0);else if(o.tipo==="pino")a=pino();else if(o.tipo==="sauce")a=sauce();
  else if(o.tipo==="flores_obj")a=PROP.flores();else if(o.tipo==="tablon_int")a=PROP.tablon();else if(o.tipo==="mostrador")a=PROP.mostrador(o.w||3);else a=PROP[tp]();
- return CACHE[k]={img:lienzo(a.px),ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego,png:a.png}}
+ const img=lienzo(a.px),de=a.px.png;if(de&&de.width===img.width)finoDe(img,()=>de.hd);
+ return CACHE[k]={img,ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego,png:a.png}}
 function solidosDe(o){
  if(o.tipo==="sauce")return huellaSauce(o);
  if(o.solido)return o.solido;{const h=huellaObj(o,objArte);if(h)return h} // por dónde se pisa = lo que se ve
@@ -87,11 +88,9 @@ function pintarMapa(id,m){
 
 // ---------- entidades ----------
 let mapa,cam={x:0,y:0},ents=[],jugador,ruta=[],teclas={},bloqueo=null,ultimoT=0,reloj=0,frAgua=0;
-const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n){const im=izq?espejo(n,ARTE[n]):ARTE[n],g=n+"_hd";if(ARTE[g]&&!im.hd)im.hd=izq?espejo(g,ARTE[g]):ARTE[g];return im}const c=(ESPECIES[esp]||{}).como;if(c)return sprMonstruo(c,f,izq); // sin dibujo propio todavía: usa el de otra especie
+const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n){return izq?espejo(n,ARTE[n]):ARTE[n]}const c=(ESPECIES[esp]||{}).como;if(c)return sprMonstruo(c,f,izq); // sin dibujo propio todavía: usa el de otra especie
  return SPR._vacio=SPR._vacio||document.createElement("canvas")} // su PNG aún está bajando: se ve en cuanto llega
 // Animación en su sitio (jefes quietos): si hay <esp>_quieto_0, _1, ... en el arte, los pasa en bucle a 6 cuadros por segundo.
-// Dibujo fino (<nombre>_hd.png): el mismo dibujo con el doble o el triple de píxeles. Las medidas del juego siguen saliendo del normal; solo cambia lo que se pinta.
-function pintaFino(x,im,...m){if(!im.hd)return x.drawImage(im,...m);const s=x.imageSmoothingEnabled;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(im.hd,...m);x.imageSmoothingEnabled=s}
 function sprQuieto(e){if(typeof ARTE==="undefined"||!ARTE[e.esp+"_quieto_0"])return null;let n=0;while(ARTE[`${e.esp}_quieto_${n}`])n++; // se cuenta cada vez: los cuadros pueden llegar sueltos
  const k=`${e.esp}_quieto_${Math.floor((e.q||0)*6)%n}`;return e.izq?espejo(k,ARTE[k]):ARTE[k]}
 const acompana=id=>!!(enGrupo(id)||(E.escolta&&E.escolta.id===id)); // va contigo: compañero (T08) o persona escoltada (T31)
@@ -141,8 +140,10 @@ function visitaBuscar(){
   if([...s.anda,...Object.keys(NPCS).filter(n=>!s.anda.includes(n))].some(npc=>visitaVenir({s,npc})))return;
   andados.add(s.id);novedadAnota(histH(),E.min);abrirSuceso(s);return} // nadie puede llegar hasta ti: se cuenta sin paseo
  const h=fecha(E.min).h,V=E.visitas||{};if(h<VISITA.horas[0]||h>=VISITA.horas[1]||V.ult!=null&&E.min-V.ult<VISITA.pausa)return;
- for(const c of visitasPendientes(E,S,ALDEA.id,mjMio)){
-  const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id)||!c.h&&!novedadLibre(histH(),E.min))continue;
+ // El compañero de tu historia, si aún no te lo ha propuesto.
+ const yo=(ALDEAS[E.aldea]||ALDEA).companeroHistoria,compa=porHistoria(yo)&&quiereVenir(yo)&&(E.grupoPropuso||{})[yo]===undefined?[{k:"compa",npc:yo}]:[];
+ for(const c of[...compa,...visitasPendientes(E,S,ALDEA.id,mjMio)]){
+  const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id)||!c.h&&c.k!=="compa"&&!novedadLibre(histH(),E.min))continue;
   if(c.h){const b=HISTORIAS.find(x=>x.id===c.h);if(b.usaEnc&&encargosVivos().length>=HIST.maxEnc||mjHistOcupada(c.h))continue}
   if(visitaVenir(c))return}}
 // Pone en camino hacia ti a c.npc. Devuelve si ha podido.
@@ -162,6 +163,7 @@ function visitaEntregar(){const v=visita,{e,c}=v;v.fase="vuelve";e.ruta=[];e.vis
  const dx=Math.sign(e.x-jugador.x),dy=Math.sign(e.y-jugador.y);jugador.dir=dx>0?"der":dx<0?"izq":dy<0?"arriba":"abajo";
  if(c.h){if(!abrirHist(c.h,1))visitaSoltar();return}
  if(c.s){abrirSuceso(c.s,null,c.s.anda.includes(c.npc)?"":`${conocido(c.npc)?nombreCorto(c.npc):"Alguien del lugar"} viene a buscarte y te lleva a verlo.`);return}
+ if(c.k==="compa"){hablar(e,1);if(!charla)return;charla.hilo={pasos:0,dichos:{},vuelta:0,rama:""};charlaMenu(c.npc);proponeCompania(c.npc,1);return}
  V[c.k]=1;novedadAnota(histH(),E.min);if(c.ev){const r=(histH().eventos||{})[c.ev];if(r)r.visto=1} // ya te lo han contado
  hablar(e,1);if(!charla)return;charla.hilo={pasos:0,dichos:{},vuelta:0,rama:""};charlaMenu(c.npc);charla.saludo=genSal(c.texto);linea(c.npc,charla.saludo);charla.gesto={g:c.gesto,t0:performance.now()};guardar()}
 function visitaTick(dt){
@@ -550,6 +552,7 @@ function dibujar(){
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
+ const subiendo=subidaNivel(E.pj,reloj,!bloqueo&&!TITULO&&!document.querySelector(".cine"));pintaSubida(ctx,subiendo,"suelo",jx+16-cam.x,jy+30-cam.y);
  const tiempo=climaAqui(E);climaSuelo(ctx,mapa,tiempo,W,H,cam,reloj); // lo que el tiempo deja en el suelo (clima.js)
  const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{const cd=window.cofreDibujo&&cofreDibujo(E,E.mapa,o);if(cd)a=objArte({...o,tipo:cd});
   (window.ambiente||((c,q,r,x,y)=>dib(c,r.img,x,y)))(ctx,o,a,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y,reloj);
@@ -563,7 +566,7 @@ function dibujar(){
   else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):e.tipo==="vecino"?e.a:NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
-   lista.push({y:y/T,z:1,d:()=>{if(e.recibe)luzDon(x+16-cam.x,y+14-cam.y,e.recibe);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
+   lista.push({y:y/T,z:1,d:()=>{if(e.recibe)luzDon(x+16-cam.x,y+14-cam.y,e.recibe);if(e===jugador)pintaSubida(ctx,subiendo,"detras",x+16-cam.x,y+30-cam.y);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e===jugador)pintaSubida(ctx,subiendo,"delante",x+16-cam.x,y+30-cam.y);if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
  {const sc=antesDelRito()&&sauceAqui(),pu=sc?{x:sc.x,y:sc.y-3}:E.guia&&E.mapa===ALDEA.centro&&mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
@@ -576,7 +579,7 @@ function dibujar(){
  if(os>0){lctx.globalCompositeOperation="source-over";lctx.clearRect(0,0,W,H);lctx.fillStyle=`rgba(${mapa.tinte||"12,16,42"},${os*(raza.vista||1)})`;lctx.fillRect(0,0,W,H);
   lctx.globalCompositeOperation="destination-out";
   const fl=1+Math.sin(reloj*9)*.04;
-  [...mapa.luces,[jx+16,jy+12,raza.radio||46],...tironLuces()].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
+  [...mapa.luces,[jx+16,jy+12,raza.radio||46],...tironLuces(),...(subiendo?[[jx+16,jy+12,70*subiendo.entra*subiendo.fin+1]]:[])].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
   ctx.drawImage(luzCv,0,0,W,H);
   ctx.globalCompositeOperation="lighter";mapa.luces.forEach(([x,y,r])=>{const g=ctx.createRadialGradient(x-cam.x,y-cam.y,1,x-cam.x,y-cam.y,r*.6);g.addColorStop(0,`rgba(255,170,60,${os*.35})`);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(x-cam.x-r,y-cam.y-r,r*2,r*2)});ctx.globalCompositeOperation="source-over"}
  climaAire(ctx,mapa,tiempo,W,H,cam,reloj); // lluvia, nieve, niebla… (clima.js)
@@ -587,7 +590,7 @@ function dibujar(){
   for(let i=0;i<4;i++){const t=(reloj*.6+i/4+o.x*.37)%1,k=Math.round(Math.sin(t*Math.PI)*4),x=Math.round(bx-15+(i*11+o.y*5)%30),y=Math.round(by+12-t*30);ctx.fillStyle="#f2fdff";ctx.fillRect(x-k,y,k*2+1,1);ctx.fillRect(x,y-k,1,k*2+1)}});
  // fuego animado
  mapa.dibujables.forEach(({o,a})=>{if(!a.fuego)return;const x=o.x*T+a.ox+a.fuego[0]-cam.x,y=o.y*T+a.oy+a.fuego[1]-cam.y;for(let i=0;i<6;i++){const h=4+((reloj*12+i*3)%6);ctx.fillStyle=i%2?"#f6b04a":"#e0602a";ctx.fillRect(x-9+i*3,y-h,2,h)}});
- if(window.pintaSubidaNivel)pintaSubidaNivel(ctx,E.pj,reloj,jx+16-cam.x,jy+30-cam.y,!bloqueo&&!TITULO&&!document.querySelector(".cine"));
+ pintaSubida(ctx,subiendo,"rotulo",jx+16-cam.x,jy+30-cam.y);
 }
 let pausaHasta=0,quieto=0,giro=0,andando=false,toque=null;const T_GIRO=.16; // lo que hay que mantener una dirección nueva para que, además de girar, camine
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
@@ -718,7 +721,8 @@ function entrenarGrupo(ids,xp){return ids.flatMap(id=>{const s=estadoCompa(id),n
 const ponerCerca=id=>{let e=ents.find(x=>x.tipo==="npc"&&x.id===id);const t=casillaCercaDelJugador(e||null)||[jugador.x,jugador.y+1];
  if(!e){e=npcNuevo(id,t[0],t[1],"abajo");ents.push(e)}else{e.x=t[0];e.y=t[1];e.px=t[0]*T;e.py=t[1]*T;e.mov=null}e.sol=0;e.ruta=[]};
 // Se ofrecen ellos (Alvaro, 24-12): no hay botón para invitar y nadie entra en el grupo sin una charla y tu sí.
-const porHistoria=id=>!E.histGrupo&&E.pj.nivel>=10&&!grupoIds().length&&id===(ALDEAS[E.aldea]||ALDEA).companeroHistoria&&CONF_COMPANERO(id)>=0;
+// El de tu historia se ofrece en cuanto cabe en el grupo (nivel 5), y si no le has hablado, viene él a buscarte (visitaBuscar).
+const porHistoria=id=>!E.histGrupo&&E.pj.nivel>=5&&!grupoIds().length&&id===(ALDEAS[E.aldea]||ALDEA).companeroHistoria&&CONF_COMPANERO(id)>=0;
 // Querría ir contigo (te tiene confianza) y hay sitio; quiereVenir mira además que no sea demasiado fuerte para tu grupo.
 function seFia(id){const C0=COMPANEROS[id];if(!C0||enGrupo(id)||(E.escolta&&E.escolta.id===id)||mjCompaDe(id)||cupoGrupo()<=0)return false;
  const s=(E.grupoSalio||{})[id];if(s!==undefined&&diaHoy()-s<2)return false;
@@ -726,11 +730,11 @@ function seFia(id){const C0=COMPANEROS[id];if(!C0||enGrupo(id)||(E.escolta&&E.es
 const quiereVenir=id=>seFia(id)&&!muyFuerte(id);
 const respuestaCompania=id=>opciones([["Ven conmigo",()=>unirCompania(id)],["Ahora no",()=>{linea("yo","Ahora no. Otro día.");opciones(opcionesBase(id))}]]);
 // Al despedirte: la primera vez (y luego cada 3 días) lo saca el NPC; devuelve true si la charla sigue.
-function proponeCompania(id){const d=fecha(E.min).diaAbs,P=E.grupoPropuso=E.grupoPropuso||{};
+function proponeCompania(id,llega){const d=fecha(E.min).diaAbs,P=E.grupoPropuso=E.grupoPropuso||{};
  if(seFia(id)&&muyFuerte(id)){const D=E.compaEspera=E.compaEspera||{};if(D[id])return false;D[id]=1; // lo dice una sola vez
   linea(id,`—Iría contigo, pero a mi paso te llevaría a sitios que aún no puedes pisar. Cuando llegues al nivel ${nivelDe(id)-COMPA.margen}, vuelve y salimos.`);opciones(opcionesBase(id));guardar();return true}
  if(!quiereVenir(id)||P[id]!==undefined&&d-P[id]<3)return false;P[id]=d;
- linea(id,porHistoria(id)?`Antes de que te vayas, ${primerNombre(id)} te detiene: lleva tiempo pensándolo y quiere salir a explorar y entrenar contigo.`:`Antes de que te vayas, ${primerNombre(id)} te detiene: quiere acompañarte en tu próxima salida.`);
+ linea(id,porHistoria(id)?`${llega?`${primerNombre(id)} viene a buscarte`:`Antes de que te vayas, ${primerNombre(id)} te detiene`}: lleva tiempo pensándolo y quiere salir a explorar y entrenar contigo.`:`Antes de que te vayas, ${primerNombre(id)} te detiene: quiere acompañarte en tu próxima salida.`);
  respuestaCompania(id);guardar();return true}
 function unirCompania(id){if(!quiereVenir(id))return opciones(opcionesBase(id));
  const R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),historia=porHistoria(id);linea("yo","Ven conmigo.");
@@ -985,7 +989,7 @@ function escenaCharla(N){const f=$("chCv").getContext("2d"),cvR=$("chRet"),x=cvR
    else if(mov==="asiente")dy+=Math.abs(Math.sin(tg*8))*4*q;else if(mov==="niega")dx+=Math.sin(tg*14)*4*q}
   if(mov==="baja")dy+=3;if(mov==="ladea")ang=-.06;
   const ret=retratoExt(N.a.arte||yo.id,G.g);cvR.hidden=!ret;if(!ret)return;
-  x.clearRect(0,0,224,224);x.imageSmoothingEnabled=false;x.save();x.translate(112+dx,112+dy);x.rotate(ang);x.fillStyle="#2a1d12";x.fillRect(-100,-100,200,200);x.drawImage(ret,-96,-96,192,192);x.restore()}
+  x.clearRect(0,0,224,224);x.imageSmoothingEnabled=false;x.save();x.translate(112+dx,112+dy);x.rotate(ang);x.fillStyle="#2a1d12";x.fillRect(-100,-100,200,200);pintaFino(x,ret,-96,-96,192,192);x.restore()}
  requestAnimationFrame(cuadro)}
 // Solo se ve el último mensaje: lo que dijiste, lo que dice el NPC y lo que hace. Las notas del juego salen como avisos.
 function partirNarr(t){const p=String(t||"").split("—");if(p.length<2)return["",t.trim()];

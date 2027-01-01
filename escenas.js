@@ -99,18 +99,18 @@ function escenaSuceso(s,j,fin){const cv=document.querySelector("#modal canvas.es
  animarLienzo(cv,(x,t)=>{
   fondoSuceso(x,s.mapa);const entra=escSuave(t/1.4);
   if(D.noche){x.fillStyle="rgba(10,16,55,.45)";x.fillRect(0,0,ESC_W,ESC_H)}
-  if(obj){const e=Math.min(2,130/obj.height,190/obj.width),w=obj.width*e,h=obj.height*e;x.drawImage(obj,ESC_W*.42-w/2,suelo-h-30,w,h)}
+  if(obj){const e=Math.min(2,130/obj.height,190/obj.width),w=obj.width*e,h=obj.height*e;pintaFino(x,obj,ESC_W*.42-w/2,suelo-h-30,w,h)}
   // tú, por la izquierda
   {const andando=entra<1,img=andando&&Math.floor(t*7)%2?yo1:yo,salto=fin&&fin.bien?Math.abs(Math.sin(t*5))*8*Math.max(0,1-t/3):0;
-   const px=-90+entra*130;sombra(x,px+48,suelo,30);x.drawImage(img,px,suelo-img.height*1.5-salto,img.width*1.5,img.height*1.5)}
+   const px=-90+entra*130;sombra(x,px+48,suelo,30);pintaFino(x,img,px,suelo-img.height*1.5-salto,img.width*1.5,img.height*1.5)}
   gente.forEach((l,i)=>{const andando=entra<1,img=l[andando&&Math.floor(t*7+i)%2?1:0],salto=fin&&fin.bien?Math.abs(Math.sin(t*5+i+1))*8*Math.max(0,1-t/3):0;
    const px=ESC_W+i*40-entra*(ESC_W-170-i*62),y=suelo-(i%2)*14,resp=andando?0:Math.round(Math.sin(t*2.2+i*2));
-   sombra(x,px+40,y,28);x.drawImage(img,px,y-img.height*1.4-salto+resp,img.width*1.4,img.height*1.4)});
+   sombra(x,px+40,y,28);pintaFino(x,img,px,y-img.height*1.4-salto+resp,img.width*1.4,img.height*1.4)});
   bichos.forEach((l,i)=>{const img=l[Math.floor(t*4+i)%2];if(!img)return;const e=Math.min(1.6,120/img.height);
    let px=ESC_W*.55+i*58-(bichos.length-1)*20,y=suelo-22-(i%2)*18,salto=D.corre?Math.abs(Math.sin(t*6+i*1.7))*16:Math.abs(Math.sin(t*2.5+i*1.7))*4;
    if(D.corre)px+=Math.sin(t*1.4+i*2)*60;
    if(combate){const g=Math.max(0,Math.sin(t*4-i*.8));px-=escSuave(t)*70+g*g*26}
-   px+=(1-entra)*260;sombra(x,px+img.width*e/2,y,img.width*e*.32);x.drawImage(img,px,y-img.height*e-salto,img.width*e,img.height*e)});
+   px+=(1-entra)*260;sombra(x,px+img.width*e/2,y,img.width*e*.32);pintaFino(x,img,px,y-img.height*e-salto,img.width*e,img.height*e)});
   if(D.aire)aire(x,D.aire,t);
   if(combate&&t<.5){x.fillStyle=`rgba(200,40,30,${.45*(1-t*2)})`;x.fillRect(0,0,ESC_W,ESC_H)}
   if(t<.4){x.fillStyle=`rgba(0,0,0,${1-t/.4})`;x.fillRect(0,0,ESC_W,ESC_H)}})}
@@ -143,7 +143,7 @@ function escenaTarjeta(recepcion,j){const cv=document.querySelector("#modal canv
   // pared de tablas, antorchas, quien atiende y mostrador
   for(let i=0;i<W;i+=40){x.fillStyle=i%80?"#3b2a1c":"#443020";x.fillRect(i,0,40,H)}
   [60,W-100].forEach((px,i)=>{const b=.75+.25*Math.sin(t*9+i*3);x.fillStyle=`rgba(255,170,60,${.16*b})`;x.beginPath();x.arc(px+20,90,70,0,7);x.fill();x.fillStyle="#2a1a10";x.fillRect(px+16,94,8,30);x.fillStyle="#ffb040";x.fillRect(px+14,78-b*6,12,18+b*4);x.fillStyle="#ffe890";x.fillRect(px+17,84,6,10)});
-  const resp=Math.round(Math.sin(t*2.2));x.drawImage(quien,cx-quien.width*1.75,255-quien.height*3.1+resp,quien.width*3.5,quien.height*3.5);
+  const resp=Math.round(Math.sin(t*2.2));pintaFino(x,quien,cx-quien.width*1.75,255-quien.height*3.1+resp,quien.width*3.5,quien.height*3.5);
   x.fillStyle="#8a6034";x.fillRect(0,245,W,30);x.fillStyle="#5a3c20";x.fillRect(0,275,W,H-275);x.fillStyle="#b88a50";x.fillRect(0,245,W,5);for(let i=30;i<W;i+=110){x.fillStyle="#4a3018";x.fillRect(i,292,70,H-310)}
   const desliza=escSuave((t-.4)/.8),sube=escSuave((t-1.4)/.8),escrito=Math.max(0,Math.min(1,(t-2.3)/1)),sello=Math.max(0,Math.min(1,(t-3.5)/.2)),golpe=t-3.7,fiesta=t-3.75;
   // la sala se apaga mientras la tarjeta sube, y detrás de ella giran los rayos al caer el sello
@@ -161,20 +161,28 @@ function escenaTarjeta(recepcion,j){const cv=document.querySelector("#modal canv
    for(let i=0;i<16;i++){const a=i*.4+1,r=250+(i%4)*18+Math.sin(t*3+i)*8;x.globalAlpha=.4+.6*Math.abs(Math.sin(t*4+i));x.fillStyle="#ffe07a";const px=cx+Math.cos(a*3)*r,py=H/2+Math.sin(a*5)*r*.6;x.fillRect(px-1,py-5,3,11);x.fillRect(px-5,py-1,11,3)}x.globalAlpha=1}})}
 
 // Subida de nivel en el mapa: columna de luz, dos ondas en el suelo, chispas y el rótulo sobre tu personaje.
-// Lo llama dibujar() en cada cuadro. Vigila el nivel de la ficha, así vale para combate, encargos, sucesos y red; si hay una ventana
-// abierta (o una cinemática), espera a que se cierre. La recuperación del 50 % la hace ganarXP (combate.js).
+// dibujar() pide el estado una vez por cuadro (subidaNivel) y pinta por capas (pintaSubida) para que lo que queda detrás del
+// personaje pase por detrás: "suelo" (mitad de atrás de las ondas, bajo todos), "detras" (columna y chispas del fondo, antes de tu
+// dibujo), "delante" (mitad de delante de las ondas y chispas cercanas, después) y "rotulo" (encima de todo).
+// Vigila el nivel de la ficha, así vale para combate, encargos, sucesos y red; si hay una ventana abierta (o una cinemática),
+// espera a que se cierre. La recuperación del 50 % la hace ganarXP (combate.js).
 const SUBIDA_DURA=3.2,nivelVisto=new WeakMap();let subida=null;
-function pintaSubidaNivel(ctx,pj,reloj,px,py,libre){ // px,py: pies del personaje en pantalla
+function subidaNivel(pj,reloj,libre){
  const antes=nivelVisto.get(pj);if(antes!==pj.nivel){nivelVisto.set(pj,pj.nivel);if(antes!==undefined)subida=pj.nivel>antes?{pj,t0:null}:null}
- if(!subida||subida.pj!==pj||!libre)return;if(subida.t0===null)subida.t0=reloj;
- const t=reloj-subida.t0;if(t>SUBIDA_DURA){subida=null;return}
- const fin=Math.min(1,(SUBIDA_DURA-t)/.6),entra=escSuave(t/.35);
+ if(!subida||subida.pj!==pj||!libre)return null;if(subida.t0===null)subida.t0=reloj;
+ const t=reloj-subida.t0;if(t>SUBIDA_DURA){subida=null;return null}
+ return{t,nivel:pj.nivel,fin:Math.min(1,(SUBIDA_DURA-t)/.6),entra:escSuave(t/.35)}}
+function pintaSubida(ctx,S,capa,px,py){ // px,py: pies del personaje en pantalla
+ if(!S)return;const{t,fin,entra}=S,delante=capa==="delante";
+ if(capa==="rotulo"){const sube=escSuave(t/.5),y=Math.round(py-46-sube*18);ctx.save();ctx.globalAlpha=fin*sube;ctx.textAlign="center";ctx.lineJoin="round";ctx.strokeStyle="#1a1410";
+  const rotulo=(txt,ty,tam,color)=>{ctx.font=`700 ${tam}px 'Pixelify Sans',monospace`;ctx.lineWidth=3;ctx.strokeText(txt,px,ty);ctx.fillStyle=color;ctx.fillText(txt,px,ty)};
+  rotulo(`¡Nivel ${S.nivel}!`,y,15,"#ffe07a");rotulo("+50 % vida, maná y energía",y+11,8,"#f4ecd0");ctx.restore();return}
  ctx.save();ctx.globalCompositeOperation="lighter";
- const ancho=15*entra*(1+Math.sin(t*14)*.08),g=ctx.createLinearGradient(0,py-96,0,py);g.addColorStop(0,"rgba(255,230,140,0)");g.addColorStop(1,`rgba(255,220,110,${.45*fin})`);
- ctx.fillStyle=g;ctx.fillRect(px-ancho,py-96,ancho*2,96);ctx.fillStyle=`rgba(255,250,215,${.22*fin})`;ctx.fillRect(px-ancho*.4,py-80,ancho*.8,80);
- for(const d of[0,.35]){const k=(t-d)/.8;if(k<0||k>1)continue;ctx.strokeStyle=`rgba(255,225,120,${1-k})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(px,py-2,8+k*46,3+k*17,0,0,7);ctx.stroke()}
- for(let i=0;i<18;i++){const k=(t*.9+i*.13)%1,x=Math.round(px+Math.sin(i*2.4+t*2)*(8+(i%5)*4)),y=Math.round(py-k*70);ctx.fillStyle=`rgba(255,${200+i%3*25},110,${(1-k)*fin})`;ctx.fillRect(x-1,y-3,2,6);ctx.fillRect(x-3,y-1,6,2)}
- ctx.restore();
- const sube=escSuave(t/.5),y=Math.round(py-46-sube*18);ctx.save();ctx.globalAlpha=fin*sube;ctx.textAlign="center";ctx.lineJoin="round";ctx.strokeStyle="#1a1410";
- const rotulo=(txt,ty,tam,color)=>{ctx.font=`700 ${tam}px 'Pixelify Sans',monospace`;ctx.lineWidth=3;ctx.strokeText(txt,px,ty);ctx.fillStyle=color;ctx.fillText(txt,px,ty)};
- rotulo(`¡Nivel ${pj.nivel}!`,y,15,"#ffe07a");rotulo("+50 % vida, maná y energía",y+11,8,"#f4ecd0");ctx.restore()}
+ // las ondas: en pantalla la mitad de arriba de cada elipse es la de atrás
+ if(capa!=="detras")for(const d of[0,.35]){const k=(t-d)/.8;if(k<0||k>1)continue;ctx.strokeStyle=`rgba(255,225,120,${1-k})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(px,py-2,8+k*46,3+k*17,0,delante?0:Math.PI,delante?Math.PI:Math.PI*2);ctx.stroke()}
+ if(capa==="suelo"){ctx.restore();return}
+ const ancho=15*entra*(1+Math.sin(t*14)*.08),alfa=(delante?.14:.45)*fin,g=ctx.createLinearGradient(0,py-96,0,py);g.addColorStop(0,"rgba(255,230,140,0)");g.addColorStop(1,`rgba(255,220,110,${alfa})`);
+ ctx.fillStyle=g;ctx.fillRect(px-ancho,py-96,ancho*2,96);
+ for(let i=0;i<18;i++){const a=i*2.4+t*2;if((Math.cos(a)>0)!==delante)continue; // cada chispa gira alrededor: delante o detrás
+  const k=(t*.9+i*.13)%1,x=Math.round(px+Math.sin(a)*(8+(i%5)*4)),y=Math.round(py-k*70);ctx.fillStyle=`rgba(255,${200+i%3*25},110,${(1-k)*fin})`;ctx.fillRect(x-1,y-3,2,6);ctx.fillRect(x-3,y-1,6,2)}
+ ctx.restore()}

@@ -42,7 +42,7 @@
   "—¡{nombre}! ¡¿Viste esa luz?! ¡Te ha tocado {clase}, nada menos! A mí me temblaban las rodillas cuando Madre Ysolde me tocó la frente.",
   "—Oye, ahora que tenemos el Don, podemos inscribirnos en el Gremio de Aventureros. Lía, la de la recepción, apunta a los nuevos y les da los primeros trabajos.",
   "—Es la casa de piedra con techo azul y la espada en el letrero, ahí al noroeste de la plaza. ¡Vamos antes de que Teo se lleve las misiones buenas!"]},
- companeroHistoria:"pip", // quien te propone viajar en grupo hacia el nivel 10
+ companeroHistoria:"pip", // quien viene a proponerte viajar en grupo al llegar al nivel 5
  // Gremio: su edificio, quién apunta y paga los encargos, y quién manda. tablon = encargos del primer día (ids de MISIONES).
  gremio:{mapa:"gremio",recepcion:"lia",maestro:"hagen",
   senas:"La Casa del Gremio es la de piedra con techo azul, al noroeste de la plaza.",

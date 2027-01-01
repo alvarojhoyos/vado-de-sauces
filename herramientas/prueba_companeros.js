@@ -30,4 +30,8 @@ ok(r.solos===0,'a nivel 10 nadie entra solo en el grupo');ok(r.sinInvitar,'no ha
 ok(r.no&&r.cierra,'«Ahora no» no une y la segunda despedida cierra');ok(r.pendiente>=0&&r.n<=3,'queda a la vista, entre tres como máximo ('+r.pendiente+' de '+r.n+')');ok(r.une,'aceptando se une');
 ok(r.frio,'sin confianza no se ofrece');ok(r.rel,'con confianza se ofrece');ok(r.nivel1,'a nivel 1 no se ofrece');
 ok(r.rojos,'en el grupo, perfil, equipo y separarse son botones rojos');ok(r.siguen,'siguen a la vista al responder y no se repiten en las respuestas');ok(r.fuera&&r.sin,'al separarse desaparecen');
+// solo y a nivel 5, el compañero de tu historia viene a buscarte sin que le hables
+await p.evaluate(()=>{const D=_dbg,E=D.E;D.cerrarModal();delete E.antesDelRito;delete E.histGrupo;E.gremio=1;E.casaDicha=1;E.guia=null;E.pj.nivel=5;E.grupo=[];E.grupoPropuso={};E.relaciones={};E.visitas={};E.min=12*60-HORA_INICIO;D.entrarMapa(ALDEA.centro,...MAPAS[ALDEA.centro].inicio)});
+const viene=await p.waitForFunction(()=>/viene a buscarte: lleva/.test(document.getElementById('modal').textContent),null,{timeout:30000}).then(()=>p.evaluate(()=>{const b=[...document.querySelectorAll('#opc button')].find(x=>x.textContent.includes('Ven conmigo'));b&&b.click();return(_dbg.E.grupo||[]).includes("greta")}),()=>false);
+ok(viene,'a nivel 5 tu compañero de historia viene andando y se une si aceptas');
 A.forEach(l=>console.log(l));errs.forEach(e=>console.log('FALLA error de página: '+e));await b.close();srv.close();process.exit(A.some(l=>l.startsWith('FALLA'))||errs.length?1:0)})();
