@@ -119,7 +119,7 @@ const modTxt=m=>Object.entries(m).filter(([,v])=>Math.abs(v)>=.0005).map(([k,v])
 function rasgosEquipo(pj,it){const ex=[...efectosTxt(it),...(it.ranura==="arma"||!EQUIPO_TIPO[it.tipo]?modTxt(modEquipo(pj,it)):[])].map(x=>x[1]).join(", "),nr=(Array.isArray(it.rasgos)?it.rasgos:[]).map(r=>r&&r.n).filter(x=>typeof x==="string").join(" y "),cola=(ex?" · "+ex:"")+(nr?" · "+nr:"");
  if(it.ranura==="arma")return it.tipo==="nada"?"":`Maestría: haces el ${maestriaDe(pj,it.tipo,it)} % de daño${cola}`;const e=EQUIPO_TIPO[it.tipo];if(!e)return cola.slice(3);
  const m=modTxt(modEquipo(pj,it)).map(x=>x[1]).join(", "),def=(it.k||e.def)*efectosPieza(it).def;
- return`${e.d}: ${def>1.001?"mucha defensa":def<.999?"poca defensa":"defensa normal"}${m?", "+m:""}${cola}`}
+ return`${(estiloDe(it)||{}).tag||e.d}: ${def>1.001?"mucha defensa":def<.999?"poca defensa":"defensa normal"}${m?", "+m:""}${cola}`}
 // Partidas guardadas antes de las ranuras usaban arma/armadura/escudo/accesorio.
 function migrarEquipo(pj){const e=pj.equipo,m={armadura:"cuerpo",escudo:"secundaria",accesorio:"cuello"};
  for(const[v,n]of Object.entries(m))if(e[v]){e[n]=e[v];delete e[v]}

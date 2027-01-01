@@ -32,7 +32,7 @@ const h=await p.evaluate(ID=>{const mal=[],D=_dbg,E=D.E,gente=ALDEAS[ID].npcs;
   for(let g=0;g<6&&!bot().some(q=>/Despedirse/.test(q.textContent));g++){const y=busca(q=>Object.values(b.esc).some(n=>(n.op||[]).some(o=>q.textContent.includes(o[0]))));if(!y)break;y.click()}
   if(!H.hechas[b.id])mal.push(b.id+": no queda hecha");if(!bot().some(q=>/Despedirse/.test(q.textContent)))mal.push(b.id+": sin final desde «"+o[0]+"»");if(o[1].enc&&!(E.encargos||[]).some(e=>e.beat===b.id))mal.push(b.id+": no da su encargo");
   const raro=/undefined|NaN|\[object/.exec(document.body.innerText);if(raro)mal.push(b.id+": "+raro[0])}
- for(const m of MISIONES.filter(m=>gente[m.pide]))if(m.esp?!Object.values(ALDEAS[ID].mapas).flat().some(k=>MAPAS[k].spawns.some(s=>s.especie===m.esp)):0)mal.push("encargo sin criatura en la comarca: "+m.id);
+ for(const m of MISIONES.filter(m=>gente[m.pide]&&!m.lejos))if(m.esp?!Object.values(ALDEAS[ID].mapas).flat().some(k=>MAPAS[k].spawns.some(s=>s.especie===m.esp)):0)mal.push("encargo sin criatura en la comarca: "+m.id);
  return mal},ID);A.push(h.length?"FALLA historias: "+h.join("; "):"OK  historias: todas se abren, cada opción llega al final y da su encargo");
 // Preparado mientras está puesta otra aldea (al cargar la partida o al abrir el mapa), cada mapa conserva sus dibujos.
 const d=await p.evaluate(ID=>{const A=ALDEAS[ID],foto=id=>{MAPAS[id].listo=0;return _dbg.prepararMapa(id).dibujables.map(d=>d.a.img.toDataURL()).join()};

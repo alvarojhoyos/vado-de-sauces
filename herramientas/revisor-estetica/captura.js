@@ -11,12 +11,18 @@ const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
 const objArte=o=>{const tp=(window.tipoArte&&tipoArte(o))||o.tipo;const a=o.tipo==="casa"?casa(o.w,o.h,o.estilo):o.tipo==="arbol"?arbol(o.v||0):o.tipo==="pino"?pino():o.tipo==="sauce"?sauce():o.tipo==="flores_obj"?PROP.flores():o.tipo==="tablon_int"?PROP.tablon():o.tipo==="mostrador"?PROP.mostrador(o.w||3):PROP[tp]();return{img:lienzo(a.px),ox:a.ox,oy:a.oy}};
 const prepararMapa=id=>_dbg.prepararMapa(id);
 const prueba=f=>{try{const c=f();return c&&c.width?c:null}catch(e){return null}};
-const casas=()=>{const v=new Map();for(const id in MAPAS)for(const o of MAPAS[id].objs||[])if(o.tipo==="casa"){const k=o.w+"x"+o.h+" "+JSON.stringify(o.estilo||"").replace(/[{}"]/g,"");if(!v.has(k))v.set(k,{id,o})}return v};
-const CASAS=casas();
+// Cada aldea tiene su propio arte: cada cosa se dibuja con el de la aldea del mapa donde está.
+const enAldea=(al,f)=>{const antes=ALDEA.id;usarAldea(al);try{return f()}finally{usarAldea(antes)}};
+const CASAS=new Map(),USADOS=new Map(),vistas=new Set();
+for(const id in MAPAS){const al=aldeaDeMapa(id)||"vado_de_sauces";for(const o of MAPAS[id].objs||[])enAldea(al,()=>{
+ if(o.tipo==="casa"){const img=prueba(()=>objArte(o).img);if(!img)return;const foto=img.toDataURL();if(!vistas.has(foto)){vistas.add(foto);CASAS.set(id+" "+o.w+"x"+o.h+" "+o.x+","+o.y,img)}}
+ else{const t=o.tipo==="flores_obj"?"flores":o.tipo==="tablon_int"?"tablon":(window.tipoArte&&tipoArte(o))||o.tipo;if(!USADOS.has(t))USADOS.set(t,al)}})}
+// lo que no está en ningún mapa y solo existe como dibujo por código ya no lo ve nadie: no se revisa
+const OBJETOS=["arbol","pino","sauce",...Object.keys(PROP).filter(k=>!["casa","arbol","pino","sauce"].includes(k))].filter(k=>USADOS.has(k)||ARTE["obj_"+k]);
 const npcs=()=>Object.keys(NPCS);
 const G={
- objetos:{titulo:"Objetos del mapa",c:6,f:4,ids:()=>["arbol","pino","sauce",...Object.keys(PROP).filter(k=>!["casa","arbol","pino","sauce"].includes(k))],ver:k=>prueba(()=>objArte({tipo:k}).img)},
- casas:{titulo:"Casas y edificios",c:4,f:3,ids:()=>[...CASAS.keys()],ver:k=>prueba(()=>{const{id,o}=CASAS.get(k);prepararMapa(id);return objArte(o).img})},
+ objetos:{titulo:"Objetos del mapa",c:6,f:4,ids:()=>OBJETOS,ver:k=>prueba(()=>enAldea(USADOS.get(k)||"vado_de_sauces",()=>objArte({tipo:k}).img))},
+ casas:{titulo:"Casas y edificios",c:4,f:3,ids:()=>[...CASAS.keys()],ver:k=>CASAS.get(k)},
  suelos:{titulo:"Suelos",c:6,f:4,ids:()=>Object.keys(SUELO),ver:k=>prueba(()=>{const c=document.createElement("canvas");c.width=c.height=192;const x=c.getContext("2d");for(let j=0;j<3;j++)for(let i=0;i<3;i++)x.drawImage(lienzo(SUELO[k](i,j,0)),i*64,j*64);return c})},
  criaturas:{titulo:"Criaturas",c:6,f:4,ids:()=>Object.keys(ESPECIES),ver:k=>prueba(()=>sprMon(k,0,false))},
  vecinos:{titulo:"Personajes en el mapa",c:6,f:4,ids:npcs,ver:k=>prueba(()=>spritePJ(NPCS[k].a,"abajo",0))},
