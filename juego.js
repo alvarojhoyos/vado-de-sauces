@@ -550,6 +550,7 @@ function dibujar(){
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
+ const subiendo=subidaNivel(E.pj,reloj,!bloqueo&&!TITULO&&!document.querySelector(".cine"));pintaSubida(ctx,subiendo,"suelo",jx+16-cam.x,jy+30-cam.y);
  const tiempo=climaAqui(E);climaSuelo(ctx,mapa,tiempo,W,H,cam,reloj); // lo que el tiempo deja en el suelo (clima.js)
  const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{const cd=window.cofreDibujo&&cofreDibujo(E,E.mapa,o);if(cd)a=objArte({...o,tipo:cd});
   (window.ambiente||((c,q,r,x,y)=>dib(c,r.img,x,y)))(ctx,o,a,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y,reloj);
@@ -563,7 +564,7 @@ function dibujar(){
   else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):e.tipo==="vecino"?e.a:NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
-   lista.push({y:y/T,z:1,d:()=>{if(e.recibe)luzDon(x+16-cam.x,y+14-cam.y,e.recibe);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
+   lista.push({y:y/T,z:1,d:()=>{if(e.recibe)luzDon(x+16-cam.x,y+14-cam.y,e.recibe);if(e===jugador)pintaSubida(ctx,subiendo,"detras",x+16-cam.x,y+30-cam.y);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e===jugador)pintaSubida(ctx,subiendo,"delante",x+16-cam.x,y+30-cam.y);if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
  {const sc=antesDelRito()&&sauceAqui(),pu=sc?{x:sc.x,y:sc.y-3}:E.guia&&E.mapa===ALDEA.centro&&mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
@@ -576,7 +577,7 @@ function dibujar(){
  if(os>0){lctx.globalCompositeOperation="source-over";lctx.clearRect(0,0,W,H);lctx.fillStyle=`rgba(${mapa.tinte||"12,16,42"},${os*(raza.vista||1)})`;lctx.fillRect(0,0,W,H);
   lctx.globalCompositeOperation="destination-out";
   const fl=1+Math.sin(reloj*9)*.04;
-  [...mapa.luces,[jx+16,jy+12,raza.radio||46],...tironLuces()].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
+  [...mapa.luces,[jx+16,jy+12,raza.radio||46],...tironLuces(),...(subiendo?[[jx+16,jy+12,70*subiendo.entra*subiendo.fin+1]]:[])].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
   ctx.drawImage(luzCv,0,0,W,H);
   ctx.globalCompositeOperation="lighter";mapa.luces.forEach(([x,y,r])=>{const g=ctx.createRadialGradient(x-cam.x,y-cam.y,1,x-cam.x,y-cam.y,r*.6);g.addColorStop(0,`rgba(255,170,60,${os*.35})`);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(x-cam.x-r,y-cam.y-r,r*2,r*2)});ctx.globalCompositeOperation="source-over"}
  climaAire(ctx,mapa,tiempo,W,H,cam,reloj); // lluvia, nieve, niebla… (clima.js)
@@ -587,7 +588,7 @@ function dibujar(){
   for(let i=0;i<4;i++){const t=(reloj*.6+i/4+o.x*.37)%1,k=Math.round(Math.sin(t*Math.PI)*4),x=Math.round(bx-15+(i*11+o.y*5)%30),y=Math.round(by+12-t*30);ctx.fillStyle="#f2fdff";ctx.fillRect(x-k,y,k*2+1,1);ctx.fillRect(x,y-k,1,k*2+1)}});
  // fuego animado
  mapa.dibujables.forEach(({o,a})=>{if(!a.fuego)return;const x=o.x*T+a.ox+a.fuego[0]-cam.x,y=o.y*T+a.oy+a.fuego[1]-cam.y;for(let i=0;i<6;i++){const h=4+((reloj*12+i*3)%6);ctx.fillStyle=i%2?"#f6b04a":"#e0602a";ctx.fillRect(x-9+i*3,y-h,2,h)}});
- if(window.pintaSubidaNivel)pintaSubidaNivel(ctx,E.pj,reloj,jx+16-cam.x,jy+30-cam.y,!bloqueo&&!TITULO&&!document.querySelector(".cine"));
+ pintaSubida(ctx,subiendo,"rotulo",jx+16-cam.x,jy+30-cam.y);
 }
 let pausaHasta=0,quieto=0,giro=0,andando=false,toque=null;const T_GIRO=.16; // lo que hay que mantener una dirección nueva para que, además de girar, camine
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
