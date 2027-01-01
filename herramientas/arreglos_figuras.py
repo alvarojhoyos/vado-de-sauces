@@ -1,8 +1,9 @@
 """Arreglos de montaje de las figuras del creador (25-12-2026). Se aplica UNA vez sobre los PNG recién montados, desde la raíz del repo:
-  python3 -I herramientas/arreglos_figuras.py [escala] [boca] [cabeza] [orcos]     sin argumentos, todos. Después, hacer_atlas.py.
+  python3 -I herramientas/arreglos_figuras.py [escala] [boca] [cabeza] [orcos] [tiflin]     sin argumentos, todos. Después, hacer_atlas.py.
 escala: los cuadros de caminar de frente y de espaldas salían más grandes que la figura quieta (la cara «se estiraba» al andar).
 cabeza: aun así la cara salía alargada: esos cuadros llevan la cabeza de la figura quieta.
 orcos:  los peinados tenían tajos (se recortaban orejas de más) y la barba no caía en la boca y el mentón del orco.
+tiflin: los peinados tenían huecos alrededor de cuernos y orejas.
 boca:   el dibujo de varias mujeres no la trae; se añaden dos píxeles de labio."""
 import sys, glob, numpy as np
 from PIL import Image
@@ -123,6 +124,28 @@ def orcos():
                 S(sin_motas(a), f.replace('_mediano_', '_orco_'))
             print('orcos', g, d, dx, dy)
 
+# ---------- tiflin ----------
+def vecinos(m):
+    r = m.copy(); r[1:] |= m[:-1]; r[:-1] |= m[1:]; r[:, 1:] |= m[:, :-1]; r[:, :-1] |= m[:, 1:]; return r
+
+def tiflin():
+    """Los peinados del tiflin tenían huecos: al recortar cuernos y orejas se quitaba también el pelo de alrededor.
+    Se rehacen desde los del humano y solo se recorta justo donde hay cuerno (u oreja que sobresale de la cabeza)."""
+    for g in 'mf':
+        for d in D:
+            r = A(f'{P}maniqui_{g}_tiflin_{d}_0.png'); hs = A(f'{P}maniqui_{g}_mediano_{d}_0.png'); top = techo(hs)
+            claro, oscuro = r[..., :3].max(2), r[..., :3].min(2)
+            cuerno = op(r) & (claro - oscuro < 35) & (claro > 30) & (claro < 215)
+            cuerno[techo(r) + 14:] = False
+            cuerno |= vecinos(cuerno) & op(r) & (claro <= 30)      # su contorno
+            oreja = op(r) & ~op(hs) & ~(r[..., 2] > r[..., 0] + 25)
+            oreja[:top + 7] = False; oreja[top + 17:] = False
+            if d == 'lado': oreja[:] = False
+            for f in glob.glob(f'{P}capa_*_{g}_mediano_{d}.png'):
+                a = A(f); a[cuerno | oreja] = 0
+                S(sin_motas(a), f.replace('_mediano_', '_tiflin_'))
+            print('tiflin', g, d)
+
 # ---------- boca de las mujeres ----------
 LABIO = (176, 72, 70, 255)
 
@@ -139,4 +162,4 @@ def boca():
             a[y, x:x + 2] = LABIO; S(a, f)
 
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('escala', 'boca', 'cabeza', 'orcos'): globals()[n]()
+    for n in sys.argv[1:] or ('escala', 'boca', 'cabeza', 'orcos', 'tiflin'): globals()[n]()
