@@ -70,7 +70,8 @@
  // El suelo de debajo se pinta como siempre; la roca, las sombras y el vacío van encima, en pintaFormas.
  const cr=window.cuadroRelieve;// Qué suelo se ve en una casilla, aunque encima lleve roca o escalera.
  window.sueloVisto=(m,x,y)=>{const k=(m.suelo[y]||[])[x],F=m.formas;return F&&(k==="risco_c"||k==="escalera"||k==="escalon")?(F.bajo||{})[x+","+y]||F.base:k};
- const hueca=P64();hueca.r(0,0,64,64,"#1b1c28");window.cuadroRelieve=(m,x,y)=>{const k=(m.suelo[y]||[])[x];if(k==="vacio")return hueca;if(k==="escalera"&&!m.formas)return dibujoSuelo(k)||SUELO.escalera(x,y,m);
+ const hueca=P64(); // el vacío es transparente: se ve el fondo del juego, sin cuadros
+ window.cuadroRelieve=(m,x,y)=>{const k=(m.suelo[y]||[])[x];if(k==="vacio")return hueca;if(k==="escalera"&&!m.formas)return dibujoSuelo(k)||SUELO.escalera(x,y,m);
   if(m.formas&&(k==="risco_c"||k==="escalera"||k==="escalon")){const s=cuadroSuave(m,x,y,0);if(s)return s;const v=sueloVisto(m,x,y);return v==="flores"?SUELO.pasto(x,y,1):SUELO[v](x,y,0)}return cr(m,x,y)};
 
  const RGB={},rgb=h=>{const n=parseInt(h.slice(1),16);return RGB[h]=[n>>16,n>>8&255,n&255]};
@@ -221,7 +222,7 @@
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)t=0;const mod=(a,b)=>(a%b+b)%b;
   for(let i=0;i<16;i++){const a=mod(ruido(i,1,91)*(W+400)-cam.x*.6+t*(5+i%4*3),W+400)-200,b=mod(ruido(i,2,91)*(H+160)-cam.y*.6,H+160)-80,g=70+ruido(i,3,91)*80;x.fillStyle="rgba(226,226,236,.13)";for(let q=0;q<4;q++)x.fillRect(Math.round(a-g+q*g*.22),Math.round(b-14+q*9),Math.round(g*(2-Math.abs(q-1.5)*.5)),12)}};
 
- SUELO.risco_c=SUELO.boca=(x,y)=>SUELO.risco(x,y);SUELO.vacio=()=>{const t=P64();t.r(0,0,64,64,"#1b1c28");return t};
+ SUELO.risco_c=SUELO.boca=(x,y)=>SUELO.risco(x,y);SUELO.vacio=()=>P64();
  SUELO.escalera=(x,y,m)=>{const t=P64(),P=palRoca(m),es=a=>!m||(m.suelo[y]||[])[x+a]==="escalera",W=!es(-1),E=!es(1);for(let j=0;j<64;j++)for(let i=0;i<64;i++){const o=(suave(j+(y||0)*64,i<32?5:90,6,85)-.5)*8,l=W&&i<7+o||E&&i>56+o?.42:W&&i<18+o?.75:1;t.p(i,j,"#"+peldano(P,i+(x||0)*64,(y||0)*4+(j>>4),j&15,16).map(v=>(v*l|0).toString(16).padStart(2,"0")).join(""))}return t};
 }
 

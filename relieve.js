@@ -46,7 +46,7 @@ const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(
  const TINTES={gris:["#3b342e","#57493f","#75665a","#94846f","#b5a68c","#cfc2a6"],ceniza:["#1d1a1c","#2f2a2d","#453e42","#5c5357","#756a6d","#8f8485"],arena:["#4a2818","#6e3e24","#8c5232","#aa6c40","#c48a56","#dbab78"]};
  // Se calculan 8×4 cuadros y se repiten: una zona con mucha pared se prepara igual de rápido.
  const HECHAS={};
- const roca=(m,x0,y0)=>{const c=arteDe("suelo_risco");if(c&&c.width===64&&c.height===64)return pxDePNG(c);const tinte=TINTES[m.risco]?m.risco:"gris",ROCA=TINTES[tinte];x0&=7;y0&=3;const k=tinte+x0+","+y0,h0=HECHAS[k];
+ const roca=(m,x0,y0)=>{const tinte=TINTES[m.risco]?m.risco:"gris",c=arteDe(tinte==="gris"?"suelo_risco":"suelo_risco_"+tinte);if(c&&c.width===64&&c.height===64)return pxDePNG(c);const ROCA=TINTES[tinte];x0&=7;y0&=3;const k=tinte+x0+","+y0,h0=HECHAS[k];
   if(h0){const u=P64();u.g=h0.map(f=>f.slice());return u}const t=P64();
   cada(t,x0,y0,(X,Y)=>{const u=X+(suave(X,Y,9,41)-.5)*7,col=Math.floor(u/13),l=((u%13)+13)%13,v=Y+rz(col,5,42)*40,blo=Math.floor(v/27),h=((v%27)+27)%27;
    if(l<1.4)return ROCA[0];if(h<1.5)return ROCA[1];
@@ -81,8 +81,8 @@ const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(
    for(let i=0;i<64;i++){const b=20+onda(x*64+i,0,y,7);for(let j=b-3;j<64;j++)t.p(i,j,j<b?osc(t.g[j][i],1.22):j<b+26?osc(R.g[j][i],j<b+3?.55:.95-.02*(j-b)):osc(L.g[j][i],Math.min(1,.5+.04*(j-b-26))))}
    return t}};
  // Cuadro de un desnivel; null si ese suelo no lo es.
- // Con arte/suelos/suelo_<cuesta|escalon|boca|escalera>.png (64×64) manda ese dibujo; suelo_risco.png lo usa roca().
- const dibujoSuelo=k=>{const c=["cuesta","escalon","boca","escalera"].includes(k)&&typeof arteDe==="function"&&arteDe("suelo_"+k);return c&&c.width===64&&c.height===64?pxDePNG(c):null};
+ // Con arte/suelos/suelo_<cuesta|escalon|escalera>.png (64×64) manda ese dibujo; suelo_risco.png lo usa roca(). La boca no: va en bloques bajo el arco de la mina y repetida se vería varias veces.
+ const dibujoSuelo=k=>{const c=["cuesta","escalon","escalera"].includes(k)&&typeof arteDe==="function"&&arteDe("suelo_"+k);return c&&c.width===64&&c.height===64?pxDePNG(c):null};
  window.dibujoSuelo=dibujoSuelo;
  window.cuadroRelieve=(m,x,y)=>{const k=en(m,x,y);return RELIEVE.has(k)?dibujoSuelo((m.suelo[y]||[])[x])||DIB[k](m,x,y):null};
  // Sombra que deja la pared del acantilado en el suelo que tiene justo debajo.
