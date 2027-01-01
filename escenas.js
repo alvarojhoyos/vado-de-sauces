@@ -161,20 +161,28 @@ function escenaTarjeta(recepcion,j){const cv=document.querySelector("#modal canv
    for(let i=0;i<16;i++){const a=i*.4+1,r=250+(i%4)*18+Math.sin(t*3+i)*8;x.globalAlpha=.4+.6*Math.abs(Math.sin(t*4+i));x.fillStyle="#ffe07a";const px=cx+Math.cos(a*3)*r,py=H/2+Math.sin(a*5)*r*.6;x.fillRect(px-1,py-5,3,11);x.fillRect(px-5,py-1,11,3)}x.globalAlpha=1}})}
 
 // Subida de nivel en el mapa: columna de luz, dos ondas en el suelo, chispas y el rótulo sobre tu personaje.
-// Lo llama dibujar() en cada cuadro. Vigila el nivel de la ficha, así vale para combate, encargos, sucesos y red; si hay una ventana
-// abierta (o una cinemática), espera a que se cierre. La recuperación del 50 % la hace ganarXP (combate.js).
+// dibujar() pide el estado una vez por cuadro (subidaNivel) y pinta por capas (pintaSubida) para que lo que queda detrás del
+// personaje pase por detrás: "suelo" (mitad de atrás de las ondas, bajo todos), "detras" (columna y chispas del fondo, antes de tu
+// dibujo), "delante" (mitad de delante de las ondas y chispas cercanas, después) y "rotulo" (encima de todo).
+// Vigila el nivel de la ficha, así vale para combate, encargos, sucesos y red; si hay una ventana abierta (o una cinemática),
+// espera a que se cierre. La recuperación del 50 % la hace ganarXP (combate.js).
 const SUBIDA_DURA=3.2,nivelVisto=new WeakMap();let subida=null;
-function pintaSubidaNivel(ctx,pj,reloj,px,py,libre){ // px,py: pies del personaje en pantalla
+function subidaNivel(pj,reloj,libre){
  const antes=nivelVisto.get(pj);if(antes!==pj.nivel){nivelVisto.set(pj,pj.nivel);if(antes!==undefined)subida=pj.nivel>antes?{pj,t0:null}:null}
- if(!subida||subida.pj!==pj||!libre)return;if(subida.t0===null)subida.t0=reloj;
- const t=reloj-subida.t0;if(t>SUBIDA_DURA){subida=null;return}
- const fin=Math.min(1,(SUBIDA_DURA-t)/.6),entra=escSuave(t/.35);
+ if(!subida||subida.pj!==pj||!libre)return null;if(subida.t0===null)subida.t0=reloj;
+ const t=reloj-subida.t0;if(t>SUBIDA_DURA){subida=null;return null}
+ return{t,nivel:pj.nivel,fin:Math.min(1,(SUBIDA_DURA-t)/.6),entra:escSuave(t/.35)}}
+function pintaSubida(ctx,S,capa,px,py){ // px,py: pies del personaje en pantalla
+ if(!S)return;const{t,fin,entra}=S,delante=capa==="delante";
+ if(capa==="rotulo"){const sube=escSuave(t/.5),y=Math.round(py-46-sube*18);ctx.save();ctx.globalAlpha=fin*sube;ctx.textAlign="center";ctx.lineJoin="round";ctx.strokeStyle="#1a1410";
+  const rotulo=(txt,ty,tam,color)=>{ctx.font=`700 ${tam}px 'Pixelify Sans',monospace`;ctx.lineWidth=3;ctx.strokeText(txt,px,ty);ctx.fillStyle=color;ctx.fillText(txt,px,ty)};
+  rotulo(`¡Nivel ${S.nivel}!`,y,15,"#ffe07a");rotulo("+50 % vida, maná y energía",y+11,8,"#f4ecd0");ctx.restore();return}
  ctx.save();ctx.globalCompositeOperation="lighter";
- const ancho=15*entra*(1+Math.sin(t*14)*.08),g=ctx.createLinearGradient(0,py-96,0,py);g.addColorStop(0,"rgba(255,230,140,0)");g.addColorStop(1,`rgba(255,220,110,${.45*fin})`);
- ctx.fillStyle=g;ctx.fillRect(px-ancho,py-96,ancho*2,96);ctx.fillStyle=`rgba(255,250,215,${.22*fin})`;ctx.fillRect(px-ancho*.4,py-80,ancho*.8,80);
- for(const d of[0,.35]){const k=(t-d)/.8;if(k<0||k>1)continue;ctx.strokeStyle=`rgba(255,225,120,${1-k})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(px,py-2,8+k*46,3+k*17,0,0,7);ctx.stroke()}
- for(let i=0;i<18;i++){const k=(t*.9+i*.13)%1,x=Math.round(px+Math.sin(i*2.4+t*2)*(8+(i%5)*4)),y=Math.round(py-k*70);ctx.fillStyle=`rgba(255,${200+i%3*25},110,${(1-k)*fin})`;ctx.fillRect(x-1,y-3,2,6);ctx.fillRect(x-3,y-1,6,2)}
- ctx.restore();
- const sube=escSuave(t/.5),y=Math.round(py-46-sube*18);ctx.save();ctx.globalAlpha=fin*sube;ctx.textAlign="center";ctx.lineJoin="round";ctx.strokeStyle="#1a1410";
- const rotulo=(txt,ty,tam,color)=>{ctx.font=`700 ${tam}px 'Pixelify Sans',monospace`;ctx.lineWidth=3;ctx.strokeText(txt,px,ty);ctx.fillStyle=color;ctx.fillText(txt,px,ty)};
- rotulo(`¡Nivel ${pj.nivel}!`,y,15,"#ffe07a");rotulo("+50 % vida, maná y energía",y+11,8,"#f4ecd0");ctx.restore()}
+ // las ondas: en pantalla la mitad de arriba de cada elipse es la de atrás
+ if(capa!=="detras")for(const d of[0,.35]){const k=(t-d)/.8;if(k<0||k>1)continue;ctx.strokeStyle=`rgba(255,225,120,${1-k})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(px,py-2,8+k*46,3+k*17,0,delante?0:Math.PI,delante?Math.PI:Math.PI*2);ctx.stroke()}
+ if(capa==="suelo"){ctx.restore();return}
+ const ancho=15*entra*(1+Math.sin(t*14)*.08),alfa=(delante?.14:.45)*fin,g=ctx.createLinearGradient(0,py-96,0,py);g.addColorStop(0,"rgba(255,230,140,0)");g.addColorStop(1,`rgba(255,220,110,${alfa})`);
+ ctx.fillStyle=g;ctx.fillRect(px-ancho,py-96,ancho*2,96);
+ for(let i=0;i<18;i++){const a=i*2.4+t*2;if((Math.cos(a)>0)!==delante)continue; // cada chispa gira alrededor: delante o detrás
+  const k=(t*.9+i*.13)%1,x=Math.round(px+Math.sin(a)*(8+(i%5)*4)),y=Math.round(py-k*70);ctx.fillStyle=`rgba(255,${200+i%3*25},110,${(1-k)*fin})`;ctx.fillRect(x-1,y-3,2,6);ctx.fillRect(x-3,y-1,6,2)}
+ ctx.restore()}
