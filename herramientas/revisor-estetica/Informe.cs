@@ -114,7 +114,7 @@ class PanelInforme : UserControl {
         llenando = true; lista.BeginUpdate(); lista.Items.Clear();
         var aqui = new HashSet<string>();
         foreach (var h in todos.Where(EnVista)) {
-            var it = new ListViewItem(new[] { h.Gravedad, h.Que, h.Grupo, Texto(Decision(h)) }) { Tag = h }; lista.Items.Add(it);
+            var it = new ListViewItem(new[] { h.Gravedad, h.Que == h.Cosa ? h.Cosa : h.Cosa + " · " + h.Que, h.Grupo, Texto(Decision(h)) }) { Tag = h }; lista.Items.Add(it);
             aqui.Add(h.Id); it.Checked = marcadas.Contains(h.Id);
             if (h.Id == antes) it.Selected = true;
         }
