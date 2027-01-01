@@ -169,7 +169,7 @@ for(const[cid,c]of Object.entries(CODICES)){
   else HAB[id]={c:"codice",n:1,g:c.g||"ene",atr:typeof c.atr==="string"?c.atr:c.atr[0],...x,...base};
   c.hojas.push(id)}));
  OBJ["codice_"+cid]={nombre:c.nombre,icono:c.icono,precio:c.precio,codice:cid,
-  d:`Códice ${RAR_LARGO[c.r].toLowerCase()}: ${c.forma.toLowerCase()}. Se vincula en la pestaña Habilidades, rama Códice. Solo puedes vincular uno, y es para siempre`}}
+  d:`Códice ${RAR_LARGO[c.r].toLowerCase()}: ${c.forma.toLowerCase()}. Se vincula desde el inventario o en la pestaña Habilidades. Solo puedes vincular uno, y es para siempre`}}
 const esCodice=id=>!!(HAB[id]&&HAB[id].c==="codice"||CPAS[id]);
 
 // ---------- reglas ----------
