@@ -35,7 +35,7 @@ const estiloDe=it=>it&&it.estilo&&typeof ESTILOS!=="undefined"&&Object.hasOwn(ES
 const esDosManos=it=>{const e=estiloDe(it);return e&&e.dosManos!==undefined?!!e.dosManos:DOS_MANOS.includes(it.tipo)};
 // Lo que suman el estilo de la pieza y sus rasgos (it.rasgos, los pone la forja). dan, crit, acierto y perfora en puntos de porcentaje; def multiplica la defensa de la pieza;
 // mod = atributos en fracción; res = daño de ese tipo que recibes, en fracción (−0,2 = un 20 % menos); est = {estado: % con el ataque básico}.
-const LIGERAS={daga:14,arco:10}; // cortas o de lejos: a quien las lleva le aciertan menos; la daga, además, +5 puntos de crítico (antes lo daba la Destreza que sumaba el arma)
+const LIGERAS={daga:14,arco:7}; // cortas o de lejos: a quien las lleva le aciertan menos; la daga, además, +5 puntos de crítico
 function efectosPieza(it){const r={esquiva:it&&LIGERAS[it.tipo]||0,dan:0,crit:it&&it.tipo==="daga"?5:0,acierto:0,perfora:0,def:1,vamp:0,mod:{},res:{},est:{},elem:{}},n=x=>+x||0;
  for(const e of[estiloDe(it),...(it&&Array.isArray(it.rasgos)?it.rasgos:[])])if(e){for(const k of["dan","crit","acierto","perfora","def","vamp","esquiva"])r[k]+=n(e[k]);for(const g of["mod","res","est","elem"])for(const k in e[g]||{})r[g][k]=n(r[g][k])+n(e[g][k])}
  return r}
@@ -85,15 +85,20 @@ const EQUIPO_TIPO={
  cometa:{def:1.25,mod:{vel:-.1},d:"Grande y pesado",raro:{vel:-.15}},
  casco:{def:.15,mod:{},d:"Pieza pequeña"},guantes:{def:.15,mod:{},d:"Pieza pequeña"},botas:{def:.15,mod:{},d:"Pieza pequeña"}};
 // ---- Daño de las armas ----
-// El arma no suma a ningún atributo: tiene daño propio y escala con uno. Ataque = daño del arma + la mitad del atributo. Un golpe de Poder 10 usa el ataque entero; uno de Poder 20, el doble.
+// Cada arma tiene daño propio y escala con un atributo, al que además suma puntos (statArma). Ataque = daño del arma + la mitad del atributo, ya con esos puntos. Un golpe de Poder 10 usa el ataque entero; uno de Poder 20, el doble.
+// Para no contar el arma dos veces, lo que sus puntos aportan al ataque se descuenta de su daño: el ataque con el arma es el mismo que si no los diera, y lo que mejora es el resto (precisión, hechizos, golpes sin arma).
 // refAtr: atributo de ataque de un personaje que lo entrena, por nivel. La mitad de esa cifra va en el arma y la otra mitad la pone el jugador.
 const ESCALA=.5,refAtr=n=>11+3*n;
-function danoArma(it){const[f,p]=RAREZA[it.rareza],n=it.nivel||1;return refAtr(n)*(1-ESCALA)+(f*(2*n+4)*(1+p)+p*refAtr(n))*(it.dosManos?2:1)}
+const ARMA_A_STAT=.5; // qué parte de lo que una pieza de su nivel y rareza subiría va al atributo
+const mejoraArma=it=>{const[f,p]=RAREZA[it.rareza],n=it.nivel||1;return(f*(2*n+4)*(1+p)+p*refAtr(n))*(it.dosManos?2:1)};
+// Puntos que suma al atributo con el que escala. Los puños del monje no son una pieza: no suman.
+const statArma=it=>it&&RAREZA[it.rareza]&&it.tipo!=="no"&&it.tipo!=="nada"?Math.max(1,Math.round(ARMA_A_STAT*mejoraArma(it))):0;
+const danoArma=it=>refAtr(it.nivel||1)*(1-ESCALA)+mejoraArma(it)-ESCALA*statArma(it);
 // Con qué escala: las armas de tu clase, con el atributo de ataque de tu clase (la espada del pícaro con Destreza, la maza del clérigo con Magia); las demás, con el suyo.
 const ESCALA_ARMA={espada:"fue",hacha:"fue",maza:"fue",lanza:"fue",daga:"des",arco:"des",baculo:"mag",laud:"mag"};
 const escalaArma=(clase,t)=>ARMAS_CLASE[clase][0].split(" ").includes(t)?CLASES[clase].ataca:ESCALA_ARMA[t]||"fue";
 // Fuerza propia de lo que no sale del arma (hechizos sin báculo, aliento, puñetazos): la de un arma Común de tu nivel.
-const danoPropio=n=>danoArma({rareza:"Común",nivel:n});
+const danoPropio=n=>refAtr(n)*(1-ESCALA)+mejoraArma({rareza:"Común",nivel:n});
 const HECHAS_A_ESCUDO_Y_MALLA=["guerrero","paladin","custodio","clerigo"];
 const TUNICA_MONJE=1.8; // el monje defiende con la túnica más que nadie con malla: no puede llevar escudo
 const modEquipo=(pj,it)=>{if(!it)return{};const e=EQUIPO_TIPO[it.tipo]||{},m={...e.mod},x=efectosPieza(it).mod;for(const k in x)m[k]=(m[k]||0)+x[k];if(e.raro&&!HECHAS_A_ESCUDO_Y_MALLA.includes(pj.clase))for(const k in e.raro)m[k]=(m[k]||0)+e.raro[k];

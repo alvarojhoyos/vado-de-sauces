@@ -5,7 +5,7 @@ function crearProbador(J,aspecto,host){
  const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  const GRUPOS_EXTRA={talento:"Talentos",raza:"Razas",codice:"Códices",saber:"Saberes"},ARMAS=[["espada","Espada"],["hacha","Hacha"],["maza","Maza"],["lanza","Lanza"],["daga","Daga"],["arco","Arco"],["baculo","Báculo"],["laud","Laúd"],["no","Puños"]];
  // ---- la lista: básicos, habilidades de clase, talentos, razas, códices y monstruos ----
- const L=[...ARMAS.map(([a,n])=>({k:"bas_"+a,g:"Ataques básicos",n:"Ataque: "+n,arma:a,acc:{tipo:"atacar"},fx:fxArma(a,TIPO_ARMA[a])})),
+ const L=[...ARMAS.map(([a,n])=>({k:"bas_"+a,g:"Ataques básicos",n:"Ataque: "+n,arma:a,acc:{tipo:"atacar"},fx:fxArma(a,baseArma({tipo:a},["baculo","laud"].includes(a)?"mago":"guerrero"))})),
   {k:"bas_def",g:"Ataques básicos",n:"Defender",acc:{tipo:"defender"},fx:"com_guardia"},{k:"bas_poc",g:"Ataques básicos",n:"Beber una tisana",acc:{tipo:"objeto",id:"pocion_menor"},fx:"com_curarse"},
   ...Object.entries(HAB).map(([id,h])=>({k:id,g:CLASES[h.c]?CLASES[h.c].nombre:GRUPOS_EXTRA[h.c]||"Otras",n:h.nombre,sub:h.sub||"",h,acc:{tipo:"hab",id},fx:id})),
   ...Object.keys(FICHA).flatMap(esp=>{const F=FICHA[esp],m=(n,h)=>({k:esp+"_"+n,g:"Monstruos",n,sub:ESPECIES[esp].nombre,esp,mh:h,fx:h.nombre==="Furia"?"com_animo":h.info?"":fxMon(h,esp)});
