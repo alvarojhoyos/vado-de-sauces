@@ -14,7 +14,8 @@ const _sauce=sauce;sauce=()=>sustituir(_sauce(),arteDe("obj_sauce")); // cada al
 const NOMBRE={espada:"gremio",sol:"templo",jarra:"taberna",yunque:"herreria",cama:"posada",saco:"almacen",pan:"horno"};
 const claveCasa=e=>{if(e.letrero)return NOMBRE[e.letrero]||null;const t=e.techo==="rojo"?"roja":e.techo==="paja"?"paja":null,p=e.pared||"yeso";return t&&(p==="yeso"||p==="madera")?t+"_"+p:null};
 const _casa=casa;casa=(w,h,e)=>{const r=_casa(w,h,e),k=claveCasa(e||{}),A="_"+ALDEA.id; // sin letrero: casa_vecinos_<aldea> (la de paja, casa_vecinos2_<aldea>)
- const s=!(e||{}).letrero&&((e||{}).techo==="paja"&&ARTE["casa_vecinos2"+A]?"vecinos2"+A:ARTE["casa_vecinos"+A]?"vecinos"+A:null),n=s||(k&&(ARTE["casa_"+k+A]?k+A:k)),c=n&&ARTE["casa_"+n];
+ const az=(e||{}).techo==="azul"&&e.pared==="piedra"&&!e.letrero&&["azul_piedra"+A,"azul_piedra2"+A].find(q=>{const i=ARTE["casa_"+q];return i&&i.width===r.px.w&&i.height===r.px.h}); // casas de Aurelia: una por tamaño
+ const s=!(e||{}).letrero&&((e||{}).techo==="paja"&&ARTE["casa_vecinos2"+A]?"vecinos2"+A:ARTE["casa_vecinos"+A]?"vecinos"+A:null),n=az||s||(k&&(ARTE["casa_"+k+A]?k+A:k)),c=n&&ARTE["casa_"+n];
  if(c&&c.width===r.px.w&&c.height===r.px.h)r.png=n; // ambiente.js: qué dibujo lleva, para saber dónde echa humo
  return sustituir(r,c)};
 }

@@ -4,9 +4,12 @@ const ARTE={};
 const arteDe=k=>ARTE[k+"_"+ALDEA.id]||ARTE[k];
 // Mapas con el terreno pintado entero (arte/mapas/<id>.jpg, a 64 px por casilla). Sin archivo, el mapa se dibuja por código.
 const PINTURAS={},MAPAS_PINTADOS=["banos_1","banos_2","barranco_1","barranco_2","bosque_1","bosque_3","cantera_1","caravanas_1","caravanas_2","carrizo_1","dehesa_1","dehesa_2","dunas_1","dunas_2","escarcha_1","escarcha_2","faldas_1","faldas_2","laderas_1","laderas_2","laderas_3","lago_1","lago_2","llanos_1","llanos_2","llanos_3","marena_1","marena_2","palmeral_1","palmeral_2","pinar_1","pinar_2","salinas_1","salinas_2","terrazas_2","trampas_1","trampas_2","tumulos_1","tumulos_2","vidrio_1","vidrio_2"];
-// Cada pintura pesa ~1 MB: se pide al preparar su mapa, no al abrir el juego. Mientras llega se ve el dibujo por código.
-const PEDIDAS=new Set();
-window.pedirPintura=(id,lista)=>{if(!MAPAS_PINTADOS.includes(id)||PEDIDAS.has(id))return;PEDIDAS.add(id);const i=new Image();i.onload=()=>{PINTURAS[id]=i;if(MAPAS[id])MAPAS[id].listo=0;lista()};i.onerror=()=>PEDIDAS.delete(id);i.src="arte/mapas/"+id+".jpg"};
+// Cada pintura pesa ~1 MB: se pide al preparar su mapa o el de al lado, no al abrir el juego. Mientras llega, juego.js tapa el lugar con la pantalla de carga.
+// Devuelve una promesa que se cumple al llegar (o fallar), o nada si no hay que esperar.
+const PEDIDAS=new Map();
+window.pedirPintura=(id,lista)=>{if(!MAPAS_PINTADOS.includes(id)||PINTURAS[id])return null;let p=PEDIDAS.get(id);
+ if(!p){p=new Promise(ok=>{const i=new Image();i.onload=()=>{PINTURAS[id]=i;if(MAPAS[id])MAPAS[id].listo=0;ok()};i.onerror=()=>{PEDIDAS.delete(id);ok()};i.src="arte/mapas/"+id+".jpg"});PEDIDAS.set(id,p)}
+ return lista?p.then(lista):p};
 // Los PNG llegan juntos en pocas hojas (arte/hojas/, hechas con herramientas/hacer_atlas.py); cada dibujo se recorta a su lienzo.
 // Un PNG de la lista que no esté en ninguna hoja (arte nuevo sin rehacer las hojas) se carga suelto, como antes.
 const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>{hecho(i);ok()};i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
@@ -27,7 +30,10 @@ const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_ultima=new Map(_hoja
 const _sueltos=(typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).filter(r=>!_enHoja.has(r)).map(_suelto);
 // ARTE_PRONTO: lo que se ve en el mapa (máx. 20 s). Retratos, monstruos y fondos de combate (hojas "tarde") bajan luego, mientras se juega.
 window.ARTE_PRONTO=Promise.race([Promise.all([..._hojas.filter(h=>!h.tarde).map(_hoja),..._sueltos]),new Promise(ok=>setTimeout(ok,20000))]);
-window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.tarde).map(_hoja)));
+// Las hojas con criaturas se ven en el mapa: juego.js las espera al entrar en un lugar donde haya (ARTE_BICHOS).
+const _conBichos=h=>Object.keys(h.p).some(r=>r.startsWith("monstruos/"));
+window.ARTE_BICHOS=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.tarde&&_conBichos(h)).map(_hoja))).then(()=>{window.BICHOS_LISTOS=true});
+window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all([window.ARTE_BICHOS,..._hojas.filter(h=>h.tarde&&!_conBichos(h)).map(_hoja)]));
 const _espejos={};
 function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.
@@ -36,17 +42,10 @@ function spriteExt(o,dir,paso,anim){if(!o)return null;if(!o.arte)return capasPJ(
 // Retrato de charla 96×96: retrato_<id>_34_<expresion>, y si falta esa expresión, la neutral.
 const EXPR={sonrie:"sonrie",rie:"sonrie",enfadado:"enfadado",sorprendido:"sorprendido",triste:"triste"};
 function retratoExt(id,gesto){return ARTE[`retrato_${id}_34_${EXPR[gesto]||"neutral"}`]||ARTE[`retrato_${id}_34_neutral`]||null}
-// Jugador por capas en grises (piloto): cuerpo, piernas, torso, cabeza y pelo, pintadas con su color.
-// Solo si están todas las capas que tocan; si falta alguna (u opciones fuera del piloto, como arma o barba), dibujo por código.
-const GRIS_TONO={230:4,191:3,153:2,115:1}; // #e6e6e6 luz, #bfbfbf base, #999999 sombra, #737373 sombra profunda → rampa(color)
 // Colores de código de la Tanda 2 v2 (piel, túnica, pantalón, pelo), de claro a oscuro → mismos tonos que los grises
-const COD_TONO={},COD_GRUPO={};[["f2c9a0","d9a477","b37a52","8a5a3a"],["d05050","b03838","882828","601c1c"],["6080d0","4860b0","344888","243260"],["f0d060","d0a838","a88020","785810"]].forEach((r,g)=>r.forEach((h,i)=>{COD_TONO[parseInt(h,16)]=4-i;COD_GRUPO[parseInt(h,16)]=g}));
+const COD_GRUPO={};[["f2c9a0","d9a477","b37a52","8a5a3a"],["d05050","b03838","882828","601c1c"],["6080d0","4860b0","344888","243260"],["f0d060","d0a838","a88020","785810"]].forEach((r,g)=>r.forEach((h,i)=>{COD_GRUPO[parseInt(h,16)]=g}));
 const COD_BASE=[[0xd9,0xa4,0x77],[0xb0,0x38,0x38],[0x48,0x60,0xb0],[0xd0,0xa8,0x38]];
 const _tinte={},_capas={};
-function tenir(n,hex){const k=n+hex;if(_tinte[k])return _tinte[k];const c=document.createElement("canvas"),src=ARTE[n];c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
- const im=x.getImageData(0,0,c.width,c.height),d=im.data,r=rampa(hex).map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
- for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const t=d[i]===d[i+1]&&d[i]===d[i+2]?GRIS_TONO[d[i]]:COD_TONO[(d[i]<<16)|(d[i+1]<<8)|d[i+2]];if(t!==undefined)[d[i],d[i+1],d[i+2]]=r[t]}
- x.putImageData(im,0,0);return _tinte[k]=c}
 // Figuras con colores de marcador (tanda 2, v4): piel natural, pelo verde, túnica azul, pantalón magenta, cuero gris.
 // Se clasifica cada píxel por matiz; el contorno (muy oscuro) y los blancos se quedan como están.
 const COD_FIJO=new Set([0x1a1410,0xfffef8,0x6b4226,0x8a4a3a,0x5e3e24,0x3b2716,0x6b4a2a,0x4a3220]);
@@ -128,22 +127,15 @@ function maniquiPJ(o,d,f,anim,g,c,cols){const base=`maniqui_${g}_${c}_${d}`,q=`$
  const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");for(const n of L)x.drawImage(tenirVarios(n,cols),n===m?0:dx,n===m?0:Math.max(dy,-Math.max(0,coronilla(n)[1])));cv._k=k;cv._m=m;return _capas[k]=cv}
 // Maniquí que le toca (género y cuerpo) y sus colores: piel, túnica, pantalón y pelo.
 const datosPJ=o=>({g:o.genero==="femenino"?"f":"m",c:o.raza==="humano"?"mediano":o.raza==="mediano"?"halfling":o.raza,cols:[PIEL[o.piel]||PIEL.media,ROPA[o.ropa]||ROPA.rojo,PANT[o.pantalon]||PANT.marron,PELO[o.peloColor]||PELO.castano]});
-function capasPJ(o,dir,paso,anim){const hum=o.raza==="humano";const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);
+function capasPJ(o,dir,paso,anim){const armado=!nadaEq(o.arma)||!nadaEq(o.escudo);
 // Un solo cuerpo (Alvaro, 18-12): la complexión ya no cambia la figura. El hueco del nombre es "mediano" en humanos y la raza en las demás
-// (pj_m_elfo_…, pj_f_enano_…; la raza "mediano" usa "halfling" para no chocar con los humanos). Sin su figura, otra raza se dibuja por código.
- const{g,c,cols}=datosPJ(o),d=DIR_EXT[dir]||"frente",f=paso===1?1:0,piel=cols[0];
- // Figura entera (estilo tanda 1): pj_<g>_<complexion>_<rostro>_<pelo>_<dir>_<cuadro>, con piel, túnica, pantalón y pelo en colores de código.
+// (pj_m_elfo_…, pj_f_enano_…; la raza "mediano" usa "halfling" para no chocar con los humanos). Se dibuja el maniquí con sus capas; sin él, por código (sprite.js).
+ const{g,c,cols}=datosPJ(o),d=DIR_EXT[dir]||"frente",f=paso===1?1:0;
+ // Figura entera: pj_<g>_<complexion>_<rostro>_<pelo>_<dir>_<cuadro>, con piel, túnica, pantalón y pelo en colores de código.
  // La figura entera con sus animaciones (el hombre ovalado de pelo corto de Alvaro) va antes que el maniquí.
  const entera=!(o.barba&&o.barba!=="no")&&ARTE[`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_a0`],mq=entera?null:maniquiPJ(o,d,f,anim,g,c,cols);
  if(mq){const vq=conPrendas(mq,mq._m,o,d),im=armado?equipoSobrePJ(mq._k,vq,o,d,mq):vq;return dir==="izq"?espejo(im._k,im):im}
  if(o.barba&&o.barba!=="no")return null;
  let pj=`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${f}`;const pa=anim&&`pj_${g}_${c}_${o.rostro}_${o.pelo}_${d}_${anim}`;if(pa&&ARTE[pa])pj=pa;
  if(ARTE[pj]){const base=tenirVarios(pj,cols);let im=conPrendas(base,pj,o,d);if(armado)im=equipoSobrePJ(pj,im,o,d,base);return dir==="izq"?espejo(pj+im._k,im):im}
- if(armado||!hum)return null;
- const L=[[`cuerpo_${g}_${c}_${d}_${f}`,piel],[`piernas_${g}_${c}_${o.piernas==="falda"?"falda":"pantalon"}_${d}_${f}`,PANT[o.pantalon]||PANT.marron],
-  [`torso_${g}_${c}_tunica_${d}_${f}`,ROPA[o.ropa]||ROPA.rojo],[`cabeza_${g}_${o.rostro}_${d}`,piel]];
- if(o.pelo!=="rapado")L.push([`pelo_${o.pelo}_${d}`,PELO[o.peloColor]||PELO.castano]);
- if(L.some(([n])=>!ARTE[n]))return null;
- const k=L.join("|")+(dir==="izq");if(_capas[k])return _capas[k];
- const cv=document.createElement("canvas");cv.width=64;cv.height=80;const x=cv.getContext("2d");if(dir==="izq"){x.translate(64,0);x.scale(-1,1)}
- for(const[n,col]of L)x.drawImage(tenir(n,col),0,0);return _capas[k]=cv}
+ return null}
