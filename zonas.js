@@ -341,7 +341,7 @@ window.navPartes=(id,visto)=>{const z=(MAPAS[id]||{}).zona,p=z?partesZona(z).fil
 // ---------- Objetos nuevos, lote 2 (PNG de Alvaro: arte/objetos/obj_<tipo>.png; si falta, dibujo por código parecido) ----------
 // Tipos nuevos: nada existente cambia de id. Con PNG ausente cada uno cae a un dibujo ya conocido.
 Object.assign(PROP,{
- fogata:pngProp("fogata",PROP.cajas,{luz:[16,12]}),cofre:pngProp("cofre",PROP.cajas),cofre_abierto:pngProp("cofre_abierto",PROP.cajas),
+ fogata:pngProp("fogata",PROP.cajas,{luz:[16,12]}),cofre:pngProp("cofre",PROP.cajas),cofre_abierto:pngProp("cofre_abierto",PROP.cajas),cofre_llave:pngProp("cofre_llave",pngProp("cofre",PROP.cajas)),
  caldero:pngProp("caldero",PROP.barril),mesa_alquimia:pngProp("mesa_alquimia",PROP.mesa),armero:pngProp("armero",PROP.estante),
  maniqui:pngProp("maniqui",PROP.barril),libreria:pngProp("libreria",PROP.estante),telar:pngProp("telar",PROP.mesa),
  hongos:pngProp("hongos",PROP.arbusto),lena:pngProp("lena",PROP.cajas),cepo:pngProp("cepo",PROP.roca),lapida:pngProp("lapida",PROP.roca),
