@@ -39,7 +39,8 @@ function asegurar(c){if(c!==enCapa)origen=visto=""; // el artículo abierto se c
  const pop=c&&c.id==="libro"&&c.querySelector(".mapa-pop"),todo=elegibles(pop?[pop]:raicesDe(c)),l=c&&c.id==="mandoTec"?todo:articulos(todo),menu=c&&c.id==="escena"&&c.querySelector(".esc-menu");
  if(!l.length||menu&&!l.some(e=>menu.contains(e))){foco=null;return[]} // mientras se anima un turno no hay nada que elegir
  const otra=c!==enCapa;enCapa=c;if(!otra&&foco&&l.includes(foco)){if(document.activeElement!==foco)foco.focus({preventScroll:true});return l}
- const mismo=!otra&&l.find(e=>clave(e)===firma),a=document.activeElement;if(mismo){enfocar(mismo);return l}
+ const a=document.activeElement;if(!otra&&foco&&!foco.isConnected&&l.includes(a)&&a.matches(".hoja-h")){enfocar(a);return l} // las flechas del teclado movieron la hoja del sauce (arbol.js): no se devuelve a la de antes
+ const mismo=!otra&&l.find(e=>clave(e)===firma);if(mismo){enfocar(mismo);return l}
  if(c&&c.matches(".cine")){enfocar(l.find(e=>e.matches(".cine-ok"))||l.find(e=>e.matches(".cine-sig"))||l[0]);return l} // la selección se queda en Siguiente, no salta a Saltar
  if(!otra&&origen){ // se estaba en las acciones de un objeto u hoja: se sigue en ellas, o se vuelve a lo elegido
   const det=l.filter(e=>e.closest(DETALLE)),o=l.find(e=>clave(e)===origen);if(det.length){enfocar(det.find(e=>e.id==="tirarNo")||det[0]);return l}origen=visto="";if(o){enfocar(o);return l}}
