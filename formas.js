@@ -8,7 +8,7 @@
 //                                                con piso:1 es una hondonada: abajo se anda y se baja por una escalera
 //   saltos:[[x,ancho],…]                         columnas donde la pared es un escalón bajo que se salta hacia el sur, como en relieve.js (con más de una pared, [x,ancho,capa])
 //   escaleras:[{x,y,w,h,dir}]                    dir "n" sube hacia el norte; "o" sube hacia el oeste y "e" hacia el este: solo para desniveles sin pared a la vista, como los lados de una hondonada
-//                                                dir "ne" (sube a la derecha) o "no" (a la izquierda): rampa que cruza la pared, w×3 casillas desde {x,y} (w de 5 o 6 queda tendida); andando de lado se sube
+//                                                dir "ne" (sube a la derecha) o "no" (a la izquierda): escalera de lado que cruza la pared, w×3 casillas desde {x,y} (w de 5 o 6 queda tendida); andando de lado se sube
 //   manchas:[{suelo, semilla, de}]              calvas de otro suelo con contorno irregular; de 0 a 1, cuanto más alto menos hay. No cambian el paso
 //   lejos:"costa"                                lo que se ve abajo, por el vacío (LEJOS)
 // Llamarla con el mapa ya pintado y antes de poner objetos; m.inicio tiene que estar puesto: lo que no se alcance andando desde ahí queda cerrado.
@@ -175,7 +175,7 @@
    for(let j=0;j<22;j++){ctx.fillStyle=["#3f5226","#55702f","#6f8a3a","#8ea64a"][rz(k,j,60)*4|0];ctx.fillRect(x+(rz(j,k,61)*22-11|0),y+(rz(j,k,62)*10-5|0),4,4)}}
  }
 
- // Rampa de lado: una cuña arrimada a la pared. Arriba, el mismo suelo del mapa algo pisado; de frente, la misma roca, cada vez más baja.
+ // Escalera de lado (sin pintura): una cuña arrimada a la pared, con peldaños. Arriba, el mismo suelo del mapa algo pisado; de frente, la misma roca, cada vez más baja.
  function rampaLado(ctx,m,e,R,roca,fondo){const{w:rw,que,p}=R,X0=e.x*64,W=e.w*64,der=e.dir==="ne",A=24,L=W-64,M=48;
   // dónde empieza y acaba la pared en cada columna
   const T=[],B=[];for(let a=0;a<=W;a+=2){const x=der?X0+a:X0+W-a;let t=null,b=null;for(let Y=Math.max(0,(e.y-1)*64);Y<Math.min(m.h*64,(e.y+e.h)*64+32);Y+=p){const q=que[(Y/p|0)*rw+((Math.min(x,m.w*64-1))/p|0)];if(q===PARED){if(t===null)t=Y;b=Y+p}else if(t!==null)break}T.push(t);B.push(b)}
@@ -191,7 +191,7 @@
      funde=Math.min(1,(a+30)/34,u>1?1-(u-1)*5.5:1);if(funde<=0)continue;
    for(let j=0;j<H;j++){const Y=Y0+j;let q=null,l=1,al=255;
     if(Y>=atras&&Y<canto){const g=suelo(m.formas.base,X,Y),tr=suelo("tierra",X,Y),v=.48+.3*(suave(X,Y,17,90)-.5)-Math.abs((Y-atras)/(canto-atras)-.5)*.3;
-     q=g.map((n,k)=>n+(tr[k]-n)*Math.max(0,v));l=1.09-.06*sube;if(Y<atras+9)l*=.62+(Y-atras)*.04;if(Y>canto-4&&u<1)l=1.34}
+     q=g.map((n,k)=>n+(tr[k]-n)*Math.max(0,v));l=1.09-.06*sube;const g2=((Y%14)+14)%14;l*=g2<7?1:g2<10?1.3:.55;if(Y<atras+9)l*=.62+(Y-atras)*.04;if(Y>canto-4&&u<1)l=1.34}
     else if(Y>=canto&&Y<suela&&u<1.05){const h=(Y-canto)/(suela-canto+1);q=de(roca,X+37,Y);l=Y<canto+4?.55:1.14-.46*h}
     else if(Y>=suela&&Y<suela+15&&suela>canto+3){q=[10,6,8];al=Math.round(125*(1-(Y-suela)/15))}
     else if(Y<atras&&Y>atras-16&&Y>col(t,a)+5&&u>0){q=[10,6,8];al=Math.round(95*(1-(atras-Y)/16))} // la pared, a la sombra de la rampa
@@ -260,3 +260,32 @@ const SUAVE=new Set(["pasto","flores","colina","tierra","arena","agua","lava","h
    for(let b=0;b<2;b++)for(let a=0;a<2;a++){const X=i*2+a,Y=j*2+b,c=T[q].g[Y][X];t.p(X,Y,l===1?c:osc(c,l))}}
   return t};
  window.tocaAgua=(m,x,y)=>{for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((m.suelo[y+b]||[])[x+a]==="agua")return true;return false}}
+
+// ---------- Subidas pintadas en cuesta: encima de la pintura se les dibujan peldaños (1-1-2027) ----------
+// Cada lista es el contorno del paso entre sus dos muretes, en píxeles del mapa (x,y,x,y…). Si se repinta un mapa y la subida se mueve, se corrige aquí.
+const PELDANOS={
+  cantera_1:[[465,1300,490,1310,344,1462,306,1452],[2069,594,2094,590,2234,762,2209,764]],
+  caravanas_1:[[2148,348,2170,345,2293,466,2258,491,2148,376]],
+  caravanas_2:[[338,334,364,330,481,496,454,508,338,364],[2078,1622,2096,1617,2245,1762,2222,1775,2078,1656]],
+  dehesa_2:[[2386,731,2422,747,2376,792,2288,879,2251,849,2301,806]],
+  dunas_1:[[822,347,861,346,735,508,690,492]],
+  faldas_1:[[1628,449,1652,449,1768,565,1741,589],[386,662,425,666,314,777,282,768]],
+  faldas_2:[[2118,595,2151,605,2031,736,2008,713]],
+  laderas_1:[[1860,732,1902,722,1952,736,2072,790,2192,839,2252,875,2242,890,2187,892,2092,852,2007,812,1877,758,1850,748]],
+  lago_2:[[1757,222,1780,214,1912,354,1884,382,1866,363,1757,244]],
+  llanos_2:[[870,862,1001,972,978,992,858,879]],
+  marena_1:[[2048,471,2087,475,1976,636,1921,623],[543,1628,563,1618,676,1767,648,1777,543,1656]],
+  marena_2:[[2080,414,2098,405,2232,546,2209,560,2080,440]],
+  palmeral_2:[[1752,287,1772,282,1880,406,1914,423,1905,432,1880,433,1752,307]],
+  pinar_2:[[2109,1184,2151,1183,2038,1327,1985,1310],[338,479,371,476,504,604,491,630,338,504]],
+  trampas_1:[[250,735,289,741,172,885,119,875]],
+  trampas_2:[[1746,277,1776,270,1924,342,2054,420,2044,437,2009,442,1914,384,1744,297]],
+  tumulos_2:[[657,1561,687,1571,533,1721,502,1704],[2079,1574,2104,1572,2248,1703,2248,1722,2207,1722,2079,1604]],
+  vidrio_1:[[244,194,327,194,332,235,345,290,372,341,400,390,440,434,437,466,530,529,630,576,745,611,800,634,807,666,760,691,665,691,620,649,530,604,435,554,350,491,255,356,235,315,227,270,232,224]]};
+// Peldaños horizontales dentro del contorno: borde claro, contrahuella oscura y pisada algo sombreada al fondo.
+// Se oscurece y aclara lo que ya hay pintado, así cada escalera sale del color de su piedra.
+function pintaPeldanos(ctx,id){(PELDANOS[id]||[]).forEach(p=>{let x0=1e9,x1=0,y0=1e9,y1=0;for(let i=0;i<p.length;i+=2){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[i+1]);y1=Math.max(y1,p[i+1])}
+ ctx.save();ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx[i?"lineTo":"moveTo"](p[i],p[i+1]);ctx.closePath();ctx.clip();
+ const banda=(y,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x0,y,x1-x0,h)};
+ for(let y=y0+3;y<y1;y+=14){banda(y,3,"rgba(20,10,8,.22)");banda(y+7,3,"rgba(255,244,220,.55)");banda(y+10,3,"rgba(20,10,8,.62)");banda(y+13,1,"rgba(20,10,8,.35)")}
+ ctx.restore()})}
