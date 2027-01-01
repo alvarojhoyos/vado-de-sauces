@@ -102,27 +102,27 @@ const FraguaMotor=(()=>{
 const OFICIO_MAT={
  metal:{calor:"Calor",dano:"Grietas",sitio:"yunque",fuente:"fragua",caliente:1,bruto:[17,3],tono:["#5a606c","#8b93a0","#c9ced6"],resto:["#ffc050","#fff2c0"],guia:"Mira la pieza: cada señal pide su botón. No la dejes apagar.",
   sena:["bulto","borde basto","se tuerce","se apaga"],
-  acc:{fuerte:["Golpe fuerte","Aplana los bultos. Es lo que más calor gasta. Si no hacía falta, agrieta la pieza.","⚒","martillo"],fino:["Golpe fino","Afina el borde basto. Si no hacía falta, agrieta la pieza.","✦","martillo"],girar:["Girar la pieza","Endereza lo que se tuerce. Se puede hacer aunque esté fría.","↻","tenazas"],fuego:["Al fuego","Devuelve calor. Si ya estaba muy caliente, se quema.","♨"]},
+  acc:{fuerte:["Golpe fuerte","Aplana los bultos. Es lo que más calor gasta. Si no hacía falta, agrieta la pieza.","fragua_martillo","martillo"],fino:["Golpe fino","Afina el borde basto. Si no hacía falta, agrieta la pieza.","fragua_martillo","martillo"],girar:["Girar la pieza","Endereza lo que se tuerce. Se puede hacer aunque esté fría.","fragua_tenazas","tenazas"],fuego:["Al fuego","Devuelve calor. Si ya estaba muy caliente, se quema.","fragua_viva_hogar"]},
   malFrio:"Golpeas en frío y salta una grieta.",sube:"El metal vuelve a brillar.",quema:"Demasiado calor: el metal se quema un poco.",fin:"¿Cómo la templas?",remate:["Agua","Aceite","Aire"]},
  malla:{calor:"Calor",dano:"Anillas rotas",sitio:"yunque",fuente:"fragua",caliente:1,bruto:[14,8],tono:["#4e535d","#7d8592","#b4bac4"],anillas:1,resto:["#d8dde4","#ffc050"],guia:"Mira la pieza: cada señal pide su botón. No dejes enfriar el alambre.",
   sena:["anillas sueltas","borde abierto","filas torcidas","se apaga"],
-  acc:{fuerte:["Cerrar anillas","Cierra con las tenazas las anillas que quedan sueltas.","◎","tenazas"],fino:["Remachar","Golpes pequeños para que ninguna anilla se abra.","✦","martillo"],girar:["Estirar la malla","Pone rectas las filas que se tuercen.","↔","manos"],fuego:["Al fuego","Ablanda el alambre. Si ya estaba caliente, se quema.","♨"]},
+  acc:{fuerte:["Cerrar anillas","Cierra con las tenazas las anillas que quedan sueltas.","fragua_tenazas","tenazas"],fino:["Remachar","Golpes pequeños para que ninguna anilla se abra.","fragua_martillo","martillo"],girar:["Estirar la malla","Pone rectas las filas que se tuercen.","fragua_mano","manos"],fuego:["Al fuego","Ablanda el alambre. Si ya estaba caliente, se quema.","fragua_viva_hogar"]},
   malFrio:"El alambre frío se parte.",sube:"El alambre vuelve a ablandarse.",quema:"Demasiado calor: varias anillas se funden.",fin:"¿Cómo templas la malla?",remate:["Agua","Aceite","Aire"]},
  cuero:{calor:"Humedad",dano:"Desgarros",sitio:"banco",fuente:"cubo",bruto:[15,13],tono:["#6a4326","#a06a3c","#c8925c"],resto:["#a06a3c","#d8b48a"],guia:"Mira la pieza: cada señal pide su botón. No dejes secar el cuero.",
   sena:["sobra cuero","hilos sueltos","se encoge","se seca"],
-  acc:{fuerte:["Cortar","Quita con la cuchilla el cuero que sobra. Si no sobra nada, lo desgarras.","✂","cuchilla"],fino:["Coser","Une el borde con puntadas de hilo encerado.","⌁","aguja"],girar:["Tensar","Estira la piel cuando se encoge. Se puede hacer aunque esté seca.","↔","manos"],fuego:["Remojar","La ablanda en agua. Si ya estaba empapada, se estropea.","≈"]},
+  acc:{fuerte:["Cortar","Quita con la cuchilla el cuero que sobra. Si no sobra nada, lo desgarras.","fragua_cuchilla","cuchilla"],fino:["Coser","Une el borde con puntadas de hilo encerado.","fragua_aguja","aguja"],girar:["Tensar","Estira la piel cuando se encoge. Se puede hacer aunque esté seca.","fragua_mano","manos"],fuego:["Remojar","La ablanda en agua. Si ya estaba empapada, se estropea.","fragua_viva_cubo_1"]},
   malFrio:"El cuero seco se rasga.",sube:"El agua ablanda el cuero.",quema:"Demasiada agua: el cuero se hincha.",fin:"¿Con qué rematas el cuero?",remate:["Cera","Grasa","Humo"]},
  tela:{calor:"Vapor",dano:"Rotos",sitio:"banco",fuente:"caldero",bruto:[16,11],tono:["#6a6480","#9a94b4","#c8c4da"],resto:["#c8c4da","#f0eef8"],guia:"Mira la pieza: cada señal pide su botón. No la dejes sin vapor.",
   sena:["sobra tela","se deshilacha","se arruga","sin vapor"],
-  acc:{fuerte:["Cortar el patrón","Quita la tela que sobra. Si no sobra nada, la rompes.","✂","tijeras"],fino:["Coser","Cierra el borde que se deshilacha.","⌁","aguja"],girar:["Planchar","Deja recto lo que se arruga.","▰","plancha"],fuego:["Al vapor","Ablanda la tela. Si ya estaba muy mojada, encoge.","♨"]},
+  acc:{fuerte:["Cortar el patrón","Quita la tela que sobra. Si no sobra nada, la rompes.","fragua_tijeras","tijeras"],fino:["Coser","Cierra el borde que se deshilacha.","fragua_aguja","aguja"],girar:["Planchar","Deja recto lo que se arruga.","fragua_plancha","plancha"],fuego:["Al vapor","Ablanda la tela. Si ya estaba muy mojada, encoge.","fragua_viva_caldero_1"]},
   malFrio:"La tela tiesa se deshilacha.",sube:"El vapor ablanda la tela.",quema:"Demasiado vapor: la tela encoge.",fin:"¿Cómo rematas la tela?",remate:["Almidón","Lanolina","Al aire"]},
  madera:{calor:"Vapor",dano:"Astillas",sitio:"banco",fuente:"caldero",bruto:[19,4],tono:["#5c3a1e","#8a5a32","#b88450"],vetas:1,resto:["#b88450","#e0b880"],guia:"Mira la pieza: cada señal pide su botón. No la dejes secar.",
   sena:["nudo","astillas","se vence","sin vapor"],
-  acc:{fuerte:["Desbastar","Quita madera con la azuela donde sobra. Si no sobra, la astillas.","⚒","azuela"],fino:["Lijar","Suaviza el borde áspero.","▤","lija"],girar:["Curvar","Dobla la madera hasta su sitio cuando se vence.","↷","manos"],fuego:["Al vapor","Ablanda la madera. Si ya estaba empapada, se abre.","♨"]},
+  acc:{fuerte:["Desbastar","Quita madera con la azuela donde sobra. Si no sobra, la astillas.","fragua_azuela","azuela"],fino:["Lijar","Suaviza el borde áspero.","fragua_lija","lija"],girar:["Curvar","Dobla la madera hasta su sitio cuando se vence.","fragua_mano","manos"],fuego:["Al vapor","Ablanda la madera. Si ya estaba empapada, se abre.","fragua_viva_caldero_1"]},
   malFrio:"La madera seca se astilla.",sube:"El vapor ablanda la madera.",quema:"Demasiado vapor: la madera se abre.",fin:"¿Cómo rematas la madera?",remate:["Barniz","Aceite","Humo"]},
  joya:{calor:"Calor",dano:"Rayas",sitio:"banco",fuente:"fragua",caliente:1,bruto:[6,6],tono:["#8a6420","#d8b45a","#f6e39a"],resto:["#f6e39a","#ffffff"],guia:"Mira la pieza: cada señal pide su botón. No la dejes enfriar.",
   sena:["rebaba","mate","se ladea","se apaga"],
-  acc:{fuerte:["Limar","Quita con la lima lo que sobresale. Si no sobra nada, rayas la pieza.","▦","lima"],fino:["Pulir","Suaviza el borde áspero con un paño.","✧","pano"],girar:["Centrar","Endereza la montura con las pinzas.","⌖","tenazas"],fuego:["A la llama","Ablanda el engaste. Si ya estaba caliente, se funde.","♨"]},
+  acc:{fuerte:["Limar","Quita con la lima lo que sobresale. Si no sobra nada, rayas la pieza.","fragua_lima","lima"],fino:["Pulir","Suaviza el borde áspero con un paño.","fragua_pano","pano"],girar:["Centrar","Endereza la montura con las pinzas.","fragua_tenazas","tenazas"],fuego:["A la llama","Ablanda el engaste. Si ya estaba caliente, se funde.","fragua_viva_hogar"]},
   malFrio:"En frío, la herramienta raya la pieza.",sube:"El engaste vuelve a ablandarse.",quema:"Demasiado calor: el engaste se funde un poco.",fin:"¿Cómo terminas la joya?",remate:["Agua fría","Aceite","Al aire"]}};
 const MATERIAL_DE={espada:"metal",hacha:"metal",maza:"metal",lanza:"metal",daga:"metal",cometa:"metal",malla:"malla",cuero:"cuero",casco:"cuero",guantes:"cuero",botas:"cuero",tela:"tela",arco:"madera",baculo:"madera",laud:"madera",redondo:"madera",amuleto:"joya",anillo:"joya"};
 const oficioMat=tipo=>OFICIO_MAT[MATERIAL_DE[tipo]||"metal"];
@@ -233,6 +233,12 @@ function herramienta(x,h){const I=ARTE["fragua_"+(h==="manos"?"mano":h)];
 // Dibujos del Taller (arte/forja/fragua_viva_*.png), todos a la misma escala. Sin ellos, lo de cerca se pinta aquí.
 const YUNQUE_Y=186,VIVA=3; // alto de la cara del yunque en pantalla · cuánto se amplían los dibujos
 const viva=n=>ARTE["fragua_viva_"+n];
+// El dibujo de una herramienta como icono de botón: sin el margen vacío del PNG, que la dejaría diminuta.
+const _icoUtil={};
+function icoUtil(k){const c=ARTE[k];if(!c)return"";if(!_icoUtil[k]){const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+  const r=document.createElement("canvas");r.width=Math.max(1,x1-x0+1);r.height=Math.max(1,y1-y0+1);r.getContext("2d").drawImage(c,-x0,-y0);_icoUtil[k]=r.toDataURL()}
+ return`<img class="pz-util" src="${_icoUtil[k]}" alt="">`}
 // Punto que trabaja en cada dibujo de mano derecha.
 const PUNTA={cuchilla:[33,40],tijeras:[21,45],aguja:[27,41],plancha:[52,54],azuela:[27,22],lija:[47,48],lima:[21,50],pano:[32,48],pinzas:[26,50]};
 // px, py: punto de apoyo dentro del dibujo, que cae en x, y de la pantalla. estira: el borde por donde entra el brazo se alarga hasta salir de la pantalla.
@@ -292,7 +298,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  const mat=MATERIAL_DE[o.tipo]||"metal",yunque=mat==="metal"||mat==="malla",fondo=fondoCerca(mat);let antes=performance.now();
  const di=h=>{q("pzInfo").innerHTML=h;q("pzInfo").scrollTop=0};
  // data-mando: el botón del mando que lo pulsa directamente (0 A, 1 B, 2 X, 3 Y), sin mover el foco.
- const menu=(l,fn)=>{q("pzMenu").innerHTML=l.map(([k,t,ic,cls,sub,m],i)=>`<button data-k="${k}" class="${cls||""}"${m!=null?` data-mando="${m}"`:""}><i>${ic}</i><span>${esc(t)}${sub?`<small>${esc(sub)}</small>`:""}</span><kbd>${i+1}</kbd></button>`).join("");q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{if(V.vivo&&!JP.pausa())fn(b.dataset.k)})};
+ const menu=(l,fn)=>{q("pzMenu").innerHTML=l.map(([k,t,ic,cls,sub,m],i)=>`<button data-k="${k}" class="${cls||""}"${m!=null?` data-mando="${m}"`:""}><i>${ic.startsWith("fragua_")?icoUtil(ic):ic}</i><span>${esc(t)}${sub?`<small>${esc(sub)}</small>`:""}</span><kbd>${i+1}</kbd></button>`).join("");q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{if(V.vivo&&!JP.pausa())fn(b.dataset.k)})};
  const ayuda=f=>q("pzMenu").querySelectorAll("[data-k]").forEach(b=>b.onmouseenter=b.onfocus=()=>{const a=q("pzAyuda");if(a)a.textContent=f(b.dataset.k)});
  // Las barras se rehacen una sola vez y luego solo se mueven: en vivo cambian sin parar.
  const barra=(t,c)=>`<label>${t}</label><div class="mini ${c}" data-b="${t}"><i></i><span></span></div>`;
@@ -320,7 +326,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  const templar=()=>{if(V.fase!=="temple")return;V.punto=FraguaMotor.punto(j,marca());V.humo=1;V.quieta=marca();V.fase="sale";menu([],()=>{});di(`<h4>${V.punto===1?"¡En su punto!":V.punto>.4?"Casi en su punto.":"Se te pasa el momento."}</h4>`);setTimeout(()=>{if(V.vivo&&V.fase==="sale")acabar()},900)};
  const remata=()=>{const R=o.hacer({temple:V.temple,mano:FraguaMotor.mano(C,V.punto||0)});V.hecha=1;return R};
  const acabar=()=>{const R=remata();V.fase="fin";V.item=R.item;V.calidad=R.calidad;q("pzSalir").hidden=true;V.fx.push({v:1,x:382,y:158,bien:1});di(`<h4>${esc(R.titulo)}</h4>${R.html}`);
-  menu([["otra","Volver a la forja","⚒"],["salir","Salir","➜","sec"]],k=>{cerrar();if(k==="otra")o.volver()})};
+  menu([["otra","Volver a la forja","fragua_martillo"],["salir","Salir","➜","sec"]],k=>{cerrar();if(k==="otra")o.volver()})};
  // Dejarlo sin haber dado un golpe no gasta nada. A medias, el maestro termina la pieza con lo que haya: no se repite gratis ni se pierden los materiales.
  // ya = entra en un combate: la ventana se quita en el acto.
  const cerrar=ya=>{if(!V.vivo)return;const aMedias=!V.hecha&&C.golpes>0;V.vivo=false;FRAGUA=null;removeEventListener("keydown",tecla,true);MJ.act="";MJ.actT=0;JP.bloquear(null);
