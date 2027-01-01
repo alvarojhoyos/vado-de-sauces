@@ -130,11 +130,11 @@
   vera:{mapa:"ps_plaza",puesto:[24,16],radio:5,casa:[14,8]},
   pocho:{mapa:"ps_plaza",puesto:[15,16],radio:4,casa:[25,27],tarde:{desde:19,hasta:22,mapa:"ps_taberna",pos:[7,5]}}},
  companeros:{
-  dorna:{conf:4,favor:1,poder:12,si:"—Voy. Alguien tiene que mirar el techo mientras tú miras al frente.",no:"—Todavía no sé si aguantas peso.",favor:"—Primero un encargo. Luego hablamos de paredes.",adios:"—Me quedo aquí. Tengo una piedra que vigilar.",clase:{c:"custodio",arma:"maza",arm:"malla"}},
-  runa:{conf:4,favor:1,poder:11,si:"—Por fin. Me estaba oxidando detrás del mostrador.",no:"—No te conozco lo suficiente para que me salves. Ni al revés.",favor:"—Hazme un favor antes y cierro la posada una tarde.",adios:"—Vuelvo a las camas. Alguien habrá roncado gratis.",clase:{c:"guerrero",arma:"hacha",arm:"cuero"}},
-  kili:{conf:3,poder:10,si:"—Mmm. Sí. …Voy delante. Canto detrás.",no:"—Mmm-mm. …Todavía no.",adios:"—Mi padre me espera. Buen paseo. Buen… ritmo.",clase:{c:"bardo",arma:"maza",arm:"cuero"}},
-  vera:{conf:3,poder:10,si:"—¡Vale! Tú por el camino y yo por encima.",no:"—¿Contigo? Primero sube tú una pared y hablamos.",adios:"—Me vuelvo por los tejados. ¡Es más corto!",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
-  pocho:{conf:3,poder:9,si:"—¡Sí! ¿Puedo desmontar lo que encontremos? ¿Vivo también? No, vivo no.",no:"—La tía dice que solo vaya con gente que devuelva las piezas.",adios:"—Me voy, que he dejado algo encendido. Creo. ¿He dejado algo encendido?",clase:{c:"mago",arma:"baculo",arm:"tela"}}},
+  dorna:{conf:4,favor:1,nivel:25,si:"—Voy. Alguien tiene que mirar el techo mientras tú miras al frente.",no:"—Todavía no sé si aguantas peso.",favor:"—Primero un encargo. Luego hablamos de paredes.",adios:"—Me quedo aquí. Tengo una piedra que vigilar.",clase:{c:"custodio",arma:"maza",arm:"malla"}},
+  runa:{conf:4,favor:1,crece:[8,35],si:"—Por fin. Me estaba oxidando detrás del mostrador.",no:"—No te conozco lo suficiente para que me salves. Ni al revés.",favor:"—Hazme un favor antes y cierro la posada una tarde.",adios:"—Vuelvo a las camas. Alguien habrá roncado gratis.",clase:{c:"guerrero",arma:"hacha",arm:"cuero"}},
+  kili:{conf:3,si:"—Mmm. Sí. …Voy delante. Canto detrás.",no:"—Mmm-mm. …Todavía no.",adios:"—Mi padre me espera. Buen paseo. Buen… ritmo.",clase:{c:"bardo",arma:"maza",arm:"cuero"}},
+  vera:{conf:3,si:"—¡Vale! Tú por el camino y yo por encima.",no:"—¿Contigo? Primero sube tú una pared y hablamos.",adios:"—Me vuelvo por los tejados. ¡Es más corto!",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
+  pocho:{conf:3,si:"—¡Sí! ¿Puedo desmontar lo que encontremos? ¿Vivo también? No, vivo no.",no:"—La tía dice que solo vaya con gente que devuelva las piezas.",adios:"—Me voy, que he dejado algo encendido. Creo. ¿He dejado algo encendido?",clase:{c:"mago",arma:"baculo",arm:"tela"}}},
  escoltas:{
   tome:{titulo:"Acompañar a Tomé a los bancales",destino:{mapa:"terrazas_1",x:17,y:13,r:2,lugar:"el pozo de los bancales"},horas:4,K:1,nivelMin:1,
    pide:"—Bajo el queso a los bancales y subo la leche. Las cabras de risco me conocen, y eso es lo malo. ¿Vienes? Te pago. Y te doy queso.",gracias:"—Entero yo y entero el queso. Por este orden, creo."},

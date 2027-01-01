@@ -110,8 +110,8 @@
   cocina:{nombre:"La olla de Clara",npc:"clara",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
  rutinas:{pulga:{mapa:"au_muelles",puesto:[20,17],radio:5,casa:[27,10]}},
  companeros:{
-  gil:{conf:3,poder:11,si:"—¿Fuera? ¿Fuera de la puerta? …Motivo de la salida: ninguno. Qué maravilla.",no:"—Aún no tengo una buena respuesta tuya en la colección.",adios:"—Vuelvo a mi puerta. Ahora sé lo que hay al otro lado.",clase:{c:"guerrero",arma:"lanza",arm:"malla"}},
-  ofelia:{conf:4,favor:1,poder:12,si:"—Fabián, no estoy. No he estado en toda la semana.",no:"—Si te digo que sí ahora, Fabián me hace rellenar el impreso.",favor:"—Haz algo por esta casa, y busco la lanza.",adios:"—Tengo papeles hasta el techo. Los he echado de menos. Es mentira.",clase:{c:"paladin",arma:"lanza",arm:"malla"}}},
+  gil:{conf:3,crece:[14,40],si:"—¿Fuera? ¿Fuera de la puerta? …Motivo de la salida: ninguno. Qué maravilla.",no:"—Aún no tengo una buena respuesta tuya en la colección.",adios:"—Vuelvo a mi puerta. Ahora sé lo que hay al otro lado.",clase:{c:"guerrero",arma:"lanza",arm:"malla"}},
+  ofelia:{conf:4,favor:1,nivel:36,si:"—Fabián, no estoy. No he estado en toda la semana.",no:"—Si te digo que sí ahora, Fabián me hace rellenar el impreso.",favor:"—Haz algo por esta casa, y busco la lanza.",adios:"—Tengo papeles hasta el techo. Los he echado de menos. Es mentira.",clase:{c:"paladin",arma:"lanza",arm:"malla"}}},
  escoltas:{
   hortensia:{titulo:"Escoltar a Hortensia hasta la Esclusa",destino:{mapa:"vega_2",x:20,y:12,r:3,lugar:"la Esclusa Real"},horas:8,K:3,nivelMin:15,
    pide:"—Necesito medir la compuerta. Son dos leguas, una regla de cuatro codos y demasiados desertores. La regla la llevo yo.",gracias:"—Once dedos más que el mes pasado. No me gusta. Pero está medido, y medido asusta menos."}},

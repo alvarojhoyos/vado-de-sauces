@@ -52,6 +52,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Movimiento del mapa: humo, viento, chispas (medidas del humo de cada casa en `HUMO`) | `ambiente.js` |
 | Lagos, ríos y bordes sin esquinas (lista `CONTORNO`) | `formas-mapas.js` |
 | Misiones, oficios, cripta | `misiones.js` |
+| Compañeros del grupo: nivel, habilidades, decisiones en combate y regalos | `companeros.js` (reglas); ventanas en `juego.js` |
 | Comerciantes ambulantes en los caminos | `ambulantes.js` |
 | Aviso de seguir camino hacia el nivel 16 y 21; criaturas 16-18 de cuatro aldeas | `rumbos.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
