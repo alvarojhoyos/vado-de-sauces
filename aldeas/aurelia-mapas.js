@@ -178,7 +178,7 @@ const muralla=(m,huecos)=>{const h=new Set(huecos.map(String)),n=(x,y)=>{if(!h.h
  edificio(m,"au_cuchara",15,9,6,4,{techo:"rojo",letrero:"jarra",puerta:3,chimenea:1},"La Cuchara de Clara");
  edificio(m,"au_herreria",12,21,5,4,{techo:"rojo",pared:"piedra",letrero:"yunque",puerta:2,chimenea:3,letreroLado:"izq"},"Sietemartillos");
  for(const[x,y,t]of[[23,8,"paja"],[2,20,"rojo"],[23,20,"paja"],[2,27,"paja"],[12,27,"rojo"]])edificio(m,null,x,y,5,4,{techo:t,pared:"madera",puerta:2});
- obj(m,"barca",33,10,{texto:"Una barcaza de harina. En la línea de flotación alguien va marcando rayas. La última está muy arriba."});obj(m,"bote",33,23);obj(m,"molino",26,26,fijo(26,26));pon(m,"saca_correo",[[28,17],[8,24]]);pon(m,"cajas",[[27,11],[28,22],[18,24]]);pon(m,"barril",[[22,10],[10,11],[18,20],[15,6]]);pon(m,"redes",[[28,6]]);
+ obj(m,"barca",33,10,{texto:"Una barcaza de harina. En la línea de flotación alguien va marcando rayas. La última está muy arriba."});obj(m,"bote",33,23);obj(m,"molino",26,26,fijo(26,26));pon(m,"saca_correo",[[28,17],[8,24]]);pon(m,"cajas",[[27,11],[28,22],[18,24]]);pon(m,"barril",[[22,10],[10,11],[18,20],[15,6],[10,6]]);pon(m,"redes",[[28,6]]);
  pon(m,"farol",[[3,11],[13,11],[28,14],[19,16],[22,24]]);pon(m,"banco",[[8,15]]);obj(m,"cartel",2,14,{texto:"Oeste: Barrio de la Puerta. Límpiese los pies antes de salir de aquí. Lo dicen ellos, no nosotros."});
  m.salidas.push(salida(0,12,1,2,"au_puerta",[38,12],"izq"));m.npcs.push({id:"pulga",x:20,y:17,dir:"abajo"});m.inicio=[1,12]}
 {const p=UTIL_MAPA.dentro("au_puerta"),z=UTIL_MAPA.dentro("au_plaza"),q=UTIL_MAPA.dentro("au_muelles");
