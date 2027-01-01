@@ -101,7 +101,7 @@ dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4
 {const m=campo("pinar_2","Pinar del Viento · La Cornisa","pinar","bosque_2","bosque","hojarasca");
  salpica(m,"roca",231,.1);rect(m,"sendero_bosque",18,0,2,30);
  // dos cornisas en curva cruzan el pinar; cada una se sube por dos escaleras y se baja también saltando
- m.inicio=[18,28];montana(m,{base:"hojarasca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,8,11,10.3],[19,8,9,10.2],[32,8,12,10.8]],alto:84},{o:[[6,0,10,8],[18,0,9,8.2],[31,0,12,8.6]],alto:84}],escaleras:[{x:18,y:17,w:2,h:3,dir:"n"},{x:31,y:18,w:2,h:3,dir:"n"},{x:18,y:7,w:2,h:3,dir:"n"},{x:6,y:7,w:2,h:3,dir:"n"}],saltos:[[8,3,1],[27,3,2]]});
+ m.inicio=[18,28];montana(m,{base:"hojarasca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,8,11,10.3],[19,8,9,10.2],[32,8,12,10.8]],alto:84},{o:[[6,0,10,8],[18,0,9,8.2],[31,0,12,8.6]],alto:84}],escaleras:[{x:18,y:17,w:2,h:3,dir:"n"},{x:31,y:18,w:3,h:3,dir:"ne"},{x:18,y:7,w:2,h:3,dir:"n"},{x:5,y:7,w:3,h:3,dir:"no"}],saltos:[[8,3,1],[27,3,2]]});
  pon(m,"pino",[[4,4],[11,5],[25,4],[33,5],[5,13],[12,15],[24,13],[30,14],[36,12],[6,23],[13,26],[25,23],[34,25]],fijo);pon(m,"tronco_caido",[[14,12],[27,26]]);pon(m,"roca",[[9,12],[34,15],[22,4],[8,27]]);obj(m,"testigo_yeso",22,14,fijo(22,14));pon(m,"monolito",[[28,5]],fijo);
  cerco(m,(x,y,i)=>i%3?["pino",{}]:["roca",{}],[[18,29],[19,29],[18,0],[19,0]]);
  obj(m,"cartel",20,27,{texto:"Sur: el pinar. Norte: Cantera Vieja. El viento de la Cornisa no empuja: opina."});
@@ -111,7 +111,7 @@ dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4
 // ---------- Cantera Vieja (niveles 8-13): se llega por la acequia o por la cornisa ----------
 {const m=campo("cantera_1","Cantera Vieja · El Tajo","cantera","faldas_1","faldas","roca");
  salpica(m,"grava",233,.3);rect(m,"tierra",0,15,21,1);rect(m,"tierra",20,0,2,30);rect(m,"agua",28,14,7,5);
- m.inicio=[1,15];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,10,12,11],[20,10,9,11.2],[27,10,7,10.4],[35,10,13,11.4]],alto:84},{o:[[21,1,8,9],[33,1,10,8.8]],alto:84}],escaleras:[{x:20,y:20,w:2,h:3,dir:"n"},{x:5,y:20,w:2,h:3,dir:"n"},{x:33,y:20,w:2,h:3,dir:"n"},{x:20,y:9,w:2,h:3,dir:"n"},{x:33,y:9,w:2,h:3,dir:"n"}],saltos:[[11,3,1],[25,3,2]]});
+ m.inicio=[1,15];montana(m,{base:"roca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[7,10,12,11],[20,10,9,11.2],[27,10,7,10.4],[35,10,13,11.4]],alto:84},{o:[[21,1,8,9],[33,1,10,8.8]],alto:84}],escaleras:[{x:20,y:20,w:2,h:3,dir:"n"},{x:5,y:20,w:3,h:3,dir:"ne"},{x:33,y:20,w:2,h:3,dir:"n"},{x:20,y:9,w:2,h:3,dir:"n"},{x:32,y:9,w:3,h:3,dir:"no"}],saltos:[[11,3,1],[25,3,2]]});
  obj(m,"grua_rota",12,18,fijo(12,18));pon(m,"cajas",[[9,12],[24,18]]);pon(m,"vagoneta",[[16,12],[31,24]]);pon(m,"piedra_firmada",[[8,6],[25,6]],fijo);pon(m,"roca",[[5,5],[12,4],[27,4],[36,6],[6,12],[25,12],[14,25],[35,26]]);pon(m,"roca_grande",[[4,18],[36,11],[24,25]]);obj(m,"tienda_campana",7,26);
  cerco(m,()=>["roca",{}],[[0,15],[20,29],[21,29],[20,0],[21,0]]);
  obj(m,"cartel",2,14,{texto:"Oeste: la acequia y las terrazas. Sur: el pinar. Norte: las galerías. Cerrada desde el 398. Entre bajo su cuenta."});

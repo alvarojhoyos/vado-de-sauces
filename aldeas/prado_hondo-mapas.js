@@ -88,7 +88,7 @@ const campo=(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(
 {const m=campo("dehesa_2","Dehesa de las Yeguas · Encinas Solas","dehesa","llanos_2","pueblo");
  salpica(m,"flores",133,.04);for(let y=0;y<13;y++)for(let x=22;x<40;x++)if((((x-28)/5.5)**2+((y-3)/9)**2<.9||((x-35)/8)**2+((y-3)/9.4)**2<.95)&&ruido(x>>2,y>>2,135)<.6)m.suelo[y][x]="colina";
  rect(m,"tierra",20,0,2,30);rect(m,"tierra",8,9,12,1);rect(m,"tierra",22,20,8,1);
- m.inicio=[20,28];montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[28,3,5.5,9],[35,3,8,9.4]],alto:84}],escaleras:[{x:27,y:11,w:2,h:3,dir:"n"},{x:35,y:11,w:2,h:3,dir:"n"}],saltos:[[30,3]]});
+ m.inicio=[20,28];montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[28,3,5.5,9],[35,3,8,9.4]],alto:84}],escaleras:[{x:27,y:11,w:2,h:3,dir:"n"},{x:35,y:11,w:3,h:3,dir:"ne"}],saltos:[[30,3]]});
  pon(m,"roble",[[5,5],[8,14],[12,4],[4,20],[14,22],[27,8],[33,14],[35,24],[26,25],[31,5]],fijo);pon(m,"roca",[[16,13],[24,4],[36,9],[10,26]]);pon(m,"tocon",[[13,17],[29,16]]);
  obj(m,"yegua_blanca",6,10,{...fijo(6,10),texto:"La yegua blanca levanta la cabeza. No huye. Tampoco se acerca. Te mira como quien espera una respuesta."});obj(m,"valla_h",9,11);obj(m,"valla_h",10,11);obj(m,"valla_h",11,11);
  obj(m,"carro",30,20);
@@ -131,7 +131,7 @@ const campo=(id,nombre,zona,como,fondo,suelo="pasto")=>{const m=zonaN(mapaVacio(
  m.spawns=[{especie:"buitre",area:[3,3,18,16],n:2},{especie:"buitre",area:[24,3,37,20],n:1},{especie:"espinoso",area:[3,15,18,27],n:2},{especie:"huargo",area:[23,10,37,20],n:1},{especie:"esqueleto_jinete",area:[3,3,37,20],n:2,noche:1}];m.inicio=[20,28]}
 {const m=campo("tumulos_2","Colinas de los Túmulos · Alto de los Primeros","tumulos","faldas_2","faldas","hierba_seca");
  salpica(m,"grava",145,.15);for(let y=3;y<30;y++)for(let x=0;x<40;x++)if(ruido(x>>2,y>>2,147)<.3)m.suelo[y][x]="colina";rect(m,"risco",0,0,40,3);rect(m,"tierra",20,0,2,30);rect(m,"tierra",9,14,11,1);rect(m,"tierra",22,18,9,1);
- m.inicio=[20,28];montana(m,{base:"hierba_seca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[9,14,13,11.3],[21,14,9,11.4],[33,14,12,11.5]],alto:84},{o:[[7,0,10,5.4],[20.5,0,8,5.5],[34,0,11,5.6]],alto:84}],escaleras:[{x:20,y:24,w:2,h:3,dir:"n"},{x:8,y:24,w:2,h:3,dir:"n"},{x:33,y:24,w:2,h:3,dir:"n"},{x:20,y:4,w:2,h:3,dir:"n"},{x:32,y:4,w:2,h:3,dir:"n"}],saltos:[[28,3,1],[10,3,2]]});
+ m.inicio=[20,28];montana(m,{base:"hierba_seca",capas:[{o:[[20,15,60,60]],alto:0},{o:[[9,14,13,11.3],[21,14,9,11.4],[33,14,12,11.5]],alto:84},{o:[[7,0,10,5.4],[20.5,0,8,5.5],[34,0,11,5.6]],alto:84}],escaleras:[{x:20,y:24,w:2,h:3,dir:"n"},{x:8,y:24,w:3,h:3,dir:"ne"},{x:32,y:24,w:3,h:3,dir:"no"},{x:20,y:4,w:2,h:3,dir:"n"},{x:32,y:4,w:2,h:3,dir:"n"}],saltos:[[28,3,1],[10,3,2]]});
  pon(m,"tumulo",[[9,12],[6,20],[14,23],[31,16],[28,8],[34,23]],fijo);pon(m,"lapida",[[10,15],[7,23],[32,19],[29,11]],fijo);pon(m,"monolito",[[17,7],[24,7]],fijo);pon(m,"arbol_muerto",[[4,8],[36,12],[26,22]],fijo);
  cerco(m,(x,y,i)=>i%2?["roca",{}]:["arbol_muerto",fijo(x,y)],[[20,29],[21,29]].concat(Array.from({length:40},(_,x)=>[x,0])));
  obj(m,"entrada_catacumba",20,2,{solido:[[19,2],[22,2]],orden:1.5,texto:"Una boca de piedra tallada con cascos. El aire que sale huele a cuero viejo."});pon(m,"antorcha",[[19,3],[22,3]]);

@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const raiz=path.join(__dirname,'..'),tipos={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
 const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(raiz)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':tipos[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 (async()=>{await new Promise(ok=>srv.listen(0,ok));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),errs=[],A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+t),foto=async n=>{if(process.env.FOTOS)await p.screenshot({path:`${process.env.FOTOS}/${n}.png`})};p.on('pageerror',e=>errs.push(e.message));
-const url=`http://localhost:${srv.address().port}/index.html`,guardado=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/^vado_p/.test(k)).map(([k,v])=>{try{const o=JSON.parse(v);delete o.t;return[k,JSON.stringify(o)]}catch(e){return[k,v]}}).sort()));
+const url=`http://localhost:${srv.address().port}/index.html`,guardado=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/^vado_p/.test(k)).map(([k,v])=>{try{const o=JSON.parse(v);delete o.t;delete o.semilla;return[k,JSON.stringify(o)]}catch(e){return[k,v]}}).sort()));
 // una partida guardada de verdad, para comprobar que sale intacta
 await p.addInitScript(()=>{if(!localStorage.getItem('ya')){sessionStorage.setItem('vado_sin_titulo','1');localStorage.setItem('ya','1')}});
 await p.goto(url);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:30000});

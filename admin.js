@@ -76,11 +76,11 @@ function crearAdmin(J,aspecto){
    try{sessionStorage.setItem("vado_probar",JSON.stringify({pj,mapa:L.mapas[o.mapa],lugar:L.id,aldea:L.de}))}catch(e){return}location.reload()}},
  pesca(){const sitios=Object.entries(MAPAS).filter(([,m])=>m.objs.some(x=>x.usar==="pescar")).map(([id,m])=>[id,m.nombre]),FASES=[["9","Mañana"],["14","Tarde"],["5","Amanecer"],["18","Atardecer"],["22","Noche"]];
   const o=ABRIR.pesca.o=ABRIR.pesca.o||{mapa:sitios[0][0],hora:"9",of:"5",pez:""};
-  const p=panel(`<div class="ad-op">${sel("peMapa","Sitio",sitios,o.mapa)}${sel("peHora","Hora",FASES,o.hora)}${sel("peOf","Nivel de pescador",Array.from({length:10},(_,i)=>[i+1,i+1]),o.of)}${sel("pePez","Pez que pica",[["","El que toque"],...porNombre(Object.entries(PECES).map(([k,v])=>[k,v.nombre]))],o.pez)}<button id="peIr">Pescar</button></div>`+escena("Pesca de prueba","Elige el sitio, la hora y el pez, y pulsa «Pescar». No hay tope de lances y llevas todos los cebos."));
+  const p=panel(`<div class="ad-op">${sel("peMapa","Sitio",sitios,o.mapa)}${sel("peHora","Hora",FASES,o.hora)}${sel("peOf","Nivel de pescador",Array.from({length:20},(_,i)=>[i+1,i+1]),o.of)}${sel("pePez","Pez que pica",[["","El que toque"],...porNombre(Object.entries(PECES).map(([k,v])=>[k,v.nombre]))],o.pez)}<button id="peIr">Pescar</button></div>`+escena("Pesca de prueba","Elige el sitio, la hora y el pez, y pulsa «Pescar». No hay tope de lances y llevas todos los cebos."));
   const elige=PescaMotor.elegirPez;PescaMotor.elegirPez=(x,r)=>o.pez||elige(x,r);cierra=()=>PescaMotor.elegirPez=elige;
   const pescar=()=>{if(PESCA)PESCA.cerrar(true);p.querySelectorAll("#escena").forEach(x=>x.remove());usarAldea(aldeaDeMapa(o.mapa));E.mapa=o.mapa;ponHora(o.hora);oficioUtil.oficio(E,"pesca").xp=6*(o.of-1)**2;J.ponMapa(MAPAS[o.mapa]);
    for(const id of["cana_pescar","lombrices","carne_cangrejo"]){const it=pj.inventario.find(i=>i.id===id);it?it.n=99:pj.inventario.push(itemBib(id,99))}
-   abrirPesca(MAPAS[o.mapa].objs.find(x=>x.usar==="pescar"),{E,k:"prueba",aviso:J.aviso})};
+   (pj.tutos=pj.tutos||{}).pesca=1;abrirPesca(MAPAS[o.mapa].objs.find(x=>x.usar==="pescar"),{E,k:"prueba",aviso:J.aviso})};
   for(const[id,k]of[["peMapa","mapa"],["peHora","hora"],["peOf","of"],["pePez","pez"]])$(id).onchange=e=>{o[k]=e.target.value;if(PESCA)pescar()};
   $("peIr").onclick=pescar},
  forja(){const o=ABRIR.forja.o=ABRIR.forja.o||{of:"30",pza:"espada|"},mats=new Set([...bibMateriales()]),propios=pj.inventario;

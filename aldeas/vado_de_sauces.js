@@ -157,7 +157,7 @@
  // Otros sistemas suman cosas encima (lingote y frasco de la forja, laúd del bardo, equipo de nivel 8-20 de las zonas).
  tiendas:{
   almacen:{tipo:"almacen",npc:"corvin",nombre:"Almacén Merlán",vende:[
-   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {objetos:["pocion_menor","pocion","tonico_mana_menor","tonico_mana","tonico_ene_menor","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices","grillos","masa","larvas","cebo_serena","cana_fresno","cana_hierro"]},
    {piezas:["arco","baculo","amuleto","tela"],niveles:[1,3],rareza:"Común"},
    {piezas:["tela"],niveles:[5],rareza:"Común"}]},
   herreria:{tipo:"herreria",npc:"brokk",nombre:"Herrería Yunquehondo",vende:[

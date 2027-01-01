@@ -134,54 +134,27 @@ function detalleHoja(pj,x){
  const h=habRango(HAB[x.id],x.rg);
  return`<h4>${U.esc(h.nombre)}${x.rg?" "+ROM[x.rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h,baseDe(pj),pj))}.</p>${pieHoja(pj,x)}`}
 const lv=pj=>pj.nivel;
-// El sauce se dibuja a la medida de las hojas: tronco, una rama por columna y el tallo de cada hoja. Así crece con «Aprendidas», que no tiene techo.
-function pintarSauce(caja){const c=caja.querySelector(".sauce-madera"),W=caja.offsetWidth,H=caja.offsetHeight,P=3;if(!c||!W||!H)return;
- c.width=Math.ceil(W/P);c.height=Math.ceil(H/P);c.style.width=c.width*P+"px";c.style.height=c.height*P+"px";const g=c.getContext("2d");
- let s=7;const azar=()=>(s=s*16807%2147483647)/2147483647; // siempre el mismo árbol
- const punto=(x,y,an,al,col)=>{g.fillStyle=col;g.fillRect(Math.round(x/P-an/2),Math.round(y/P-al/2),an,al)};
- // Curva de Bézier a base de cuadrados enteros, para que quede en pixel art. g0 y g1: grosor al empezar y al acabar.
- const curva=([a,b,d,e],t)=>[0,1].map(i=>(1-t)**3*a[i]+3*(1-t)**2*t*b[i]+3*(1-t)*t*t*d[i]+t**3*e[i]);
- const trazo=(q,g0,g1,[borde,base,luz])=>{const n=Math.ceil(q.slice(1).reduce((m,p,i)=>m+Math.hypot(p[0]-q[i][0],p[1]-q[i][1]),0)/2)+1;
-  for(const[col,mas,dx,parte]of[[borde,2,0,1],[base,0,0,1],[luz,0,-.22,.3]])for(let i=0;i<=n;i++){const t=i/n,[x,y]=curva(q,t),w=Math.max(1,Math.round((g0+(g1-g0)*t)/P));
-   punto(x+dx*w*P,y,Math.max(1,Math.round(w*parte))+mas,Math.max(1,Math.round(w*parte))+mas,col)}};
- const MADERA=["#24160b","#6b4a2a","#96703f"],SECA=["#1c1610","#4a3d30","#655443"],TALLO=["#1f3014","#4f7a34","#6f9a44"],VERDES=["#2f4a1e","#3f6427","#54802f","#6f9a3a"];
- const hojita=(x,y,v=azar()*4|0)=>punto(x,y,1,2,VERDES[v]);
- // Mechón que cuelga, como los del sauce.
- const mechon=(x,y,largo,v)=>{const fase=azar()*6;for(let d=0;d<largo;d+=P){const px=x+Math.sin(d/17+fase)*3;punto(px,y+d,1,1,VERDES[v]);if(azar()<.5)hojita(px+(azar()<.5?-P:P),y+d,v)}};
- const sitio=e=>{let x=e.offsetWidth/2,y=0;for(let n=e;n&&n!==caja;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}return[x,y,e.offsetHeight]};
- const cx=W/2,cruz=92,grueso=Math.max(14,Math.min(44,W/15)),ramas=[...caja.querySelectorAll(".rama")].map(r=>({seca:!!r.querySelector(".hoja-h.dormida"),cab:sitio(r.querySelector("header")),hojas:[...r.querySelectorAll(".hoja-h")].map(sitio)}));
- // Copa, detrás de las ramas: matas redondas en cúpula, con mechones colgando.
- const mata=(x,y,r,v)=>{for(let dy=-r;dy<=r;dy+=P){const a=Math.sqrt(r*r-dy*dy)*1.5;for(let dx=-a;dx<=a;dx+=P)if(azar()<.86)punto(x+dx,y+dy,1,1,VERDES[Math.max(0,Math.min(3,v+(dy<-r*.3?1:dy>r*.4?-1:0)+(azar()<.15?1:0)))])}};
- for(let i=0;i<W/22;i++){const x=W*.07+(i+azar())*W*.86/(W/22),d=Math.min(1,Math.abs(x-cx)/cx),y=24+d*d*40+azar()*18,r=12+azar()*11*(1.2-d);
-  for(let j=0;j<3;j++)mechon(x+(azar()-.5)*r*2.4,y+r*.4,18+azar()*46*(1.15-d),azar()*3|0);mata(x,y,r,i%3?1:0)}
- // Tronco, corteza y raíces.
- const fuste=[[cx,H-16],[cx+grueso*.55,H*.66],[cx-grueso*.55,H*.3],[cx,cruz]];
- trazo(fuste,grueso*1.35,grueso*.7,MADERA);
- for(let i=0;i<H/9;i++){const t=azar(),[x,y]=curva(fuste,t),w=grueso*(1.35-.65*t),dx=(azar()-.5)*w*.75;for(let d=0,l=6+azar()*16;d<l;d+=P)punto(x+dx,y-d,1,1,azar()<.7?MADERA[0]:MADERA[2])}
- for(const[dx,dy]of[[-3,8],[-1.5,11],[1.6,11],[2.9,7]])trazo([[cx,H-42],[cx+dx*grueso*.3,H-18],[cx+dx*grueso*.6,H-14],[cx+dx*grueso,H-16+dy]],grueso*.6,3,MADERA);
- // Una rama por columna: sube desde la cruz del tronco, se arquea y baja hasta su letrero.
- ramas.forEach(r=>{const[x,y]=r.cab;trazo([[cx,cruz+16],[cx+(x-cx)*.2,y-62],[x,y-44],[x,y+6]],grueso*.6,grueso*.3,r.seca?SECA:MADERA)});
- // De cada letrero cuelga su vara, y de la vara, las hojas.
- ramas.forEach(({seca,cab:[x,y,alto],hojas})=>{if(!hojas.length)return;const tono=seca?SECA:TALLO,pie=y+alto-4,fin=hojas[hojas.length-1],y1=fin[1]+fin[2]+14,
-   vx=v=>x+Math.sin((v-pie)/46)*4*Math.min(1,(v-pie)/60);
-  for(let v=pie;v<y1;v+=2){const w=v<pie+(y1-pie)*.55?2:1;punto(vx(v),v,w+1,1,tono[0]);punto(vx(v),v,w,1,tono[1]);if(!seca&&azar()<.3){const l=azar()<.5?-1:1;hojita(vx(v)+l*2*P,v);hojita(vx(v)+l*3*P,v+P)}}
-  hojas.forEach(([hx,hy,h])=>{const m=hy+h/2,n=hy-6;trazo([[vx(n),n],[vx(n),m-10],[(vx(n)+hx)/2,m-6],[hx,m]],4,3,tono)})});
- // Follaje sobre lo alto de las ramas y briznas al pie.
- ramas.forEach(r=>{const[x,y]=r.cab;for(let i=0;i<46;i++){const t=.25+azar()*.7,[px,py]=curva([[cx,cruz+16],[cx+(x-cx)*.2,y-62],[x,y-44],[x,y+6]],t);
-   hojita(px+(azar()-.5)*24,py+(azar()-.5)*14,1+(azar()*3|0));if(!r.seca&&i%9===0)mechon(px+(azar()-.5)*30,py,14+azar()*26,1+(azar()*3|0))}});
- for(let i=0;i<70;i++){const x=cx+(azar()-.5)*Math.min(W*.8,360);punto(x,H-6-azar()*6,1,1+(azar()*3|0),VERDES[azar()*4|0])}}
+// Dónde cuelga cada hoja en el dibujo arte/arbol/sauce.png: centros en % [x,y], de abajo arriba por cada rama.
+const RAMAS_SAUCE={
+ subclase:{rotulo:[11,52],hojas:[[24,42],[14,34],[7,24],[12,14]]},
+ clase:{rotulo:[31,52],hojas:[[40,37],[30,31],[41,27],[29,21],[43,17],[26,12],[39,8],[29,3]]},
+ codice:{rotulo:[68,52],hojas:[[52,38],[63,32],[54,27],[68,22],[57,17],[72,13],[55,7],[65,4],[76,3]]},
+ aprendidas:{rotulo:[89,52],hojas:[[73,43],[84,37],[73,32],[92,29],[83,19],[94,17],[93,7],[83,47],[95,42],[64,46]]}};
 function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=ramas.flatMap(r=>r.hojas);
  if(!todas.some(x=>x.k===selArbol))selArbol=(todas.find(x=>x.estado==="puede")||todas.find(x=>x.estado==="tiene")||todas[0]).k;
  const brotan=todas.filter(x=>x.estado==="puede").length,sel=todas.find(x=>x.k===selArbol);
  const cuenta=r=>r.id==="codice"&&!pj.codice?"0 de 9":r.id==="aprendidas"?`${r.hojas.length-1} hoja${r.hojas.length===2?"":"s"}`:`${r.hojas.filter(x=>x.estado==="tiene").length} de ${r.hojas.length}`;
  const lbl={tiene:"aprendida",puede:"puede brotar",abierta:"faltan puntos",sellada:"sin brotar",dormida:"dormida"};
+ const hojaBtn=(x,p,i=0)=>`<button${p?` style="left:${p[0]}%;top:${p[1]}%"`:""} class="hoja-h ${x.estado}${i%2?"":" volteada"}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}"${tipHoja(pj,x)} aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button>`;
+ // Cada rama enseña su rótulo y sus hojas en los huecos del dibujo; lo que no cabe va debajo del árbol.
+ const dibujaRama=r=>{const g=RAMAS_SAUCE[r.id];return`<section class="rama rama-${r.id}" aria-label="Rama ${r.nombre}"><header style="left:${g.rotulo[0]}%;top:${g.rotulo[1]}%"><b>${r.nombre}</b><small>${U.esc(r.sub)}</small><small class="cuenta">${cuenta(r)}</small></header>
+   ${r.hojas.slice(0,g.hojas.length).map((x,i)=>hojaBtn(x,g.hojas[i],i)).join("")}</section>`};
+ const sobran=rs=>{const v=rs.flatMap(r=>r.hojas.slice(RAMAS_SAUCE[r.id].hojas.length));return v.length?`<div class="sauce-mas">${v.map(x=>hojaBtn(x)).join("")}</div>`:""};
  el.innerHTML=`<div class="puntos"><b>${pj.puntosHab}</b><span>punto${pj.puntosHab===1?"":"s"} de habilidad<br><small>Ganas 2 por cada nivel${brotan?` · ${brotan} hoja${brotan>1?"s pueden":" puede"} brotar`:""}</small></span></div>
-  <div class="arbol-zona"><div class="sauce-arbol"><canvas class="sauce-madera" aria-hidden="true"></canvas>
-  <div class="ramas">${ramas.map(r=>`<section class="rama rama-${r.id}" aria-label="Rama ${r.nombre}"><header><b>${r.nombre}</b><small>${U.esc(r.sub)}</small><small class="cuenta">${cuenta(r)}</small></header>
-   <ol>${r.hojas.map(x=>`<li><button class="hoja-h ${x.estado}${x.tipo==="pas"||x.tipo==="rasgo"?" pasiva":""}${x.k===selArbol?" sel":""}" data-k="${x.k}"${tipHoja(pj,x)} aria-label="${x.estado==="tiene"||x.estado==="puede"||x.estado==="abierta"?U.esc(x.tipo==="hab"?HAB[x.id].nombre:x.nombre||""):"Hoja"}: ${lbl[x.estado]}">${iconoHoja(x)&&x.estado!=="sellada"?`<canvas width="16" height="16"></canvas>`:`<span>${x.estado==="dormida"?"":"?"}</span>`}${x.rg?`<i>${ROM[x.rg]}</i>`:""}${x.estado==="sellada"&&x.n?`<em>Nv ${x.n}</em>`:""}</button></li>`).join("")}</ol></section>`).join("")}</div></div>
+  <div class="arbol-zona"><div class="sauce-arbol"><div class="sauce-lienzo"><img class="sauce-dib" src="arte/arbol/sauce.png" alt="">
+  ${ramas.map(dibujaRama).join("")}</div>${sobran(ramas)}</div>
   <div class="hoja-detalle" aria-live="polite">${detalleHoja(pj,sel)}</div></div>
-  <p class="nota">Las pasivas (hojas con borde de puntos) siempre están activas. Todas las hojas, también las pasivas, tienen tres rangos y mejoran en cada uno: elige una para ver qué gana. Desde el nivel 25, las de clase y subclase que estén en rango III pueden evolucionar. Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
- const arbol=el.querySelector(".sauce-arbol");pintarSauce(arbol);if(window.ResizeObserver)new ResizeObserver(()=>pintarSauce(arbol)).observe(arbol);
+  <p class="nota">Las pasivas (hojas con un aro de puntos) siempre están activas. Todas las hojas, también las pasivas, tienen tres rangos y mejoran en cada uno: elige una para ver qué gana. Desde el nivel 25, las de clase y subclase que estén en rango III pueden evolucionar. Las hojas con «?» aún no brotan: el árbol solo enseña hasta dónde puede crecer cada rama.</p>`;
  el.querySelectorAll(".hoja-h").forEach(b=>{const x=todas.find(y=>y.k===b.dataset.k),c=b.querySelector("canvas");if(c)c.getContext("2d").drawImage(iconoHoja(x),0,0);
   b.onclick=()=>{selArbol=x.k;pintarArbol(el,pj,hecho);const d=el.querySelector(".hoja-detalle");if(innerWidth<=760&&d.scrollIntoView)d.scrollIntoView({block:"nearest"})}});
  el.querySelectorAll("[data-arb]").forEach(b=>b.onclick=()=>{const k=b.dataset.arb,id=k.slice(2);hecho(k[0]==="c"&&!tieneHoja(pj,id)?gastarCodice(pj,id):k[0]==="p"||CPAS[id]?gastarPasiva(pj,id):gastarHab(pj,id))});

@@ -25,7 +25,8 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  ok(zona.every(e=>!cae(e,20).size),"a nivel 20 no cae ningún material nuevo");
  ok(TRAMOS_ALTOS.every((t,i)=>{const s=new Set(zona.flatMap(e=>[...cae(e,[28,36,48][i])]));return t.slice(2).every(x=>s.has(x[0]))&&s.size===3}),"cada tramo suelta sus tres materiales y ningún otro");
  // recetas
- const nuevas=Object.keys(RECETAS).filter(id=>RECETAS[id].desde),ve=n=>{const pj=nuevo("guerrero",n);return["forja","alquimia"].flatMap(m=>ensenables(pj,m,()=>true)).filter(id=>nuevas.includes(id))};
+ const nuevas=Object.keys(RECETAS).filter(id=>RECETAS[id].desde&&!RECETAS[id].da.unica), // las de jefe y legendarias (da.unica) las mira prueba_equipo_lugares.js
+ ve=n=>{const pj=nuevo("guerrero",n);return["forja","alquimia"].flatMap(m=>ensenables(pj,m,()=>true)).filter(id=>nuevas.includes(id))};
  ok(nuevas.length===22&&nuevas.every(id=>{const r=RECETAS[id];return costeReceta(r)>=precioReceta(r)&&costeReceta(r)<=2*precioReceta(r)}),`${nuevas.length} recetas nuevas: precio ≤ coste ≤ 2×precio`);
  ok(!ve(22).length&&ve(23).length>0&&ve(50).length===22,`se enseñan por nivel: ${[22,23,33,43,50].map(n=>n+": "+ve(n).length).join(", ")}`);
  {const mal=[];nuevas.filter(id=>RECETAS[id].da.pieza).forEach(id=>[].concat(RECETAS[id].da.pieza).forEach(t=>{const it=piezaForjada(RECETAS[id],t,"normal",nuevo("guerrero",30),"");if(!it.nombre||/undefined/.test(it.nombre)||it.rareza!=="Raro"||!(valor(it)>0)||!it.atr)mal.push(id+" "+t)}));ok(!mal.length,"todas las piezas forjadas salen Raras, con nombre, atributo y precio "+mal)}

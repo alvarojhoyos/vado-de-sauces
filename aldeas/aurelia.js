@@ -99,7 +99,7 @@
 
  tiendas:{
   au_tienda:{tipo:"almacen",npc:"simon",nombre:"Bazar de Simón",capital:30000,vende:[
-   {objetos:["pocion","tonico_mana","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices"]},
+   {objetos:["pocion","tonico_mana","tonico_ene","antidoto","vendas","unguento","agua_bendita","racion","cana_pescar","lombrices","larvas","cana_hierro"]},
    {piezas:["arco","baculo","amuleto","tela"],niveles:[14,17],rareza:"Poco común"}]},
   au_herreria:{tipo:"herreria",npc:"berta",nombre:"Sietemartillos",capital:30000,vende:[
    {piezas:["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"],niveles:[14,17],rareza:"Poco común"}]},

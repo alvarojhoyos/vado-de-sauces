@@ -3,7 +3,10 @@
 // Se repite sin peligro: cada mapa lleva la marca `contorno`. Si un mapa guardado con el Editor sustituye al de siempre, decorarMapas() se lo vuelve a aplicar.
 // Para sumar otra región, añade sus mapas a CONTORNO.
 const CONTORNO=["llanos_1","llanos_2","llanos_3","ribera_1","ribera_2","ribera_3","bosque_1","bosque_2","bosque_3","faldas_1","faldas_2",
- "terrazas_1","terrazas_2","pinar_1","pinar_2","cantera_1","dehesa_1","dehesa_2","carrizo_1","carrizo_2","tumulos_1","tumulos_2"];
+ "terrazas_1","terrazas_2","pinar_1","pinar_2","cantera_1","dehesa_1","dehesa_2","carrizo_1","carrizo_2","tumulos_1","tumulos_2",
+ "barranco_1","barranco_2","caravanas_1","caravanas_2","marena_1","marena_2","salinas_1","salinas_2","palmeral_1","palmeral_2","dunas_1","dunas_2",
+ "laderas_1","laderas_2","banos_1","banos_2","vidrio_1","vidrio_2","trampas_1","trampas_2","escarcha_1","escarcha_2","lago_1","lago_2",
+ "camino_1","camino_2","alto_1","alto_2","vega_1","vega_2"];
 {const SECO=new Set(["pasto","flores","colina","hierba_seca","bosque","hojarasca","roca","ceniza","nieve","barro","arena","grava"]),V=[[1,0],[-1,0],[0,1],[0,-1]];
  const orden=(a,b)=>ruido(a,b,7);
  // Casillas que tienen que quedar libres, con r de margen.
@@ -53,7 +56,8 @@ const CONTORNO=["llanos_1","llanos_2","llanos_3","ribera_1","ribera_2","ribera_3
 
  // Borde: el cerco de una casilla gana fondo hacia dentro, sobre todo en las esquinas, con el mismo árbol o roca que ya había allí.
  function borde(m,R){const cerco=m.objs.filter(o=>(o.x===0||o.y===0||o.x===m.w-1||o.y===m.h-1)&&!o.usar&&!["casa","cartel"].includes(o.tipo)&&!/^valla/.test(o.tipo));if(cerco.length<30)return;
-  const como=(x,y)=>{let c=cerco[0],d=1e9;for(const o of cerco){const e=Math.abs(o.x-x)+Math.abs(o.y-y)+orden(o.x+x*3,o.y+y*5)*4;if(e<d){d=e;c=o}}return{tipo:c.tipo,v:c.v}};
+  const fondo=cerco.filter(o=>o.tipo!=="monton_sal"); // los montones de sal marcan el borde, pero no hacen bosque
+  const como=(x,y)=>{let c=fondo[0],d=1e9;for(const o of fondo){const e=Math.abs(o.x-x)+Math.abs(o.y-y)+orden(o.x+x*3,o.y+y*5)*4;if(e<d){d=e;c=o}}return{tipo:c.tipo,v:c.v}};
   const nuevos=new Map(),cabe=(x,y)=>SECO.has(m.suelo[y][x])&&!R.has(x+","+y)&&!RELIEVE.has((m.suelo[y+1]||[])[x]),mete=(x,y)=>{const c=como(x,y);nuevos.set(x+","+y,{...c,v:c.v||0,x,y,solido:[[x,y]]})};
   for(let y=1;y<m.h-1;y++)for(let x=1;x<m.w-1;x++){const d=Math.min(x,y,m.w-1-x,m.h-1-y),e=Math.abs(2*x/(m.w-1)-1)**5+Math.abs(2*y/(m.h-1)-1)**5,n=suave(x,y,4.5,m.w*7+cerco.length);
    if((d<n*5.2-1||e>1.02+(n-.5)*.7)&&cabe(x,y))mete(x,y)}

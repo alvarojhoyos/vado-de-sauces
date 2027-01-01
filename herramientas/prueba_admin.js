@@ -6,7 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 const A=[];
 (async()=>{await new Promise(ok=>srv.listen(0,ok));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}}),errs=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+t),foto=async n=>{if(process.env.FOTOS)await p.screenshot({path:`${process.env.FOTOS}/${n}.png`})};
 p.on('pageerror',e=>errs.push(e.stack.split('\n').slice(0,3).join(' ')));p.on('dialog',d=>d.dismiss());p.setDefaultTimeout(15000);
-const url=`http://localhost:${srv.address().port}/index.html`,guardado=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/^vado_p/.test(k)).map(([k,v])=>{try{const o=JSON.parse(v);delete o.t;return[k,JSON.stringify(o)]}catch(e){return[k,v]}}).sort()));
+const url=`http://localhost:${srv.address().port}/index.html`,guardado=()=>p.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/^vado_p/.test(k)).map(([k,v])=>{try{const o=JSON.parse(v);delete o.t;delete o.semilla;/* sorteo de equipo: se añade sola a partidas sin ella */return[k,JSON.stringify(o)]}catch(e){return[k,v]}}).sort()));
 const ir=async k=>{await p.click(`[data-ad=${k}]`);await p.waitForFunction(k=>_dbg.PROBADOR.tab===k,k)},escenas=()=>p.locator('#escena').count(),menu=()=>p.waitForFunction(()=>document.querySelector('#pzMenu [data-k]'));
 // partida guardada de verdad
 await p.addInitScript(()=>{if(!localStorage.getItem('ya')){sessionStorage.setItem('vado_sin_titulo','1');localStorage.setItem('ya','1')}});
@@ -29,7 +29,8 @@ await p.click('#coIr');await p.waitForTimeout(200);await ir('pesca');ok(await es
 // pesca: el pez elegido, cuatro lances seguidos
 await p.selectOption('#pePez','abuelo_rio');await p.selectOption('#peOf','10');await p.click('#peIr');await menu();let peces=0;
 for(let i=0;i<4;i++){await p.click('#pzMenu [data-k=migas]');await p.waitForFunction(()=>PESCA.fase==="pica",null,{timeout:12000});await p.keyboard.press('Space');await p.waitForFunction(()=>PESCA.fase==="duelo");if(!i)await foto('pesca');if(await p.evaluate(()=>PESCA.C.id)==='abuelo_rio')peces++;
- if(i===3)break;await p.evaluate(()=>PESCA.C.dist=.1);for(let j=0;j<12&&await p.evaluate(()=>PESCA.fase==="duelo");j++){const v=await p.evaluate(()=>PESCA.C.ve?PescaMotor.BUENA[PESCA.C.hace]:"");await p.waitForSelector('#pzMenu [data-k=ladear], #pzMenu [data-k=otra]');if(await p.evaluate(()=>PESCA.fase==="duelo"))await p.click(`#pzMenu [data-k=${v}]`);await p.waitForTimeout(950)}
+ if(i===3)break;await p.evaluate(()=>PESCA.C.dist=.1);for(let j=0;j<150&&await p.evaluate(()=>PESCA.fase==="duelo");j++){await p.evaluate(()=>{if(PESCA.fase==="duelo")document.querySelector(`#pzMenu [data-k=${PescaMotor.BUENA[PESCA.C.hace]}]`).click()});await p.waitForTimeout(100)}
+ await p.waitForSelector('#pzMenu [data-k=otra]');
  await p.click('#pzMenu [data-k=otra]')}
 ok(peces===4,"pica el pez elegido y no hay tope de lances");
 const sitios=await p.locator('#peMapa option').evaluateAll(l=>l.map(o=>o.value));for(const s of sitios){await p.selectOption('#peMapa',s);await menu()}ok(sitios.length>5&&await escenas()===1,`se pesca en los ${sitios.length} sitios`);
@@ -38,8 +39,9 @@ await p.keyboard.press('Escape');await p.waitForTimeout(500);ok(await escenas()=
 await ir('forja');const piezas=await p.locator('#foPza option').evaluateAll(l=>l.map(o=>o.value)),mal=[];
 for(const z of piezas)if(!await p.evaluate(z=>{const s=document.querySelector('#foPza');s.value=z;s.dispatchEvent(new Event('change'));document.querySelector('#foIr').click();return!!FRAGUA&&!!FRAGUA.C},z))mal.push(z);
 ok(piezas.length>60&&!mal.length,`se forjan las ${piezas.length} piezas y estilos `+mal);await foto('forja');
-await p.selectOption('#foPza','hacha|');await p.click('#foIr');await menu();for(let i=0;i<16&&await p.evaluate(()=>FRAGUA.fase==="trabajo");i++){await p.waitForSelector('#pzMenu [data-k=fuerte], #pzMenu [data-k=agua]');if(await p.evaluate(()=>FRAGUA.fase==="trabajo"))await p.click('#pzMenu [data-k=girar]');await p.waitForTimeout(800)}
-await p.click('#pzMenu [data-k=agua]');await p.click('#pzMenu [data-k=ya]');await p.waitForSelector('#pzMenu [data-k=otra]');ok(await p.evaluate(()=>_dbg.E.pj.inventario.some(i=>i.forjada&&i.tipo==="hacha")),"la pieza terminada va a la bolsa: "+await p.textContent('#pzInfo h4'));
+const juega=async n=>{let i=0,v=0;while(await p.evaluate(()=>FRAGUA&&FRAGUA.fase==="trabajo")&&i<n&&v++<600){const k=await p.evaluate(()=>{const C=FRAGUA.C;if(C.ocio>0||C.fin)return 0;if(C.calor<56)return 4;return C.senal&&C.senal.t>.5?1+["fuerte","fino","girar"].indexOf(FraguaMotor.BUENA[C.senal.tipo]):0});if(k){if(i<6)await foto('2-pide'+i);await p.keyboard.press(String(k));if(i<6){await p.waitForTimeout(260);await foto('3-hace'+i)}i++}await p.waitForTimeout(60)}};
+await p.evaluate(()=>{(_dbg.E.pj.tutos=_dbg.E.pj.tutos||{}).forja=1});await p.selectOption('#foPza','hacha|');await p.click('#foIr');await menu();await juega(99);await p.waitForFunction(()=>FRAGUA.fase==="elige");
+await p.click('#pzMenu [data-k=agua]');await p.waitForFunction(()=>FRAGUA.fase==="temple"&&FRAGUA.t>.35&&FRAGUA.t<.5);await p.evaluate(()=>{FRAGUA.t=.475});await p.keyboard.press('Space');await p.waitForSelector('#pzMenu [data-k=otra]');ok(await p.evaluate(()=>_dbg.E.pj.inventario.some(i=>i.forjada&&i.tipo==="hacha")),"la pieza terminada va a la bolsa: "+await p.textContent('#pzInfo h4'));
 await p.click('#pzMenu [data-k=otra]');await p.waitForSelector('#modal [data-h]');await foto('mesa');await p.click('#ok');
 for(const m of['alquimia','cocina']){await p.click(`[data-mesa=${m}]`);const n=await p.locator('#modal [data-h]:enabled').count(),t=await p.locator('#modal [data-h]').count();await p.locator('#modal [data-h]').first().click();ok(n===t&&n>2&&!/llena|falta/i.test(await p.textContent('#aviso')),`${m}: ${n} recetas listas`);await p.click('#ok')}
 // personaje

@@ -6,10 +6,12 @@ arbol.js
 arreglos-combate.js
 arte-png.js
 arte.js
+ayuda.js
 biblioteca.js
 canon.js
 casas.js
 charlas.js
+clima.js
 codice.js
 combate.js
 continente.js
@@ -20,6 +22,7 @@ datos.js
 editor-mapas.js
 encargos.js
 equipo-altos.js
+equipo-lugares.js
 escenas.js
 estilos.js
 evoluciones.js
@@ -45,13 +48,16 @@ miradores.js
 misiones.js
 motor.js
 pedidos.js
+pesca-retos.js
 pesca.js
 plazo.js
 prendas.js
 presentacion.js
 probador.js
 red.js
+regreso.js
 relieve.js
+rumbos.js
 saludos.js
 senales.js
 sprite.js
@@ -69,6 +75,7 @@ arte/hojas/tarde_1.png
 arte/hojas/tarde_2.png
 arte/hojas/tarde_3.png
 arte/hojas/tarde_4.png
+arte/hojas/tarde_5.png
 arte/hojas/pj_1.png
 arte/hojas/gestos_pj_1.png
 arte/hojas/pj_2.png

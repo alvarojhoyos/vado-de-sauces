@@ -12,7 +12,7 @@ const out=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+
  for(const[raza,esp]of Object.entries({humano:[0,0,0],enano:[10,0,0],gnomo:[5,10,5],tiflin:[0,0,0]}))["forja","alquimia","cocina"].forEach((m,i)=>{const d=extraPrueba({...base,raza},m)-extraPrueba(base,m);ok(Math.abs(d-esp[i])<1e-9,`${raza} en ${m}: +${d}`)});
  for(const raza of["humano","enano","gnomo"])for(const m of["forja","alquimia"]){const c=chances({...base,raza},m);A.push(`info: ${raza} ${m}: mal ${c.def} %, lograda ${c.log} %`)}
  // Economía: aun con el bono y el oficio al máximo, fabricar para vender (50 % del precio) no da dinero en los consumibles
- let peor=0;for(const r of Object.values(RECETAS)){if(!r.da.objeto||!r.da.n)continue;const v=valor(itemBib(r.da.objeto)),n=r.da.n;peor=Math.max(peor,(n+1)*Math.floor(v*.6)/costeReceta(r))}
+ let peor=0;for(const r of Object.values(RECETAS)){if(!r.da.objeto||!r.da.n)continue;const v=valor(itemBib(r.da.objeto)),n=r.da.n;peor=Math.max(peor,(/^cana_/.test(r.da.objeto)?n:n+1)*Math.floor(v*.6)/costeReceta(r))}
  ok(peor<1,"vender lo fabricado nunca cubre el coste (máximo "+peor.toFixed(2)+")");
  const D=_dbg,partida=raza=>{empezarPartida(nuevo(raza));const E=D.E;E.pj.cobre=500;return E};
  // Piezas: aun con +10, una obra lograda vendida (50 %) no suele pasar del coste; se mira la media

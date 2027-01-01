@@ -2,6 +2,11 @@
 const ARTE={};
 // Dibujo propio de una aldea: el mismo nombre acabado en _<id de la aldea> (suelo_pasto_0_hornalba, casa_gremio_hornalba, obj_pino_albanieve…). Si no existe, el común.
 const arteDe=k=>ARTE[k+"_"+ALDEA.id]||ARTE[k];
+// Mapas con el terreno pintado entero (arte/mapas/<id>.jpg, a 64 px por casilla). Sin archivo, el mapa se dibuja por código.
+const PINTURAS={},MAPAS_PINTADOS=["banos_1","banos_2","barranco_1","barranco_2","bosque_1","bosque_3","cantera_1","caravanas_1","caravanas_2","carrizo_1","dehesa_1","dehesa_2","dunas_1","dunas_2","escarcha_1","escarcha_2","faldas_1","faldas_2","laderas_1","laderas_2","lago_1","lago_2","llanos_1","llanos_2","llanos_3","marena_1","marena_2","palmeral_1","palmeral_2","pinar_1","pinar_2","salinas_1","salinas_2","terrazas_2","trampas_1","trampas_2","tumulos_1","tumulos_2","vidrio_1","vidrio_2"];
+// Cada pintura pesa ~1 MB: se pide al preparar su mapa, no al abrir el juego. Mientras llega se ve el dibujo por código.
+const PEDIDAS=new Set();
+window.pedirPintura=(id,lista)=>{if(!MAPAS_PINTADOS.includes(id)||PEDIDAS.has(id))return;PEDIDAS.add(id);const i=new Image();i.onload=()=>{PINTURAS[id]=i;if(MAPAS[id])MAPAS[id].listo=0;lista()};i.onerror=()=>PEDIDAS.delete(id);i.src="arte/mapas/"+id+".jpg"};
 // Los PNG llegan juntos en pocas hojas (arte/hojas/, hechas con herramientas/hacer_atlas.py); cada dibujo se recorta a su lienzo.
 // Un PNG de la lista que no esté en ninguna hoja (arte nuevo sin rehacer las hojas) se carga suelto, como antes.
 const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>{hecho(i);ok()};i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
