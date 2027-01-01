@@ -64,7 +64,7 @@ class PanelInforme : UserControl {
                 int i = num - 1 - lam * c * fi; if (i < 0 || i >= nombres.Length) continue;
                 string que = Campo(h, "que"), cosa = Convert.ToString(nombres[i]);
                 l.Add(new Hallazgo { Id = d["titulo"] + " / " + cosa + (pantalla && que != "" ? " / " + que : ""), Lamina = k.Key, Grupo = Convert.ToString(d["titulo"]), Cosa = cosa, Que = que == "" ? cosa : que,
-                    Huella = huellas != null && i < huellas.Length ? Convert.ToString(huellas[i]) : "", Gravedad = Campo(h, "gravedad"), Problema = Campo(h, "problema"), Recomendacion = Campo(h, "recomendacion"),
+                    Huella = huellas != null && i < huellas.Length ? (d.ContainsKey("criterio") && "criaturas vecinos retratos".Contains((string)d["grupo"]) ? "2:" : "") + Convert.ToString(huellas[i]) : "", Gravedad = Campo(h, "gravedad"), Problema = Campo(h, "problema"), Recomendacion = Campo(h, "recomendacion"),
                     Celda = pantalla ? Rectangle.Empty : new Rectangle(i % c * (ANCHO / c), i / c * (ALTO / fi), ANCHO / c, ALTO / fi) });
             }
         }

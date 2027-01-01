@@ -210,7 +210,9 @@ class Revisor : Form {
             "La SEGUNDA imagen es lo que debes revisar. No uses la terminal ni herramientas: solo mira. " +
             "Señala únicamente lo que de verdad NO parece del mismo juego que la referencia: otro estilo, otro nivel de detalle, píxeles de otro tamaño, formas planas o geométricas hechas por programa, contorno o luz distintos, colores fuera de la paleta, errores visibles (recortes, fondos que no se quitaron, huecos). " +
             "No señales gustos menores. Tener mucho detalle NUNCA es un defecto: el nivel que se quiere en todo el juego es el de la mesa de alquimia de la referencia (abajo a la derecha). " +
-            "No recomiendes simplificar, quitar detalle ni agrandar los píxeles; si algo tiene menos detalle que la referencia, recomienda subirlo. Si todo encaja, devuelve la lista vacía. ";
+            "No recomiendes simplificar, quitar detalle ni agrandar los píxeles; si algo tiene menos detalle que la referencia, recomienda subirlo. " +
+            "También es un defecto perder calidad frente a la mesa de alquimia: una figura sin rostro legible, o formas que no se distinguen al tamaño pequeño en que se ven en el juego. " +
+            "En ese caso recomienda conservar exactamente el mismo diseño y pedir solo más calidad (rostro legible y formas separadas por contorno y tonos). Si todo encaja, devuelve la lista vacía. ";
         if (g.Id == "pantallas") t += "Es una pantalla completa del juego («" + g.Nombres[primero] + "»). Revisa interfaz, fondos y objetos; en \"n\" pon siempre " + (primero + 1) + " y en \"que\" di qué parte es. Las pantallas cortadas por el borde de la foto no son un error. ";
         else t += "Es una lámina de «" + g.Titulo + "»: cada casilla tiene su número arriba a la izquierda (del " + (primero + 1) + " al " + (primero + cuantos) + "). El fondo verde grisáceo, los números y los nombres son de la lámina, no del juego: no los juzgues. Las cosas pueden verse ampliadas: eso no es un error. ";
         return t + "Escribe en español sencillo, para alguien que no programa. Contesta SOLO con JSON, sin nada más: " +
@@ -218,6 +220,10 @@ class Revisor : Form {
     }
 
     class Cosa { public string Nombre, Huella; public Bitmap Dibujo; public int Lamina; }
+
+    // Las figuras se vuelven a mirar una vez desde que se les pide también rostro y formas legibles (criterio 2).
+    static bool Figuras(string grupo) { return grupo == "criaturas" || grupo == "vecinos" || grupo == "retratos"; }
+    static string Visto(string grupo, string huella) { return grupo + (Figuras(grupo) ? ":2:" : ":") + huella; }
 
     void Revisar(List<Grupo> sel, string mod) {
         if (sel.Count == 0) { Decir("Marca al menos un grupo de la lista."); return; }
@@ -231,7 +237,7 @@ class Revisor : Form {
         if (File.Exists(vistoF)) foreach (var v in Lista(Codex.J.DeserializeObject(File.ReadAllText(vistoF, Encoding.UTF8)))) vistos.Add((string)v);
         // lo revisado antes: se apunta para no volver a gastar en ello
         var viejas = new Dictionary<string, string[]>();
-        foreach (var k in hecho) { var d = (Dic)k.Value; var h = Huellas(k.Key, d); if (h == null) continue; viejas[k.Key] = h; foreach (var x in h) vistos.Add((string)d["grupo"] + ":" + x); }
+        foreach (var k in hecho) { var d = (Dic)k.Value; var h = Huellas(k.Key, d); if (h == null) continue; viejas[k.Key] = h; foreach (var x in h) vistos.Add(d.ContainsKey("criterio") ? Visto((string)d["grupo"], x) : (string)d["grupo"] + ":" + x); }
         Action guardar = () => { File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false)); File.WriteAllText(vistoF, Codex.J.Serialize(vistos.ToArray()), new UTF8Encoding(false)); };
         guardar();
         if (!HayLimite()) return;
@@ -251,7 +257,7 @@ class Revisor : Form {
                 var png = Foto(nav, g.Id + "." + l, "_todo\\".Replace('\\', Path.DirectorySeparatorChar) + g.Id + "." + l, ANCHO, ALTO);
                 using (var b = Leida(png)) for (int i = 0; i < porLamina && l * porLamina + i < g.Nombres.Length; i++) {
                     var h = HuellaCelda(b, i, g.C, g.F); bool repetida = !ahora.Add(h);
-                    if (repetida || vistos.Contains(g.Id + ":" + h)) continue;
+                    if (repetida || vistos.Contains(Visto(g.Id, h))) continue;
                     pendientes.Add(new Cosa { Nombre = g.Nombres[l * porLamina + i], Huella = h, Dibujo = b.Clone(Celda(i, g.C, g.F), b.PixelFormat) });
                 }
             }
@@ -281,8 +287,10 @@ class Revisor : Form {
                 }
                 nuevos++;
                 if (hallazgos == null) { Decir(cabeza + ": Codex contestó raro, la salto."); continue; }
-                hecho[clave] = new Dic { { "grupo", g.Id }, { "titulo", g.Titulo }, { "lamina", lamina }, { "c", g.C }, { "f", g.F }, { "nombres", nombres }, { "huellas", grupo.Select(x => x.Huella).ToArray() }, { "hallazgos", hallazgos.ToArray() } };
-                foreach (var x in grupo) vistos.Add(g.Id + ":" + x.Huella);
+                hecho[clave] = new Dic { { "grupo", g.Id }, { "titulo", g.Titulo }, { "lamina", lamina }, { "c", g.C }, { "f", g.F }, { "nombres", nombres }, { "criterio", 2 }, { "huellas", grupo.Select(x => x.Huella).ToArray() }, { "hallazgos", hallazgos.ToArray() } };
+                foreach (var x in grupo) vistos.Add(Visto(g.Id, x.Huella));
+                // lo que se dijo antes de estos mismos dibujos lo sustituye la respuesta nueva
+                if (!pantalla) Quitar(hecho, clave, g.Id, new HashSet<string>(grupo.Select(x => x.Huella)));
                 guardar(); Ui(informe.Cargar);
                 Decir(cabeza + ": " + (hallazgos.Count == 0 ? "todo encaja." : hallazgos.Count + " para mirar."));
             }
@@ -290,6 +298,14 @@ class Revisor : Form {
         }
         HayLimite();
         Decir("Terminado. Mira la pestaña «Informe».");
+    }
+
+    static void Quitar(Dic hecho, string menos, string grupo, HashSet<string> huellas) {
+        foreach (var k in hecho.Keys.ToList()) {
+            var d = (Dic)hecho[k]; object o; if (k == menos || (string)d["grupo"] != grupo || !d.TryGetValue("huellas", out o)) continue;
+            var h = Lista(o).Cast<string>().ToArray(); int c = Convert.ToInt32(d["c"]), f = Convert.ToInt32(d["f"]), lam = Convert.ToInt32(d["lamina"]);
+            d["hallazgos"] = Lista(d["hallazgos"]).OfType<Dic>().Where(x => { int num; if (!int.TryParse(Convert.ToString(x["n"]), out num)) return false; int i = num - 1 - lam * c * f; return i < 0 || i >= h.Length || !huellas.Contains(h[i]); }).ToArray();
+        }
     }
 
     /// Lámina nueva solo con lo que hay que preguntar, numerada desde 1.
