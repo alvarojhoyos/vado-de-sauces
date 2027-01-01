@@ -8,7 +8,7 @@
 //                                                con piso:1 es una hondonada: abajo se anda y se baja por una escalera
 //   saltos:[[x,ancho],…]                         columnas donde la pared es un escalón bajo que se salta hacia el sur, como en relieve.js (con más de una pared, [x,ancho,capa])
 //   escaleras:[{x,y,w,h,dir}]                    dir "n" sube hacia el norte; "o" sube hacia el oeste y "e" hacia el este: solo para desniveles sin pared a la vista, como los lados de una hondonada
-//                                                dir "ne" (sube a la derecha) o "no" (a la izquierda): rampa que cruza la pared, w×3 casillas desde {x,y} (w de 5 o 6 queda tendida); andando de lado se sube
+//                                                dir "ne" (sube a la derecha) o "no" (a la izquierda): escalera de lado que cruza la pared, w×3 casillas desde {x,y} (w de 5 o 6 queda tendida); andando de lado se sube
 //   manchas:[{suelo, semilla, de}]              calvas de otro suelo con contorno irregular; de 0 a 1, cuanto más alto menos hay. No cambian el paso
 //   lejos:"costa"                                lo que se ve abajo, por el vacío (LEJOS)
 // Llamarla con el mapa ya pintado y antes de poner objetos; m.inicio tiene que estar puesto: lo que no se alcance andando desde ahí queda cerrado.
@@ -175,7 +175,7 @@
    for(let j=0;j<22;j++){ctx.fillStyle=["#3f5226","#55702f","#6f8a3a","#8ea64a"][rz(k,j,60)*4|0];ctx.fillRect(x+(rz(j,k,61)*22-11|0),y+(rz(j,k,62)*10-5|0),4,4)}}
  }
 
- // Rampa de lado: una cuña arrimada a la pared. Arriba, el mismo suelo del mapa algo pisado; de frente, la misma roca, cada vez más baja.
+ // Escalera de lado (sin pintura): una cuña arrimada a la pared, con peldaños. Arriba, el mismo suelo del mapa algo pisado; de frente, la misma roca, cada vez más baja.
  function rampaLado(ctx,m,e,R,roca,fondo){const{w:rw,que,p}=R,X0=e.x*64,W=e.w*64,der=e.dir==="ne",A=24,L=W-64,M=48;
   // dónde empieza y acaba la pared en cada columna
   const T=[],B=[];for(let a=0;a<=W;a+=2){const x=der?X0+a:X0+W-a;let t=null,b=null;for(let Y=Math.max(0,(e.y-1)*64);Y<Math.min(m.h*64,(e.y+e.h)*64+32);Y+=p){const q=que[(Y/p|0)*rw+((Math.min(x,m.w*64-1))/p|0)];if(q===PARED){if(t===null)t=Y;b=Y+p}else if(t!==null)break}T.push(t);B.push(b)}
@@ -191,7 +191,7 @@
      funde=Math.min(1,(a+30)/34,u>1?1-(u-1)*5.5:1);if(funde<=0)continue;
    for(let j=0;j<H;j++){const Y=Y0+j;let q=null,l=1,al=255;
     if(Y>=atras&&Y<canto){const g=suelo(m.formas.base,X,Y),tr=suelo("tierra",X,Y),v=.48+.3*(suave(X,Y,17,90)-.5)-Math.abs((Y-atras)/(canto-atras)-.5)*.3;
-     q=g.map((n,k)=>n+(tr[k]-n)*Math.max(0,v));l=1.09-.06*sube;if(Y<atras+9)l*=.62+(Y-atras)*.04;if(Y>canto-4&&u<1)l=1.34}
+     q=g.map((n,k)=>n+(tr[k]-n)*Math.max(0,v));l=1.09-.06*sube;const g2=((Y%14)+14)%14;l*=g2<7?1:g2<10?1.3:.55;if(Y<atras+9)l*=.62+(Y-atras)*.04;if(Y>canto-4&&u<1)l=1.34}
     else if(Y>=canto&&Y<suela&&u<1.05){const h=(Y-canto)/(suela-canto+1);q=de(roca,X+37,Y);l=Y<canto+4?.55:1.14-.46*h}
     else if(Y>=suela&&Y<suela+15&&suela>canto+3){q=[10,6,8];al=Math.round(125*(1-(Y-suela)/15))}
     else if(Y<atras&&Y>atras-16&&Y>col(t,a)+5&&u>0){q=[10,6,8];al=Math.round(95*(1-(atras-Y)/16))} // la pared, a la sombra de la rampa

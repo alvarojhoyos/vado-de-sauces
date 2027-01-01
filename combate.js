@@ -166,7 +166,7 @@ function renombrarViejos(pj){if(REN_TAL[pj.talento])pj.talento=REN_TAL[pj.talent
 // Los personajes creados tras el cambio de nombres no recibieron los atributos de su talento. Se cuenta lo que debería tener sin él y, si falta, se suma (una sola vez: después ya cuadra).
 function reponerTalento(pj){const tb=TALENTO_ATR[pj.talento];if(!tb)return;const[k,n]=tb,suben=Math.max(pj.nivelMax||0,pj.nivel)-1,cl=CLASES[pj.clase].clave.includes(k)?1:0,cuenta=l=>(l||[]).filter(x=>x===k).length;
  if(pj.atr[k]<10+cl*(3+suben)+(RAZAS[pj.raza].bono[k]||0)+cuenta(pj.azar)+cuenta(pj.gastados)+n)pj.atr[k]+=n}
-function migrarPJ(pj){renombrarViejos(pj);corregirArmas(pj);soltarArmas(pj);reponerTalento(pj);if(!pj.hab){pj.hab={};Object.entries(HAB).filter(([,h])=>h.c===pj.clase&&h.n===1).forEach(([id])=>pj.hab[id]=1);
+function migrarPJ(pj){renombrarViejos(pj);corregirArmas(pj);soltarArmas(pj);reponerTalento(pj);const r0=recursos(pj);crecer(pj);const r1=recursos(pj);for(const k of["vida","mana","energia"])if(pj[k]>0)pj[k]+=r1[k]-r0[k];if(!pj.hab){pj.hab={};Object.entries(HAB).filter(([,h])=>h.c===pj.clase&&h.n===1).forEach(([id])=>pj.hab[id]=1);
   if(TALENTO_HAB[pj.talento])pj.hab[TALENTO_HAB[pj.talento]]=1;if(pj.raza==="draconido")pj.hab.aliento_draconido=1;
   if(pj.talento==="Don Prestado"){const ops=Object.keys(HAB).filter(id=>HAB[id].g==="mana"&&HAB[id].r==="C"&&HAB[id].n===1&&HAB[id].c!==pj.clase&&HAB[id].p);for(let i=0;i<2&&ops.length;i++)pj.hab[ops.splice(Math.random()*ops.length|0,1)[0]]=1}
   if(pj.raza==="humano")pj.puntosHab=(pj.puntosHab||0)+1}
@@ -197,13 +197,15 @@ const RANGO={esbirro:[.46,.46,1/3],normal:[1.15,1.15,1],elite:[1.84,1.38,2],jefe
 const xpEspecie=esp=>Math.round(3*ESPECIES[esp].nivel*RANGO[ESPECIES[esp].rango][2]);
 const V=n=>2*n+4;
 // La rata (46 % de vida y daño, grupos de 2 a 3) es el enemigo más débil de la primera zona. El resto sube: zumbasangre 140 %, lobos y rapiñeros 62 %, jabalí 130 %.
+const CRECE_ENEMIGO=.45,CRECE_VIDA=.35; // la Vida crece menos, para que los combates no se alarguen
 const AJUSTE_ESBIRRO={chupasangre:1.4,lobo:.62,trasgo:.62,jabali:1.3};
 function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nivel+extraN;let[mv,md]=RANGO[S.rango];if(AJUSTE_ESBIRRO[esp])mv=md=AJUSTE_ESBIRRO[esp];
- const base=k=>(F.altos.includes(k)?13+3*(N-1):(F.bajos||[]).includes(k)?5+(N-1):7+1.5*(N-1))*(.9+Math.random()*.2);
+ // Las criaturas también crecen en todo, como los personajes (CRECE_ENEMIGO por nivel encima de lo de su especie).
+ const sube=(N-1)*CRECE_ENEMIGO,base=k=>((F.altos.includes(k)?13+3*(N-1):(F.bajos||[]).includes(k)?5+(N-1):7+1.5*(N-1))+sube*(k==="vit"?CRECE_VIDA:1))*(.9+Math.random()*.2);
  const a={},crudo={};ATR.forEach(k=>{crudo[k]=base(k);a[k]=(crudo[k]+.45*(2*N+4)/3)*(1+.1/3)}); // equipo natural: 1/3 de una pieza poco común
  const vida=Math.round((10+3*crudo.vit+3*N)*mv);
   // Las especies rápidas actúan más veces y pegan menos cada vez; las lentas, al revés: así la barra cambia el orden sin desequilibrar el combate.
- const rapidez=ritmo({a:{vel:((F.altos.includes("vel")?13+3*(N-1):(F.bajos||[]).includes("vel")?5+(N-1):7+1.5*(N-1))+.45*(2*N+4)/3)*(1+.1/3)},N,estados:{},mods:[]});
+ const rapidez=ritmo({a:{vel:((F.altos.includes("vel")?13+3*(N-1):(F.bajos||[]).includes("vel")?5+(N-1):7+1.5*(N-1))+sube+.45*(2*N+4)/3)*(1+.1/3)},N,estados:{},mods:[]});
  return{esp,nombre:S.nombre,N,a,vida,vidaMax:vida,mana:99,ene:99,dm:md/rapidez*(S.rango==="esbirro"?1:1.15),ataca:F.ataca,base:F.base,debil:F.debil,estados:{},mods:[],jefe:S.rango==="jefe",elite:S.rango==="elite"}}
 
 // ---------- personaje en combate ----------
@@ -533,8 +535,13 @@ function botinPedido(b,m,quiero,rnd=Math.random){const F=FICHA[m.esp];if(quiero&
 
 // ---------- niveles y muerte (Doc Parte 1) ----------
 const PUNTOS_NIVEL=5; // puntos de atributo que se reparten a mano por nivel (antes 2)
+// Además de lo clave (+1 cada nivel), todo lo demás sube a su ritmo: el atributo con el que pega, si no es clave, cada 2 niveles; el resto cada 3, repartidos para que cada nivel suban varios.
+const CRECE_ATACA=2,CRECE_RESTO=3;
+const subeSolo=(clase,n)=>{const C=CLASES[clase];return ATR.filter(k=>!C.clave.includes(k)).filter((k,i)=>k===C.ataca?n%CRECE_ATACA===0:(n+i)%CRECE_RESTO===0)};
+// pj.crecido = último nivel que ya recibió esa subida. Las partidas anteriores reciben de una vez la de todos los niveles alcanzados.
+function crecer(pj){const tope=Math.max(pj.nivelMax||0,pj.nivel);for(let n=(pj.crecido||1)+1;n<=tope;n++)subeSolo(pj.clase,n).forEach(k=>pj.atr[k]++);pj.crecido=tope}
 function ganarXP(pj,x){pj.xp+=x;let sube=0;const vivo=pj.vida>0;pj.nivelMax=Math.max(pj.nivelMax||0,pj.nivel);while(pj.nivel<100&&pj.xp>=xpSubir(pj.nivel)){pj.xp-=xpSubir(pj.nivel);const r0=recursos(pj);pj.nivel++;
-  if(pj.nivel>pj.nivelMax){pj.nivelMax=pj.nivel;CLASES[pj.clase].clave.forEach(k=>pj.atr[k]++);pj.libres+=PUNTOS_NIVEL;pj.puntosHab+=2} // solo el primer paso por un nivel da puntos y mejora lo clave (sube solo lo clave de la clase; el resto lo reparte el jugador); volver a subir tras morir no da nada
+  if(pj.nivel>pj.nivelMax){pj.nivelMax=pj.nivel;CLASES[pj.clase].clave.forEach(k=>pj.atr[k]++);pj.libres+=PUNTOS_NIVEL;pj.puntosHab+=2;crecer(pj)} // solo el primer paso por un nivel da puntos y mejora atributos (además, el jugador reparte los suyos); volver a subir tras morir no da nada
   sube++;
   const r1=recursos(pj);pj.vida+=r1.vida-r0.vida;pj.mana+=r1.mana-r0.mana;pj.energia+=r1.energia-r0.energia}
  // Al subir se recupera la mitad del máximo de vida, maná y energía, sin pasarse (una vez aunque suban varios niveles de golpe). Quien está caído no se levanta.
@@ -546,7 +553,7 @@ function ponerLibre(pj,k){if(pj.libres<1)return;pj.libres--;pj.atr[k]++;pj.gasta
 // (nivel 3 con 5 XP pierde 18 → baja a nivel 2 con 22−13 = 9 XP). Nunca baja del nivel 1 ni queda en negativo.
 // Conserva atributos y puntos; al volver a subir por niveles que ya había alcanzado no gana puntos nuevos (solo al pasar su nivel más alto, pj.nivelMax).
 // Lo que exige más nivel del que tiene se desequipa y pasa a la bolsa.
-function retirarSobreNivel(pj){const fuera=[];for(const k of Object.keys(pj.equipo)){const it=pj.equipo[k];if(it&&it.nivel>pj.nivel){pj.inventario.push(it);delete pj.equipo[k];fuera.push(it.nombre)}}return fuera}
+function retirarSobreNivel(pj){const fuera=[],antes=conReqCumplido(pj);for(const k of Object.keys(pj.equipo)){const it=pj.equipo[k];if(it&&it.nivel>pj.nivel){pj.inventario.push(it);delete pj.equipo[k];fuera.push(it.nombre)}}return soltarSinReq(pj,antes,fuera)}
 function morir(pj){const perdido=Math.floor(pj.cobre*.1);pj.cobre-=perdido;pj.nivelMax=Math.max(pj.nivelMax||0,pj.nivel);
  const nivelAntes=pj.nivel,deuda=Math.floor(xpSubir(pj.nivel)/2);let xp=pj.xp-deuda;
  while(xp<0&&pj.nivel>1){pj.nivel--;xp+=xpSubir(pj.nivel)}

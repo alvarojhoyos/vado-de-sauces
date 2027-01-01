@@ -64,7 +64,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Diálogos | `hilo.js` (qué se puede decir), `pedidos.js` (favores), `charlas.js`, `conversaciones.js`, `saludos.js`, `biblioteca.js` |
 | Canon | `canon.js`, `datos.js` |
 | Dibujo por código; personajes; PNG externos | `arte.js`; `sprite.js`; `externos.js`, `arte-png.js`, `arte/lista.js` |
-| Dibujos al doble de detalle (`<nombre>_hd.png`) | `pintaFino` en `juego.js`, `herramientas/dibujo_fino.py` |
+| Dibujos al doble de detalle (`<nombre>_hd.png`) | `pintaFino` en `externos.js`, `herramientas/dibujo_fino.py` |
 | Gestos de combate | `gestos.js`, `arte/gestos.js` |
 | Piezas con nombre propio y su dibujo sobre el personaje | `prendas.js`, `arte/equipo/` |
 | Presentación del mundo (antes del rito) | `presentacion.js`, `arte/intro/` |
