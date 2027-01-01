@@ -46,6 +46,8 @@
   // desde todas las salidas: una palanca puede tener el paso cortado al preparar el mapa
   const fuentes=[desde,...salidas.flat()].filter(([x,y])=>!solido[n(x,y)]);
   const andar=cerrado=>{const c=fuentes.filter(([x,y])=>!cerrado.has(n(x,y))),v=new Set(c.map(([x,y])=>n(x,y)));while(c.length){const[x,y]=c.pop();for(const[i,j]of VECINOS){const a=x+i,b=y+j,k=n(a,b);if(dentro(a,b)&&!solido[k]&&!cerrado.has(k)&&!v.has(k)){v.add(k);c.push([a,b])}}}return v};
+  // El sitio de un jefe no se puede tapiar: quedaría dentro de la pared y no habría cómo llegar a él.
+  const deJefe=(m.spawns||[]).filter(s=>s.jefe).flatMap(({area:[a,b,c,d]})=>{const l=[];for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)l.push([x,y]);return l});
   const junto=(v,celdas)=>celdas.some(([x,y])=>dentro(x,y)&&(v.has(n(x,y))||VECINOS.some(([i,j])=>dentro(x+i,y+j)&&v.has(n(x+i,y+j)))));
   const antes=andar(new Set()),debe=[...salidas,...usables].filter(c=>junto(antes,c));
   const muro=String(m.suelo[0][0]).startsWith("pared")?m.suelo[0][0]:null;
@@ -53,7 +55,7 @@
    // la entrada: recta (con paso hacia fuera y hacia dentro) y, entre las que valen, la más cercana a por donde se llega
    const puertas=anillo.filter(([x,y])=>Math.abs(x-cofre.x)!==r||Math.abs(y-cofre.y)!==r).sort((a,b)=>Math.abs(a[0]-desde[0])+Math.abs(a[1]-desde[1])-Math.abs(b[0]-desde[0])-Math.abs(b[1]-desde[1]));
    for(const[gx,gy]of puertas){const pared=anillo.filter(([x,y])=>x!==gx||y!==gy),cerrado=new Set(pared.map(([x,y])=>n(x,y)));
-    const pisa=(x,y)=>salidas.flat().concat(usables.flat()).some(([a,b])=>a===x&&b===y);if(pared.some(([x,y])=>pisa(x,y))||pisa(gx,gy))continue;
+    const pisa=(x,y)=>salidas.flat().concat(usables.flat(),deJefe).some(([a,b])=>a===x&&b===y);if(pared.some(([x,y])=>pisa(x,y))||pisa(gx,gy))continue;
     const abierto=andar(cerrado),conGuarda=andar(new Set([...cerrado,n(gx,gy)]));
     if(!abierto.has(n(gx,gy))||!junto(abierto,[[cofre.x,cofre.y]])||junto(conGuarda,[[cofre.x,cofre.y]]))continue;
     if(!debe.every(c=>junto(conGuarda,c)))continue;
