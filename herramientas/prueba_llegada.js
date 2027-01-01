@@ -17,6 +17,7 @@ for(const id of['vado_de_sauces','prado_hondo','pena_del_sauce','oasis_salobre',
  ok(await p.evaluate(()=>document.querySelector('#libro').hidden&&document.querySelector('#capa').hidden),`${id}: antes del rito no hay menús`);
  await abrir();await p.waitForFunction(()=>_dbg.E&&_dbg.mapa);
  ok(await p.evaluate(()=>!!_dbg.E.antesDelRito),`${id}: al recargar sigue el paseo`);
+ ok(await p.evaluate(()=>_dbg.ents.some(e=>e.reunion&&e.recibe)&&_dbg.ents.some(e=>e.reunion&&e.id===ALDEA.rito.oficia)),`${id}: el pueblo espera junto al sauce`);
  await alSauce(p);ok(await p.$('.cine'),`${id}: al llegar al sauce empieza el rito`);
  for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(120);
  const f=await p.evaluate(()=>{const{E,mapa,jugador}=_dbg,n=_dbg.ents.find(e=>e.id===ALDEAS[E.aldea].bienvenida.npc);return{flag:!!E.antesDelRito,v:!!document.querySelector('#vamos'),n:!n||(!mapa.solido[n.y][n.x]&&(n.x!==jugador.x||n.y!==jugador.y))}});
