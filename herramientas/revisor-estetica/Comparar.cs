@@ -60,8 +60,8 @@ class PanelComparar : UserControl {
             LeerTamanos(); todos = Buscar();
             var antesG = grupos.SelectedItem as string;
             grupos.Items.Clear();
-            // primero la tanda más reciente
-            foreach (var g in todos.GroupBy(p => p.Grupo).OrderByDescending(g => g.Max(p => p.Fecha))) grupos.Items.Add(g.Key);
+            // primero las correcciones de una versión («0.7.1 - …», la de comparar delante); después, lo más reciente
+            foreach (var g in todos.GroupBy(p => p.Grupo).OrderByDescending(g => Regex.IsMatch(g.Key, @"^\d+\.\d+")).ThenByDescending(g => g.Key.Contains("para comparar")).ThenByDescending(g => g.Max(p => p.Fecha))) grupos.Items.Add(g.Key);
             if (grupos.Items.Count == 0) { cuenta.Text = "No hay dibujos nuevos del Taller distintos de los del juego."; Llenar(0); return; }
             grupos.SelectedIndex = antesG != null && grupos.Items.Contains(antesG) ? grupos.Items.IndexOf(antesG) : 0;
         } catch (Exception x) { cuenta.Text = "ERROR: " + x.Message; }
@@ -78,19 +78,22 @@ class PanelComparar : UserControl {
         var pares = new Dictionary<string, Par>(); if (!Directory.Exists(taller)) return new List<Par>();
         var raiz = taller.TrimEnd('\\', '/');
         foreach (var carpeta in Directory.GetDirectories(raiz)) {
-            // «antes-<versión>» guarda los dibujos que había antes de un cambio ya metido en el juego
-            var grupo = Path.GetFileName(carpeta); bool viejo = grupo.StartsWith("antes", StringComparison.OrdinalIgnoreCase);
-            var arte = viejo ? carpeta : Path.Combine(carpeta, "arte"); if (!Directory.Exists(arte)) continue;
+            // «antes-<versión>» no es una tanda: guarda cómo estaban los dibujos que corrigen las tandas «<versión> - …»
+            var grupo = Path.GetFileName(carpeta); if (grupo.StartsWith("antes", StringComparison.OrdinalIgnoreCase)) continue;
+            var version = Regex.Match(grupo, @"^\d+(\.\d+)+").Value;
+            var arte = Path.Combine(carpeta, "arte"); if (!Directory.Exists(arte)) continue;
             foreach (var png in Directory.GetFiles(arte, "*.png", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal)) {
-                var dentro = png.Substring(carpeta.Length + 1).Replace('\\', '/'); var rel = viejo ? "arte/" + dentro : dentro;
-                var actual = Path.Combine(juego, rel.Replace('/', Path.DirectorySeparatorChar)); if (!File.Exists(actual)) continue;
+                var rel = png.Substring(carpeta.Length + 1).Replace('\\', '/');
+                var actual = Path.Combine(juego, rel.Replace('/', Path.DirectorySeparatorChar));
+                if (version != "") { var copia = Path.Combine(raiz, "antes-" + version, rel.Substring(5).Replace('/', Path.DirectorySeparatorChar)); if (File.Exists(copia)) actual = copia; }
+                if (!File.Exists(actual)) continue;
                 byte[] a = File.ReadAllBytes(actual), d = File.ReadAllBytes(png); if (a.SequenceEqual(d)) continue;
                 var nombre = Regex.Replace(Path.GetFileNameWithoutExtension(png), @"(_hd)$|(_(frente|lado|espalda))?_\d+(_hd)?$", "");
                 Par p; if (!pares.TryGetValue(grupo + "/" + nombre, out p)) pares[grupo + "/" + nombre] = p = new Par { Grupo = grupo, Nombre = nombre };
-                p.Archivos.Add(grupo + "/" + dentro); p.Rutas.Add(png);
+                p.Archivos.Add(grupo + "/" + rel); p.Rutas.Add(png);
                 var fecha = File.GetLastWriteTime(png); if (fecha > p.Fecha) p.Fecha = fecha;
                 // se enseña el cuadro 0 y, si lo hay, su dibujo fino
-                if (p.Despues == null || rel.EndsWith("_0_hd.png")) { p.Rel = rel; p.Antes = viejo ? png : actual; p.Despues = viejo ? actual : png; }
+                if (p.Despues == null || rel.EndsWith("_0_hd.png")) { p.Rel = rel; p.Antes = actual; p.Despues = png; }
             }
         }
         foreach (var p in pares.Values) p.Huella = Huella(p.Rutas.SelectMany(File.ReadAllBytes).ToArray());

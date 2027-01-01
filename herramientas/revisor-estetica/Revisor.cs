@@ -220,7 +220,7 @@ class Revisor : Form {
         if (g.Id == "pantallas") t += "Es una pantalla completa del juego («" + g.Nombres[primero] + "»). Revisa interfaz, fondos y objetos; en \"n\" pon siempre " + (primero + 1) + " y en \"que\" di qué parte es. Las pantallas cortadas por el borde de la foto no son un error. ";
         else t += "Es una lámina de «" + g.Titulo + "»: cada casilla tiene su número arriba a la izquierda (del " + (primero + 1) + " al " + (primero + cuantos) + "). El fondo verde grisáceo, los números y los nombres son de la lámina, no del juego: no los juzgues. Las cosas pueden verse ampliadas: eso no es un error. ";
         return t + "Escribe en español sencillo, para alguien que no programa. Contesta SOLO con JSON, sin nada más: " +
-            "{\"hallazgos\":[{\"n\":número de casilla,\"que\":\"nombre corto de la cosa\",\"gravedad\":\"alta|media|baja\",\"problema\":\"por qué no encaja, una frase\",\"recomendacion\":\"cómo cambiarlo para que se ajuste, una o dos frases\"}]}";
+            "{\"hallazgos\":[{\"n\":número de casilla,\"casilla\":\"el nombre escrito en esa casilla, copiado tal cual\",\"que\":\"nombre corto de la cosa\",\"gravedad\":\"alta|media|baja\",\"problema\":\"por qué no encaja, una frase\",\"recomendacion\":\"cómo cambiarlo para que se ajuste, una o dos frases\"}]}";
     }
 
     class Cosa { public string Nombre, Huella; public Bitmap Dibujo; public int Lamina; }
@@ -290,6 +290,7 @@ class Revisor : Form {
                     catch (LimiteAgotado) { Esperar(DateTime.Now.AddMinutes(10)); if (!HayLimite()) return; intento--; }
                 }
                 nuevos++;
+                if (hallazgos != null && !pantalla) Enderezar(hallazgos, nombres);
                 if (hallazgos == null) { Decir(cabeza + ": Codex contestó raro, la salto."); continue; }
                 hecho[clave] = new Dic { { "grupo", g.Id }, { "titulo", g.Titulo }, { "lamina", lamina }, { "c", g.C }, { "f", g.F }, { "nombres", nombres }, { "criterio", 2 }, { "huellas", grupo.Select(x => x.Huella).ToArray() }, { "hallazgos", hallazgos.ToArray() } };
                 foreach (var x in grupo) vistos.Add(Visto(g.Id, x.Huella));
@@ -328,6 +329,14 @@ class Revisor : Form {
             b.Save(fin, System.Drawing.Imaging.ImageFormat.Png);
         }
         return fin;
+    }
+
+    /// Codex a veces se equivoca de número: manda el nombre que copió de la casilla.
+    static void Enderezar(List<object> hallazgos, string[] nombres) {
+        foreach (Dic h in hallazgos.OfType<Dic>()) {
+            object c; if (!h.TryGetValue("casilla", out c)) continue;
+            int i = Array.IndexOf(nombres, Convert.ToString(c).Trim()); if (i >= 0) h["n"] = i + 1;
+        }
     }
 
     static List<object> Leer(string r) {
