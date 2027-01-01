@@ -12,6 +12,7 @@
 //     pone:1 (el objeto lo pone el suceso; se va al resolverse, salvo queda:1 o queda:"marca"), despues:[[marca, días, "texto", efecto]]}]
 //     Con enPuerta:1 el objeto no queda suelto: se pinta sobre la puerta de la casa sin interior más cercana a (x, y). Para lo que pasa en la puerta de alguien.
 //   El efecto es el de HISTORIAS (rel, flag, mundo, oro, dar, enc, evento, quitar, xp) y además combate:[especie, n], que empieza al cerrar el texto, y de:"vecino" (quien paga el encargo). Cada opción lleva su flag.
+//   El jugador elige lo que hace, nunca cómo sale. Si puede salir bien o mal, el efecto y el texto de la opción son los de fallar, y el efecto lleva azar:{p:pj=>0-100, gana:[efecto, "qué pasa"]}. Decide el motor.
 //   Marcas que deja: suc_<id>, la flag elegida, suc_<id>_gana al vencer su combate y suc_<id>_ok al cumplir su encargo. Todas sirven en «despues», en «dicen» y en las condiciones de otras historias.
 //   En red decide quien lo abre primero y vale para todos; el dinero, los objetos y el aprecio son de quien decidió. Los demás se enteran al pasar por el sitio, y desde entonces siguen la subtrama.
 // eventos: un suceso con el campo «cuando» no está ahí esperando: lo desata lo que hace el jugador, una hora o un día fijo, puede no ocurrir en una partida, y si nadie va a tiempo termina solo.
@@ -41,7 +42,7 @@ const vivido=(E,k)=>{const H=E&&E.hist;return!!H&&(E.multi&&H.viv?!!H.viv[k]:!!(
 let origenes=null;
 const origenDe=f=>{if(!origenes){origenes={};const de=(f,id)=>f&&(origenes[f]=origenes[f]||[]).push(id);
   HISTORIAS.forEach(b=>{[b.alCumplir,...Object.values(b.esc).flatMap(n=>(n.op||[]).map(o=>o[1]))].forEach(ef=>ef&&de(ef.flag,b.id));["_ok","_fallo"].forEach(x=>de(b.id+x,b.id))});
-  SUCESOS.forEach(s=>{const u="suc_"+s.id;[u,u+"_ok",u+"_fallo",u+"_gana",...s.op.map(o=>o[1].flag),...(s.despues||[]).map(d=>d[3]&&d[3].flag)].forEach(f=>de(f,u))})}return origenes[f]};
+  SUCESOS.forEach(s=>{const u="suc_"+s.id;[u,u+"_ok",u+"_fallo",u+"_gana",...s.op.flatMap(o=>[o[1].flag,o[1].azar&&o[1].azar.gana[0].flag]),...(s.despues||[]).map(d=>d[3]&&d[3].flag)].forEach(f=>de(f,u))})}return origenes[f]};
 // El estado visto por este jugador: no cuentan las marcas de lo que decidió otro y él todavía no ha vivido.
 const estadoMio=S=>S.vive?{...S,flags:Object.fromEntries(Object.entries(S.flags).filter(([f])=>{const o=origenDe(f);return!o||o.some(S.vive)})),hecha:S.vive,eligio:(id,t)=>S.vive(id)&&S.eligio(id,t)}:S;
 // Como si yo ya hubiera explorado y hecho todo lo mío: si ni así toca, es que el mundo ya cambió y esa escena no puede vivirse.

@@ -25,6 +25,15 @@ const out=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+
  const antes=pj.cobre;_ver("vender","[data-v]").click();ok(pj.cobre===antes||E.cajas.almacen.c>=u,"con la caja vacía no paga");
  pj.cobre=1000;const cc=E.cajas.almacen.c;_ver("comprar","[data-c]").click();ok(E.cajas.almacen.c>cc&&pj.cobre<1000,"comprar llena la caja");
  cerrarModal();
+ // buscador, tipos y «Solo lo que puedo usar»
+ const $q=s=>[...document.querySelectorAll("#modal "+s)],compras=()=>$q("[data-art^=c] b").map(b=>b.textContent),escribe=t=>{const q=document.getElementById("tq");q.focus();q.value=t;q.dispatchEvent(new Event("input"))};
+ abrirTienda("herreria");escribe("LANZA");ok(compras().length>0&&compras().every(n=>/Lanza|Partesana/.test(n)),"buscar deja solo lo que coincide, sin abrir categorías");
+ ok(document.activeElement.id==="tq","se puede seguir escribiendo");escribe("baculo zzz");ok(!compras().length&&/Nada coincide/.test(document.getElementById("modal").textContent),"sin coincidencias se dice");
+ escribe("");$q('[data-cat="comprar|Armas"]')[0].click();const todas=compras().length;$q('[data-sub="comprar|Dagas"]')[0].click();ok(compras().length>0&&compras().length<todas,"el botón de tipo reduce la lista");
+ $q('[data-sub="comprar|"]')[0].click();const uso=document.getElementById("tuso");uso.click();ok(compras().length<todas&&$q("[data-art^=c] .no").length===0,"«Solo lo que puedo usar» quita lo que aún no sirve");document.getElementById("tuso").click();
+ const o=document.getElementById("tord");o.value="precio";o.dispatchEvent(new Event("change"));const ps=$q("[data-art^=c] [data-c]").map(b=>valor(TIENDAS.herreria.vende(pj)[+b.dataset.c]));ok(ps.every((v,i)=>!i||v>=ps[i-1]),"ordenar por precio");
+ $q("[data-art^=c] b")[0].click();ok($q(".art.abierta .mas").length===1,"tocar un objeto enseña todos sus datos");
+ cerrarModal();abrirTienda("herreria");ok(document.getElementById("tq").value===""&&document.getElementById("tord").value==="precio","al volver se borra la búsqueda y se recuerda el orden");cerrarModal();
  // guardado: la caja va en la partida y una partida vieja sin cajas empieza llena
  const g=JSON.parse(localStorage.getItem("vado_partida_v1")||localStorage.getItem("vado_p_"+E.id)||"{}");ok(g.cajas&&g.cajas.almacen&&g.cajas.almacen.c===E.cajas.almacen.c,"la caja se guarda con la partida");
  delete E.cajas;abrirTienda("herreria");ok(E.cajas.herreria.c===1000,"partida vieja sin cajas: tiendas llenas");cerrarModal();

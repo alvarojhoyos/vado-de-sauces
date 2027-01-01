@@ -172,10 +172,29 @@ function porCategorias(lista,cat,fila){const g={};lista.forEach((x,i)=>{const c=
  return ORDEN_CAT.filter(c=>g[c]).map(c=>`<h4 class="cat">${c}</h4>${g[c].join("")}`).join("")}
 
 // Tiendas y baúl: un cuadro por categoría y solo se ve la lista del cuadro abierto. clave: columna (p. ej. "comprar").
-const CAT_ABIERTA={};
-function cuadrosCat(lista,cat,icono,fila,clave){const g={};lista.forEach((x,i)=>{const c=cat(x);(g[c]=g[c]||[]).push(i)});
- const cs=ORDEN_CAT.filter(c=>g[c]);let a=CAT_ABIERTA[clave];if(a===undefined&&cs.length===1)a=cs[0];if(a&&!g[a])a="";
- return`<div class="cats">${cs.map(c=>`<button class="cuadro-cat" data-cat="${clave}|${c}" aria-expanded="${c===a}"><canvas class="ico" width="32" height="32" data-i="${icono(lista[g[c][0]])}"></canvas><b>${c}</b><small>${g[c].length}</small></button>`).join("")}</div>${a?`<h4 class="cat">${a}</h4>${g[a].map(i=>fila(lista[i],i)).join("")}`:cs.length?'<p class="nota">Elige un tipo para ver sus objetos.</p>':""}`}
+// Encima de las columnas hay un buscador (mira en todas las categorías), un orden y «Solo lo que puedo usar»; dentro de una
+// categoría larga, botones por tipo. La búsqueda y el tipo se borran al volver a abrir; el orden y la casilla se recuerdan.
+const CAT_ABIERTA={},SUB_ABIERTA={},FILTRO={q:"",orden:"",uso:false,pj:null,texto:null};
+const ORDENES={"":"Como en la tienda",nivel:"Mayor nivel primero",precio:"Más baratos primero",nombre:"Por nombre"};
+const TIPO_PLURAL={espada:"Espadas",hacha:"Hachas",maza:"Mazas",lanza:"Lanzas",arco:"Arcos",baculo:"Báculos",daga:"Dagas",laud:"Laúdes",no:"Vendas",tela:"Túnicas",cuero:"Cuero",malla:"Mallas",redondo:"Escudos",cometa:"Escudos",casco:"Cascos",guantes:"Guantes",botas:"Botas",anillo:"Anillos",amuleto:"Collares"};
+function subCat(it){if(it.ranura)return TIPO_PLURAL[it.tipo]||"Otros";const o=it.id&&OBJ[it.id],c=o&&catEfecto(o);return c&&c!=="Pesca y utensilios"?c:""}
+const sinTildes=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const puedeUsar=(pj,it)=>!it.ranura||!((it.nivel||1)>pj.nivel||armaVetada(pj,it)||faltaReq(pj,it));
+function reiniciaFiltro(){FILTRO.q="";for(const k in SUB_ABIERTA)delete SUB_ABIERTA[k]}
+const filtroHTML=pj=>`<div class="filtro"><input type="search" id="tq" placeholder="Buscar: espada, fuerza, maná…" aria-label="Buscar un objeto" autocomplete="off" value="${FILTRO.q.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><select id="tord" aria-label="Orden">${Object.entries(ORDENES).map(([k,t])=>`<option value="${k}"${k===FILTRO.orden?" selected":""}>${t}</option>`).join("")}</select><label><input type="checkbox" id="tuso"${FILTRO.uso?" checked":""}> Solo lo que puedo usar</label></div>`;
+function cuadrosCat(lista,cat,icono,fila,clave){const pals=sinTildes(FILTRO.q).split(/\s+/).filter(Boolean),pj=FILTRO.pj;
+ const vale=it=>(!FILTRO.uso||puedeUsar(pj,it))&&(!pals.length||(t=>pals.every(p=>t.includes(p)))(sinTildes(`${cat(it)} ${subCat(it)} ${FILTRO.texto(it)}`)));
+ const g={};lista.forEach((x,i)=>{if(!vale(x))return;const c=cat(x);(g[c]=g[c]||[]).push(i)});
+ const cmp={nivel:(a,b)=>(b.nivel||0)-(a.nivel||0),precio:(a,b)=>valor(a)-valor(b),nombre:(a,b)=>a.nombre.localeCompare(b.nombre,"es")}[FILTRO.orden];
+ const cs=ORDEN_CAT.filter(c=>g[c]),filas=l=>(cmp?[...l].sort((a,b)=>cmp(lista[a],lista[b])):l).map(i=>fila(lista[i],i)).join("");
+ if(!cs.length)return lista.length?`<p class="nota">${pals.length?"Nada coincide con la búsqueda.":"Aquí no hay nada que puedas usar todavía."}</p>`:"";
+ if(pals.length)return cs.map(c=>`<h4 class="cat">${c}</h4>${filas(g[c])}`).join("");
+ let a=CAT_ABIERTA[clave];if(a===undefined&&cs.length===1)a=cs[0];if(a&&!g[a])a="";
+ let chips="",ver=a?g[a]:[];
+ if(a){const t={};g[a].forEach(i=>{const s=subCat(lista[i]);if(s)(t[s]=t[s]||[]).push(i)});const ts=Object.keys(t);
+  if(ts.length>1&&g[a].length>5){const s=t[SUB_ABIERTA[clave]]?SUB_ABIERTA[clave]:"";if(s)ver=t[s];
+   chips=`<div class="subcats">${["",...ts.sort((x,y)=>x.localeCompare(y,"es"))].map(n=>`<button class="sec" data-sub="${clave}|${n}" aria-pressed="${n===s}">${n||"Todo"} <small>${n?t[n].length:g[a].length}</small></button>`).join("")}</div>`}}
+ return`<div class="cats">${cs.map(c=>`<button class="cuadro-cat" data-cat="${clave}|${c}" aria-expanded="${c===a}"><canvas class="ico" width="32" height="32" data-i="${icono(lista[g[c][0]])}"></canvas><b>${c}</b><small>${g[c].length}</small></button>`).join("")}</div>${a?`<h4 class="cat">${a}</h4>${chips}${filas(ver)}`:'<p class="nota">Elige un tipo para ver sus objetos, o búscalo arriba.</p>'}`}
 
 // Artículo delante del nombre de una especie: «del lobo de pradera», «de la rata de granero».
 const ESP_FEM=/^(Rata|Serpiente|Araña|Dríade|Arpía|Gárgola|Cabra|Medusa|Garza|Salamandra|Rana|Polilla|Chispa|Veleta|Anguila|Sanguijuela) |^(Arpía|Gárgola|Salamandra)$/;
