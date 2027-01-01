@@ -37,12 +37,15 @@ const veleta=()=>{const t=new Px(32,48);t.r(15,14,3,32,"#5c6470");t.r(10,45,13,3
 const frasco=()=>{const t=new Px(32,32);for(const[x,c]of[[4,"#9ad0e8"],[13,"#e8f4fa"],[22,"#b8c4f0"]]){t.r(x,14,7,15,c);t.r(x+1,16,2,9,"#ffffff");t.r(x+2,11,3,3,"#8a6238")}t.r(1,29,30,3,"#6a4a2a");t.borde();return{px:t,ox:0,oy:0}};
 Object.assign(PROP,{veleta:pngProp("veleta",veleta),frasco_viento:pngProp("frasco_viento",frasco),cama_nieve:pngProp("cama_nieve",PROP.cama)});
 
+// La torre de la entrada: arte/objetos/torre_calma.png (como ruina.png, 320×300). Mientras no esté, sale la del Vigía.
+PROP.torre_calma=()=>{const c=ARTE.torre_calma;return c?{px:pxDePNG(c),ox:Math.round(16-c.width/4),oy:Math.round(32-c.height/2)}:PROP.ruina()};
+{const ta=window.tipoArte;window.tipoArte=o=>o.dibujo&&ARTE[o.dibujo]?o.dibujo:ta?ta(o):o.tipo}
 // ---------- mapas ----------
 const redondo=(m,suelo,rx,ry,cy=14)=>{for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(((x-19.5)/rx)**2+((y-cy)/ry)**2<1)m.suelo[y][x]=suelo};
 const charca=(m,k,cx,cy,rx,ry)=>{for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<1)m.suelo[y][x]=k};
 {const m=campo("tv_0","Torre de la Calma · Al pie de la torre","torre_calma","faldas_1","faldas","hierba_seca");
  salpica(m,"grava",701,.1);salpica(m,"flores",703,.05);rect(m,"tierra",20,11,1,10);rect(m,"tierra",20,20,20,1);
- obj(m,"ruina",20,10,{orden:7.9,solido:[[17,9],[18,9],[19,9],[21,9],[22,9],[23,9],[17,8],[23,8],[17,7],[23,7],[18,6],[19,6],[20,6],[21,6],[22,6]]});
+ obj(m,"ruina",20,10,{dibujo:"torre_calma",orden:7.9,solido:[[17,9],[18,9],[19,9],[21,9],[22,9],[23,9],[17,8],[23,8],[17,7],[23,7],[18,6],[19,6],[20,6],[21,6],[22,6]]});
  obj(m,"molino",7,16,{solido:[[7,16],[8,16],[9,16]]});pon(m,"espantapajaros",[[30,9]]);pon(m,"lapida",[[27,14],[29,14]],fijo);pon(m,"pino",[[5,6],[11,4],[32,5],[35,12],[28,25],[8,24],[14,25],[35,25]],fijo);pon(m,"roca",[[13,12],[26,8],[33,22],[5,21]]);
  UTIL_MAPA.cerco(m,(x,y,i)=>i%3?["pino",{}]:["roca",{}],[[39,20]]);
  obj(m,"cartel",23,12,{texto:"Una placa de latón junto a la puerta: «Brisela Cierzo. Meteoróloga. No se admiten corrientes.»"});

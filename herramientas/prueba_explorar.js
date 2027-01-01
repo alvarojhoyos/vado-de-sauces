@@ -10,6 +10,8 @@ await p.evaluate(()=>{empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object
  window.nueva=(n=1)=>{const D=_dbg,E=D.E;usarAldea(ALDEA_BASE);D.cerrarModal();E.guia=null;E.gremio=1;E.hist=undefined;E.charlas=undefined;E.vencidos=[];E.visto={};E.bestiario={};E.relaciones={};E.eventos=[];E.registro=[];E.min=600;E.zonas=E.zonas||[];E.pj.nivel=n;E.multi=undefined;D.H;D.H.pend=[];return E};
  // de pie junto al objeto, en una casilla a la que se llega desde la entrada
  window.junto=(m,o)=>{const D=_dbg,M=MAPAS[m];D.entrarMapa(m,...(M.inicio||Object.values(MAPAS).flatMap(q=>q.salidas).find(q=>q.destino===m&&q.llegada).llegada));
+  // el guardián de un cofre tapa el paso (cofres.js): aquí se da por vencido
+  (M.spawns||[]).forEach((s,si)=>{if(s.guarda){((D.E.muertos=D.E.muertos||{})[m]=D.E.muertos[m]||[]).push({si,t:1e12});D.entrarMapa(m,D.jugador.x,D.jugador.y)}});
   const c=D.bfs(o.x,o.y);if(!c.length)return 0;const V={arriba:[0,-1],abajo:[0,1],izq:[-1,0],der:[1,0]};for(const d of c){if(d.startsWith("mirar:")){D.jugador.dir=d.slice(6);break}[D.jugador.x,D.jugador.y]=destinoPaso(D.mapa,D.jugador.x+V[d][0],D.jugador.y+V[d][1],d,(x,y)=>!!D.mapa.solido[y]&&D.mapa.solido[y][x]===0||!D.mapa.solido[y]?.[x])} // como el juego: escalones y rampas laterales (relieve.js)
  return 1};});
 for(let i=0;i<40&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);

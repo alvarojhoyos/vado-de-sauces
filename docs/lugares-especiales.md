@@ -16,6 +16,8 @@ Son zonas aparte del sitio donde están, con interior, criaturas, tesoros, peces
 
 Orientación de dificultad, a su nivel y en solitario: normales 75-95 %, élites 70-80 %, jefes más del 65 % con la clase que peor va.
 
+Los cofres de un lugar nuevo llevan guardián si su mapa está en `GUARDADOS` (`cofres.js`).
+
 ## En red y en la partida guardada
 
 | Qué | De quién | Dónde |

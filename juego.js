@@ -50,6 +50,7 @@ function prepararMapa(id){
  ponerBaulPosada(id);const m=MAPAS[id];if(m.listo)return m;
  const antes=ALDEA.id;usarAldea(aldeaDeMapa(id)||(E&&E.aldea)||antes);try{return pintarMapa(id,m)}finally{usarAldea(antes)}}
 function pintarMapa(id,m){
+ if(window.guardarCofre)guardarCofre(id,m,solidosDe); // cofres.js: recinto y guardián
  if(window.pedirPintura)pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)});
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
@@ -239,13 +240,13 @@ const REAPARECE=180; // minutos de juego hasta que vuelve un monstruo muerto (3 
 // Un ejemplar nace en un sitio libre de su área, separado de otros monstruos y lejos del jugador.
 function nacer(s,si,lejos){const[x0,y0,x1,y1]=s.area;
  for(let k=0;k<60;k++){const x=x0+Math.floor(Math.random()*(x1-x0+1)),y=y0+Math.floor(Math.random()*(y1-y0+1));
-  if(!libre(x,y))continue;if(ents.some(e=>e.tipo==="monstruo"&&Math.abs(e.x-x)+Math.abs(e.y-y)<(k<40?4:2)))continue;
-  if(jugador&&Math.abs(jugador.x-x)+Math.abs(jugador.y-y)<(lejos||5))continue;
+  if(!libre(x,y))continue;if(ents.some(e=>e.tipo==="monstruo"&&Math.abs(e.x-x)+Math.abs(e.y-y)<(s.guarda?1:k<40?4:2)))continue;
+  if(jugador&&Math.abs(jugador.x-x)+Math.abs(jugador.y-y)<(s.guarda?2:lejos||5))continue;
   ents.push({tipo:"monstruo",esp:s.especie,spawn:s,si,x,y,cx:x,cy:y,px:x*T,py:y*T,izq:0,f:0,t:Math.random()*2,calma:0,uid:Math.random().toString(36).slice(2,9)});return true}return false}
-function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+REAPARECE})}
+function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+REAPARECE*(e.spawn.guarda?8:1)})}
 function reaparecer(){if(!mapa||!mjGuia())return;const l=(E.muertos||{})[E.mapa];if(!l||!l.length||mapa.interior)return;
  E.muertos[E.mapa]=l.filter(d=>{if(d.t>E.min)return true;const c=mapa.spawns[d.si];if(c&&c.cuando&&!c.cuando())return false;return!nacer(mapa.spawns[d.si],d.si,9)})}
-function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&e.tipo!=="monstruo"&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
+function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&(e.tipo!=="monstruo"||e.spawn.guarda)&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
@@ -493,7 +494,7 @@ function moverMonstruos(dt){
   if(e.pelea){if(Date.now()-e.pelea<6e5)return;e.pelea=0} // otro jugador está luchando con ella
   if(dist>1)e.dicho=0;
   if(!e.dicho&&(dist===0||(dist===1&&!e.mov&&e.calma<=0&&!jugador.mov))){if(e.calma<=0)return encuentro(e)}
-  if(e.mov||S.jefe||mapa.interior||!guia)return; // guia: en multijugador las mueve un solo jugador; en interiores (Torre) no deambulan, pero sí se animan y atacan
+  if(e.mov||S.jefe||e.spawn.guarda||mapa.interior||!guia)return; // guia: en multijugador las mueve un solo jugador; en interiores (Torre) no deambulan, pero sí se animan y atacan
   e.t-=dt;if(e.t>0)return;
   const vista=S.vista+(lobunas?2:0),lejos=p=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y),p=presas.reduce((a,b)=>lejos(b)<lejos(a)?b:a);let d; // va a por el jugador más cercano
   if(e.calma<=0&&lejos(p)<=vista){d=Math.abs(p.x-e.x)>Math.abs(p.y-e.y)?(p.x>e.x?"der":"izq"):(p.y>e.y?"abajo":"arriba");e.t=S.lenta?.5:.38}
@@ -527,7 +528,8 @@ function dibujar(){
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
  const tiempo=climaAqui(E);climaSuelo(ctx,mapa,tiempo,W,H,cam,reloj); // lo que el tiempo deja en el suelo (clima.js)
- const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{(window.ambiente||((c,q,r,x,y)=>dib(c,r.img,x,y)))(ctx,o,a,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y,reloj);
+ const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{const cd=window.cofreDibujo&&cofreDibujo(E,E.mapa,o);if(cd)a=objArte({...o,tipo:cd});
+  (window.ambiente||((c,q,r,x,y)=>dib(c,r.img,x,y)))(ctx,o,a,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y,reloj);
   if(o.usar&&o.usar.startsWith("rec_")&&window.zarzaLista&&zarzaLista(E,o)){ // T80: brillo en las zarzas que aún tienen algo que recoger hoy
    const bx=o.x*T-cam.x,by=o.y*T-cam.y;ctx.save();ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(bx+16,by+16,2,bx+16,by+16,20),p=.35+.2*Math.sin(reloj*3+o.x);g.addColorStop(0,`rgba(255,240,150,${p})`);g.addColorStop(1,"rgba(255,240,150,0)");ctx.fillStyle=g;ctx.fillRect(bx-6,by-6,44,44);ctx.restore();
    for(let i=0;i<3;i++){const t=(reloj*.8+i/3+o.x*.37)%1;ctx.fillStyle=`rgba(255,250,200,${1-t})`;const sx=bx+6+((i*11+o.y*5)%20),sy=by+24-t*20;ctx.fillRect(Math.round(sx),Math.round(sy),2,2)}}}}));
@@ -1329,10 +1331,11 @@ window.abrirPartidas=abrirPartidas;window.listaPartidas=listaPartidas;
 // Versión de los datos de la partida (sube cuando cambie el formato) y aldea inicial. Las partidas sin aldea son de Vado de Sauces.
 const PARTIDA_V=1;
 // Aldea donde empieza un personaje nuevo: al azar entre las terminadas. ?aldea=<id> fuerza una, para probarla antes de darla por lista.
-// En red sale del código de la sala, así todo el grupo empieza en la misma.
-// Aldea elegida en el título del prototipo web para empezar en una concreta y no al azar. No sale en la versión de escritorio.
-const aldeaPrueba=()=>{try{return ESCRITORIO?"":sessionStorage.getItem("vado_aldea")||""}catch(e){return""}};
-function aldeaNueva(){const q=new URLSearchParams(location.search).get("aldea")||aldeaPrueba(),l=aldeasDeInicio();if((ALDEAS[q]||{}).rito&&!MULTI)return q; // pueblos y ciudades no tienen rito: no se empieza en ellos
+// En red la elige quien crea el mundo; «al azar» sale del código de la sala, así todo el grupo empieza en la misma.
+// Aldea elegida en el título para la partida nueva; vacía = al azar.
+const aldeaElegida=()=>{try{return sessionStorage.getItem("vado_aldea")||""}catch(e){return""}};
+const opcionesAldea=sel=>`<option value="">Al azar entre las siete</option>${Object.values(ALDEAS).filter(a=>a.rito).map(a=>`<option value="${a.id}"${a.id===sel?" selected":""}>${esc(a.nombre)}</option>`).join("")}`;
+function aldeaNueva(){const q=MULTI?MULTI.aldea:new URLSearchParams(location.search).get("aldea")||aldeaElegida(),l=aldeasDeInicio();if((ALDEAS[q]||{}).rito)return q; // pueblos y ciudades no tienen rito: no se empieza en ellos
  return l[MULTI?[...String(MULTI.codigo)].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,0)%l.length:Math.floor(Math.random()*l.length)]||ALDEA_BASE}
 function prepararPartida(g){g.aldea=g.aldea||ALDEA_BASE;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);sinContradiccion(g);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
 // ---------- exportar e importar partidas (formato en docs/formato-partida.md) ----------
@@ -2147,11 +2150,11 @@ function quitarPausaRed(){PAUSA_RED=null;const d=$("pausaRed");if(d)d.remove()}
 function salirMulti(){try{if(E)guardar();if(MULTI&&MULTI.sala)MULTI.sala.cerrar()}catch(e){}MULTI=null;try{sessionStorage.removeItem("vado_sin_titulo");sessionStorage.removeItem("vado_multi")}catch(e){}location.reload()} // vuelve al título: la partida multijugador solo se reanuda al pulsar Continuar
 addEventListener("pagehide",()=>{try{MULTI&&MULTI.sala&&MULTI.sala.cerrar()}catch(e){}});
 addEventListener("keydown",e=>{if(PAUSA_RED)e.stopImmediatePropagation()},true);
-async function abrirSala(o){const yo=MULTI={sala:null,codigo:o.codigo,jid:o.jid,rol:o.rol,n:o.n,host:o.host,unica:!!o.unica,pj:null,est:null,lobby:0,espera:0,jugando:!!o.reanudar,vistoTodos:false};
+async function abrirSala(o){const yo=MULTI={sala:null,codigo:o.codigo,jid:o.jid,rol:o.rol,n:o.n,host:o.host,unica:!!o.unica,aldea:o.aldea||"",pj:null,est:null,lobby:0,espera:0,jugando:!!o.reanudar,vistoTodos:false};
  let red;try{red=await transporteMulti(o)}catch(e){console.error(e);if(MULTI!==yo)return;const t=e&&e.vieja||(typeof e==="string"&&o.rol!=="dueno")?e.vieja||e:`No se pudo abrir el servidor de la partida en este PC. ${typeof e==="string"?e:""}`;MULTI.jugando?mostrarPausaRed(t,1,!e.vieja):(MULTI.espera=1,errorUnir(t));return}
  if(MULTI!==yo)return red.cerrar(); // se canceló mientras conectaba
  const sinSala=()=>ESCRITORIO&&!red.abierto?"No pude conectar con el PC del anfitrión. Comprueba la dirección, que los dos estéis en el mismo wifi o cable y que Windows le permita el juego en su firewall.":"";
- MULTI.sala=Red.crearSala({transporte:red,version:o.version,alJuego:m=>redJuego(m),rol:o.rol,unica:o.unica,codigo:o.codigo,jid:o.jid,nombre:o.nombre,n:o.n,miembros:o.miembros,
+ MULTI.sala=Red.crearSala({transporte:red,version:o.version,alJuego:m=>redJuego(m),rol:o.rol,unica:o.unica,aldea:o.aldea,codigo:o.codigo,jid:o.jid,nombre:o.nombre,n:o.n,miembros:o.miembros,
   alEstado:e=>{if(!MULTI)return;MULTI.est=e;
    if(MULTI.espera){MULTI.espera=0;cerrarModal();entrarCreadorMulti()}
    if(MULTI.jugando){const p=e.pausa||[];if(p.length)mostrarPausaRed(MULTI.vistoTodos?`${p.join(" y ")} reconectándose…`:`Esperando a ${p.join(", ")}…`,1);else{MULTI.vistoTodos=true;quitarPausaRed()}}
@@ -2174,6 +2177,7 @@ function menuMulti(cerrarTitulo){
  abrirModal(`<h2>Multijugador local</h2><p class="nota">Cada jugador en su equipo. Una partida multijugador empieza con unos miembros y no se pueden cambiar; cada uno entra con el personaje que creó en esa partida, y las partidas que ya existen no se pueden pasar a multijugador. ${ESCRITORIO?"Todos tienen que estar en el mismo wifi o cable. Uno crea el mundo y los demás se unen con la dirección y el código que le salen a él.":"<b>En el navegador solo se conectan pestañas del mismo equipo; para jugar en varios PC hace falta la versión descargable.</b>"}</p>
   <label class="campo">Jugadores del mundo<select id="mjN"><option>2</option><option>3</option><option>4</option></select></label>
   <label class="mj-op"><input type="checkbox" id="mjUnica"> No repetir clase: cada jugador recibe una distinta en el rito</label>
+  <label class="campo">Aldea donde empieza el grupo<select id="mjAldea">${opcionesAldea(aldeaElegida())}</select></label>
   <div class="botones"><button id="mjCrear">Crear mundo</button></div>
   ${ESCRITORIO?`<p class="nota">Al crear el mundo, Windows puede preguntar si permites el juego en la red: marca «Redes privadas» y pulsa «Permitir acceso». Si no, los demás no podrán entrar.</p>
   <label class="campo">Dirección del anfitrión<input id="mjHost" maxlength="60" autocomplete="off" placeholder="192.168.1.20" value="${esc(hostGuardado())}"></label>`:""}
@@ -2184,7 +2188,7 @@ function menuMulti(cerrarTitulo){
    try{sessionStorage.setItem("vado_multi",JSON.stringify(cfg))}catch(e){}sinTitulo();location.reload();return}
   cerrarModal();cerrarTitulo();iniciarMulti(cfg)};
  $("mjVolver").onclick=cerrarModal;
- $("mjCrear").onclick=()=>ir({rol:"dueno",codigo:Red.codigoSala(),jid:jidNuevo(),n:+$("mjN").value,unica:$("mjUnica").checked});
+ $("mjCrear").onclick=()=>ir({rol:"dueno",codigo:Red.codigoSala(),jid:jidNuevo(),n:+$("mjN").value,unica:$("mjUnica").checked,aldea:$("mjAldea").value});
  $("mjUnir").onclick=()=>{const c=$("mjCod").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){$("mjErr").hidden=false;$("mjErr").textContent="El código son 4 letras.";return}
   let host;if(ESCRITORIO){host=$("mjHost").value.trim();if(!Red.urlAnfitrion(host)){$("mjErr").hidden=false;$("mjErr").textContent="Escribe la dirección que le sale al anfitrión, por ejemplo 192.168.1.20.";return}try{localStorage.setItem(HOST_K,host)}catch(e){}}
   ir({rol:"cliente",codigo:c,jid:jidNuevo(),host})}}
@@ -2196,7 +2200,7 @@ function pintarLobby(){if(!MULTI||!MULTI.lobby||!$("lobbyLista")||!MULTI.est)ret
 {const ep0=window.empezarPartida;MULTI_EP=ep0;
  window.empezarPartida=function(pj,camino){if(!MULTI||MULTI.jugando||MULTI.pj)return ep0(pj,camino);
   pj.jid=MULTI.jid;MULTI.pj=pj;$("crear").hidden=true;abrirLobby();if(MULTI.sala)MULTI.sala.anunciar({nombre:pj.nombre,clase:pj.clase,listo:true})}}
-function empezarMulti(d){if(!MULTI||MULTI.jugando||!MULTI.pj)return;MULTI.jugando=true;MULTI.vistoTodos=true;MULTI.lobby=0;cerrarModal();
+function empezarMulti(d){if(!MULTI||MULTI.jugando||!MULTI.pj)return;MULTI.jugando=true;MULTI.vistoTodos=true;MULTI.lobby=0;MULTI.aldea=d.aldea;cerrarModal();
  MULTI_EP(MULTI.pj,true);E.multi={codigo:d.codigo,jid:MULTI.jid,host:MULTI.host,dueno:d.dueno,n:d.n,miembros:d.miembros.map(m=>({jid:m.jid,nombre:m.nombre,clase:m.clase}))};guardar();const b=$("bannerMulti");if(b)b.remove()}
 function reanudarMultiSiToca(){if(!E||!E.multi||MULTI||TITULO)return;const m=E.multi;
  mostrarPausaRed("Conectando con el mundo…",1);mjSinLista();
@@ -2765,7 +2769,7 @@ function mostrarTitulo(){
  const ultima=()=>E?{nombre:E.pj.nombre,clase:(CLASES[E.pj.clase]||{}).nombre||"",nivel:E.pj.nivel}:(listaPartidas()[0]||null);
  const volver='<div class="botones"><button id="ttVolver" class="sec">Volver</button></div>';
  const instrucciones=`<h2>Instrucciones</h2>
-  <h3>Qué haces</h3><p>Creas a alguien que cumple 16 años en una de las siete aldeas del sauce, elegida al azar. En el rito del sauce se revela tu clase y tu talento. Cada sauce guarda algunos talentos que solo salen en su aldea. Después, alguien de la aldea te lleva al <b>Gremio de Aventureros</b>: inscríbete en la recepción y toma encargos en el tablón. Los avisos van cambiando con los días.</p>
+  <h3>Qué haces</h3><p>Creas a alguien que cumple 16 años en una de las siete aldeas del sauce, al azar o la que elijas en el título. En el rito del sauce se revela tu clase y tu talento. Cada sauce guarda algunos talentos que solo salen en su aldea. Después, alguien de la aldea te lleva al <b>Gremio de Aventureros</b>: inscríbete en la recepción y toma encargos en el tablón. Los avisos van cambiando con los días.</p>
   <h3>Combate</h3><p>Si un monstruo te alcanza, la pelea es por turnos: Atacar, Técnicas (gastan Energía), Hechizos (gastan Maná), Objetos, Defender o Huir. Haz clic en un enemigo para apuntarle. Pasa el ratón por una acción para ver qué hace y cuánto daño estimas. Los estados (veneno, aturdido, enredado…) tienen color y explican su efecto.</p>
   <h3>Subir de nivel</h3><p>Con experiencia subes de nivel. Cada nivel te da <b>5 puntos de atributo</b> para repartir a tu gusto (pestaña Personaje) y <b>2 puntos de habilidad</b> (pestaña Habilidades). Los atributos clave de tu clase suben solos.</p>
   <h3>Si caes</h3><p>Despiertas en la posada de la última aldea donde descansaste, con un cuarto de tu Vida. Pierdes el 10 % del dinero y la mitad de la experiencia que pide tu nivel. Si no tienes tanta, lo que falta se descuenta del nivel anterior y bajas de nivel. No pierdes atributos, pero al volver a subir por niveles que ya habías alcanzado no ganas puntos nuevos: solo al superar tu nivel más alto. Si un objeto exige un nivel que ya no tienes, se desequipa.</p>
@@ -2792,11 +2796,11 @@ function mostrarTitulo(){
    <button id="ttCont"${u?"":" disabled"}>Continuar${u?`<small>${!E&&listaPartidas().length>1?"Elegir entre "+listaPartidas().length+" personajes":esc(u.nombre)+" · "+esc(u.clase)+" nivel "+u.nivel}</small>`:""}</button>
    <button id="ttNueva" class="sec">Nueva partida</button><button id="ttCarga" class="sec">Cargar o importar partida</button><button id="ttMulti" class="sec">Multijugador local</button>
    <button id="ttInst" class="sec">Instrucciones</button><button id="ttCtrl" class="sec">Controles</button><button id="ttAdmin" class="sec" hidden>Admin</button></div>
-   ${ESCRITORIO?"":`<label class="tt-aldea">Aldea de la partida nueva (para probar)<select id="ttAldea"><option value="">Al azar entre las siete</option>${Object.values(ALDEAS).filter(a=>a.rito).map(a=>`<option value="${a.id}"${a.id===aldeaPrueba()?" selected":""}>${esc(a.nombre)}</option>`).join("")}</select></label>`}<p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
+   <label class="tt-aldea">Aldea de la partida nueva<select id="ttAldea">${opcionesAldea(aldeaElegida())}</select></label><p class="tt-err" id="ttErr" role="status"></p><p class="tt-pie">Tu partida se guarda sola.<span id="ttVer"></span></p></div>`;
   const modal=(html)=>{abrirModal(html,true);$("ttVolver").onclick=cerrarModal};
   $("ttInst").onclick=()=>modal(instrucciones);$("ttCtrl").onclick=()=>modal(controles);$("ttCarga").onclick=()=>abrirPartidas();$("ttMulti").onclick=()=>menuMulti(cerrar);
   $("ttAdmin").onclick=()=>abrirAdmin("");esEditor.then(ok=>{if(ok&&$("ttAdmin"))$("ttAdmin").hidden=false});
-  if(ESCRITORIO)avisoVersion();else $("ttAldea").onchange=e=>{try{sessionStorage.setItem("vado_aldea",e.target.value)}catch(_){}};
+  if(ESCRITORIO)avisoVersion();$("ttAldea").onchange=e=>{try{sessionStorage.setItem("vado_aldea",e.target.value)}catch(_){}};
   $("ttCont").onclick=()=>{if(E)return cerrar();
    if(listaPartidas().length>1)return abrirPartidas(); // varios personajes: se elige cuál continuar
    const l=listaPartidas()[0],g=l&&localStorage.getItem("vado_p_"+l.id);if(!g)return abrirPartidas();

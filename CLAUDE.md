@@ -55,6 +55,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Comerciantes ambulantes en los caminos | `ambulantes.js` |
 | Aviso de seguir camino hacia el nivel 16 y 21; criaturas 16-18 de cuatro aldeas | `rumbos.js` |
 | Mazmorras y torres | `mazmorras.js` (base), `lugares/<id>.js` |
+| Cofres (abrir, dibujo abierto) y guardianes que cierran el paso al tesoro | `cofres.js` |
 | Jefes de zona (especies, ficha y sitio) | `jefes.js` |
 | Hallazgos, sucesos y eventos | `explorar.js`; turnos y pausas entre novedades: `ritmo.js` |
 | Quién viene andando a hablarte | `visitas.js` (motivos); `visitaTick` en `juego.js` (paseo) |
