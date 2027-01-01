@@ -19,6 +19,8 @@ conversaciones.js
 creador.js
 cronica.js
 datos.js
+despejar.js
+diaadia.js
 editor-mapas.js
 encargos.js
 equipo-altos.js
@@ -54,9 +56,11 @@ plazo.js
 prendas.js
 presentacion.js
 probador.js
+profundo.js
 red.js
 regreso.js
 relieve.js
+ritmo.js
 rumbos.js
 saludos.js
 senales.js
@@ -77,6 +81,7 @@ arte/hojas/tarde_2.png
 arte/hojas/tarde_3.png
 arte/hojas/tarde_4.png
 arte/hojas/tarde_5.png
+arte/hojas/tarde_6.png
 arte/hojas/pj_1.png
 arte/hojas/gestos_pj_1.png
 arte/hojas/pj_2.png

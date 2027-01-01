@@ -52,10 +52,12 @@ function rellenar(r,fijos,relleno){const pide=fijos.map(x=>[...x]);let falta=pre
 // ---------- recetas ----------
 const RECETAS={};
 const ARMAS_F=["espada","hacha","maza","lanza","daga","arco","baculo"];
+// Laúd: además se forja con las armas de las criaturas de cualquier aldea (los jefes, no).
+const conLaud=esp=>{const E=ESPECIES[esp];return E.rango!=="jefe"&&!E.jefe};
 // Forja: por cada monstruo con materiales, según el tipo de material (sirve también para monstruos nuevos).
 for(const[esp,F]of Object.entries(FICHA)){const m=F.mat||[],N=ESPECIES[esp]&&ESPECIES[esp].nivel;if(!N||!m[0])continue;
  const add=(id,clave,rar,tipos,fijos,relleno,extra)=>{const r={mesa:"forja",nombre:`${extra} de ${clave[1].toLowerCase()}`,da:{pieza:tipos,rareza:rar,nivel:N,clave:clave[0],esp},nivel:N,gen:1};r.pide=rellenar(r,fijos,relleno);RECETAS[id]=r};
- if(m[1]&&["colmillo","daga","lanza"].includes(m[1][2]))add("f_arma_"+esp,m[1],"Poco común",ARMAS_F,[[m[1][0],2],["lingote_hierro",1]],m[0][0],"Armas");
+ if(m[1]&&["colmillo","daga","lanza"].includes(m[1][2]))add("f_arma_"+esp,m[1],"Poco común",conLaud(esp)?[...ARMAS_F,"laud"]:ARMAS_F,[[m[1][0],2],["lingote_hierro",1]],m[0][0],"Armas");
  const t0=m[0][2],sinPolvo=!m[0][0].includes("polvo");
  if(sinPolvo&&["piel","cuero","tela","harapo"].includes(t0))add("f_arm_"+esp,m[0],"Común",t0==="piel"?["cuero","redondo","guantes","botas"]:t0==="cuero"?["cuero","malla","redondo","cometa","casco","guantes","botas"]:["tela"],[],m[0][0],"Ropa y escudos");
  if(m[2]&&["gema","amuleto"].includes(m[2][2]))add("f_joya_"+esp,m[2],"Poco común",["amuleto","anillo"],[[m[2][0],1]],(m[1]||m[0])[0],"Joyas");} // la joya lleva una pieza rara del monstruo; lograda sube a Raro
@@ -98,7 +100,7 @@ function subirOficio(pj,mesa,r){const M=MESAS[mesa],o=oficioDe(pj,mesa);pj.ofici
 
 // ---------- piezas con nombre por reglas ----------
 const RAR_ORDEN=["Común","Poco común","Raro","Épico","Legendario"];
-const SUST={espada:["Espada","f"],hacha:["Hacha","f"],maza:["Maza","f"],lanza:["Lanza","f"],daga:["Daga","f"],arco:["Arco","m"],baculo:["Báculo","m"],
+const SUST={espada:["Espada","f"],hacha:["Hacha","f"],maza:["Maza","f"],lanza:["Lanza","f"],daga:["Daga","f"],arco:["Arco","m"],baculo:["Báculo","m"],laud:["Laúd","m"],
  cuero:["Jubón","m"],malla:["Cota","f"],tela:["Túnica","f"],redondo:["Escudo","m"],cometa:["Pavés","m"],amuleto:["Amuleto","m"],anillo:["Anillo","m"],casco:["Casco","m"],guantes:["Guantes","mp"],botas:["Botas","fp"]};
 const ADJ={defectuoso:{m:"tosco",f:"tosca",mp:"toscos",fp:"toscas"},logrado:{m:"maestro",f:"maestra",mp:"maestros",fp:"maestras"},normal:{m:"",f:"",mp:"",fp:""}};
 // Estilos que sabe forjar (estilos.js): los que ya ha visto en una tienda o ha tenido en las manos.
@@ -196,7 +198,7 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
  const mias=Object.keys(RECETAS).filter(id=>RECETAS[id].mesa===mesa&&conoce(pj,id)).sort((a,b)=>RECETAS[a].nivel-RECETAS[b].nivel);
  const mats=pj.inventario.filter(i=>i.material);
  const derrot=esp=>E.bestiario&&E.bestiario[esp]&&E.bestiario[esp].derrotados>0,ens=ensenables(pj,mesa,derrot);
- const tab=(k,t)=>`<button class="${pest===k?"":"sec"}" data-p="${k}">${t}</button>`;
+ const tab=(k,t)=>`<button class="${pest===k?"":"sec"}" data-p="${k}" aria-selected="${pest===k}">${t}</button>`;
  let cuerpo="";
  if(pest==="recetas")cuerpo=(mesa==="forja"&&mias.length?`<p class="nota">La pieza la trabajas tú: cuanto mejor lo hagas, más fácil que salga lograda.</p>`:"")+(mias.length?porCategorias(mias,id=>catReceta(RECETAS[id]),id=>{const r=RECETAS[id],ok=!faltan(pj,r).length;
   return plegable(id,r,r.nombre,ok?`<em class="hay">Listo</em>`:`<em class="falta">Faltan materiales</em>`,`${ings(r)}${r.da.pieza?`${elegir(id,r)}<select data-t="${id}" aria-label="Estilo">${r.da.pieza.map(t=>["",...estilosForja(pj,t)].map(e=>`<option value="${t}|${e}">${e?esc(ESTILOS[e].nombre):SUST[t][0]} · ${bono(r,t,e)}</option>`).join("")).join("")}</select><div class="vista" data-pv="${id}"></div><input data-n="${id}" maxlength="28" placeholder="Nombre propio (opcional)">`:sale(r)}<button data-h="${id}"${ok?"":' disabled style="opacity:.45"'}>${M.verbo}</button>`,mias.length===1)}):`<p class="nota">No conoces recetas de esta mesa.</p>`);
@@ -205,7 +207,7 @@ function abrirMesa(mesa,ctx,pest="recetas"){const M=MESAS[mesa],{E,esc}=ctx,pj=E
  if(pest==="aprender")cuerpo=`<p class="nota">${esc(NPCS[M.npc].nombre)} te enseña recetas de monstruos que ya has vencido. Lo que piden lo sabrás al aprenderlas.</p>`+(ens.length?porCategorias(ens,id=>catReceta(RECETAS[id]),id=>{const r=RECETAS[id],p=precioEnsenar(r),no=pj.cobre<p;
   return plegable(id,r,nomAprender(r),`<em class="${no?"falta":"hay"}">${dinero(p)}</em>`,`${r.da.pieza?`${elegir(id,r)}<div class="muestra" data-mu="${id}"></div>`:sale(r)}<button data-a="${id}"${no?' disabled style="opacity:.45"':""}>Aprender (${dinero(p)})</button>`,ens.length===1)}):`<p class="nota">Ahora no tiene nada nuevo que enseñarte. Vence a otros monstruos y vuelve.</p>`);
  ctx.abrirModal(`<h2>${esc(M.nombre)}</h2><p class="papel">${M.oficioN} ${oficioDe(pj,mesa)}/100 · Sale mal ${ch.def} % · Sale lograda ${ch.log} % · ${libre?"Uso libre":`Uso: ${dinero(MESA_ALQUILER)}`} · Llevas ${dinero(pj.cobre)}</p>
-  <div class="botones">${tab("recetas","Recetas")}${tab("experimentar","Experimentar")}${tab("aprender","Aprender")}</div>${cuerpo}<div class="botones"><button id="ok" class="sec">Salir</button></div>`,1);
+  <div class="botones pestanas">${tab("recetas","Recetas")}${tab("experimentar","Experimentar")}${tab("aprender","Aprender")}</div>${cuerpo}<div class="botones"><button id="ok" class="sec">Salir</button></div>`,1);
  const Q=s=>document.querySelectorAll("#modal "+s);Q("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
  Q("details.receta-l").forEach(d=>d.ontoggle=()=>{const k=mesa+pest,id=d.dataset.rec;if(d.open)MESA_ABIERTA[k]=id;else if(MESA_ABIERTA[k]===id)delete MESA_ABIERTA[k]});
  const marcar=(id,tipo)=>Q(`[data-pzs="${id}"] [data-pz]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.pz===tipo));
