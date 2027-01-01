@@ -46,7 +46,8 @@ window.ARTE_BICHOS=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.ta
 window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all([window.ARTE_BICHOS,..._hojas.filter(h=>h.tarde&&!_conBichos(h)&&!_fina(h)).map(_hoja)]));
 // Los dibujos finos (<nombre>_hd) bajan los últimos y nadie los espera: hasta que llegan se ve el normal (sprMonstruo).
 // Van de una en una: son grandes y así no frenan el juego.
-window.ARTE_FINO=window.ARTE_TARDE.then(async()=>{for(const h of _hojas.filter(_fina))await _hoja(h)});
+window.ARTE_FINO=window.ARTE_TARDE.then(async()=>{if(document.readyState!=="complete")await new Promise(k=>addEventListener("load",k)); // que no retrasen la carga de la página
+ for(const h of _hojas.filter(_fina))await _hoja(h)});
 const _espejos={};
 function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return finoDe(c,()=>im.hd&&espejo(n+"_hd",im.hd))})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.
