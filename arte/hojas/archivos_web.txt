@@ -96,6 +96,7 @@ arte/hojas/fino_7.png
 arte/hojas/fino_8.png
 arte/hojas/fino_9.png
 arte/hojas/fino_10.png
+arte/hojas/fino_11.png
 arte/hojas/pj_1.png
 arte/hojas/gestos_pj_1.png
 arte/hojas/pj_2.png
