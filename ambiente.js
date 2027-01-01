@@ -46,11 +46,13 @@ function bocanadas(ctx,x,y,t,n,alto,g=1){
   ctx.fillStyle="#efe4da";ctx.fillRect(cx-r+1,cy-r+1,r*2-2,r*2-3)}
  ctx.globalAlpha=1}
 
+// Corta de arriba abajo en tiras de `paso` px corridas `d(f)`; las seguidas con el mismo corrimiento van en un solo dibujo (se ve igual y son 5 en vez de 50).
+function tiras(alto,paso,d,pinta){for(let f=0,de=0,v=d(0);f<alto;){f+=paso;const s=f<alto?d(f):NaN;if(s!==v){const h=Math.min(f,alto);pinta(de,h-de,v);de=h;v=s}}}
+
 // la columna pintada ondea (más cuanto más alto) y de su punta se desprenden jirones que suben y se deshacen
 function columna(ctx,h,px,py,t){
  const W=h.img.width,H=h.img.height,x=px+h.dx/2,y=py+h.dy/2;
- for(let f=0;f<H;f+=2){const alto=1-f/H,d=Math.round(Math.sin(t*2.2+f*.16)*2.5*alto);
-  ctx.drawImage(h.img,0,f,W,Math.min(2,H-f),x+d/2,y+f/2,W/2,Math.min(2,H-f)/2)}
+ tiras(H,2,f=>Math.round(Math.sin(t*2.2+f*.16)*2.5*(1-f/H)),(f,n,d)=>ctx.drawImage(h.img,0,f,W,n,x+d/2,y+f/2,W/2,n/2));
  const tw=W>>1,th=H>>1; // la punta: el cuarto de arriba a la derecha
  for(let i=0;i<2;i++){const p=(t*.35+i/2)%1,k=.9-p*.4;
   ctx.globalAlpha=.8*Math.min(1,p*5)*(1-p);
@@ -61,8 +63,7 @@ function viento(ctx,img,px,py,o,t,[amp,parte]){
  const W=img.width,H=img.height,lim=Math.round(H*parte),PASO=4,g=cabeFino(ctx,img,W/2)?img.hd:img,k=g.width/W,liso=ctx.imageSmoothingEnabled, // con el dibujo fino, las mismas tiras con más píxeles
   fase=o.x*.7+o.y*.45,racha=.75+.25*Math.sin(t*.37+o.x*.11);
  if(k>1)ctx.imageSmoothingEnabled=true;
- for(let f=0;f<lim;f+=PASO){const h=Math.min(PASO,lim-f),d=Math.round(Math.sin(t*1.5+fase+f*.025)*amp*racha*(1-f/lim));
-  ctx.drawImage(g,0,f*k,W*k,h*k,px+d/2,py+f/2,W/2,h/2)}
+ tiras(lim,PASO,f=>Math.round(Math.sin(t*1.5+fase+f*.025)*amp*racha*(1-f/lim)),(f,h,d)=>ctx.drawImage(g,0,f*k,W*k,h*k,px+d/2,py+f/2,W/2,h/2));
  ctx.drawImage(g,0,lim*k,W*k,(H-lim)*k,px,py+lim/2,W/2,(H-lim)/2);ctx.imageSmoothingEnabled=liso}
 
 function chispas(ctx,x,y,t,s){
@@ -115,8 +116,8 @@ function animal(ctx,o,a,px,py){
 
 // dibuja un objeto del mapa en (px,py), coordenadas de pantalla del mundo, con su movimiento
 window.ambiente=(ctx,o,a,px,py,t)=>{
- const w=a.img.width/2,h=a.img.height/2,c=ctx.canvas;
- if(px>c.width/2+40||px+w<-40||py>c.height/2+40||py+h<-40)return; // fuera de la pantalla
+ const w=a.img.width/2,h=a.img.height/2,c=ctx.canvas,e=ctx.getTransform().a;
+ if(px>c.width/e+40||px+w<-40||py>c.height/e+40||py+h<-40)return; // fuera de la pantalla
  if(o.an)return animal(ctx,o,a,px,py);
  const m=a.amb||(a.amb=preparar(o,a));
  const mec=VIENTO[o.tipo];

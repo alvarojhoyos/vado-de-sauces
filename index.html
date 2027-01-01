@@ -726,7 +726,7 @@ setInterval(audActualizar,1200);
 // T-economia (V): los precios de tienda y de posada dependen del tipo de asentamiento. Cada ficha de aldea (ALDEAS.<id>) puede declarar tipo y, si quiere, economia (factor numérico).
 //  aldea_inicial ×1 · aldea ×1,3 · pueblo ×2,5 · ciudad ×6. Comprar y dormir/comer suben; lo que vendes se paga igual en todas partes (así no hay ganancia fácil comprando barato en la aldea).
 {const ECON={aldea_inicial:1,aldea:1.3,pueblo:2.5,ciudad:6};
- window.ECONOMIA_TIPO=ECON;
+ 
  window.factorEconomia=mapaId=>{for(const A of Object.values(globalThis.ALDEAS||{})){const M=A.mapas||{},ids=[...(M.aldea||[]),...(M.edificios||[]),...(M.alrededores||[])];if(ids.includes(mapaId))return typeof A.economia==="number"?A.economia:(ECON[A.tipo]||1)}return 1}}
 // T-buffs (V): un mismo potenciador no se acumula (si se repite solo renueva su duración); potenciadores distintos sí se suman, cada uno con su propia duración. La reducción total de daño recibido tiene tope de −85 %.
 {const _acc=accionPJ;accionPJ=function(C,acc,log,rnd){const r=_acc.apply(this,arguments),P=C.pj;if(!P||!P.mods)return r;

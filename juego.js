@@ -27,7 +27,7 @@ let PRUEBA=null;try{PRUEBA=JSON.parse(sessionStorage.getItem("vado_probar"));ses
 let PROBADOR=null; // Admin abierto (admin.js): no se guarda nada y el mundo y el reloj se detienen
 let TITULO=false; // pantalla de título abierta: el juego queda en pausa detrás
 // Arte al doble: lo dibujado a 64 px (esc 2) va tal cual; lo viejo de 32 px se amplía x2.
-const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
+const lienzo=px=>px.png&&!px.tocado?px.png:px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
 const dib=(c,img,x,y)=>pintaFino(c,img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
 
 // ---------- preparar mapas (fondo pintado una vez, 3 cuadros de agua) ----------
@@ -39,7 +39,7 @@ function objArte(o){
  let a;
  if(o.tipo==="casa")a=casa(o.w,o.h,o.estilo);else if(o.tipo==="arbol")a=arbol(o.v||0);else if(o.tipo==="pino")a=pino();else if(o.tipo==="sauce")a=sauce();
  else if(o.tipo==="flores_obj")a=PROP.flores();else if(o.tipo==="tablon_int")a=PROP.tablon();else if(o.tipo==="mostrador")a=PROP.mostrador(o.w||3);else a=PROP[tp]();
- const img=lienzo(a.px),de=a.px.png;if(de&&de.width===img.width)finoDe(img,()=>de.hd);
+ const img=lienzo(a.px),de=a.px.png;if(de&&de!==img&&de.width===img.width)finoDe(img,()=>de.hd);
  return CACHE[k]={img,ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego,png:a.png}}
 // En los interiores, ningún mueble asoma por los lados de la sala: si su dibujo se sale, se pinta corrido hacia dentro.
 function dentroDeSala(m,o,a){if(!m.interior)return a;const{width:w,height:h}=a.img,d=a.img.getContext("2d").getImageData(0,0,w,h).data;let min=w,max=-1;
@@ -60,19 +60,24 @@ function prepararMapa(id){
  const antes=ALDEA.id;usarAldea(aldeaDeMapa(id)||(E&&E.aldea)||antes);window.dentroDe=m&&m.interior?aldeaDeMapa(id):null;try{return pintarMapa(id,m)}finally{usarAldea(antes);window.dentroDe=null}}
 function pintarMapa(id,m){
  if(window.guardarCofre)guardarCofre(id,m,solidosDe); // cofres.js: recinto y guardián
- if(window.pedirPintura)pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)});
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(SUELO_SOLIDO.has(m.suelo[y][x]))m.solido[y][x]=1;
  m.objs.forEach(o=>solidosDe(o).forEach(([x,y])=>{if(m.solido[y])m.solido[y][x]=1}));
  m.puertas.forEach(p=>m.solido[p.y][p.x]=1);
- const hayAgua=m.suelo.some(f=>f.includes("agua"));
- prepararSuave(m);
- m.fondos=[0,1,2].map(fr=>{
-  const c=document.createElement("canvas");c.width=m.w*T*2;c.height=m.h*T*2;const x=c.getContext("2d");
-  if(fr&&(!hayAgua||PINTURAS[id]))return m.fondos0; // sin agua, o con el mapa pintado, los tres cuadros son iguales
-  if(fr){x.drawImage(m.fondos0,0,0)}
-  for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){let k=m.suelo[j][i],t,su;if(fr&&k!=="agua"&&!(SUAVE.has(k)&&tocaAgua(m,i,j)))continue;
+ const con=!!window.conPintura&&conPintura(id),pintura=con&&PINTURAS[id],PLANOS=["flores_obj","ventana_int","tablon_int"];
+ // Un suceso o una misión que cambia un objeto vuelve a preparar el mapa: si el suelo sigue igual, se aprovecha el que ya está pintado.
+ const clave=[ALDEA.id,con||m.suelo.join(";"),JSON.stringify(m.objs.filter(o=>PLANOS.includes(o.tipo)))].join("|"),pinta=!m.fondos||m.clave!==clave;
+ m.espera=pinta&&con&&!pintura; // su pintura aún no está: mientras, dibujar() deja en pantalla lo último que hubiera
+ if(m.espera){const c=document.createElement("canvas");c.width=c.height=1;m.fondos=[c];m.olas=[];m.clave="";m.pintado=false;pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)})}
+ else if(pinta){m.clave=clave;m.pintado=con;if(!con)prepararSuave(m);
+ // m.fondos[0]: el suelo entero. m.olas[1] y [2]: los otros dos cuadros del agua, solo el rectángulo que cambia ({c,x,y}); sin agua, o con el mapa pintado, no hay.
+ const mojada=(k,i,j)=>k==="agua"||SUAVE.has(k)&&tocaAgua(m,i,j);let x0=m.w,y0=m.h,x1=0,y1=0;
+ if(!pintura&&m.suelo.some(f=>f.includes("agua")))m.suelo.forEach((f,j)=>f.forEach((k,i)=>{if(mojada(k,i,j)){x0=Math.min(x0,i);x1=Math.max(x1,i+1);y0=Math.min(y0,j);y1=Math.max(y1,j+1)}}));
+ m.olas=[];for(const fr of x1?[0,1,2]:[0]){
+  const c=document.createElement("canvas");c.width=(fr?x1-x0:m.w)*T*2;c.height=(fr?y1-y0:m.h)*T*2;const x=c.getContext("2d");
+  if(fr){x.translate(-x0*T*2,-y0*T*2);x.drawImage(m.fondos[0],0,0)}
+  if(!pintura)for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){let k=m.suelo[j][i],t,su;if(fr&&!mojada(k,i,j))continue;
    if(t=cuadroRelieve(m,i,j)){x.drawImage(lienzo(t),i*T*2,j*T*2);continue} // desniveles (relieve.js)
    if(su=cuadroSuave(m,i,j,fr))t=su;else if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[j-1][i]==="alfombra"?m.suelo[j][i-1]||"madera":m.suelo[j-1][i]||"madera"](i,j);if(!ponFelpudo(t)){t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}}else t=SUELO[k](i,j,k==="agua"?fr:0);
    const base=k==="flores"?"pasto":k;
@@ -81,17 +86,19 @@ function pintarMapa(id,m){
     if(vb&&vb!==base&&base!=="pared"&&vb!=="pared"&&vb!=="felpudo"&&base!=="felpudo"){const prio={agua:0,arena:1,puente:5,tierra:2,adoquin:4,pasto:3,colina:3,trigo:3,arado:3,madera:1,piedra_int:1,alfombra:1};
      if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
    sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
-  if(m.formas&&!fr)pintaFormas(m,x); // montañas redondas, agujeros y vacío (formas.js)
-  if(PINTURAS[id])x.drawImage(PINTURAS[id],0,0,c.width,c.height); // la pintura tapa el dibujo por código; por dónde se anda sigue saliendo de m.suelo
-  m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
-  if(!fr)m.fondos0=c;return c});
+  if(m.formas&&!fr&&!pintura)pintaFormas(m,x); // montañas redondas, agujeros y vacío (formas.js)
+  if(pintura)x.drawImage(pintura,0,0,c.width,c.height); // la pintura lo tapa todo, así que no se dibuja nada debajo; por dónde se anda sigue saliendo de m.suelo
+  m.objs.forEach(o=>{if(PLANOS.includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
+  if(fr)m.olas[fr]={c,x:x0*T,y:y0*T};else m.fondos=[c]}
+  if(pintura){delete PINTURAS[id];if(pintura.close)pintura.close()}}
  m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:dentroDeSala(m,o,objArte(o))}));
  m.luces=m.formas?lucesFormas(m):[];m.objs.filter(o=>o.tipo!=="alfombra").forEach(o=>{const a=objArte(o);if(a.luz)m.luces.push([o.x*T+a.ox+a.luz[0],o.y*T+a.oy+a.luz[1],a.fuego?90:o.tipo==="ventana_int"?50:70])});
  if(!m.interior)m.objs.filter(o=>o.tipo==="casa").forEach(o=>{for(let vx=T/2;vx<o.w*T-T/2;vx+=T*2)m.luces.push([o.x*T+vx+12,o.y*T+29,34])});
  m.listo=1;
- // cada mapa pintado ocupa de 20 a 70 MB: solo se guardan los ocho últimos; los demás se pintan otra vez al volver
+ // Un exterior ocupa de 20 a 60 MB y un interior, 2. Al pasar de 100 MB (25 millones de píxeles) se sueltan los más antiguos, primero los que tienen pintura (rehacerlos cuesta 20 ms).
  const u=prepararMapa.ultimos=[...(prepararMapa.ultimos||[]).filter(q=>q!==m&&q.fondos),m];
- for(const q of u.slice(0,-8))if(q!==mapa){new Set(q.fondos).forEach(c=>c.width=0);q.fondos=q.fondos0=null;q.listo=0}
+ const px=q=>[...q.fondos,...q.olas.filter(Boolean).map(o=>o.c)].reduce((s,c)=>s+c.width*c.height,0);let suma=u.reduce((s,q)=>s+px(q),0);
+ for(const q of u.slice(0,-1).sort((a,b)=>!!b.pintado-!!a.pintado))if(suma>25e6&&q!==mapa){suma-=px(q);[...q.fondos,...q.olas.filter(Boolean).map(o=>o.c)].forEach(c=>c.width=0);q.fondos=q.olas=null;q.listo=0}
  return m}
 
 // ---------- entidades ----------
@@ -263,13 +270,14 @@ function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.so
 // De paso se piden las pinturas de los lugares de al lado, para no tener que esperar al llegar.
 let tapaArte=null;
 function esperarArte(){
- const m=mapa,id=E.mapa,pedir=window.pedirPintura||(()=>null);
- const faltan=[pedir(id,()=>{if(mapa===m)prepararMapa(id)}),m.spawns.length&&!window.BICHOS_LISTOS&&window.ARTE_BICHOS].filter(Boolean);
- for(const s of[...m.salidas,...m.puertas]){const d=s.destino||s.afuera;if(d)pedir(d)}
+ const m=mapa,id=E.mapa;
+ const faltan=[m.espera&&pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)}),m.spawns.length&&!window.BICHOS_LISTOS&&window.ARTE_BICHOS].filter(Boolean);
+ for(const s of[...m.salidas,...m.puertas]){const d=s.destino||s.afuera;if(d&&window.traerPintura)traerPintura(d)}
  if(tapaArte){tapaArte.remove();tapaArte=null}
  if(!faltan.length)return;
- const d=tapaArte=document.createElement("div");d.className="carga";d.style.animation="none";d.innerHTML=`<p>${esc(m.nombre)}</p><div class="barra"><i></i></div>`;document.body.append(d);
- Promise.race([Promise.all(faltan),new Promise(ok=>setTimeout(ok,8000))]).then(()=>{if(tapaArte!==d)return;tapaArte=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)})}
+ const d=tapaArte=document.createElement("div");d.className="carga";d.style.animation="none";d.innerHTML=`<p>${esc(m.nombre)}</p><div class="barra"><i></i></div>`;
+ setTimeout(()=>{if(tapaArte===d)document.body.append(d)},120); // lo normal son unos 40 ms: no merece un parpadeo
+ Promise.race([Promise.all(faltan),new Promise(ok=>setTimeout(ok,8000))]).then(()=>{if(tapaArte!==d)return;tapaArte=null;if(m.espera&&mapa===m){SIN_PINTURA.add(id);m.listo=0;prepararMapa(id)}teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)})}
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
@@ -436,14 +444,14 @@ function usarSalida(s){
  if(antesDelRito())return aviso(RITO_PRIMERO);
  if(s.cerrada){aviso(s.cerrada);return}
  if(s.afuera){const mf=mapa.fuera||ALDEA.centro,pu=MAPAS[mf]&&MAPAS[mf].puertas.find(p=>p.destino===s.afuera);E.bajoTecho=false;pasar(0);if(pu)entrarMapa(mf,pu.x,pu.y+1,"abajo");else entrarMapa(MAPAS[mf]?mf:ALDEA.centro,(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[0],(MAPAS[mf]||MAPAS[ALDEA.centro]).inicio[1],"abajo");return} // la torre sale a los Llanos, no al pueblo
- if(s.destino&&!s.horas){pasar(s.min||0);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
+ if(s.destino&&!s.horas){pasar(s.min||0);if(window.pedirPintura)pedirPintura(s.destino);cargando(MAPAS[s.destino].nombre,()=>entrarMapa(s.destino,s.llegada[0],s.llegada[1],s.dir||(s.destino===ALDEA.centro?"abajo":"arriba")));return}
  if(s.destino)pedirViaje(s)}
 // niebla: cada mapa exterior guarda qué casillas ya viste (cadena de 0/1)
 function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R=6;
  const v=(E.visto[id]||"0".repeat(mapa.w*mapa.h)).split("");
  for(let y=jugador.y-R;y<=jugador.y+R;y++)for(let x=jugador.x-R;x<=jugador.x+R;x++)if(x>=0&&y>=0&&x<mapa.w&&y<mapa.h&&(x-jugador.x)**2+(y-jugador.y)**2<=R*R+2)v[y*mapa.w+x]="1";
  E.visto[id]=v.join("")}
-function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
+function mapaLocal(id){const m=prepararMapa(id);if(m.espera)pedirPintura(id).then(()=>{if(mapaAbierto===id&&!$("libro").hidden)actualizarPanel()});const v=(E.visto||{})[id]||"";
  const c=document.createElement("canvas");c.width=m.w*T;c.height=m.h*T;const x=c.getContext("2d");
  x.imageSmoothingEnabled=true;x.drawImage(m.fondos[0],0,0,m.w*T,m.h*T);m.dibujables.slice().sort((a,b)=>a.o.y-b.o.y).forEach(({o,a})=>dib(x,a.img,o.x*T+a.ox,o.y*T+a.oy));
  x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
@@ -553,13 +561,15 @@ function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const bas
 addEventListener("resize",ajustarTamano);
 function posPix(e){const D=mapa.desvio,d=(x,y)=>D&&D[x+","+y]||[0,0],b=d(e.x,e.y);
  if(e.mov){const t=Math.min(1,e.mov.t),a=d(e.mov.x0,e.mov.y0);return[(e.mov.x0+(e.x-e.mov.x0)*t)*T+a[0]+(b[0]-a[0])*t,(e.mov.y0+(e.y-e.mov.y0)*t)*T+a[1]+(b[1]-a[1])*t]}return[e.x*T+b[0],e.y*T+b[1]]}
+// Pantallas opacas que tapan el mapa entero (título, combate, pesca, forja, charla y carga): mientras están, no se pinta debajo.
+const tapado=()=>{if(TITULO||tapaArte)return true;const e=$("escena");return!!e&&!e.classList.contains("sale")||!$("capa").hidden&&$("modal").classList.contains("m-charla")};
 function dibujar(){
- if(!mapa)return;const W=cv.width/RES,H=cv.height/RES;ctx.setTransform(RES,0,0,RES,0,0);ctx.imageSmoothingEnabled=false;
+ if(!mapa||mapa.espera||tapado())return;const W=cv.width/RES,H=cv.height/RES;ctx.setTransform(RES,0,0,RES,0,0);ctx.imageSmoothingEnabled=false;
  const[jx,jy]=posPix(jugador);
  cam.x=Math.round(Math.max(0,Math.min(mapa.w*T-W,jx+16-W/2)));cam.y=Math.round(Math.max(0,Math.min(mapa.h*T-H,jy+16-H/2)));
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
- if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
+ if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[0],-cam.x,-cam.y);{const o=mapa.olas[frAgua];if(o)dib(ctx,o.c,o.x-cam.x,o.y-cam.y)}tironSuelo();
  const subiendo=subidaNivel(E.pj,reloj,!bloqueo&&!TITULO&&!document.querySelector(".cine"));pintaSubida(ctx,subiendo,"suelo",jx+16-cam.x,jy+30-cam.y);
  const tiempo=climaAqui(E);climaSuelo(ctx,mapa,tiempo,W,H,cam,reloj); // lo que el tiempo deja en el suelo (clima.js)
  const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{const cd=window.cofreDibujo&&cofreDibujo(E,E.mapa,o);if(cd)a=objArte({...o,tipo:cd});
@@ -567,10 +577,11 @@ function dibujar(){
   if(o.usar&&o.usar.startsWith("rec_")&&window.zarzaLista&&zarzaLista(E,o)){ // T80: brillo en las zarzas que aún tienen algo que recoger hoy
    const bx=o.x*T-cam.x,by=o.y*T-cam.y;ctx.save();ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(bx+16,by+16,2,bx+16,by+16,20),p=.35+.2*Math.sin(reloj*3+o.x);g.addColorStop(0,`rgba(255,240,150,${p})`);g.addColorStop(1,"rgba(255,240,150,0)");ctx.fillStyle=g;ctx.fillRect(bx-6,by-6,44,44);ctx.restore();
    for(let i=0;i<3;i++){const t=(reloj*.8+i/3+o.x*.37)%1;ctx.fillStyle=`rgba(255,250,200,${1-t})`;const sx=bx+6+((i*11+o.y*5)%20),sy=by+24-t*20;ctx.fillRect(Math.round(sx),Math.round(sy),2,2)}}}}));
- [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
+ const fuera=(x,y,r)=>x-cam.x<-r||x-cam.x>W+r||y-cam.y<-r||y-cam.y>H+r; // lo que no se ve no se pinta
+ [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);if(fuera(x,y,160))return;
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}pintaFino(ctx,img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
-    if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
+   }})}
   else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):e.tipo==="vecino"?e.a:NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
@@ -587,9 +598,9 @@ function dibujar(){
  if(os>0){lctx.globalCompositeOperation="source-over";lctx.clearRect(0,0,W,H);lctx.fillStyle=`rgba(${mapa.tinte||"12,16,42"},${os*(raza.vista||1)})`;lctx.fillRect(0,0,W,H);
   lctx.globalCompositeOperation="destination-out";
   const fl=1+Math.sin(reloj*9)*.04;
-  [...mapa.luces,[jx+16,jy+12,raza.radio||46],...tironLuces(),...(subiendo?[[jx+16,jy+12,70*subiendo.entra*subiendo.fin+1]]:[])].forEach(([x,y,r])=>{const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
+  [...mapa.luces,[jx+16,jy+12,raza.radio||46],...tironLuces(),...(subiendo?[[jx+16,jy+12,70*subiendo.entra*subiendo.fin+1]]:[])].forEach(([x,y,r])=>{if(fuera(x,y,r*1.2))return;const g=lctx.createRadialGradient(x-cam.x,y-cam.y,2,x-cam.x,y-cam.y,r*fl);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");lctx.fillStyle=g;lctx.fillRect(x-cam.x-r*1.2,y-cam.y-r*1.2,r*2.4,r*2.4)});
   ctx.drawImage(luzCv,0,0,W,H);
-  ctx.globalCompositeOperation="lighter";mapa.luces.forEach(([x,y,r])=>{const g=ctx.createRadialGradient(x-cam.x,y-cam.y,1,x-cam.x,y-cam.y,r*.6);g.addColorStop(0,`rgba(255,170,60,${os*.35})`);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(x-cam.x-r,y-cam.y-r,r*2,r*2)});ctx.globalCompositeOperation="source-over"}
+  ctx.globalCompositeOperation="lighter";mapa.luces.forEach(([x,y,r])=>{if(fuera(x,y,r))return;const g=ctx.createRadialGradient(x-cam.x,y-cam.y,1,x-cam.x,y-cam.y,r*.6);g.addColorStop(0,`rgba(255,170,60,${os*.35})`);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(x-cam.x-r,y-cam.y-r,r*2,r*2)});ctx.globalCompositeOperation="source-over"}
  climaAire(ctx,mapa,tiempo,W,H,cam,reloj); // lluvia, nieve, niebla… (clima.js)
  // brillo en los sitios donde aún se puede pescar hoy (azul) y en lo que queda por encontrar (dorado, explorar.js): va después de la noche para que se vea a oscuras
  mapa.dibujables.forEach(({o})=>{const hz=hallazgoPend(E,o)||sucesoPend(o)||mazmorraPend(E,o),c=hz?"255,205,90":"90,215,255";if(!hz&&!sitioPesca(E,o))return;const bx=o.x*T+16-cam.x,by=o.y*T+14-cam.y;if(bx<-40||by<-40||bx>W+40||by>H+40)return;
@@ -726,8 +737,6 @@ const combatienteCompanero=id=>combatienteCompa(fichaDe(id,nivelPelea(id)),id,ni
 // Al ganar un combate. Devuelve las frases de quienes suben de nivel.
 function entrenarGrupo(ids,xp){return ids.flatMap(id=>{const s=estadoCompa(id),n0=s.n,antes=fichaDe(id).hab;if(!entrenarCompa(COMPANEROS[id],s,xp,E.pj.nivel))return[];
  const sabe=Object.keys(fichaDe(id).hab).filter(h=>!antes[h]&&HAB[h]).map(h=>HAB[h].nombre);return[`${primerNombre(id)} sube al nivel ${s.n}${sabe.length?` y aprende ${sabe.join(", ")}`:""}${s.n>=crecimiento(COMPANEROS[id])[1]?". Ha llegado a su límite":""}.`]})}
-const ponerCerca=id=>{let e=ents.find(x=>x.tipo==="npc"&&x.id===id);const t=casillaCercaDelJugador(e||null)||[jugador.x,jugador.y+1];
- if(!e){e=npcNuevo(id,t[0],t[1],"abajo");ents.push(e)}else{e.x=t[0];e.y=t[1];e.px=t[0]*T;e.py=t[1]*T;e.mov=null}e.sol=0;e.ruta=[]};
 // Se ofrecen ellos (Alvaro, 24-12): no hay botón para invitar y nadie entra en el grupo sin una charla y tu sí.
 // El de tu historia se ofrece en cuanto cabe en el grupo (nivel 5), y si no le has hablado, viene él a buscarte (visitaBuscar).
 const porHistoria=id=>!E.histGrupo&&E.pj.nivel>=5&&!grupoIds().length&&id===(ALDEAS[E.aldea]||ALDEA).companeroHistoria&&CONF_COMPANERO(id)>=0;
@@ -1008,8 +1017,6 @@ function decir(r){if(!charla)return;let dice=String(r.dice||"").trim(),acc=Strin
  if(dice||acc){charla.habla=dice?performance.now():0;const h=$("hist");if(h)h.textContent=dice;const a=$("chAcc");if(a)a.textContent=acc}
  charla.gesto={g:GESTO[r.gesto]?r.gesto:"neutral",t0:performance.now()}}
 function barraRel(c){const w=Math.abs(c)*5;return`<span class="rb"><i class="${c<0?"neg":""}" style="${c<0?`left:${50-w}%;`:""}width:${w}%"></i></span>`}
-function relacionesHTML(){const l=Object.entries(E.relaciones||{}).filter(([id,R])=>NPCS[id]&&(R.confianza||(R.recuerdos||[]).length)).sort((a,b)=>b[1].confianza-a[1].confianza);
- return`<h3>Gente que conoces</h3>`+(l.length?`<ul class="rels">${l.map(([id,R])=>`<li><div class="rel"><b>${esc(nombreVisto(id))}</b> ${TRATO(R.confianza)}${barraRel(R.confianza)}</div>${R.recuerdos.length?`<small>${esc(R.recuerdos[R.recuerdos.length-1])}</small>`:""}</li>`).join("")}</ul>`:`<p class="nota">Habla con la gente del pueblo: lo que les digas y hagas cambia cómo te tratan.</p>`)}
 function pintarRel(id){const el=$("relNPC");if(!el)return;const c=(E.relaciones[id]||{confianza:0}).confianza;el.innerHTML=`Relación: <b>${TRATO(c)}</b>${barraRel(c)}`}
 function pruebaMision(m){if(!m||!m.esp||!ESPECIES[m.esp]||!(m.n===1||ESPECIES[m.esp].jefe))return null;if(!((E.bestiario||{})[m.esp]||{}).derrotados)return null;
  const F=FICHA[m.esp]||{},ids=(F.mat||[]).filter(Boolean).map(x=>x[0]).concat(F.extra?[F.extra[0]]:[]),nom=ESPECIES[m.esp].nombre.split(" ")[0].toLowerCase();
@@ -1076,7 +1083,6 @@ function evento(t){(E.eventos=E.eventos||[]).push({dia:fecha(E.min).diaAbs,fecha
 // ---------- historias de los NPC (motor, sin IA) ----------
 const histH=()=>(E.hist=E.hist||{hechas:{},flags:{},mundo:{},pend:[],log:[],ult:-99,ultNpc:{}});
 histMundo=id=>!!(E&&E.hist&&E.hist.mundo&&E.hist.mundo[id]);
-const histCasa=id=>Object.keys(MAPAS).find(k=>(MAPAS[k].npcs||[]).some(n=>n.id===id));
 // Quién te conoce: con quien ya hablaste, y los compañeros que hicieron el rito contigo (los de otra aldea son solo jóvenes de la suya).
 const deMiAldea=id=>aldeaDeNpc(id)===(E.aldea||ALDEA_BASE);
 const esDelRito=id=>/^Compañer[oa] del Rito$/.test(NPCS[id].papel);
@@ -1211,11 +1217,6 @@ function pedirViaje(s){
   ${fecha(E.min+min).h>=22||fecha(E.min+min).h<5?'<p class="alerta">Llegarías de noche. "Al que lo pilla la medianoche en el camino, el camino se lo queda."</p>':""}
   <div class="botones"><button id="ir">Emprender el viaje</button><button id="no" class="sec">Quedarme</button></div>`,1);
  $("no").onclick=cerrarModal;$("ir").onclick=()=>{E.viaje={destino:s.destino,llegada:s.llegada,min};llegar()}}
-function mostrarViaje(){const v=E.viaje;const dest=MAPAS[v.destino].nombre;
- abrirModal(`<h2>De camino a ${esc(dest)}</h2><p id="vt"></p><div class="barra"><i id="vb"></i></div>
-  <p class="nota">Puedes cerrar el juego: el viaje sigue y al volver llegas.</p><div class="botones"><button id="saltar">Saltar tiempo (prototipo)</button></div>`);
- const tick=()=>{if(!E.viaje)return;const resta=Math.max(0,v.fin-Date.now());$("vt")&&($("vt").textContent=`Faltan ${Math.floor(resta/60000)} min ${Math.floor(resta%60000/1000)} s reales.`);$("vb")&&($("vb").style.width=(100*(1-resta/(v.fin-v.inicio)))+"%");if(resta<=0)llegar();else setTimeout(tick,500)};
- $("saltar").onclick=llegar;tick()}
 function llegar(){const v=E.viaje;if(!v)return;E.viaje=null;cerrarModal();E.bajoTecho=false;pasar(v.min);entrarMapa(v.destino,v.llegada[0],v.llegada[1],v.destino===ALDEA.centro?"abajo":"arriba");
  abrirModal(`<h2>Llegas a ${esc(MAPAS[v.destino].nombre)}</h2><p>El viaje fue tranquilo. Son las ${fecha(E.min).hora}.</p><p class="nota">En la parte 2 el camino podrá traer encuentros que tendrás que resolver al llegar.</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal}
 
@@ -1333,7 +1334,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <h3>Cómo le afecta</h3>${Object.keys(x.tipos).length?`<ul>${Object.entries(x.tipos).map(([t,e])=>`<li>${esc(t)}: <b>${esc(e)}</b></li>`).join("")}</ul>`:`<p class="nota">Golpéalo con distintos tipos de daño para descubrirlo.</p>`}
    ${Object.keys(x.estados).length?`<h3>Estados</h3><ul>${Object.entries(x.estados).map(([t,ok])=>`<li>${esc(t)}: ${ok?"le afecta":"lo resistió"}</li>`).join("")}</ul>`:""}</div>
    <button class="hoja-ant" id="bAnt" aria-label="Página anterior">◂</button><button class="hoja-sig" id="bSig" aria-label="Página siguiente">▸</button><p class="folio">${pagBest+1} / ${ks.length} · ← → para pasar página</p></div>`;
-  const img=sprMonstruo(k,0,0),c=$("bspr"),g=img.hd||img;c.width=g.width;c.height=g.height;c.getContext("2d").drawImage(g,0,0);
+  const img=sprMonstruo(k,0,0),c=$("bspr"),pon=()=>{const g=img.hd||img;c.width=g.width;c.height=g.height;c.getContext("2d").drawImage(g,0,0)};pon();
+  if(img.esperaFino&&!img.hd)img.esperaFino().then(pon);
   $("bAnt").onclick=()=>{pagBest--;actualizarPanel()};$("bSig").onclick=()=>{pagBest++;actualizarPanel()}}
  if(pestana==="mapa")pintarPanelMapa(el)}
 // Pestaña Mapa: el mapa grande de Eredia (el de la presentación) y, encima, en una ventana, el lugar elegido y sus mapas.
@@ -1812,7 +1814,6 @@ function fichaSubclase(pj,nom,s,h,narr){
  abrirModal(`<div class="cronica"><h2>${esc(nom)}</h2><p class="nota">Tu camino como ${esc(CLASES[pj.clase].nombre)}</p><p class="cr-t"></p><p><b>Rasgo:</b> ${esc(s[2])}</p><p><b>Nueva habilidad:</b> ${esc(h.nombre)}: ${esc(habDesc(h,baseDe(pj)))}</p><div class="botones"><button id="ok">Seguir</button></div></div>`,1);
  $("modal").querySelector(".cr-t").textContent=narr||`Algo cambia en tu forma de pelear. Lo notas en el cuerpo antes que en la cabeza: tu camino es el de ${nom}.`;$("ok").onclick=cerrarModal}
 // Contadores de estilo (los usará T05 para elegir subclase con reglas fijas).
-function estiloPJ(){const t=E.estilo||{};return{habilidades_mas_usadas:Object.entries(t.hab||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,n])=>`${HAB[id]?HAB[id].nombre:id} (${n})`),combates:t.combates||0,huidas:t.huidas||0,frases_con_npcs:t.charlas||0,salidas_de_noche:t.noche||0,encargos_cumplidos:(E.misiones||{hechas:[]}).hechas.length+(E.encargos||[]).filter(x=>x.hecho==="cumplido").length}}
 function contar(k,sub){const t=E.estilo=E.estilo||{};if(sub){t[k]=t[k]||{};t[k][sub]=(t[k][sub]||0)+1}else t[k]=(t[k]||0)+1}
 // ---------- servicios del pueblo ----------
 function cobrar(c){if(E.pj.cobre<c){if(charla&&$("chLog")){linea(charla.id,"—Lo siento, no te alcanza el dinero: son "+dinero(c)+".");linea("","No te alcanza el dinero.")}else aviso("No te alcanza el dinero.");return false}E.pj.cobre-=c;return true}

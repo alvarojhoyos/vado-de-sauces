@@ -62,7 +62,7 @@ Object.assign(PROP,{cerradura_once:pngProp("cerradura_once",cerradura),palanca_f
 pescar(["ol_2"],"roca_rio","La alberca donde se templaba el acero. El agua está tibia y no se ve el fondo.");picar(["ol_2"]);
 
 MUNDO.oncellaves_abierta="El portón de Oncellaves está abierto de par en par. Algunos enanos viejos han subido a dejar pan en el umbral.";
-const venc=S=>UTIL_HIST.venc(S,"llavero"),llaveFalta="La cerradura pide otra llave.";
+const venc=S=>UTIL_HIST.venc(S,"llavero");
 lugar({id:"oncellaves",nombre:"Oncellaves",tipo:"mazmorra",de:"pena_del_sauce",sitio:[355,560],valle:[76,14],junto:"cantera",jefe:"llavero",prueba:32,
  mapas:["ol_0","ol_1","ol_2","ol_3"],
  descripcion:{oncellaves:"La fortaleza de las once familias enanas. Se cerró por dentro hace siglo y medio. Nadie la asedió: discutían."},
