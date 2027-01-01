@@ -246,7 +246,7 @@ const ICONO=(()=>{const ac="#c9ced6",acO="#7d8592",acB="#eef1f5",ma="#8a5a32",ma
 const _pxPNG=new Map();
 function pxDePNG(c){let t=_pxPNG.get(c);if(!t){t=new Px(c.width,c.height);t.esc=2;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const o=(y*c.width+x)*4;if(d[o+3]>127)t.g[y][x]="#"+((1<<24)+(d[o]<<16)+(d[o+1]<<8)+d[o+2]).toString(16).slice(1)}_pxPNG.set(c,t)}
- const u=new Px(t.w,t.h);u.esc=2;u.g=t.g.map(f=>f.slice());return u}
+ const u=new Px(t.w,t.h);u.esc=2;u.g=t.g.map(f=>f.slice());u.png=c;return u}
 for(const k of ["cartel", "espantapajaros", "farol", "pozo", "arbusto", "banco", "barril", "cajas", "flores", "heno", "roca", "valla_v", "carro", "tablon", "valla_h", "mesa", "mostrador_centro", "mostrador_der", "mostrador_izq", "taburete", "cama", "estante", "ventana_int", "chimenea", "horno_pan", "forja", "sacos", "yunque", "altar", "banco_igl"]){const f=PROP[k];if(!f)continue;
  PROP[k]=(...q)=>{const r=f(...q),c=arteDe("obj_"+k);if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r}}
 {const f=PROP.mostrador;PROP.mostrador=(w=3)=>{const r=f(w),I=ARTE.obj_mostrador_izq,C=ARTE.obj_mostrador_centro,D=ARTE.obj_mostrador_der;

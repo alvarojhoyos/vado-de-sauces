@@ -15,9 +15,19 @@ window.pedirPintura=(id,lista)=>{if(!MAPAS_PINTADOS.includes(id)||PINTURAS[id])r
 const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>{hecho(i);ok()};i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
 const _recorte=(i,x,y,w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,x,y,w,h,0,0,w,h);return c};
 const _nombre=r=>r.split("/").pop().replace(/\.png$/,"");
-const _suelto=r=>_img(r,i=>{ARTE[_nombre(r)]=_recorte(i,0,0,i.width,i.height)});
+// Dibujo fino (<nombre>_hd.png): el mismo dibujo con el doble de píxeles. Las medidas del juego siguen saliendo del normal; solo cambia lo que se pinta.
+// Si en ese lienzo el dibujo no sale más grande que el normal (pantallas pequeñas), el fino no aporta nada y se pinta el normal.
+const cabeFino=(x,im,w)=>{if(!im.hd)return false;const m=x.getTransform();return Math.hypot(m.a,m.b)*w>im.width*1.05};
+function pintaFino(x,im,...m){if(!cabeFino(x,im,m[2]??im.width))return x.drawImage(im,...m);const s=x.imageSmoothingEnabled;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(im.hd,...m);x.imageSmoothingEnabled=s}
+// Un dibujo fino (<nombre>_hd) se cuelga del normal (im.hd), llegue el que llegue primero; lo pinta pintaFino.
+const _pon=(n,c)=>{ARTE[n]=c;const b=n.endsWith("_hd")?ARTE[n.slice(0,-3)]:c,h=b===c?ARTE[n+"_hd"]:c;if(b&&h)b.hd=h};
+// Un lienzo sacado de otro (girado, copiado) usa el fino del original, aunque llegue después.
+const finoDe=(c,hd)=>Object.defineProperty(c,"hd",{get:hd});
+const _suelto=r=>_img(r,i=>{_pon(_nombre(r),_recorte(i,0,0,i.width,i.height))});
+// Un fino anterior a su dibujo normal es de un dibujo que ya se cambió: no se usa.
+const _pasado=(r,h)=>{const n=r.endsWith("_hd.png")&&_ultima.get(r.replace("_hd.png",".png"));return!!n&&_hojas.indexOf(n)>_hojas.indexOf(h)};
 // Si una hoja no llega, se piden sus PNG sueltos.
-function _hoja(h){return _img(h.f,i=>{for(const r in h.p)if(_ultima.get(r)===h)ARTE[_nombre(r)]=_recorte(i,...h.p[r])},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
+function _hoja(h){return _img(h.f,i=>{for(const r in h.p)if(_ultima.get(r)===h&&!_pasado(r,h))_pon(_nombre(r),_recorte(i,...h.p[r]))},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
 // Cuerpos del creador: hojas en rejilla fija, sin líneas en atlas.js ni en lista.js. Un cuerpo nuevo va al final de un grupo nuevo; hacer_atlas.py lee esta lista y monta pj_<grupo>.png y gestos_pj_<grupo>.png.
 const CUERPOS_PJ=["m_mediano m_enano m_halfling m_gnomo m_orco m_tiflin m_draconido m_elfo m_semielfo","f_mediano f_enano f_elfo f_semielfo","f_halfling f_gnomo f_orco f_tiflin f_draconido"];
 const _rejilla=(l,n,w,h)=>Object.fromEntries(l.map((r,i)=>[r,[i%n*w,(i/n|0)*h,w,h]]));
@@ -35,9 +45,11 @@ const _fina=h=>h.f.startsWith("hojas/fino_"),_conBichos=h=>!_fina(h)&&Object.key
 window.ARTE_BICHOS=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.tarde&&_conBichos(h)).map(_hoja))).then(()=>{window.BICHOS_LISTOS=true});
 window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all([window.ARTE_BICHOS,..._hojas.filter(h=>h.tarde&&!_conBichos(h)&&!_fina(h)).map(_hoja)]));
 // Los dibujos finos (<nombre>_hd) bajan los últimos y nadie los espera: hasta que llegan se ve el normal (sprMonstruo).
-window.ARTE_FINO=window.ARTE_TARDE.then(()=>Promise.all(_hojas.filter(_fina).map(_hoja)));
+// Van de una en una: son grandes y así no frenan el juego.
+window.ARTE_FINO=window.ARTE_TARDE.then(async()=>{if(document.readyState!=="complete")await new Promise(k=>addEventListener("load",k)); // que no retrasen la carga de la página
+ for(const h of _hojas.filter(_fina))await _hoja(h)});
 const _espejos={};
-function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c})())}
+function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return finoDe(c,()=>im.hd&&espejo(n+"_hd",im.hd))})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.
 const DIR_EXT={abajo:"frente",arriba:"espalda",der:"lado",izq:"lado"};
 function spriteExt(o,dir,paso,anim){if(!o)return null;if(!o.arte)return capasPJ(o,dir,paso,anim);const n=`${o.arte}_${DIR_EXT[dir]||"frente"}_${paso===1?1:0}`,im=ARTE[n];return im?(dir==="izq"?espejo(n,im):im):null}
