@@ -22,6 +22,19 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  {const pj=nuevo("guerrero");let r=[];for(let i=0;i<30;i++)r.push(practicarArma(pj,[1]));ok(maestriaDe(pj,"espada")===120&&r.filter(Boolean).length===4,"sube 1 por combate, avisa cada 5 y se para en 120 %: "+r.find(Boolean));
   pj.nivel=9;pj.equipo.arma=pieza("hacha",1,"Común");practicarArma(pj,[5]);ok(maestriaDe(pj,"hacha")===100,"los enemigos muy por debajo de tu nivel no enseñan");
   delete pj.equipo.arma;practicarArma(pj,[9]);ok(maestriaDe(pj,"no")===81,"sin arma también cuenta");ok(maestriaDe(JSON.parse(JSON.stringify(pj)),"espada")===120,"la maestría se guarda con la partida")}
+ // requisitos: cuenta lo que suma lo puesto; al quitarlo, la pieza va a la bolsa
+ {const pj=nuevo("guerrero");pj.nivel=5;pj.atr.fue=13;pj.equipo={arma:pieza("espada",5,"Común")};const e=pieza("cometa",5,"Común"),q=reqDe(e),s=statArma(pj.equipo.arma);pj.atr.fue=q.n-s;pj.inventario=[e];
+  ok(!faltaReq(pj,e)&&!equipar(pj,0)&&pj.equipo.secundaria===e,`escudo que pide ${q.n}: vale con ${q.n-s} de Fuerza y +${s} del arma`);
+  const sueltas=[];quitar(pj,"arma",sueltas);ok(!pj.equipo.secundaria&&pj.inventario.includes(e)&&pj.inventario.length===2&&sueltas.length===1,"al quitar el arma, el escudo vuelve a la bolsa sin perderse");
+  ok(!!faltaReq(pj,e),"y sin el arma ya no se puede poner");
+  pj.equipo.secundaria=pj.inventario.splice(pj.inventario.indexOf(e),1)[0];const suelta=[];quitar(pj,"secundaria",suelta);ok(!suelta.length,"quitar el escudo no suelta nada más");
+  pj.equipo.secundaria=e;pj.inventario=[pieza("espada",1,"Común")];pj.equipo.arma=undefined;delete pj.equipo.arma;equipar(pj,0);ok(pj.equipo.secundaria===e,"lo que ya llevabas sin cumplirlo se queda")}
+ // al subir de nivel suben todos los atributos
+ for(const c in CLASES){const pj=nuevo(c),a={...pj.atr};ganarXP(pj,0);while(pj.nivel<13)ganarXP(pj,xpSubir(pj.nivel)-pj.xp);const d=k=>pj.atr[k]-a[k],C=CLASES[c],quietos=ATR.filter(k=>d(k)<=0),mal=C.clave.filter(k=>d(k)!==12).concat(ATR.filter(k=>!C.clave.includes(k)&&d(k)>=12));
+  if(quietos.length||mal.length)ok(0,`${c}: sin subir ${quietos}, mal ${mal}`)}
+ ok(!A.some(x=>/sin subir/.test(x)),"todas las clases suben todos los atributos, los clave más");
+ {const a=nuevo("custodio");while(a.nivel<20)ganarXP(a,xpSubir(a.nivel)-a.xp);const viejo=nuevo("custodio");viejo.nivel=viejo.nivelMax=20;CLASES.custodio.clave.forEach(k=>viejo.atr[k]+=19);delete viejo.crecido;migrarPJ(viejo);migrarPJ(viejo);
+  ok(ATR.every(k=>viejo.atr[k]===a.atr[k]),"una partida anterior recibe la subida una sola vez")}
  ok(TIENDAS.almacen.vende(nuevo("mago")).filter(x=>x.tipo==="tela").length>=3,"el almacén vende túnicas");
  return A});
 const ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+t);
