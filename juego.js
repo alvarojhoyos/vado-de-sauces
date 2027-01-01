@@ -787,7 +787,7 @@ function aceptarEscolta(id){const C0=ESCOLTAS[id],D=C0.destino,f=fecha(E.min+C0.
  const x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:C0.titulo,objetivo:`Lleva a ${primerNombre(id)} hasta ${D.lugar}. Tiene que ir contigo todo el camino y llegar antes de las ${f.hora}.`,K:C0.K,nivel:E.pj.nivel,tipo:"escolta",prog:0,dia:fecha(E.min).diaAbs,destino:D,limite:E.min+C0.horas*60};
  (E.encargos=E.encargos||[]).push(x);E.escolta={id,enc:x.id};
  linea("yo","Te acompaño. Vamos.");linea(id,"—Gracias. Te sigo, ve tú delante.");
- const e=ents.find(z=>z.tipo==="npc"&&z.id===id);if(e){e.sol=0;e.ruta=[]}notas({lineas:[[`Nuevo encargo de ${primerNombre(id)}: ${x.titulo}. Está en tu diario (J).`,"Aceptado"]]});
+ const e=ents.find(z=>z.tipo==="npc"&&z.id===id);if(e){e.sol=0;e.ruta=[]}notas({lineas:[[`Nuevo encargo de ${primerNombre(id)}: ${x.titulo}. Está en tu diario (J)${indicaciones(x)?", con indicaciones para llegar":""}.`,"Aceptado"]]});
  pasar(TIEMPO.charla);guardar();actualizarHUD();opciones(opcionesBase(id))}
 function dejarEscolta(id){const x=escoltaDe();linea("yo","Lo siento, aquí te dejo.");linea(id,"—Vaya… Me las apañaré.");if(x)escoltaFin(x,false,`Dejaste a ${primerNombre(id)} por el camino.`);
  const e=ents.find(z=>z.tipo==="npc"&&z.id===id);if(e){e.sol=1;e.ruta=[]}pasar(TIEMPO.charla);opciones(opcionesBase(id))}
@@ -985,6 +985,9 @@ function completarMision(mid,out){const M=E.misiones||{activas:{},hechas:[]},m=M
 const ESP_MISION=()=>Object.keys(ESPECIES).filter(k=>!ESPECIES[k].jefe);
 function matsMision(){const r={};Object.values(FICHA).forEach(F=>{(F.mat||[]).forEach(m=>{if(m)r[m[0]]=m[1]});if(F.extra)r[F.extra[0]]=F.extra[1]});r.moras="Moras";r.ruda_silvestre="Ruda silvestre";return r} // también lo que se recoge en el mapa
 const encargosVivos=()=>(E.encargos||[]).filter(x=>!x.hecho);
+// Objetos que piden tu encargo del tablón o los de la gente y que aún no tienes en la cantidad pedida.
+function loQueFalta(inv,encargos){const act=(E.misiones||{}).activas||{},l=[...MISIONES.filter(m=>m.entrega&&act[m.id]!==undefined),...(Array.isArray(encargos)?encargos:[]).map(x=>x&&{entrega:x.entrega||x.e,n:x.n}).filter(x=>x&&x.entrega)];
+ return new Set(l.filter(x=>((inv||[]).find(i=>i.id===x.entrega)||{n:0}).n<x.n).map(x=>x.entrega))}
 const encLleva=x=>x.tipo==="entregar"?(E.pj.inventario.find(i=>i.id===x.entrega)||{n:0}).n:x.prog||0;
 function encListo(x){return x.tipo==="cazar"||x.tipo==="entregar"?encLleva(x)>=x.n:x.tipo==="escolta"?!!x.llego:true} // la escolta solo cuenta al llegar (escoltaFin)
 function accionMision(a,id,out){const h=String(a.id||"").startsWith("h");
@@ -1000,7 +1003,7 @@ function crearEncargo(a,id,out){if(delGremio(id)&&!E.gremio)return`no es miembro
  const K=clamp(Math.round(+a.K)||1,1,5),tipo=["cazar","entregar","recado"].includes(a.meta)?a.meta:a.especie?"cazar":a.material?"entregar":"recado",x={id:"h"+(E.nEnc=(E.nEnc||0)+1),npc:id,titulo:String(a.titulo||"Un favor").slice(0,60),objetivo:String(a.objetivo||"").slice(0,200),K,nivel:E.pj.nivel,tipo,prog:0,dia:fecha(E.min).diaAbs};
  if(tipo==="cazar"){if(!ESP_MISION().includes(a.especie))return"especie no válida";x.esp=a.especie;x.n=clamp(a.cantidad|0||3,1,8)}
  if(tipo==="entregar"){if(!matsMision()[a.material])return"material no válido";x.entrega=a.material;x.n=clamp(a.cantidad|0||1,1,5)}
- (E.encargos=E.encargos||[]).push(x);out.lineas.push([`Nuevo encargo de ${primerNombre(id)}: ${x.titulo}. Está en tu diario (J).`,"Aceptado"]);return null}
+ (E.encargos=E.encargos||[]).push(x);out.lineas.push([`Nuevo encargo de ${primerNombre(id)}: ${x.titulo}. Está en tu diario (J)${indicaciones(x)?", con indicaciones para llegar":""}.`,"Aceptado"]);return null}
 // Registro de lo que pasa (para la crónica).
 // Registro: lo último que le pasó al personaje (botín, oro, relaciones, encargos), para el apartado Registro (R).
 function registrar(t){if(!E||!t)return;const f=fecha(E.min);(E.registro=E.registro||[]).push({f:`${f.dia} de ${f.mes}, ${f.hora}`,t});if(E.registro.length>80)E.registro.splice(0,E.registro.length-80);if(pestana==="registro")actualizarPanel()}
@@ -1131,7 +1134,8 @@ function hablarCon(id,callado){const e=ents.find(x=>x.id===id);if(e)hablar(e,cal
 function pedirMision(m,igual){const rec=ALDEA.gremio.recepcion;if(!(igual&&charla&&charla.id===rec)&&!hablarCon(rec,1))return;
  if(!igual&&m.nivel>E.pj.nivel){linea("yo",`Vengo a pedir el encargo «${m.titulo}».`);linea(rec,`—Uy… ese encargo es de nivel ${m.nivel} y tú vas por el ${E.pj.nivel}. Puede salirte caro. Si aun así lo quieres, te lo apunto.`);opciones([["Tomarlo igual",()=>pedirMision(m,1)],["Mejor elijo otro",()=>{cerrarModal();abrirMisiones()}]]);return}
  const out={lineas:[]},err=aceptarMision(m.id,out);if(err){linea(rec,"—Uy, ahora mismo no puedo darte ese: "+err+".");return}
- guardar();actualizarPanel();conLia(`Vengo a pedir el encargo «${m.titulo}».`,{mision_aceptada:m.id,titulo:m.titulo},`—¡«${m.titulo}»! Buena elección. Te lo apunto… listo, es tuyo. Ten cuidado ahí fuera y vuelve a contarme.`,out)}
+ guardar();actualizarPanel();conLia(`Vengo a pedir el encargo «${m.titulo}».`,{mision_aceptada:m.id,titulo:m.titulo},`—¡«${m.titulo}»! Buena elección. Te lo apunto… listo, es tuyo. Ten cuidado ahí fuera y vuelve a contarme.`,out);
+ const ruta=indicaciones(m);if(ruta&&charla){const rec=ALDEA.gremio.recepcion;opciones([["¿Hacia dónde tengo que ir?",()=>{linea("yo","¿Hacia dónde tengo que ir?");linea(rec,"—"+ruta);opciones(opcionesBase(rec))}],["Ya sé el camino",()=>opciones(opcionesBase(rec))]])}}
 function entregarMision(m){const out={lineas:[]},err=completarMision(m.id,out);if(err){linea(ALDEA.gremio.recepcion,"—Mmm, todavía no está: "+err+".");return}
  guardar();actualizarHUD();actualizarPanel();conLia("Vengo a entregar el encargo.",{mision_completada:m.id,titulo:m.titulo,pagado:true},`—¡Lo lograste! «${m.titulo}», cumplido. Aquí tienes lo tuyo, bien ganado.`,out)}
 // Pedir y entregar encargos: la recepción (Lía, en Vado) responde con frases fijas y queda en la memoria para las charlas siguientes.
@@ -1250,8 +1254,8 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{selInv={b:+b.dataset.b};actualizarPanel()})}
  if(pestana==="misiones"){const M=E.misiones||{activas:{},hechas:[]},act=MISIONES.filter(m=>M.activas[m.id]!==undefined);
   el.innerHTML=`<div class="diario"><h2>Diario de encargos</h2>`+(E.guia===ALDEA.gremio.mapa?`<div class="encargo"><b>Inscríbete en el gremio</b><p>${esc(primerNombre(ALDEA.bienvenida.npc))} quiere que se inscriban juntos. ${ALDEA.gremio.senas} Sigue la flecha.</p></div>`:"")+
-   (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=mjParte(premioMision(m));return`<div class="encargo">${dibMision(m)}<span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p>${origenMision(m)}<p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con "+recN()+" en el gremio.":""}</p>${n>=m.n?"":`<p class="nota">Plazo: ${textoPlazo(diasPlazo(m.id))}. Si lo dejas vencer, ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"} confiará menos en ti. Abandonarlo pronto cuesta menos.</p>`}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p>${misionDeQuien(m.id)}</div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con "+recN()+" en el gremio para tomar trabajos."}</p>`)+
-   (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=mjParte(premioMision(x)),n=encLleva(x),listo=encListo(x),vuelve=`Vuelve con ${esc(NPCS[x.npc].nombre)}.`;return`<div class="encargo">${dibMision(x)}<span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${origenMision(x)}${x.n?`<p class="prog">Progreso: ${Math.min(n,x.n)}/${x.n}${listo?" · ¡Listo! "+vuelve:""}</p>`:x.tipo==="escolta"&&listo?`<p class="prog">¡Parece que ya está! ${vuelve}</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p></div>`}).join(""):"")+encargosAjenosHTML()+
+   (act.length?act.map(m=>{const n=m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id],pr=mjParte(premioMision(m));return`<div class="encargo">${dibMision(m)}<span class="sello">Aceptado</span><b>${esc(m.titulo)}</b> <small>nivel ${m.nivel}</small><p>${esc(m.desc)}</p>${origenMision(m)}${indicaHTML(m)}<p class="prog">Progreso: ${Math.min(n,m.n)}/${m.n}${n>=m.n?" · ¡Listo! Cobra con "+recN()+" en el gremio.":""}</p>${n>=m.n?"":`<p class="nota">Plazo: ${textoPlazo(diasPlazo(m.id))}. Si lo dejas vencer, ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"} confiará menos en ti. Abandonarlo pronto cuesta menos.</p>`}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p>${misionDeQuien(m.id)}</div>`}).join(""):`<p>No tienes ningún encargo. ${E.gremio?"Toma uno en el tablón del gremio.":"Inscríbete con "+recN()+" en el gremio para tomar trabajos."}</p>`)+
+   (encargosVivos().length?`<h3>Encargos de la gente</h3>`+encargosVivos().map(x=>{const pr=mjParte(premioMision(x)),n=encLleva(x),listo=encListo(x),vuelve=`Vuelve con ${esc(NPCS[x.npc].nombre)}.`;return`<div class="encargo">${dibMision(x)}<span class="sello">Aceptado</span><b>${esc(x.titulo)}</b> <small>de ${esc(NPCS[x.npc].nombre)}</small><p>${esc(x.objetivo)}</p>${origenMision(x)}${indicaHTML(x)}${x.n?`<p class="prog">Progreso: ${Math.min(n,x.n)}/${x.n}${listo?" · ¡Listo! "+vuelve:""}</p>`:x.tipo==="escolta"&&listo?`<p class="prog">¡Parece que ya está! ${vuelve}</p>`:""}<p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}</p></div>`}).join(""):"")+encargosAjenosHTML()+
    histDiarioHTML()+(M.hechas.length?`<h3>Cumplidos</h3><ul>${Object.entries(M.hechas.reduce((a,id)=>(a[id]=(a[id]||0)+1,a),{})).filter(([id])=>MISIONES.some(m=>m.id===id)).map(([id,n])=>`<li>${esc(MISIONES.find(m=>m.id===id).titulo)}${n>1?` ×${n}`:""}</li>`).join("")}</ul>`:"")+`</div>`;pintarDiario(el)}
  if(pestana==="bestiario"&&libroExtra(el))return;
  if(pestana==="bestiario"){const ks=Object.keys(ESPECIES).filter(k=>E.bestiario[k]);
@@ -1685,7 +1689,7 @@ function terminarCombate(C){if(PROBADOR){if(CB!==C)return;CB=null;cerrarEscena(C
  contar("combates");if(esNoche())contar("noche");if(C.fin==="huida"){contar("huidas");registrar(`Huyes de ${ESPECIES[C.ent.esp].nombre.toLowerCase()} en ${mapa.nombre}.`);C.ent.calma=6;pasar(0);actualizarPanel();return}
  // victoria
  let xp=0,cobre=0;const items=[],avisos=[];
- caidos.forEach(m=>{xp+=Math.round(3*Math.max(m.N,ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botin(m);cobre+=b.cobre;items.push(...b.items);
+ caidos.forEach(m=>{xp+=Math.round(3*Math.max(m.N,ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botinPedido(botin(m),m,loQueFalta(pj.inventario,encargosVivos()));cobre+=b.cobre;items.push(...b.items);
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con ${recN()} al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
  {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!tomar(it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
@@ -1846,12 +1850,12 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  const cad=p=>{if(p.hasta-dia>1e6)return"sin fecha límite";const u=p.hasta-1,d=u-dia,f=fecha((u-1)*1440);return d<=0?"fecha límite: hoy":d===1?`fecha límite: mañana (${f.dia} de ${f.mes})`:`fecha límite: ${f.dia} de ${f.mes} (en ${d} días)`};
  const fila=m=>{const pr=mjParte(premioMision(m)),act=M.activas[m.id]!==undefined,p=M.tablon.find(x=>x.id===m.id),nuevo=p&&!act&&dia-p.desde<=1,hecho=act&&listo(m),sello=hecho?"Cumplido":act?"Aceptado":nuevo?"Nuevo":"";
   return`<article class="mision cartel"><button class="cartel-cab" data-c="${m.id}" aria-expanded="false">${dibMision(m)}<b>${esc(m.titulo)}</b><small>nivel ${m.nivel}</small>${sello?`<span class="sello">${sello}</span>`:""}</button>
-   <div class="cartel-mas" hidden><p>${esc(m.desc)}</p>${origenMision(m)}<p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
+   <div class="cartel-mas" hidden><p>${esc(m.desc)}</p>${origenMision(m)}${act?indicaHTML(m):""}<p class="nota">Lo pide: ${quien(m)}${p&&!act?` · ${cad(p)}`:""}</p><p class="nota">Recompensa: ${pr.xp} XP y ${dinero(pr.cobre)}${mjNotaPago()}${act?` · Progreso: ${m.entrega?(pj.inventario.find(i=>i.id===m.entrega)||{n:0}).n:M.activas[m.id]}/${m.n}`:""}</p>
    ${act?(hecho?`<p class="nota">¡Cumplido! Ve a entregárselo a ${recN()} en el mostrador.</p>`:`<button class="sec" data-x="${m.id}">Abandonar</button><p class="nota">Abandonarlo pronto (con la mitad del plazo por delante) cuesta menos; dejarlo vencer o abandonarlo tarde le resta confianza con ${NPCS[m.pide]?esc(primerNombre(m.pide)):"el pueblo"}.</p>`):Object.keys(M.activas).length?`<button disabled>Pedírselo a ${recN()}</button><p class="nota">Solo puedes llevar un encargo a la vez.</p>`:`<button data-a="${m.id}">Pedírselo a ${recN()}</button>`}</div></article>`};
  const activas=MISIONES.filter(m=>M.activas[m.id]!==undefined),
   libres=M.tablon.filter(p=>M.activas[p.id]===undefined).sort((x,y)=>y.desde-x.desde||x.hasta-y.hasta).map(p=>MISIONES.find(m=>m.id===p.id)).filter(Boolean);
  const muro=l=>`<div class="muro">${l.map(fila).join("")}</div>`;
- abrirModal(`<h2>Tablón del gremio</h2><p class="nota">Toca un cartel para desplegarlo. Solo puedes llevar un encargo a la vez y, al cumplirlo, se lo entregas a ${recN()}.</p>${activas.length?`<h3>Aceptadas</h3>${muro(activas)}`:""}<h3>Disponibles</h3>${libres.length?muro(libres):'<p class="nota">No queda trabajo en el tablón por ahora. Vuelve en unos días.</p>'}<div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
+ abrirModal(`<h2>Tablón del gremio</h2><p class="nota">Toca un cartel para desplegarlo. Solo puedes llevar un encargo a la vez y, al cumplirlo, se lo entregas a ${recN()}.</p>${activas.length?`<h3>Aceptadas</h3>${muro(activas)}`:""}${rumboTrabajo(pj.nivel)?`<p class="alerta">${esc(rumboTrabajo(pj.nivel))}</p>`:""}<h3>Disponibles</h3>${libres.length?muro(libres):'<p class="nota">No queda trabajo en el tablón por ahora. Vuelve en unos días.</p>'}<div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
  $("modal").classList.add("tablon-m");
  const q=s=>$("modal").querySelectorAll(s);
  q("[data-c]").forEach(b=>b.onclick=()=>{const abrir=b.getAttribute("aria-expanded")!=="true";
@@ -1876,6 +1880,7 @@ const usarMesa=m=>()=>abrirMesa(m,{E,enRed:mjActivo(),abrirModal:(h,c)=>abrirMod
 
 // ---------- arranque ----------
 // ---------- zonas de la fase 2: misiones, historias y objetos (sin IA) ----------
+window.pjMapa=()=>E&&E.mapa;
 window.pjTablon=()=>E&&E.pj?{nivel:E.pj.nivel,vencidos:E.vencidos||[]}:null;
 window.vivo=()=>E&&E.pj?{pj:E.pj,f:fecha(E.min),alteradas:alteradasYa()}:null; // T39: los códices miran tu personaje y la hora (botín, Faro en la noche)
 const cuantos=id=>(E.pj.inventario.find(i=>i.id===id)||{n:0}).n;
@@ -2235,7 +2240,7 @@ function misionesMias(){const M=E.misiones=E.misiones||{activas:{},hechas:[]},yo
   const t=instTotal(I,m);if(M.activas[mid]>t)I.c[yo]=(I.c[yo]||0)+M.activas[mid]-t}
  return M}
 const misionesEstado=()=>{const M=E.misiones;return Object.entries(M.inst).map(([mid,I])=>[mid,I.i,I.de,I.c,(M.plazo||{})[mid],misionLista(MISIONES.find(m=>m.id===mid))?1:0])};
-const encargosEstado=()=>encargosVivos().map(x=>({t:x.titulo,o:x.objetivo,npc:x.npc,p:x.n?`${Math.min(encLleva(x),x.n)}/${x.n}`:""}));
+const encargosEstado=()=>encargosVivos().map(x=>({e:x.entrega,n:x.n,t:x.titulo,o:x.objetivo,npc:x.npc,p:x.n?`${Math.min(encLleva(x),x.n)}/${x.n}`:""}));
 // La de otro no vence en mi copia: decide quien la aceptó. Y no vence si alguien ya tiene lo que piden.
 const misionAguanta=id=>{const I=mjActivo()&&(E.misiones.inst||{})[id];return!!I&&(I.de!==E.multi.jid||Object.values(MJ.rem).some(R=>(R.ms||[]).some(l=>Array.isArray(l)&&l[1]===I.i&&l[5])))};
 function misionesUnir(){const M=misionesMias(),nuevos=[];let cambia=0;
@@ -2532,7 +2537,7 @@ function cbHostIntentar(C,forzar){const q=C.turnoDe;if(!q||q===C.pj||C.ocupado||
   // Cada jugador saca su propio botín, como si peleara solo. Lo único (códices y trofeos de jefe) sale una vez y le toca a uno al azar.
   const unico=it=>!!it.prueba||/^codice_/.test(it.id||"");
   botin=function(m,rnd){const b=b0(m,rnd),mine=b.items.filter(it=>!unico(it));
-   hum.forEach(h=>{const x=b0(m,rnd);rep[h.jid].cobre+=x.cobre;rep[h.jid].items.push(...x.items.filter(it=>!unico(it)))});
+   hum.forEach(h=>{const x=botinPedido(b0(m,rnd),m,loQueFalta(h.inv,(MJ.rem[h.jid]||{}).en),rnd);rep[h.jid].cobre+=x.cobre;rep[h.jid].items.push(...x.items.filter(it=>!unico(it)))});
    b.items.filter(unico).forEach(it=>{const d=Math.random()*n|0;(d?rep[hum[d-1].jid].items:mine).push(it)});
    return{...b,items:mine}};
   if(P.vida<=0)P.vida=Math.max(1,Math.ceil(P.vidaMax*.1))}

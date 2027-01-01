@@ -524,6 +524,10 @@ function botin(m,rnd=Math.random){const S=ESPECIES[m.esp],F=FICHA[m.esp],r=S.ran
  if(m.esp==="grukk"&&!m.vez){out.push({nombre:"Hacha de Grukk",ranura:"arma",tipo:"hacha",rareza:"Poco común",nivel:4,atr:"fue",prueba:"grukk"},{nombre:"Ojo de vidrio",ranura:"cuello",tipo:"amuleto",rareza:"Raro",nivel:4,atr:"per",prueba:"grukk"})}
  else if(m.esp==="grukk"||r==="normal"&&rnd()<.02*(1+BONO_BOTIN))out.push(piezaSuelta(N,rnd)); // el relevo de Grukk no lleva su hacha
  return{items:out,cobre}}
+// quiero (Set de objetos que pide un encargo y aún te faltan): esos caen mucho más a menudo mientras los necesites.
+const BOTIN_PEDIDO={esbirro:.35,normal:.5,elite:.7,jefe:1};
+function botinPedido(b,m,quiero,rnd=Math.random){const F=FICHA[m.esp];if(quiero&&quiero.size)for(const k of["extra",0,1,2]){const q=k==="extra"?F.extra:F.mat[k];
+ if(q&&quiero.has(q[0])&&!b.items.some(i=>i.id===q[0])&&rnd()<BOTIN_PEDIDO[ESPECIES[m.esp].rango])b.items.push(material(m.esp,k))}return b}
 
 // ---------- niveles y muerte (Doc Parte 1) ----------
 const PUNTOS_NIVEL=5; // puntos de atributo que se reparten a mano por nivel (antes 2)
