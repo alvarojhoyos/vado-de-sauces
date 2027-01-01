@@ -7,7 +7,6 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Management;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -62,7 +61,7 @@ class Revisor : Form {
     static string Salida { get { return Path.Combine(Base, "revision"); } }
     static string Laminas { get { return Path.Combine(Salida, "laminas"); } }
 
-    CheckedListBox lista; TextBox registro; Button bTraer, bRevisar, bParar, bInforme; Label limite; ComboBox modelo; CheckBox esperar;
+    CheckedListBox lista; TextBox registro; Button bTraer, bRevisar, bParar, bInforme; Label limite; ComboBox modelo;
     List<Grupo> grupos = new List<Grupo>(); volatile bool parar; Codex codex; Thread trabajo;
 
     [STAThread] static void Main(string[] args) {
@@ -77,19 +76,18 @@ class Revisor : Form {
         bTraer = B("1. Traer el juego actual", 12, 36, 200, (s, e) => EnHilo(Traer));
         var ayuda = new Label { Text = "2. Marca qué revisar (cada lámina es una pregunta a Codex):", Left = 12, Top = 78, Width = 330, Height = 20 };
         lista = new CheckedListBox { Left = 12, Top = 100, Width = 330, Height = 300, CheckOnClick = true };
-        bRevisar = B("3. Revisar lo marcado", 12, 410, 200, (s, e) => { var sel = lista.CheckedIndices.Cast<int>().Select(i => grupos[i]).ToList(); string m = modelo.Text.Trim(); bool es = esperar.Checked; EnHilo(() => Revisar(sel, m, es)); });
+        bRevisar = B("3. Revisar lo marcado", 12, 410, 200, (s, e) => { var sel = lista.CheckedIndices.Cast<int>().Select(i => grupos[i]).ToList(); string m = modelo.Text.Trim(); EnHilo(() => Revisar(sel, m)); });
         bParar = B("Parar", 220, 410, 122, (s, e) => { parar = true; if (codex != null) codex.Cortar(); });
         bInforme = B("Abrir el informe", 12, 446, 200, (s, e) => { var f = Path.Combine(Salida, "informe.html"); if (File.Exists(f)) Process.Start(f); else Decir("Todavía no hay informe."); });
         var lm = new Label { Text = "Modelo:", Left = 12, Top = 488, Width = 60, Height = 22 };
         modelo = new ComboBox { Left = 74, Top = 484, Width = 138, Text = "gpt-6-luna" }; modelo.Items.AddRange(new object[] { "gpt-6-luna", "gpt-6-terra", "gpt-6-sol" });
-        esperar = new CheckBox { Text = "Esperar si el Taller está dibujando", Left = 12, Top = 514, Width = 330, Checked = true };
         limite = new Label { Left = 12, Top = 540, Width = 730, Height = 18 };
         registro = new TextBox { Left = 354, Top = 36, Width = 394, Height = 496, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
-        Controls.AddRange(new Control[] { intro, bTraer, ayuda, lista, bRevisar, bParar, bInforme, lm, modelo, esperar, limite, registro });
+        Controls.AddRange(new Control[] { intro, bTraer, ayuda, lista, bRevisar, bParar, bInforme, lm, modelo, limite, registro });
         Ocupado(false);
         Shown += (s, e) => {
             LeerIndice(); int r = Array.IndexOf(args, "--revisar"); var ids = r >= 0 && r + 1 < args.Length ? args[r + 1].Split(',') : null;
-            if (args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna", true); } });
+            if (args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna"); } });
             else if (grupos.Count == 0) Decir("Empieza por «Traer el juego actual».");
         };
         FormClosing += (s, e) => { parar = true; if (codex != null) codex.Cortar(); };
@@ -195,12 +193,6 @@ class Revisor : Form {
     }
 
     // ---------- preguntar a Codex ----------
-    static bool TallerDibujando() {
-        try { using (var q = new ManagementObjectSearcher("SELECT CommandLine FROM Win32_Process WHERE Name='codex.exe' OR Name='node.exe'")) foreach (ManagementObject o in q.Get()) { var c = o["CommandLine"] as string; if (c != null && c.Contains("codex") && Regex.IsMatch(c, @"(^|[\s""])exec([\s""]|$)")) return true; } }
-        catch { }
-        return false;
-    }
-
     bool HayLimite() {
         var e = codex.Mirar();
         if (e.Error != null || !e.Conectado) { Decir(e.Error ?? "Codex no tiene tu cuenta iniciada. Ábrelo y entra con ChatGPT."); return false; }
@@ -224,7 +216,7 @@ class Revisor : Form {
             "{\"hallazgos\":[{\"n\":número de casilla,\"que\":\"nombre corto de la cosa\",\"gravedad\":\"alta|media|baja\",\"problema\":\"por qué no encaja, una frase\",\"recomendacion\":\"cómo cambiarlo para que se ajuste, una o dos frases\"}]}";
     }
 
-    void Revisar(List<Grupo> sel, string mod, bool espera) {
+    void Revisar(List<Grupo> sel, string mod) {
         if (sel.Count == 0) { Decir("Marca al menos un grupo de la lista."); return; }
         var ruta = Codex.Buscar(Environment.GetEnvironmentVariable("REVISOR_CODEX")); if (ruta == null) { Decir("No encuentro Codex en este equipo."); return; }
         codex = new Codex(ruta);
@@ -242,7 +234,6 @@ class Revisor : Form {
             var png = pantalla ? Foto(clave, clave, PANTALLA_ANCHO, PANTALLA_ALTO, 45000) : Foto(clave, clave, ANCHO, ALTO, g.Id == "mapas" ? 30000 : 20000);
             var huella = Huella(png);
             object antes; if (hecho.TryGetValue(clave, out antes) && (string)((Dic)antes)["huella"] == huella) { Decir(cabeza + ": sin cambios, no gasto."); continue; }
-            if (espera && TallerDibujando()) { Decir("El Taller está dibujando. Espero a que termine…"); while (TallerDibujando()) { if (parar) throw new OperationCanceledException(); Thread.Sleep(15000); } }
             if (nuevos % 5 == 0 && !HayLimite()) break;
             List<object> hallazgos = null;
             for (int intento = 0; intento < 2 && hallazgos == null; intento++) {
