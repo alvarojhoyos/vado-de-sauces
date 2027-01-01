@@ -35,11 +35,11 @@ function fichaCompa(id,q,n,raza,nombre,fijo){const pj=migrarPJ(crearPersonaje({n
 
 // ---------- equipo regalado ----------
 // Cómo quedaría con esa pieza puesta (sin tocar su ficha).
-function conPieza(pj,it){const e={...pj.equipo},r=it.ranura==="anillo"?"anillo1":it.ranura;if(it.dosManos)delete e.secundaria;if(r==="secundaria"&&e.arma&&e.arma.dosManos)delete e.arma;e[r]=it;return{...pj,equipo:e}}
+function conPieza(pj,it){const e={...pj.equipo},r=it.ranura==="anillo"?"anillo1":it.ranura;if(it.dosManos)delete e.secundaria;if(r==="secundaria"&&e.arma&&e.arma.dosManos)delete e.arma;e[r]=it;const con={...pj,equipo:e,inventario:[]};soltarSinReq(con,conReqCumplido(pj).filter(k=>k!==r&&e[k]));return con}
 const fuerzaCompa=pj=>ATR.reduce((s,k)=>s+atrFinal(pj,k),0)+4*ataquePJ(pj,MAGICOS.has(CLASES[pj.clase].ataca)?"hechizo":"arma")
  -8*habilidadesDe(pj).filter(h=>armaFalta(h,{armaEq:(pj.equipo.arma||{tipo:"no"}).tipo,escudoEq:["redondo","cometa"].includes((pj.equipo.secundaria||{}).tipo)})).length;
 // Por qué no se lo pondría ("" = le sirve).
-function rechazaPieza(pj,it){if(armaVetada(pj,it))return"No usa armas ni escudos.";if((it.nivel||1)>pj.nivel)return`Le queda grande: pide nivel ${it.nivel}.`;const q=reqDe(it);if(q&&pj.atr[q.atr]<q.n)return`Pesa demasiado para quien lo llevaría: pide ${q.n} de ${ATR_NOMBRE[q.atr]} y tiene ${pj.atr[q.atr]}.`;
+function rechazaPieza(pj,it){if(armaVetada(pj,it))return"No usa armas ni escudos.";if((it.nivel||1)>pj.nivel)return`Le queda grande: pide nivel ${it.nivel}.`;const q=reqDe(it);if(q&&faltaReq(pj,it))return`Pesa demasiado para quien lo llevaría: pide ${q.n} de ${ATR_NOMBRE[q.atr]} y tiene ${Math.floor(atrParaPieza(pj,it,q.atr)+1e-9)}.`;
  return fuerzaCompa(conPieza(pj,it))>fuerzaCompa(pj)+.01?"":"Lo que lleva ahora le va mejor."}
 // Se pone cada regalo mientras le sirva más que lo suyo; el resto lo guarda.
 const vestirCompa=(pj,regalos)=>Object.values(regalos||{}).filter(Boolean).reduce((p,it)=>rechazaPieza(p,it)?p:conPieza(p,it),pj);

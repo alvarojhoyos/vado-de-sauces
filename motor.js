@@ -46,7 +46,17 @@ const BOLSA_MAX=35; // espacios; los objetos iguales se apilan en uno
 const REQ_TIPO={malla:["fue",12],cometa:["fue",12],redondo:["fue",10]};
 const PESO_TIPO={espada:3,hacha:4,maza:5,lanza:4,arco:2,baculo:3,daga:1,no:0,tela:2,cuero:5,malla:12,redondo:3,cometa:5,casco:2,guantes:1,botas:1.5,amuleto:.3,anillo:.1};
 function reqDe(it){const r=it&&!it.inicial&&REQ_TIPO[it.tipo];return r?{atr:r[0],n:r[1]+Math.floor(((it.nivel||1)-1)*.75)}:null}
-const faltaReq=(pj,it)=>{const q=reqDe(it);return q&&pj.atr[q.atr]<q.n?`Necesitas ${q.n} de ${ATR_NOMBRE[q.atr]} para llevarlo (tienes ${pj.atr[q.atr]}).`:""};
+// Para el requisito cuenta el total del momento: el atributo más lo que suma lo que llevas puesto (atrFinal, combate.js), sin contar la propia pieza ni el plato que hayas comido.
+const atrSin=(pj,k,sin)=>{const e={...pj.equipo};sin.forEach(r=>delete e[r]);return atrFinal({...pj,equipo:e,guiso:null},k)};
+// Lo que tendrías para ponerte esa pieza: sin lo que saldría al hacerlo.
+function atrParaPieza(pj,it,k){const r=it.ranura==="anillo"?(!pj.equipo.anillo1?"anillo1":!pj.equipo.anillo2?"anillo2":"anillo1"):it.ranura,sin=[r];
+ if(it.dosManos)sin.push("secundaria");if(r==="secundaria"&&pj.equipo.arma&&pj.equipo.arma.dosManos)sin.push("arma");return atrSin(pj,k,sin)}
+const faltaReq=(pj,it)=>{const q=reqDe(it);if(!q)return"";const v=atrParaPieza(pj,it,q.atr);return v+1e-9<q.n?`Necesitas ${q.n} de ${ATR_NOMBRE[q.atr]} para llevarlo (con lo que llevas puesto tienes ${Math.floor(v+1e-9)}).`:""};
+// Ranuras cuyo requisito se cumple ahora mismo.
+const cumpleReq=(pj,r)=>{const q=reqDe(pj.equipo[r]);return!q||atrSin(pj,q.atr,[r])+1e-9>=q.n};
+const conReqCumplido=pj=>Object.keys(pj.equipo).filter(r=>reqDe(pj.equipo[r])&&cumpleReq(pj,r));
+// Tras cambiar el equipo: lo que se cumplía antes («antes» = conReqCumplido) y ya no, vuelve a la bolsa, aunque esté llena: no se pierde nada. Lo que ya llevabas sin cumplirlo (partidas viejas) se queda.
+function soltarSinReq(pj,antes,sueltas=[]){let cambia=true;while(cambia){cambia=false;for(const r of antes){const it=pj.equipo[r];if(it&&!cumpleReq(pj,r)){pj.inventario.push(it);delete pj.equipo[r];sueltas.push(it.nombre);cambia=true}}}return sueltas}
 const pesoUni=it=>it.peso!==undefined?it.peso:it.ranura?(PESO_TIPO[it.tipo]!==undefined?PESO_TIPO[it.tipo]:2):it.material?.8:.4;
 function cargaDe(pj){let t=0;pj.inventario.forEach(i=>t+=pesoUni(i)*(i.n||1));Object.values(pj.equipo).forEach(i=>t+=pesoUni(i));return Math.round(t*10)/10}
 const capacidad=pj=>Math.round(30+3*pj.atr.fue);
@@ -128,22 +138,22 @@ function aBolsa(pj,it){if(it.unica)(pj.unicas=pj.unicas||{})[it.unica]=1; // ya 
  if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1; // lo que ya has tenido en las manos: la forja solo repite estilos conocidos
  const ig=it.id&&it.kg===undefined&&pj.inventario.find(i=>i.id===it.id&&i.kg===undefined);if(ig){ig.n+=it.n||1;return true}if(pj.inventario.length>=BOLSA_MAX)return false;pj.inventario.push(it);return true}
 // Devuelve un texto de error o null si se pudo.
-function quitar(pj,r){const it=pj.equipo[r];if(!it)return null;if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];return null}
+function quitar(pj,r,sueltas){const it=pj.equipo[r];if(!it)return null;const antes=conReqCumplido(pj);if(!aBolsa(pj,it))return"La bolsa está llena.";delete pj.equipo[r];soltarSinReq(pj,antes,sueltas);return null}
 // Talento «Mano Zurda»: una segunda arma de una mano en la mano secundaria (pieza de ranura "arma" guardada en equipo.secundaria).
 const ARMAS_ZURDA=["espada","hacha","maza","daga"];
 const puedeZurda=(pj,it)=>!!it&&pj.talento==="Mano Zurda"&&it.ranura==="arma"&&ARMAS_ZURDA.includes(it.tipo)&&!esDosManos(it)&&!!pj.equipo.arma&&ARMAS_ZURDA.includes(pj.equipo.arma.tipo)&&!esDosManos(pj.equipo.arma);
-function equiparZurda(pj,idx){const it=pj.inventario[idx];if(!puedeZurda(pj,it))return"Necesitas un arma de una mano en cada mano.";if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
- pj.inventario.splice(idx,1);if(pj.equipo.secundaria)pj.inventario.push(pj.equipo.secundaria);pj.equipo.secundaria=it;return null}
+function equiparZurda(pj,idx,sueltas){const it=pj.inventario[idx];if(!puedeZurda(pj,it))return"Necesitas un arma de una mano en cada mano.";if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
+ const antes=conReqCumplido(pj).filter(r=>r!=="secundaria");pj.inventario.splice(idx,1);if(pj.equipo.secundaria)pj.inventario.push(pj.equipo.secundaria);pj.equipo.secundaria=it;soltarSinReq(pj,antes,sueltas);return null}
 // El monje pelea con las manos desnudas: no puede llevar armas ni escudo (las vendas de tipo "no" son sus puños).
 const armaVetada=(pj,it)=>pj.clase==="monje"&&!!it&&(it.ranura==="arma"&&it.tipo!=="no"||it.ranura==="secundaria");
-function equipar(pj,idx){const it=pj.inventario[idx];if(!it||!it.ranura)return"Eso no se puede equipar.";
+function equipar(pj,idx,sueltas){const it=pj.inventario[idx];if(!it||!it.ranura)return"Eso no se puede equipar.";
  if(armaVetada(pj,it))return"Los monjes pelean con las manos desnudas: no pueden usar armas ni escudos.";
  if(it.nivel>pj.nivel)return`Necesitas nivel ${it.nivel}.`;
  {const f=faltaReq(pj,it);if(f)return f}
  let r=it.ranura==="anillo"?(!pj.equipo.anillo1?"anillo1":!pj.equipo.anillo2?"anillo2":"anillo1"):it.ranura;
  const salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&pj.equipo.arma&&pj.equipo.arma.dosManos)salen.push("arma");
  const ocupan=salen.filter(k=>pj.equipo[k]).length;if(pj.inventario.length-1+ocupan>BOLSA_MAX)return"No cabe lo que te quitarías.";
- pj.inventario.splice(idx,1);salen.forEach(k=>{if(pj.equipo[k]){pj.inventario.push(pj.equipo[k]);delete pj.equipo[k]}});pj.equipo[r]=it;return null}
+ const antes=conReqCumplido(pj).filter(k=>!salen.includes(k));pj.inventario.splice(idx,1);salen.forEach(k=>{if(pj.equipo[k]){pj.inventario.push(pj.equipo[k]);delete pj.equipo[k]}});pj.equipo[r]=it;soltarSinReq(pj,antes,sueltas);return null}
 // Aspecto visible según lo que lleva puesto.
 function aspectoPJ(pj){const e=pj.equipo,sec=e.secundaria;return vestir({...pj.aspecto,armadura:e.cuerpo?e.cuerpo.tipo:"tela",arma:e.arma?e.arma.tipo:"nada",escudo:sec&&["redondo","cometa"].includes(sec.tipo)?sec.tipo:"no",...aspectoPrendas(e,pj.sinCasco)})}
 
