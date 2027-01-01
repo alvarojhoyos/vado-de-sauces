@@ -175,58 +175,129 @@ class Revisor : Form {
         return true;
     }
 
-    static string Huella(string f) { using (var s = SHA1.Create()) return Convert.ToBase64String(s.ComputeHash(File.ReadAllBytes(f))); }
+    // Cada cosa se recuerda por su dibujo (la casilla sin número ni nombre): solo se pregunta por lo nuevo o cambiado.
+    static Rectangle Celda(int i, int c, int f) { int w = ANCHO / c, h = ALTO / f; return new Rectangle(i % c * w, i / c * h, w, h); }
+    static string HuellaCelda(Bitmap b, int i, int c, int f) {
+        var r = Celda(i, c, f); var m = new MemoryStream();
+        for (int y = r.Y + 30; y < r.Bottom - 3; y++) for (int x = r.X + 3; x < r.Right - 3; x++) { var p = b.GetPixel(x, y); m.WriteByte(p.R); m.WriteByte(p.G); m.WriteByte(p.B); }
+        using (var s = SHA1.Create()) return Convert.ToBase64String(s.ComputeHash(m.ToArray()));
+    }
+    static Bitmap Leida(string f) { using (var m = new MemoryStream(File.ReadAllBytes(f))) using (var b = new Bitmap(m)) return new Bitmap(b); }
+    static object[] Lista(object o) { return ((System.Collections.IEnumerable)o).Cast<object>().ToArray(); }
+
+    /// Huellas de las casillas de una lámina ya revisada (las de antes de este programa no las traen guardadas).
+    static string[] Huellas(string clave, Dic d) {
+        object h; if (d.TryGetValue("huellas", out h)) return Lista(h).Cast<string>().ToArray();
+        var nombres = Lista(d["nombres"]);
+        if ((string)d["grupo"] == "pantallas") return nombres.Select(n => "pantalla:" + n).ToArray();
+        var f = Path.Combine(Laminas, clave + ".png"); if (!File.Exists(f)) return null;
+        using (var b = Leida(f)) return Enumerable.Range(0, nombres.Length).Select(i => HuellaCelda(b, i, Convert.ToInt32(d["c"]), Convert.ToInt32(d["f"]))).ToArray();
+    }
 
     static string Pedido(Grupo g, int primero, int cuantos) {
         var t = "Eres el director de arte de «Los Sauces de Eredia», un RPG de fantasía medieval en pixel art. " +
             "La PRIMERA imagen es la referencia aprobada: así se ve el juego (contorno oscuro, volumen con varios tonos, luz desde arriba a la izquierda, colores cálidos y detalle fino). " +
             "La SEGUNDA imagen es lo que debes revisar. No uses la terminal ni herramientas: solo mira. " +
             "Señala únicamente lo que de verdad NO parece del mismo juego que la referencia: otro estilo, otro nivel de detalle, píxeles de otro tamaño, formas planas o geométricas hechas por programa, contorno o luz distintos, colores fuera de la paleta, errores visibles (recortes, fondos que no se quitaron, huecos). " +
-            "No señales gustos menores. Si todo encaja, devuelve la lista vacía. ";
+            "No señales gustos menores. Tener mucho detalle NUNCA es un defecto: el nivel que se quiere en todo el juego es el de la mesa de alquimia de la referencia (abajo a la derecha). " +
+            "No recomiendes simplificar, quitar detalle ni agrandar los píxeles; si algo tiene menos detalle que la referencia, recomienda subirlo. Si todo encaja, devuelve la lista vacía. ";
         if (g.Id == "pantallas") t += "Es una pantalla completa del juego («" + g.Nombres[primero] + "»). Revisa interfaz, fondos y objetos; en \"n\" pon siempre " + (primero + 1) + " y en \"que\" di qué parte es. Las pantallas cortadas por el borde de la foto no son un error. ";
         else t += "Es una lámina de «" + g.Titulo + "»: cada casilla tiene su número arriba a la izquierda (del " + (primero + 1) + " al " + (primero + cuantos) + "). El fondo verde grisáceo, los números y los nombres son de la lámina, no del juego: no los juzgues. Las cosas pueden verse ampliadas: eso no es un error. ";
         return t + "Escribe en español sencillo, para alguien que no programa. Contesta SOLO con JSON, sin nada más: " +
             "{\"hallazgos\":[{\"n\":número de casilla,\"que\":\"nombre corto de la cosa\",\"gravedad\":\"alta|media|baja\",\"problema\":\"por qué no encaja, una frase\",\"recomendacion\":\"cómo cambiarlo para que se ajuste, una o dos frases\"}]}";
     }
 
+    class Cosa { public string Nombre, Huella; public Bitmap Dibujo; public int Lamina; }
+
     void Revisar(List<Grupo> sel, string mod) {
         if (sel.Count == 0) { Decir("Marca al menos un grupo de la lista."); return; }
         var ruta = Codex.Buscar(Environment.GetEnvironmentVariable("REVISOR_CODEX")); if (ruta == null) { Decir("No encuentro Codex en este equipo."); return; }
         codex = new Codex(ruta);
-        Directory.CreateDirectory(Laminas); Directory.CreateDirectory(Path.Combine(Salida, "registro"));
+        var todo = Path.Combine(Laminas, "_todo"); Directory.CreateDirectory(todo); Directory.CreateDirectory(Path.Combine(Salida, "registro"));
         File.Copy(Path.Combine(Base, "captura.js"), Path.Combine(Juego, "revisor-captura.js"), true);
         var hechoF = Path.Combine(Salida, "resultados.json");
         var hecho = File.Exists(hechoF) ? (Dic)Codex.J.DeserializeObject(File.ReadAllText(hechoF, Encoding.UTF8)) : new Dic();
-        // fuera las láminas que ya no existen (el juego ahora tiene menos cosas en ese grupo)
-        foreach (var k in hecho.Keys.ToList()) { var d = (Dic)hecho[k]; var g = sel.FirstOrDefault(x => x.Id == (string)d["grupo"]); if (g != null && Convert.ToInt32(d["lamina"]) >= g.Laminas) hecho.Remove(k); }
+        var vistoF = Path.Combine(Salida, "vistos.json"); var vistos = new HashSet<string>();
+        if (File.Exists(vistoF)) foreach (var v in Lista(Codex.J.DeserializeObject(File.ReadAllText(vistoF, Encoding.UTF8)))) vistos.Add((string)v);
+        // lo revisado antes: se apunta para no volver a gastar en ello
+        var viejas = new Dictionary<string, string[]>();
+        foreach (var k in hecho) { var d = (Dic)k.Value; var h = Huellas(k.Key, d); if (h == null) continue; viejas[k.Key] = h; foreach (var x in h) vistos.Add((string)d["grupo"] + ":" + x); }
+        Action guardar = () => { File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false)); File.WriteAllText(vistoF, Codex.J.Serialize(vistos.ToArray()), new UTF8Encoding(false)); };
+        guardar();
         if (!HayLimite()) return;
+        var sello = DateTime.Now.ToString("MMddHHmmss"); int nuevos = 0;
         using (var nav = new Navegador()) {
         var referencia = Foto(nav, "referencia.0", "referencia", ANCHO, ALTO);
-        int total = sel.Sum(g => g.Laminas), n = 0, nuevos = 0;
-        foreach (var g in sel) for (int l = 0; l < g.Laminas; l++) {
-            if (parar) throw new OperationCanceledException();
-            n++; string clave = g.Id + "." + l, cabeza = "[" + n + "/" + total + "] " + g.Titulo + " " + (l + 1);
-            bool pantalla = g.Id == "pantallas"; int primero = l * g.C * g.F, cuantos = Math.Min(g.C * g.F, g.Nombres.Length - primero);
-            var png = pantalla ? Foto(nav, clave, clave, PANTALLA_ANCHO, PANTALLA_ALTO) : Foto(nav, clave, clave, ANCHO, ALTO);
-            var huella = Huella(png);
-            object antes; if (hecho.TryGetValue(clave, out antes) && (string)((Dic)antes)["huella"] == huella) { Decir(cabeza + ": sin cambios, no gasto."); continue; }
-            if (nuevos % 5 == 0 && !HayLimite()) break;
-            List<object> hallazgos = null;
-            for (int intento = 0; intento < 2 && hallazgos == null; intento++) {
-                var r = codex.Opinar(Pedido(g, primero, cuantos), new List<string> { referencia, png }, mod, Path.Combine(Path.GetTempPath(), "revisor-codex"), Path.Combine(Salida, "registro", clave + ".txt"));
-                hallazgos = Leer(r);
+        foreach (var g in sel) {
+            bool pantalla = g.Id == "pantallas"; int porLamina = g.C * g.F;
+            Decir(g.Titulo + ": buscando lo nuevo o cambiado (esto no gasta)…");
+            var pendientes = new List<Cosa>(); var ahora = new HashSet<string>();
+            for (int l = 0; l < g.Laminas; l++) {
+                if (parar) throw new OperationCanceledException();
+                if (pantalla) {
+                    if (!vistos.Contains(g.Id + ":pantalla:" + g.Nombres[l])) pendientes.Add(new Cosa { Nombre = g.Nombres[l], Huella = "pantalla:" + g.Nombres[l], Lamina = l });
+                    continue;
+                }
+                var png = Foto(nav, g.Id + "." + l, "_todo\\".Replace('\\', Path.DirectorySeparatorChar) + g.Id + "." + l, ANCHO, ALTO);
+                using (var b = Leida(png)) for (int i = 0; i < porLamina && l * porLamina + i < g.Nombres.Length; i++) {
+                    var h = HuellaCelda(b, i, g.C, g.F); bool repetida = !ahora.Add(h);
+                    if (repetida || vistos.Contains(g.Id + ":" + h)) continue;
+                    pendientes.Add(new Cosa { Nombre = g.Nombres[l * porLamina + i], Huella = h, Dibujo = b.Clone(Celda(i, g.C, g.F), b.PixelFormat) });
+                }
             }
-            nuevos++;
-            if (hallazgos == null) { Decir(cabeza + ": Codex contestó raro, la salto."); continue; }
-            hecho[clave] = new Dic { { "huella", huella }, { "grupo", g.Id }, { "titulo", g.Titulo }, { "lamina", l }, { "c", g.C }, { "f", g.F }, { "nombres", g.Nombres.Skip(primero).Take(cuantos).ToArray() }, { "hallazgos", hallazgos.ToArray() } };
-            File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false));
-            Ui(informe.Cargar);
-            Decir(cabeza + ": " + (hallazgos.Count == 0 ? "todo encaja." : hallazgos.Count + " para mirar."));
+            // fuera lo que se dijo de dibujos que ya no existen o que cambiaron
+            if (!pantalla) foreach (var k in viejas.Keys.ToList()) {
+                var d = (Dic)hecho[k]; if ((string)d["grupo"] != g.Id) continue;
+                int c = Convert.ToInt32(d["c"]), f = Convert.ToInt32(d["f"]), lam = Convert.ToInt32(d["lamina"]); var h = viejas[k];
+                d["hallazgos"] = Lista(d["hallazgos"]).OfType<Dic>().Where(x => { int num; if (!int.TryParse(Convert.ToString(x["n"]), out num)) return false; int i = num - 1 - lam * c * f; return i >= 0 && i < h.Length && ahora.Contains(h[i]); }).ToArray();
+                d["huellas"] = h;
+            }
+            guardar(); Ui(informe.Cargar);
+            if (pendientes.Count == 0) { Decir(g.Titulo + ": nada nuevo, no gasto."); continue; }
+            int total = (pendientes.Count + porLamina - 1) / porLamina;
+            Decir(g.Titulo + ": " + pendientes.Count + " nuevas o cambiadas, " + total + " láminas.");
+            for (int n = 0; n < total; n++) {
+                if (parar) throw new OperationCanceledException();
+                var grupo = pendientes.Skip(n * porLamina).Take(porLamina).ToList();
+                var clave = g.Id + "." + sello + "." + n; var cabeza = "[" + (n + 1) + "/" + total + "] " + g.Titulo;
+                int lamina = pantalla ? grupo[0].Lamina : 0, primero = pantalla ? lamina : 0;
+                string png = pantalla ? Foto(nav, g.Id + "." + lamina, clave, PANTALLA_ANCHO, PANTALLA_ALTO) : Montar(grupo, g.C, g.F, clave);
+                if (nuevos % 5 == 0 && !HayLimite()) return;
+                var nombres = grupo.Select(x => x.Nombre).ToArray();
+                List<object> hallazgos = null;
+                for (int intento = 0; intento < 2 && hallazgos == null; intento++) {
+                    var r = codex.Opinar(Pedido(g, primero, grupo.Count), new List<string> { referencia, png }, mod, Path.Combine(Path.GetTempPath(), "revisor-codex"), Path.Combine(Salida, "registro", clave + ".txt"));
+                    hallazgos = Leer(r);
+                }
+                nuevos++;
+                if (hallazgos == null) { Decir(cabeza + ": Codex contestó raro, la salto."); continue; }
+                hecho[clave] = new Dic { { "grupo", g.Id }, { "titulo", g.Titulo }, { "lamina", lamina }, { "c", g.C }, { "f", g.F }, { "nombres", nombres }, { "huellas", grupo.Select(x => x.Huella).ToArray() }, { "hallazgos", hallazgos.ToArray() } };
+                foreach (var x in grupo) vistos.Add(g.Id + ":" + x.Huella);
+                guardar(); Ui(informe.Cargar);
+                Decir(cabeza + ": " + (hallazgos.Count == 0 ? "todo encaja." : hallazgos.Count + " para mirar."));
+            }
         }
         }
-        File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false));
-        Ui(informe.Cargar); HayLimite();
+        HayLimite();
         Decir("Terminado. Mira la pestaña «Informe».");
+    }
+
+    /// Lámina nueva solo con lo que hay que preguntar, numerada desde 1.
+    static string Montar(List<Cosa> cosas, int c, int f, string clave) {
+        var fin = Path.Combine(Laminas, clave + ".png");
+        using (var b = new Bitmap(ANCHO, ALTO)) {
+            using (var g = Graphics.FromImage(b)) using (var fondo = new SolidBrush(Color.FromArgb(0x5b, 0x61, 0x50))) using (var grande = new Font("Arial", 14, FontStyle.Bold)) using (var chica = new Font("Arial", 10)) {
+                g.Clear(fondo.Color);
+                for (int i = 0; i < cosas.Count; i++) {
+                    var r = Celda(i, c, f);
+                    g.DrawImage(cosas[i].Dibujo, r, new Rectangle(0, 0, r.Width, r.Height), GraphicsUnit.Pixel);
+                    g.FillRectangle(fondo, r.X + 3, r.Y + 3, r.Width - 6, 27);
+                    g.DrawString((i + 1) + "   " + cosas[i].Nombre, cosas[i].Nombre.Length * 8 < r.Width - 60 ? grande : chica, Brushes.White, r.X + 5, r.Y + 5);
+                }
+            }
+            b.Save(fin, System.Drawing.Imaging.ImageFormat.Png);
+        }
+        return fin;
     }
 
     static List<object> Leer(string r) {

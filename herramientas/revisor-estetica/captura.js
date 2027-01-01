@@ -35,7 +35,7 @@ const G={
  pantallas:{titulo:"Pantallas y menús",c:1,f:1,ids:()=>["titulo","en el mapa","inventario","habilidades","combate","tienda"],ver:null}
 };
 // lámina de estilo aprobado (tanda 1 y lo básico del mapa): va con cada pregunta para comparar
-const REF=[["objetos","arbol"],["objetos","pozo"],["objetos","barril"],["casas",0],["vecinos","lia"],["vecinos","hagen"],["vecinos","remedios"],["retratos","retrato_hagen_34_neutral"],["criaturas","lobo"],["criaturas","jabali"],["suelos","pasto"],["objetos","carro"]];
+const REF=[["objetos","arbol"],["objetos","pozo"],["objetos","barril"],["casas",0],["vecinos","lia"],["vecinos","hagen"],["vecinos","remedios"],["retratos","retrato_hagen_34_neutral"],["criaturas","lobo"],["criaturas","jabali"],["suelos","pasto"],["objetos","mesa_alquimia"]];
 if(grupo==="referencia"){
  const cv=document.createElement("canvas");cv.width=ANCHO;cv.height=ALTO;cv.style.cssText="position:fixed;left:0;top:0;z-index:2147483647";const x=cv.getContext("2d");x.fillStyle="#5b6150";x.fillRect(0,0,ANCHO,ALTO);
  for(let i=0;i<REF.length;i++){const[gr,k]=REF[i],img=await G[gr].ver(typeof k==="number"?G[gr].ids()[k]:k);if(!img)continue;const W=ANCHO/4,H=ALTO/3;let e=Math.min((W-16)/img.width,(H-16)/img.height);if(e>1)e=Math.floor(e);x.imageSmoothingEnabled=e<1;x.drawImage(img,(i%4)*W+(W-img.width*e)/2,(i/4|0)*H+(H-img.height*e)/2,img.width*e,img.height*e)}
