@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 const [anterior, nuevo] = process.argv.slice(2), espera = ms => new Promise(r => setTimeout(r, ms)), errores = [];
+const DISCO = 90000;
 const exige = (ok, que) => { if (!ok) throw new Error("FALLA: " + que); console.log("bien:", que); };
 const datos = join(process.env.LOCALAPPDATA, "io.github.alvarojhoyos.vadodesauces"), puertoTxt = join(datos, "EBWebView", "DevToolsActivePort");
 const cerrar = () => { try { execFileSync("taskkill", ["/F", "/T", "/IM", "vado-de-sauces.exe"]); } catch { /* ya cerrado */ } };
@@ -38,18 +39,19 @@ try {
   const antes = await leer(p), borra = await p.evaluate(() => !localStorage.getItem("vado_epoca"));
   exige(antes.claves.length > 0, "hay una partida creada con la versión anterior (" + antes.pj.nombre + ")");
   await p.evaluate(() => localStorage.setItem("vado_opciones", JSON.stringify({ mando: "tap" })));
-  // WebView2 tarda en pasar localStorage al disco: se espera y se recarga antes de cerrar.
-  await espera(8000); await p.reload(); await p.waitForSelector("#ttCont"); await espera(2000); cerrar(); await espera(3000);
+  // WebView2 puede tardar más de un minuto en pasar al disco lo escrito después del primer guardado: se espera antes de cerrar de golpe.
+  await espera(DISCO); cerrar(); await espera(3000);
   copyFileSync(nuevo, juego); errores.length = 0;
   p = await abrir(juego);
   console.log("nueva:", await p.textContent("#ttVer"));
   let esperada = antes;
   if (borra) {
     exige((await leer(p)).claves.length === 0, "las partidas de la versión anterior se han borrado");
-    exige(await p.evaluate(() => JSON.parse(localStorage.getItem("vado_opciones") || "{}").mando === "tap"), "los ajustes se conservan");
+    const opciones = await p.evaluate(() => localStorage.getItem("vado_opciones"));
+    exige(JSON.parse(opciones || "{}").mando === "tap", "los ajustes se conservan " + opciones);
     await crear(p, "Nora");
     esperada = await leer(p);
-    await espera(2000); cerrar(); await espera(3000);
+    await espera(DISCO); cerrar(); await espera(3000);
     p = await abrir(juego);
   }
   const despues = await leer(p);
