@@ -189,7 +189,7 @@ function moverNPCs(dt){
   else if(r.tarde&&E.mapa===r.tarde.mapa){
    if(!e&&d==="tarde"){const s=(mapa.salidas||[])[0],x=s?s.x:r.tarde.pos[0],y=s?s.y-1:r.tarde.pos[1];if(libre(x,y))ents.push(npcNuevo(id,x,y,"arriba"))}
    else if(e&&!e.visita&&d!=="tarde"&&!(hablando&&hablando===id))ents=ents.filter(z=>z!==e)}}
- for(const e of ents.slice()){if(e.ajeno||e.visita)continue;if(e.tipo==="npc"&&acompana(e.id)){if(!e.mov&&!(hablando&&hablando===e.id))seguirNPC(e);continue}
+ for(const e of ents.slice()){if(e.ajeno||e.visita||e.reunion)continue;if(e.irse){irseDelRito(e);continue}if(e.tipo==="npc"&&acompana(e.id)){if(!e.mov&&!(hablando&&hablando===e.id))seguirNPC(e);continue}
   const r=e.tipo==="npc"&&RUTINAS[e.id];if(!r||e.mov||(hablando&&hablando===e.id))continue;
   e.ruta=e.ruta||[];
   const fuera=E.mapa===r.mapa,d=dondeNPC(e.id);let meta=null,salir=false;
@@ -224,6 +224,7 @@ function crearEntidades(){
   [...grupoIds(),E.escolta&&E.escolta.id].filter(id=>id&&NPCS[id]).forEach(id=>{const t=casillaCercaDelJugador(null)||[jugador.x,jugador.y+1];const c=npcNuevo(id,t[0],t[1],"abajo");c.sol=0;ents.push(c)});
  ponerAmbulantes();
  poblar();
+ if(antesDelRito()&&E.mapa===ALDEA.sauce.mapa)reunirPueblo();
 }
 // Comerciantes ambulantes (ambulantes.js): aparecen o se van según el día y la hora.
 function ponerAmbulantes(){const l=window.ambulantesEn?ambulantesEn(E.mapa,mapa,fecha(E.min)):[];
@@ -559,10 +560,10 @@ function dibujar(){
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}pintaFino(ctx,img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
-  else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
+  else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):e.tipo==="vecino"?e.a:NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
+   lista.push({y:y/T,z:1,d:()=>{if(e.recibe)luzDon(x+16-cam.x,y+14-cam.y,e.recibe);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
  {const sc=antesDelRito()&&sauceAqui(),pu=sc?{x:sc.x,y:sc.y-3}:E.guia&&E.mapa===ALDEA.centro&&mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
@@ -586,6 +587,7 @@ function dibujar(){
   for(let i=0;i<4;i++){const t=(reloj*.6+i/4+o.x*.37)%1,k=Math.round(Math.sin(t*Math.PI)*4),x=Math.round(bx-15+(i*11+o.y*5)%30),y=Math.round(by+12-t*30);ctx.fillStyle="#f2fdff";ctx.fillRect(x-k,y,k*2+1,1);ctx.fillRect(x,y-k,1,k*2+1)}});
  // fuego animado
  mapa.dibujables.forEach(({o,a})=>{if(!a.fuego)return;const x=o.x*T+a.ox+a.fuego[0]-cam.x,y=o.y*T+a.oy+a.fuego[1]-cam.y;for(let i=0;i<6;i++){const h=4+((reloj*12+i*3)%6);ctx.fillStyle=i%2?"#f6b04a":"#e0602a";ctx.fillRect(x-9+i*3,y-h,2,h)}});
+ if(window.pintaSubidaNivel)pintaSubidaNivel(ctx,E.pj,reloj,jx+16-cam.x,jy+30-cam.y,!bloqueo&&!TITULO&&!document.querySelector(".cine"));
 }
 let pausaHasta=0,quieto=0,giro=0,andando=false,toque=null;const T_GIRO=.16; // lo que hay que mantener una dirección nueva para que, además de girar, camine
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
@@ -605,7 +607,7 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
     if(reloj>=giro){andando=true;intentarPaso(d)}else if(!h)giro=0}
    else if(andando=false,giro=0,ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
   ents.forEach(e=>{if(e.tipo==="npc"&&e.mov&&!e.ajeno){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
-  moverMonstruos(reloj<pausaHasta||!$("aviso").hidden?0:dt);moverNPCs(reloj<pausaHasta||!$("aviso").hidden?0:dt);
+  moverMonstruos(reloj<pausaHasta||!$("aviso").hidden?0:dt);moverNPCs(reloj<pausaHasta||!$("aviso").hidden?0:dt);if(window.animales)animales(reloj<pausaHasta||!$("aviso").hidden?0:dt,{mapa,jugador,ents,solidosDe,id:E.mapa});
  }
  if(E&&mapa&&relojCorre()){quieto+=dt*RITMO_RELOJ;if(quieto>=1){pasar(quieto);quieto=0}}
  dibujar()}
@@ -1932,7 +1934,7 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  $("ok").onclick=cerrarModal}
 // Botones de cada NPC según su oficio, que sale de la ficha de su aldea: recepción del gremio, posada, comida, tiendas y mesas.
 function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entries(o||{}).filter(([,x])=>x.npc===id).map(f);return[
- ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2>${lienzoEscena(340)}<p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones;escenaTarjeta(id,{...paraEscena(),pj:E.pj,fecha:`${fecha(E.min).dia} de ${fecha(E.min).mes}`})}]]:[]),
+ ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2>${lienzoEscena(TARJETA_ALTO)}<p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones;escenaTarjeta(id,{...paraEscena(),pj:E.pj,fecha:`${fecha(E.min).dia} de ${fecha(E.min).mes}`})}]]:[]),
  ...(id==="ysolde"&&histMundo("ysolde_remedio")?[["Pedir el remedio de la Llama (gratis)",remedioYsolde]]:[]),
  ...(A.posada.npc===id&&!(A.id===E.aldea&&miCasa())?[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]]:[]),
  ...(A.comida===id?[["Comer un guiso (3 c)",comer]]:[]),
@@ -2007,7 +2009,7 @@ let sucesoAbierto="",sucT=0,sucS=null;
 const sucesoPend=o=>{const s=sucesoPor(o.usar);if(!s)return false;if(Date.now()-sucT>1000){sucT=Date.now();sucS=histEstado()}return!!sucS&&(sucesoToca(s,sucS)||sucesoAjeno(s,sucS))};
 const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
 function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
- if(sucesoAjeno(s,S)){histViv()[id]=1;const x=s.op.find(o=>H.flags[o[1].flag])||s.op[0];(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
+ if(sucesoAjeno(s,S)){histViv()[id]=1;let x=s.op.find((o,i)=>H.flags[id+"_op"+i])||s.op.find(o=>H.flags[o[1].flag])||s.op[0];{const a=x[1].azar;if(a&&H.flags[a.gana[0].flag])x=[x[0],...a.gana]}(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:alegra(x[1])});return}
  if(H.flags[id])return leer([sucesoYa(s,S)]);
  if(!sucesoToca(s,S))return leer([s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto)]);
@@ -2017,7 +2019,9 @@ function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;suc
  $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
  $("modal").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(histH().flags[id]||histH().flags[id+"_pasa"]){cerrarModal();return abrirSuceso(s,o)} // otro se adelantó, o se acabó el plazo
  
-  const[t,ef,que]=op[+b.dataset.n],out={lineas:[]};dejarVerde("f:"+id);H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histDecidir("",ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
+  let[t,ef,que]=op[+b.dataset.n];const out={lineas:[]};
+  if(ef.azar){H.flags[id+"_op"+s.op.indexOf(op[+b.dataset.n])]=1;if(Math.random()*100<ef.azar.p(E.pj))[ef,que]=ef.azar.gana} // el jugador elige qué hace; si sale o no, el motor
+  dejarVerde("f:"+id);H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histDecidir("",ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
   pasar(TIEMPO.charla);out.lineas.forEach(([x])=>registrar(x));guardar();actualizarHUD();actualizarPanel();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
   $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})};escenaSuceso(s,paraEscena(),ef.combate?{combate:ef.combate}:{bien:alegra(ef)})})}
@@ -2136,15 +2140,41 @@ window.empezarPartida=function(pj,camino){usarAldea(aldeaNueva());camino=camino&
 const antesDelRito=()=>!!(E&&E.antesDelRito),RITO_PRIMERO="Primero, el rito: te esperan bajo el sauce.";
 const miAspecto=()=>antesDelRito()?vestir({...E.pj.aspecto,clase:"ninguna"}):aspectoPJ(E.pj);
 const sauceAqui=()=>E.mapa===ALDEA.sauce.mapa&&mapa.objs.find(o=>o.tipo==="sauce");
+// El pueblo espera el rito junto al sauce: los jóvenes que reciben don delante (con su luz), quien oficia a su lado y los vecinos
+// detrás y a los lados. La columna del tronco queda libre para quien llega. Nadie estorba el paso (sol:0) y tras el rito cada uno se va.
+const jovenesDelRito=()=>Object.keys(NPCS).filter(id=>esDelRito(id)&&aldeaDeNpc(id)===ALDEA.id);
+const VECINOS=[["masculino","humano","verde","castano","tela"],["femenino","humano","rojo","negro","tela"],["masculino","enano","marron","rojizo","cuero"],["femenino","elfo","azul","rubio","tela"],
+ ["masculino","humano","azul","gris","cuero"],["femenino","mediano","verde","castano","tela"],["masculino","humano","rojo","negro","tela"],["femenino","humano","marron","gris","tela"]]
+ .map(([genero,raza,ropa,peloColor,armadura],i)=>({genero,raza,ropa,peloColor,armadura,piel:["media","clara","morena"][i%3],pelo:genero==="femenino"?["largo","trenza","coleta","mono"][i%4]:["corto","melena"][i%2],barba:i===2||i===4?"corta":"no",arma:"nada",escudo:"no"}));
+function reunirPueblo(){const o=sauceAqui();if(!o)return;const s=solidosDe(o),xs=s.map(q=>q[0]),cx=Math.round((Math.min(...xs)+Math.max(...xs))/2),by=Math.max(...s.map(q=>q[1]));
+ const usadas=new Set(),sitio=l=>{for(const[dx,dy]of l){const x=cx+dx,y=by+dy,k=x+","+y;if(!usadas.has(k)&&casillaNPC(x,y)){usadas.add(k);return[x,y,dx]}}return null};
+ const detras=[];for(const[dx,dy]of[[-2,3],[2,3],[-4,2],[4,2],[-3,4],[3,4],[-5,3],[5,3],[-2,5],[2,5],[-4,4],[4,4],[-5,1],[5,1],[-6,2],[6,2],[-3,2],[3,2],[-5,5],[5,5],[-6,4],[6,4],[-4,0],[4,0],[-7,3],[7,3],[-7,1],[7,1],[-3,6],[3,6],[-5,0],[5,0]])detras.push([dx,dy]);
+ const poner=(e,t)=>{if(!t)return;const[x,y,dx]=t;Object.assign(e,{x,y,px:x*T,py:y*T,mov:null,ruta:[],sol:0,reunion:1,dir:dx<-3?"der":dx>3?"izq":"arriba"});if(!ents.includes(e))ents.push(e)};
+ const npc=id=>ents.find(e=>e.tipo==="npc"&&e.id===id)||npcNuevo(id,0,0,"arriba");
+ const J=jovenesDelRito(),of=ALDEA.rito.oficia,gente=[...ALDEA.mapas.aldea,...ALDEA.mapas.edificios].flatMap(m=>(MAPAS[m].npcs||[]).map(n=>n.id)).filter(id=>id!==of&&!J.includes(id)&&!acompana(id)&&!mjLleva(id));
+ J.forEach((id,i)=>{const e=npc(id);e.recibe=COLOR_DON[Object.keys(COLOR_DON)[(i*5+2)%Object.keys(COLOR_DON).length]];poner(e,sitio([[[-2,1],[2,1],[-3,1],[3,1]][i%4],[-4,1],[4,1],...detras]))});
+ const ofi=npc(of);poner(ofi,sitio([[1,1],[1,0],[2,0],[3,1],[-1,1]]));ofi.dir="izq";
+ [...new Set(gente)].forEach(id=>poner(npc(id),sitio(detras)));
+ VECINOS.forEach(a=>poner({tipo:"vecino",a:vestir({...a,clase:"ninguna"}),paso:0},sitio(detras)))}
+// Tras el rito: quien es de este mapa vuelve a su sitio; los demás caminan hasta su puerta y entran.
+function disolverReunion(){for(const e of ents){if(!e.reunion)continue;e.reunion=0;e.recibe=0;
+  const n=e.tipo==="npc"&&(mapa.npcs||[]).find(n=>n.id===e.id),r=e.tipo==="npc"&&RUTINAS[e.id],ps=mapa.puertas,pu=ps.find(p=>p.destino===(e.tipo==="npc"&&casaNPC(e.id)))||ps[Math.floor(Math.random()*ps.length)];
+  if(r&&r.mapa===E.mapa){e.sol=1;continue}
+  e.irse=n?[n.x,n.y]:pu?[pu.x,pu.y+1]:[e.x,e.y];e.fuera=!n}}
+function irseDelRito(e){if(e.mov)return;const[x,y]=e.irse;
+ if(e.x!==x||e.y!==y){if(!e.ruta.length)e.ruta=rutaNPC(e,x,y,80)||[];if(e.ruta.length)return darPasoNPC(e)}
+ if(e.fuera)ents=ents.filter(z=>z!==e);else{e.irse=null;e.sol=1}}
+function luzDon(x,y,col){const p=.65+.2*Math.sin(reloj*3+x*.05);ctx.save();ctx.globalAlpha=p;const g=ctx.createRadialGradient(x,y,2,x,y,24);g.addColorStop(0,col);g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.fillRect(x-24,y-24,48,48);
+ ctx.fillStyle=col;for(let i=0;i<5;i++){const t=(reloj*.5+i/5)%1;ctx.globalAlpha=1-t;ctx.fillRect(Math.round(x-10+(i*13)%20),Math.round(y+14-t*34),2,2)}ctx.restore()}
 // Se llama después de la presentación: en red, E.multi (que decide cuál es tu casa) ya está puesto.
 function salirDeCasa(){const id=miCasa(),pu=MAPAS[ALDEA.centro].puertas.find(p=>p.destino===id);bloqueo=null;teclas={};
  if(pu)entrarMapa(ALDEA.centro,pu.x,pu.y+1,"abajo");
  aviso("Hoy es tu rito de los 16. Camina hasta el sauce de la plaza. "+(matchMedia("(pointer:coarse)").matches?"Toca el suelo para caminar.":"Muévete con WASD o las flechas, o haz clic."),1)}
 function llegarAlSauce(){const o=sauceAqui();if(!o||!solidosDe(o).some(([x,y])=>Math.max(Math.abs(x-jugador.x),Math.abs(y-jugador.y))<=1))return;
- teclas={};toque=null;ruta=[];jugador.dir="arriba";$("aviso").hidden=true;rito(E.pj,()=>{delete E.antesDelRito;guardar();invitarGremio()})}
+ teclas={};toque=null;ruta=[];jugador.dir="arriba";$("aviso").hidden=true;rito(E.pj,()=>{delete E.antesDelRito;disolverReunion();guardar();invitarGremio()})}
 // Tras el rito, un compañero del rito (bienvenida en la ficha; Pip, en Vado) se acerca y te lleva al gremio (objetivo marcado con una flecha).
 function invitarGremio(){const B=ALDEA.bienvenida,pip=ents.find(e=>e.id===B.npc);const[dx,dy,dp,dj]=[[-1,0,"der","izq"],[1,0,"izq","der"],[0,1,"arriba","abajo"]].find(([a,b])=>libre(jugador.x+a,jugador.y+b,pip))||[-1,0,"der","izq"];
- if(pip){pip.x=jugador.x+dx;pip.y=jugador.y+dy;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir=dp}jugador.dir=dj;
+ if(pip){Object.assign(pip,{irse:null,sol:1,mov:null,ruta:[]});pip.x=jugador.x+dx;pip.y=jugador.y+dy;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir=dp}jugador.dir=dj;
  const N=NPCS[B.npc],v={nombre:esc(E.pj.nombre),clase:esc(CLASES[E.pj.clase].nombre)};
  abrirModal(`<div class="charla"><div class="retratos"><canvas id="rB" width="96" height="96"></canvas></div>
   <h2>${esc(N.nombre)}</h2><p class="papel">${esc(N.papel)}</p>
@@ -2159,6 +2189,7 @@ function rito(pj,fin){
  const cap=document.createElement("div");cap.className="cine";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="sec cine-saltar">Saltar</button><button class="cine-sig">Siguiente ▸</button>`;document.body.append(cap);
  const cv2=cap.querySelector("canvas"),x=cv2.getContext("2d"),txt=cap.querySelector(".cine-txt");
  const comun=spritePJ(vestir({...pj.aspecto,clase:"ninguna"}),"arriba",0),don=spritePJ(aspectoPJ(pj),"abajo",0),ys=spritePJ(NPCS[ALDEA.rito.oficia].a,"izq",0),sauceA=objArte({tipo:"sauce"});
+ const jovenes=jovenesDelRito().map(id=>spritePJ(NPCS[id].a,"arriba",0)),publico=VECINOS.map(a=>vestir({...a,clase:"ninguna"}));
  const parts=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:.05+Math.random()*.12,s:1+Math.random()*3}));
  const guion=[[0,`<p class="cine-f">1 de Siembra, 412 ER · ${esc(ALDEA.nombre)}</p>`],
   [3,`<p>${ALDEA.rito.intro}</p>`],
@@ -2190,6 +2221,10 @@ function rito(pj,fin){
    x.globalAlpha=vis*(post?.35+.1*Math.sin(t*3):.75*luz);x.fillStyle=gr;x.fillRect(cx-bw,0,bw*2,suelo+10);x.globalAlpha=vis;
    parts.forEach(p=>{p.y-=p.v*.016*(post?1.5:1);if(p.y<0)p.y=1;x.fillStyle=col;x.globalAlpha=vis*luz*(1-p.y)*.9;x.fillRect(cx+(p.x-.5)*bw*2.4,p.y*suelo,p.s,p.s)});x.globalAlpha=vis}
   if(post){const r=60*esc_/4+Math.sin(t*4)*6,au=x.createRadialGradient(cx,suelo-20*esc_,4,cx,suelo-20*esc_,r*1.6);au.addColorStop(0,col);au.addColorStop(1,"transparent");x.globalAlpha=.45;x.fillStyle=au;x.fillRect(cx-r*2,suelo-20*esc_-r*2,r*4,r*4);x.globalAlpha=1}
+  // el pueblo mira desde atrás; los otros jóvenes, delante del sauce, cada uno con su luz
+  const ev=esc_*.65,tenue=t>=17?.35:1;x.globalAlpha=vis*.7*tenue; // al final, la gente se apaga para que se lea el textopublico.forEach((a,i)=>{const p=spritePJ(a,"arriba",0),lado=i%2?1:-1,n=i>>1;x.drawImage(p,cx+lado*(44+n*17)*esc_-16*ev,suelo-36*ev-(n%2)*3*esc_,32*ev,40*ev)});
+  jovenes.forEach((p,i)=>{const dx=[-34,38,-56,60][i%4]*esc_+(i%4===1?18*esc_:0),jx=cx+dx;x.globalAlpha=vis*tenue*(.25+.08*Math.sin(t*3+i));const au=x.createRadialGradient(jx,suelo-18*esc_,2,jx,suelo-18*esc_,24*esc_);au.addColorStop(0,COLOR_DON[Object.keys(COLOR_DON)[(i*5+2)%Object.keys(COLOR_DON).length]]);au.addColorStop(1,"transparent");x.fillStyle=au;x.fillRect(jx-24*esc_,suelo-42*esc_,48*esc_,48*esc_);x.globalAlpha=vis*tenue;x.drawImage(p,jx-16*esc_,suelo-38*esc_,32*esc_,40*esc_)});
+  x.globalAlpha=vis;
   const temb=luz>0&&!post?Math.round((Math.random()-.5)*4*luz):0;
   x.drawImage(post?don:comun,cx-16*esc_+temb,suelo-38*esc_,32*esc_,40*esc_);
   if(!post)x.drawImage(ys,cx+18*esc_,suelo-38*esc_,32*esc_,40*esc_);
@@ -2813,7 +2848,7 @@ function dueloTick(){if(!mjActivo())return;const ahora=Date.now(),U=MJ.duUlt,D=M
 setInterval(dueloTick,500);
 //>>DUELO
 function cargar(){let g=null;try{g=JSON.parse(localStorage.getItem(CLAVE))}catch(e){}
- if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();{const m=prepararMapa(E.mapa);if(m.solido[E.y]&&m.solido[E.y][E.x])[E.x,E.y]=m.inicio} /* donde guardaste puede haber ahora una casa */ entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes pelean con las manos desnudas: el arma o el escudo que llevabas está en tu bolsa.",1)}
+ if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();{const m=prepararMapa(E.mapa);if(m.solido[E.y]&&m.solido[E.y][E.x]&&!(window.animalEn&&animalEn(m,E.x,E.y,solidosDe)))[E.x,E.y]=m.inicio} /* donde guardaste puede haber ahora una casa */ entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes pelean con las manos desnudas: el arma o el escudo que llevabas está en tu bolsa.",1)}
  const aus=Date.now()-(E.t||Date.now());if(aus>3*3600e3)setTimeout(()=>cronica(Math.floor(aus/864e5)),1500);return true}
 requestAnimationFrame(bucle);
 // Partida de prueba en un lugar especial: el personaje ya viene hecho de Admin. Al salir se recarga y vuelve la partida guardada.
