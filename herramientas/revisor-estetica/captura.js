@@ -2,6 +2,8 @@
 // index_revisor.html#indice  -> deja en window.REV_INDICE los grupos y sus nombres; al acabar, window.REV_LISTO
 // index_revisor.html#<grupo>.<pagina> -> dibuja esa lámina en la esquina superior izquierda
 (async()=>{
+// perfil aparte del navegador: sin partida guardada, «Nueva partida» no recarga la página a mitad de la foto
+try{localStorage.clear()}catch(e){}
 const ANCHO=1560,ALTO=1120,espera=ms=>new Promise(r=>setTimeout(r,ms));
 const [grupo,pag]=(location.hash.slice(1)||"indice").split(".");
 try{await window.ARTE_PRONTO;await window.ARTE_TARDE}catch(e){}
