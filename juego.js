@@ -87,9 +87,11 @@ function pintarMapa(id,m){
 
 // ---------- entidades ----------
 let mapa,cam={x:0,y:0},ents=[],jugador,ruta=[],teclas={},bloqueo=null,ultimoT=0,reloj=0,frAgua=0;
-const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n)return izq?espejo(n,ARTE[n]):ARTE[n];const c=(ESPECIES[esp]||{}).como;if(c)return sprMonstruo(c,f,izq); // sin dibujo propio todavía: usa el de otra especie
+const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n){const im=izq?espejo(n,ARTE[n]):ARTE[n],g=n+"_hd";if(ARTE[g]&&!im.hd)im.hd=izq?espejo(g,ARTE[g]):ARTE[g];return im}const c=(ESPECIES[esp]||{}).como;if(c)return sprMonstruo(c,f,izq); // sin dibujo propio todavía: usa el de otra especie
  return SPR._vacio=SPR._vacio||document.createElement("canvas")} // su PNG aún está bajando: se ve en cuanto llega
 // Animación en su sitio (jefes quietos): si hay <esp>_quieto_0, _1, ... en el arte, los pasa en bucle a 6 cuadros por segundo.
+// Dibujo fino (<nombre>_hd.png): el mismo dibujo con el doble o el triple de píxeles. Las medidas del juego siguen saliendo del normal; solo cambia lo que se pinta.
+function pintaFino(x,im,...m){if(!im.hd)return x.drawImage(im,...m);const s=x.imageSmoothingEnabled;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(im.hd,...m);x.imageSmoothingEnabled=s}
 function sprQuieto(e){if(typeof ARTE==="undefined"||!ARTE[e.esp+"_quieto_0"])return null;let n=0;while(ARTE[`${e.esp}_quieto_${n}`])n++; // se cuenta cada vez: los cuadros pueden llegar sueltos
  const k=`${e.esp}_quieto_${Math.floor((e.q||0)*6)%n}`;return e.izq?espejo(k,ARTE[k]):ARTE[k]}
 const acompana=id=>!!(enGrupo(id)||(E.escolta&&E.escolta.id===id)); // va contigo: compañero (T08) o persona escoltada (T31)
@@ -288,7 +290,7 @@ function efectoTironX(techo){
  document.body.classList.add("tiron");
  let c=null;const fin=()=>{tiron=null;tironEst=null;ban.remove();c&&c.remove();document.body.classList.remove("tiron")};
  c=document.createElement("canvas");c.id="tiron";v.append(c);
- const W=c.width=innerWidth,H=c.height=innerHeight,g=c.getContext("2d"),R=cv.getBoundingClientRect(),s=R.width/cv.width*2,k=s/2;g.imageSmoothingEnabled=false;
+ const W=c.width=innerWidth,H=c.height=innerHeight,g=c.getContext("2d"),R=cv.getBoundingClientRect(),s=R.width/cv.width*RES,k=s/2;g.imageSmoothingEnabled=false;
  const SP=!!ARTE.fx_ventosa;
  const punto=e=>{const[x,y]=posPix(e);return[R.left+(x+16-cam.x)*s,R.top+(y+28-cam.y)*s]};
  const[ax,ay]=punto(jugador),el=document.elementFromPoint(ax,ay),verMapa=!!el&&!!el.closest("#vista");
@@ -523,15 +525,16 @@ function encuentro(e){if(!e.spawn||!e.spawn.jefe)return iniciarCombate(e);if(blo
 
 // ---------- dibujo ----------
 const cv=$("mapa"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
+let RES=2; // píxeles del lienzo por cada píxel del mundo: 4 en pantallas grandes, para que quepan los dibujos finos
 const luzCv=document.createElement("canvas"),lctx=luzCv.getContext("2d");
 // Escala del mapa: base según la pantalla (en pasos de 0,5) × zoom del jugador (botones + y −, o teclas + y −).
 function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;const k=Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
- const vw=Math.ceil(caja.width/k),vh=Math.ceil(caja.height/k);cv.width=vw*2;cv.height=vh*2;cv.style.width=vw*k+"px";cv.style.height=vh*k+"px";luzCv.width=vw;luzCv.height=vh;ctx.imageSmoothingEnabled=false} // lienzo al doble: 1 px del arte = medio px del mundo
+ const vw=Math.ceil(caja.width/k),vh=Math.ceil(caja.height/k);RES=k*(window.devicePixelRatio||1)>2?4:2;cv.width=vw*RES;cv.height=vh*RES;cv.style.width=vw*k+"px";cv.style.height=vh*k+"px";luzCv.width=vw;luzCv.height=vh;ctx.imageSmoothingEnabled=false} // lienzo al doble: 1 px del arte = medio px del mundo
 addEventListener("resize",ajustarTamano);
 function posPix(e){const D=mapa.desvio,d=(x,y)=>D&&D[x+","+y]||[0,0],b=d(e.x,e.y);
  if(e.mov){const t=Math.min(1,e.mov.t),a=d(e.mov.x0,e.mov.y0);return[(e.mov.x0+(e.x-e.mov.x0)*t)*T+a[0]+(b[0]-a[0])*t,(e.mov.y0+(e.y-e.mov.y0)*t)*T+a[1]+(b[1]-a[1])*t]}return[e.x*T+b[0],e.y*T+b[1]]}
 function dibujar(){
- if(!mapa)return;const W=cv.width/2,H=cv.height/2;ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
+ if(!mapa)return;const W=cv.width/RES,H=cv.height/RES;ctx.setTransform(RES,0,0,RES,0,0);ctx.imageSmoothingEnabled=false;
  const[jx,jy]=posPix(jugador);
  cam.x=Math.round(Math.max(0,Math.min(mapa.w*T-W,jx+16-W/2)));cam.y=Math.round(Math.max(0,Math.min(mapa.h*T-H,jy+16-H/2)));
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
@@ -545,7 +548,7 @@ function dibujar(){
    for(let i=0;i<3;i++){const t=(reloj*.8+i/3+o.x*.37)%1;ctx.fillStyle=`rgba(255,250,200,${1-t})`;const sx=bx+6+((i*11+o.y*5)%20),sy=by+24-t*20;ctx.fillRect(Math.round(sx),Math.round(sy),2,2)}}}}));
  [...ents,jugador].forEach(e=>{if(e.oculto)return;const[x,y]=posPix(e);
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
-   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}ctx.drawImage(img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
+   lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}pintaFino(ctx,img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
     if(0){ctx.fillStyle="#1a1410";ctx.fillRect(x+22-cam.x,y-cam.y+2,13,9);ctx.fillStyle="#f6e39a";ctx.font="8px monospace";ctx.fillText("×"+e.grupo,x+23-cam.x,y+9-cam.y)}}})}
   else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
@@ -636,7 +639,7 @@ $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
 // Vuelve a la pantalla de título. Solo: se abre encima, sin recargar (en el creador no se pierde lo elegido). En red hay que salir de la sala.
 function volverAlMenu(){if(PRUEBA)return location.reload();if(MULTI||E&&E.multi)return salirMulti();guardar();cerrarModal();$("aviso").hidden=true;mostrarTitulo()}
 $("crMenu").onclick=volverAlMenu;
-cv.addEventListener("click",e=>{if(bloqueo||tapaArte||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
+cv.addEventListener("click",e=>{if(bloqueo||tapaArte||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/RES);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
  const sal=mapa.salidas.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h);
  ruta=bfs(tx,ty);if(sal&&!mapa.interior&&!sal.arco){const d=sal.y===0?"arriba":sal.y>=mapa.h-1?"abajo":sal.x===0?"izq":"der";ruta.push(d)}
  if(mapa.interior&&sal)ruta.push("abajo");
@@ -1306,7 +1309,7 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
    <h3>Cómo le afecta</h3>${Object.keys(x.tipos).length?`<ul>${Object.entries(x.tipos).map(([t,e])=>`<li>${esc(t)}: <b>${esc(e)}</b></li>`).join("")}</ul>`:`<p class="nota">Golpéalo con distintos tipos de daño para descubrirlo.</p>`}
    ${Object.keys(x.estados).length?`<h3>Estados</h3><ul>${Object.entries(x.estados).map(([t,ok])=>`<li>${esc(t)}: ${ok?"le afecta":"lo resistió"}</li>`).join("")}</ul>`:""}</div>
    <button class="hoja-ant" id="bAnt" aria-label="Página anterior">◂</button><button class="hoja-sig" id="bSig" aria-label="Página siguiente">▸</button><p class="folio">${pagBest+1} / ${ks.length} · ← → para pasar página</p></div>`;
-  const img=sprMonstruo(k,0,0),c=$("bspr");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);
+  const img=sprMonstruo(k,0,0),c=$("bspr"),g=img.hd||img;c.width=g.width;c.height=g.height;c.getContext("2d").drawImage(g,0,0);
   $("bAnt").onclick=()=>{pagBest--;actualizarPanel()};$("bSig").onclick=()=>{pagBest++;actualizarPanel()}}
  if(pestana==="mapa")pintarPanelMapa(el)}
 // Pestaña Mapa: el mapa grande de Eredia (el de la presentación) y, encima, en una ventana, el lugar elegido y sus mapas.
@@ -1531,8 +1534,8 @@ function cuadroEscena(C,now){if(!C.vivo)return;requestAnimationFrame(t=>cuadroEs
  lista.forEach(a=>{x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse(a.x+a.dx,a.y+2,a.img.width*a.s*.32,10,0,0,7);x.fill()});
  C.fx.forEach(f=>{if(f.detras&&f.v>0)pintaFx(x,f)});
  lista.forEach(a=>{const im=a.gi||a.img,w=im.width*a.s,h=im.height*a.s,bob=flota(a)?Math.round(Math.sin(t*3+a.x)*2):0,py=bajar(a,a.gi?a.gi0:a.img),sx=a.sh?Math.round((Math.random()-.5)*a.sh):0;
-  x.save();x.globalAlpha=a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h);
-  if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h);x.drawImage(im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h)}x.restore()});
+  x.save();x.globalAlpha=a.a;pintaFino(x,im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h);
+  if(a.fl>0){x.globalCompositeOperation="lighter";x.globalAlpha=a.fl*a.a;pintaFino(x,im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h);pintaFino(x,im,Math.round(a.x+a.dx-w/2+sx),Math.round(a.y+a.dy+py-h+bob),w,h)}x.restore()});
  // flecha sobre el objetivo
  const sel=C.act.find(a=>a.c===C.enem[C.sel]);if(sel&&!C.ocupado&&sel.c.vida>0){const ax=sel.x+sel.dx,ay=sel.y+bajar(sel)-(sel.img.height-sel.vacio)*sel.s-8+Math.sin(t*6)*4;x.fillStyle="#1a1410";x.beginPath();x.moveTo(ax-10,ay-3);x.lineTo(ax+10,ay-3);x.lineTo(ax,ay+10);x.fill();x.fillStyle="#f6d860";x.beginPath();x.moveTo(ax-7,ay-1);x.lineTo(ax+7,ay-1);x.lineTo(ax,ay+7);x.fill()}
  // efectos
