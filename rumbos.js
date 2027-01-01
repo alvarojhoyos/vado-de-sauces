@@ -113,3 +113,18 @@ for(const id in PLAZA){const A=ALDEAS[id],M=MARCHA[id],p=M.p,[mapa,x,y]=PLAZA[id
   pasa:["El correo de Aurelia siguió su ruta. El bando se quedó: pide gente para la vega, al este de Redeluna."],
   dicen:{[M.npc]:[[F(p+"_correo_camino"),"Así que ya has preguntado el camino. Bien. Preguntar es medio viaje.","asiente","La otra mitad son los pies."],[F(p+"_correo_clava"),"Has clavado el bando torcido. Se lee igual.","sonrie","Léelo otra vez."],[0,"Ese correo pasa cuando Aurelia tiene un problema. Últimamente pasa mucho.","serio","Ya veremos."]]}}])}
 }
+
+// ---------- tablón del nivel 21 en adelante ----------
+// Las criaturas de nivel 12 o más crecen con quien las pelea, así que sirven de encargo a cualquier nivel. Cada gremio pide, de 5 en 5 niveles
+// (23, 28… 98), cuatro cacerías: tres en otras tierras, para que haya que salir, y una cerca. Las listas son fijas: el id sale de ellas y las partidas lo recuerdan.
+{const CAMPO=["arpia","golem_escombros","gusano_sal","garza","gnoll","gargola","momia","nacar","oso_hielo","mastin","ogro","armino_hondo","cangrejo_losa","chacal_tumba","espantajo","sanguijuela_aljibe","vecino_fondo","catorce","escarbador","anguila_grieta","centinela_sal","desertor","golem_carambano","porteador_vendado"],
+  TORRES={23:["rana_tejado","polilla_helada"],28:["topo_candil","casco_hueco"],33:["yunque_andante","ascuero"]}, // las de las torres, a su nivel
+  GREMIOS={vado_de_sauces:["lia","hagen"],prado_hondo:["beltran","aldara"],pena_del_sauce:["fermin","dorna"],oasis_salobre:["iven","zaida"],mesa_quebrada:["leonor","kaldrax"],hornalba:["cosme","ignara"],albanieve:["eirlys","sigrid"],redeluna:["tadeo","catalina"],aurelia:["fabian","ofelia"]};
+ const sitios=esp=>Object.keys(MAPAS).filter(id=>(MAPAS[id].spawns||[]).some(s=>s.especie===esp&&!s.ev));
+ Object.entries(GREMIOS).forEach(([aldea,gente],a)=>{for(let i=0,N=23;N<=98;i++,N+=5){
+  const de=esp=>sitios(esp).some(m=>aldeaDeMapa(m)===aldea),giro=(l,k)=>{const d=(a*3+i*5+k)%l.length;return[...l.slice(d),...l.slice(0,d)]},
+   fuera=giro(CAMPO,0).filter(e=>sitios(e).length&&!de(e)),cerca=giro(CAMPO,7).filter(de),elegidas=[...(TORRES[N]||[]).slice(a%2,a%2+1),...fuera.filter((e,k)=>k%5===0)].slice(0,3);
+  elegidas.push(cerca[0]||fuera[1]);
+  [...new Set(elegidas)].forEach((esp,j)=>{const S=ESPECIES[esp],m=sitios(esp).find(m=>aldeaDeMapa(m)===aldea)||sitios(esp)[0];if(!S||!m)return;
+   const tierra=aldeaDeMapa(m),zona=String(MAPAS[m].nombre).split(" · ")[0],donde=tierra===aldea?`Aquí cerca, en ${zona}`:`Lejos, en ${zona} (tierras de ${ALDEAS[tierra].nombre})`,n=S.rango==="elite"?4:S.rango==="esbirro"?8:6;
+   MISIONES.push({id:`alta_${aldea}_${N}_${esp}`,titulo:`Se busca: ${S.nombre}`,nivel:N,K:S.rango==="elite"?3:2,plazo:20,esp,n,pide:gente[j%2],lejos:1,desc:`${donde}, hay criaturas crecidas que ya nadie se atreve a tocar: ${S.nombre}. El gremio pide abatir ${n}.`})})}})}

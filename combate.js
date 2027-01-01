@@ -300,7 +300,7 @@ const esPersona=(C,c)=>c===C.pj||!!c.hum||!!C.duelo;
 function como(C,c,fn){
  if(C.duelo){const en=C.enem,bd=C.bando,sc=C.sauce,otro=c===C.pj?C.enem[0]:C.pj;C.q=c;
   return conCtx(C,c,()=>{C.enem=[otro];C.bando=[c];C.sauce=()=>c.talento==="Suerte del Sauce"&&(c.usado.sauce=(c.usado.sauce||0)+1)<=3;try{return fn()}finally{C.enem=en;C.bando=bd;C.sauce=sc}})}
- return c.hum&&c!==C.pj?conCtx(C,c,fn):fn()}
+ return(c.hum||c.npc)&&c!==C.pj?conCtx(C,c,fn):fn()}
 function fin(C){if(C.duelo)return;const personas=[C.pj,...(C.alis||[]).filter(a=>a.hum)];if(personas.every(x=>x.vida<=0))C.fin="derrota";else if(!vivos(C.enem).length)C.fin="victoria"}
 // Empieza el turno de c. false = lo pierde (ha caído, está aturdido…).
 function abrirTurno(C,c,log,rnd){c.cortado=c.guardado=0;if(C.duelo)C.q=c;log("",{turno:1,a:c});
@@ -335,7 +335,9 @@ function actuar(C,c,acc,log,rnd){
    let p=clamp(50*vel(c)/vm,10,100)+modSum(c,"huida");if(c.talento==="Pies de Junco")p=100;if(C.enem.some(e=>e.jefe))p=0;if(c.estados.Enredado)p=0;
    const solo=!(C.alis||[]).length;if(rnd()*100<p){log(solo?"Escapas.":"Escapáis.");C.fin="huida"}else log(solo?"No logras escapar.":"No lográis escapar.");return}
   accionPJ(C,acc,log,rnd);return}
- const a=accHumano(C,c,acc);como(C,c,()=>{
+ actuarAliado(C,c,acc,log,rnd)}
+// Un aliado (jugador unido en red o compañero) usa su acción con sus propias habilidades.
+function actuarAliado(C,c,acc,log,rnd){const a=accHumano(C,c,acc);como(C,c,()=>{
   if(a.dest!==undefined&&accApoyo(a)){const P=C.duenio,T=a.dest==="h"?P:C.alis[a.dest];
    if(T&&T!==c&&T.vida>0){const real=C.alis;C.alis=[P,...real];C.alisOff=1;const a2={...a,aliado:C.alis.indexOf(T)};delete a2.dest;
     try{accionPJ(C,a2,log,rnd)}finally{C.alis=real;C.alisOff=0}return}}
@@ -367,7 +369,7 @@ function finTurno(C,c,log){if(c.vida<=0)return;if(c.usado)c.usado.turno1=(c.usad
  c.mods=c.mods.filter(m=>--m.t>0);if(c.escudo&&--c.escudo.t<=0)c.escudo=null;
  if(c.pj){const f=c.sauceT&&c.sauceT.corriente||1;if(!c.estados.Veneno)c.mana=Math.min(c.manaMax,c.mana+f*Math.max(1,Math.floor(C.pjBase.vol/5)));c.ene=Math.min(c.eneMax,c.ene+f*Math.max(1,Math.floor(C.pjBase.agu/5)))}}
 // Devuelve la Vida con la que se queda en pie, o 0 si cae.
-function salvaOrco(c,log){if(c.pj&&c.raza==="orco"&&!c.usado.orco){c.usado.orco=1;log("Tu furia orca te mantiene en pie con 1 de Vida.");return 1}return 0}
+function salvaOrco(c,log){if(c.pj&&c.raza==="orco"&&!c.usado.orco){c.usado.orco=1;log(`Furia orca: ${c.nombre} sigue en pie con 1 de Vida.`);return 1}return 0}
 function ponerEstado(C,at,def,est,base,atr,log,rnd,turnos=DUR[est]){const p=probEstado(at,def,est,base,atr);const ok=rnd()*100<p;
  if(ok&&at!==def&&sauceUna(def,"deshielo")){log(`${def.sauceT.nombre}: ${def.nombre} se libra de ${est}.`,{a:def,mejora:1});return false}
  if(at.pj&&C.best)C.best(def,"estado",est,ok);
@@ -524,6 +526,10 @@ function botin(m,rnd=Math.random){const S=ESPECIES[m.esp],F=FICHA[m.esp],r=S.ran
  if(m.esp==="grukk"&&!m.vez){out.push({nombre:"Hacha de Grukk",ranura:"arma",tipo:"hacha",rareza:"Poco común",nivel:4,atr:"fue",prueba:"grukk"},{nombre:"Ojo de vidrio",ranura:"cuello",tipo:"amuleto",rareza:"Raro",nivel:4,atr:"per",prueba:"grukk"})}
  else if(m.esp==="grukk"||r==="normal"&&rnd()<.02*(1+BONO_BOTIN))out.push(piezaSuelta(N,rnd)); // el relevo de Grukk no lleva su hacha
  return{items:out,cobre}}
+// quiero (Set de objetos que pide un encargo y aún te faltan): esos caen mucho más a menudo mientras los necesites.
+const BOTIN_PEDIDO={esbirro:.35,normal:.5,elite:.7,jefe:1};
+function botinPedido(b,m,quiero,rnd=Math.random){const F=FICHA[m.esp];if(quiero&&quiero.size)for(const k of["extra",0,1,2]){const q=k==="extra"?F.extra:F.mat[k];
+ if(q&&quiero.has(q[0])&&!b.items.some(i=>i.id===q[0])&&rnd()<BOTIN_PEDIDO[ESPECIES[m.esp].rango])b.items.push(material(m.esp,k))}return b}
 
 // ---------- niveles y muerte (Doc Parte 1) ----------
 const PUNTOS_NIVEL=5; // puntos de atributo que se reparten a mano por nivel (antes 2)

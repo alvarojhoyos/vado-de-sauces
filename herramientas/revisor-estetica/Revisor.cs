@@ -88,6 +88,7 @@ class Revisor : Form {
         Shown += (s, e) => {
             LeerIndice(); int r = Array.IndexOf(args, "--revisar"); var ids = r >= 0 && r + 1 < args.Length ? args[r + 1].Split(',') : null;
             if (args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna"); } });
+            else if (grupos.Count == 0 && File.Exists(Path.Combine(Juego, "index.html"))) { Decir("El juego ya está descargado."); EnHilo(Preparar); }
             else if (grupos.Count == 0) Decir("Empieza por «Traer el juego actual».");
         };
         FormClosing += (s, e) => { parar = true; if (codex != null) codex.Cortar(); };
@@ -135,10 +136,10 @@ class Revisor : Form {
         int i = html.LastIndexOf("</body>", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(Juego, "index_revisor.html"), i < 0 ? html + extra : html.Insert(i, extra), new UTF8Encoding(false));
         Decir("Preguntando al juego qué tiene…");
-        var dom = Navegador("indice", null, 1600, 1200, 30000);
-        var m2 = Regex.Match(dom, "<pre id=\"revIndice\">([A-Za-z0-9+/=]+)</pre>");
-        if (!m2.Success) throw new Exception("El juego no contestó. Vuelve a pulsar «Traer el juego actual».");
-        File.WriteAllText(Path.Combine(Juego, "revisor-indice.json"), Encoding.UTF8.GetString(Convert.FromBase64String(m2.Groups[1].Value)), new UTF8Encoding(false));
+        string indice;
+        using (var nav = new Navegador()) { nav.Abrir(Url("indice"), 1600, 1200, () => parar); indice = nav.Valor("window.REV_INDICE||''"); }
+        if (indice == "") throw new Exception("El juego no contestó. Vuelve a pulsar «Traer el juego actual».");
+        File.WriteAllText(Path.Combine(Juego, "revisor-indice.json"), indice, new UTF8Encoding(false));
         Ui(LeerIndice);
         Decir("Listo. Marca qué quieres revisar.");
     }
@@ -152,44 +153,12 @@ class Revisor : Form {
         bRevisar.Enabled = bTraer.Enabled && grupos.Count > 0;
     }
 
-    static string BuscarNavegador() {
-        var l = new List<string>(); var fijo = Environment.GetEnvironmentVariable("REVISOR_NAVEGADOR"); if (!string.IsNullOrEmpty(fijo)) l.Add(fijo);
-        foreach (var r in new[] { Environment.GetEnvironmentVariable("ProgramFiles(x86)"), Environment.GetEnvironmentVariable("ProgramFiles"), Environment.GetEnvironmentVariable("LocalAppData") }) {
-            if (string.IsNullOrEmpty(r)) continue;
-            l.Add(Path.Combine(r, @"Microsoft\Edge\Application\msedge.exe")); l.Add(Path.Combine(r, @"Google\Chrome\Application\chrome.exe"));
-        }
-        var n = l.FirstOrDefault(File.Exists); if (n == null) throw new Exception("No encuentro Microsoft Edge ni Chrome."); return n;
-    }
+    static string Url(string ancla) { return new Uri(Path.Combine(Juego, "index_revisor.html")).AbsoluteUri + "?aldea=vado_de_sauces#" + ancla; }
 
-    /// Abre el juego sin ventana. Con png hace la foto; sin png devuelve el contenido de la página.
-    string Navegador(string ancla, string png, int ancho, int alto, int espera) {
-        var perfil = Path.Combine(Path.GetTempPath(), "revisor-navegador");
-        var url = new Uri(Path.Combine(Juego, "index_revisor.html")).AbsoluteUri + "?aldea=vado_de_sauces#" + ancla;
-        var args = "--headless=new --disable-gpu --no-first-run --no-default-browser-check --hide-scrollbars --mute-audio --allow-file-access-from-files --user-data-dir=\"" + perfil + "\" --window-size=" + ancho + "," + alto + " --virtual-time-budget=" + espera + " "
-            + (png == null ? "--dump-dom " : "--screenshot=\"" + png + "\" ") + "\"" + url + "\"";
-        var extra = Environment.GetEnvironmentVariable("REVISOR_NAVEGADOR_ARGS"); if (!string.IsNullOrEmpty(extra)) args = extra + " " + args;
-        var i = new ProcessStartInfo(BuscarNavegador(), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 };
-        var sal = new StringBuilder();
-        using (var p = Process.Start(i)) {
-            p.OutputDataReceived += (s, e) => { if (e.Data != null && png == null) lock (sal) sal.AppendLine(e.Data.Length > 2000000 ? "" : e.Data); };
-            p.ErrorDataReceived += (s, e) => { }; p.BeginOutputReadLine(); p.BeginErrorReadLine();
-            if (!p.WaitForExit(180000)) { try { p.Kill(); } catch { } throw new Exception("El navegador no terminó la foto (" + ancla + ")."); }
-            p.WaitForExit();
-        }
-        lock (sal) return sal.ToString();
-    }
-
-    /// Foto de una lámina, recortada a su tamaño (el navegador a veces deja margen abajo).
-    string Foto(string ancla, string nombre, int ancho, int alto, int espera) {
-        var tmp = Path.Combine(Laminas, "_tmp.png"); var fin = Path.Combine(Laminas, nombre + ".png");
-        if (File.Exists(tmp)) File.Delete(tmp);
-        Navegador(ancla, tmp, ancho, alto + 160, espera);
-        if (!File.Exists(tmp)) throw new Exception("No salió la foto de " + nombre);
-        using (var img = new Bitmap(tmp)) using (var c = new Bitmap(ancho, alto)) {
-            using (var g = Graphics.FromImage(c)) { g.Clear(Color.Black); g.DrawImageUnscaled(img, 0, 0); }
-            c.Save(fin, System.Drawing.Imaging.ImageFormat.Png);
-        }
-        File.Delete(tmp); return fin;
+    string Foto(Navegador nav, string ancla, string nombre, int ancho, int alto) {
+        var fin = Path.Combine(Laminas, nombre + ".png");
+        nav.Abrir(Url(ancla), ancho, alto, () => parar);
+        nav.Foto(fin); return fin;
     }
 
     // ---------- preguntar a Codex ----------
@@ -225,13 +194,14 @@ class Revisor : Form {
         var hechoF = Path.Combine(Salida, "resultados.json");
         var hecho = File.Exists(hechoF) ? (Dic)Codex.J.DeserializeObject(File.ReadAllText(hechoF, Encoding.UTF8)) : new Dic();
         if (!HayLimite()) return;
-        var referencia = Foto("referencia.0", "referencia", ANCHO, ALTO, 20000);
+        using (var nav = new Navegador()) {
+        var referencia = Foto(nav, "referencia.0", "referencia", ANCHO, ALTO);
         int total = sel.Sum(g => g.Laminas), n = 0, nuevos = 0;
         foreach (var g in sel) for (int l = 0; l < g.Laminas; l++) {
             if (parar) throw new OperationCanceledException();
             n++; string clave = g.Id + "." + l, cabeza = "[" + n + "/" + total + "] " + g.Titulo + " " + (l + 1);
             bool pantalla = g.Id == "pantallas"; int primero = l * g.C * g.F, cuantos = Math.Min(g.C * g.F, g.Nombres.Length - primero);
-            var png = pantalla ? Foto(clave, clave, PANTALLA_ANCHO, PANTALLA_ALTO, 45000) : Foto(clave, clave, ANCHO, ALTO, g.Id == "mapas" ? 30000 : 20000);
+            var png = pantalla ? Foto(nav, clave, clave, PANTALLA_ANCHO, PANTALLA_ALTO) : Foto(nav, clave, clave, ANCHO, ALTO);
             var huella = Huella(png);
             object antes; if (hecho.TryGetValue(clave, out antes) && (string)((Dic)antes)["huella"] == huella) { Decir(cabeza + ": sin cambios, no gasto."); continue; }
             if (nuevos % 5 == 0 && !HayLimite()) break;
@@ -246,6 +216,7 @@ class Revisor : Form {
             File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false));
             Informe(hecho);
             Decir(cabeza + ": " + (hallazgos.Count == 0 ? "todo encaja." : hallazgos.Count + " para mirar."));
+        }
         }
         Informe(hecho); HayLimite();
         Decir("Terminado. Pulsa «Abrir el informe».");

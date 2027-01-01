@@ -90,8 +90,8 @@
   cocina:{nombre:"Fogón de La Lámpara Seca",npc:"amparo",oficio:"cocina",oficioN:"Cocina",atr:["per","agu"],talento:null,min:20,verbo:"Cocinar",accion:"Usar la cocina"}},
  rutinas:{candela:{mapa:"rl_plaza",puesto:[20,22],radio:4,casa:[26,28]}},
  companeros:{
-  ginebra:{conf:3,poder:11,si:"—Cojo el arpón. Tú coges lo que se escape.",no:"—Todavía no sé con qué anzuelo se te pesca.",adios:"—Me vuelvo. Si las brasas se apagan, me toca hablar con la gente.",clase:{c:"explorador",arma:"lanza",arm:"cuero"}},
-  catalina:{conf:4,favor:1,poder:12,si:"—Rema tú. Yo miro el agua.",no:"—A mi barca no sube quien no conozco.",favor:"—Haz algo por el pueblo y te hago sitio en la barca.",adios:"—Hasta aquí. Un pueblo sin alcaldesa se va a la deriva.",clase:{c:"guerrero",arma:"hacha",arm:"cuero"}}},
+  ginebra:{conf:3,crece:[12,40],si:"—Cojo el arpón. Tú coges lo que se escape.",no:"—Todavía no sé con qué anzuelo se te pesca.",adios:"—Me vuelvo. Si las brasas se apagan, me toca hablar con la gente.",clase:{c:"explorador",arma:"lanza",arm:"cuero"}},
+  catalina:{conf:4,favor:1,nivel:28,si:"—Rema tú. Yo miro el agua.",no:"—A mi barca no sube quien no conozco.",favor:"—Haz algo por el pueblo y te hago sitio en la barca.",adios:"—Hasta aquí. Un pueblo sin alcaldesa se va a la deriva.",clase:{c:"guerrero",arma:"hacha",arm:"cuero"}}},
  escoltas:{
   oliva:{titulo:"Acompañar a Oliva a la orilla",destino:{mapa:"alto_1",x:20,y:6,r:2,lugar:"la orilla de las Redes"},horas:6,K:2,nivelMin:11,
    pide:"—Voy a la orilla a dar las buenas noches a los de abajo. Es un paseo. Con garzas. Las garzas son la parte que no es un paseo.",gracias:"—Treinta y una buenas noches, dadas. ¿Ves? No han contestado. Hoy eso es buena señal."}},
