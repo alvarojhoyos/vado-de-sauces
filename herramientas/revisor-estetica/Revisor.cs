@@ -166,13 +166,23 @@ class Revisor : Form {
     }
 
     // ---------- preguntar a Codex ----------
+    // Sin límite espera y sigue solo; devuelve false si no puede usar Codex.
     bool HayLimite() {
-        var e = codex.Mirar();
-        if (e.Error != null || !e.Conectado) { Decir(e.Error ?? "Codex no tiene tu cuenta iniciada. Ábrelo y entra con ChatGPT."); return false; }
-        Ui(() => limite.Text = "Límite de Codex usado: " + string.Join("  ·  ", e.V.Select(v => (v.Minutos > 1000 ? "semana " : "5 horas ") + v.Usado + " %").ToArray()));
-        // se para al 90 % de la semana: lo que queda es para el Taller
-        foreach (var v in e.V) if (v.Usado >= (v.Minutos > 1000 ? 90 : 97)) { Decir("Paro: queda poco límite de Codex. Vuelve " + v.Vuelve.ToString("dddd HH:mm") + ". Lo ya revisado está en el informe."); return false; }
-        return true;
+        while (true) {
+            var e = codex.Mirar();
+            if (e.Error != null || !e.Conectado) { Decir(e.Error ?? "Codex no tiene tu cuenta iniciada. Ábrelo y entra con ChatGPT."); return false; }
+            Ui(() => limite.Text = "Límite de Codex usado: " + string.Join("  ·  ", e.V.Select(v => (v.Minutos > 1000 ? "semana " : "5 horas ") + v.Usado + " %").ToArray()));
+            // se detiene al 90 % de la semana: lo que queda es para el Taller
+            var llenas = e.V.Where(v => v.Usado >= (v.Minutos > 1000 ? 90 : 97)).ToArray();
+            if (llenas.Length == 0) return true;
+            Esperar(llenas.Max(v => v.Vuelve));
+        }
+    }
+    void Esperar(DateTime vuelve) {
+        Decir("Queda poco límite de Codex. Espero y sigo solo (vuelve " + vuelve.ToString("dddd HH:mm") + "). Deja esta ventana abierta.");
+        // se vuelve a mirar cada 10 minutos por si el límite se renueva antes
+        var hasta = DateTime.Now.AddMinutes(10); if (vuelve > DateTime.Now && vuelve < hasta) hasta = vuelve.AddSeconds(30);
+        while (DateTime.Now < hasta) { if (parar) throw new OperationCanceledException(); Thread.Sleep(1000); }
     }
 
     // Cada cosa se recuerda por su dibujo (la casilla sin número ni nombre): solo se pregunta por lo nuevo o cambiado.
@@ -266,8 +276,8 @@ class Revisor : Form {
                 var nombres = grupo.Select(x => x.Nombre).ToArray();
                 List<object> hallazgos = null;
                 for (int intento = 0; intento < 2 && hallazgos == null; intento++) {
-                    var r = codex.Opinar(Pedido(g, primero, grupo.Count), new List<string> { referencia, png }, mod, Path.Combine(Path.GetTempPath(), "revisor-codex"), Path.Combine(Salida, "registro", clave + ".txt"));
-                    hallazgos = Leer(r);
+                    try { hallazgos = Leer(codex.Opinar(Pedido(g, primero, grupo.Count), new List<string> { referencia, png }, mod, Path.Combine(Path.GetTempPath(), "revisor-codex"), Path.Combine(Salida, "registro", clave + ".txt"))); }
+                    catch (LimiteAgotado) { Esperar(DateTime.Now.AddMinutes(10)); if (!HayLimite()) return; intento--; }
                 }
                 nuevos++;
                 if (hallazgos == null) { Decir(cabeza + ": Codex contestó raro, la salto."); continue; }

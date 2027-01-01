@@ -9,4 +9,4 @@ Abre RevisorEstetica.exe.
 
 Funciona a la vez que el Taller: ninguno espera al otro.
 No cambia nada del juego. Solo pregunta por lo nuevo o cambiado desde la última vez: lo demás no gasta.
-Para a los 90 % del límite semanal de Codex, para dejarle sitio al Taller.
+Al llegar al 90 % del límite semanal de Codex (dejando sitio al Taller) espera y sigue solo cuando se renueve; deja la ventana abierta.
