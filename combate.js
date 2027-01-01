@@ -129,7 +129,9 @@ function habRango(h,rg=1){const k=Math.max(1,Math.min(RANGO_MAX,rg||1))-1,r={...
  if(h.y){r.y={...h.y};if(h.y.est)r.y.est=estRango(h.y.est,k);if(h.y.mej)r.y.mej=mejRango(h.y.mej,k);if(h.y.limpia&&!h.mej&&k)r.cura=5*k} // Rezo breve: además cura
  return r}
 // base = tipo de daño del arma que lleva el personaje, para decirlo entre paréntesis.
-const baseDe=pj=>TIPO_ARMA[pj.equipo.arma?pj.equipo.arma.tipo:"no"],baseArma=it=>(estiloDe(it)||{}).base||TIPO_ARMA[it.tipo]||"Contundente";
+// Un arma que escala con Magia no golpea: lanza un ataque mágico (Arcano, o el elemento de su estilo). Sin clase, el tipo de la pieza tal cual.
+const FISICOS=["Cortante","Contundente","Perforante"];
+const baseArma=(it,clase)=>{const b=(estiloDe(it)||{}).base||TIPO_ARMA[it.tipo]||"Contundente";return clase&&FISICOS.includes(b)&&escalaArma(clase,it.tipo)==="mag"?"Arcano":b},baseDe=pj=>baseArma(pj.equipo.arma||{tipo:"no"},pj.clase);
 // Tipo de daño en palabras: «Poder 7 Contundente», «Poder 12 de Viento» o, si depende del arma, se dice.
 const tipoTxt=(t,base)=>!t?` del tipo de daño de tu arma${base?` (${base})`:""}`:/(nte|ico|cano|Ácido)$/.test(t)?" "+t:" de "+t;
 const ESP_TXT={furtivo:"crítico seguro si eres más rápido que el objetivo o si este tiene un estado alterado",mortal:"daño doble si el objetivo tiene menos del 30 % de Vida"};
@@ -208,7 +210,9 @@ function crearMonstruo(esp,extraN=0){const F=FICHA[esp],S=ESPECIES[esp],N=S.nive
 // Los puños del monje son su arma: valen como un arma de su propio nivel (Común hasta el 4, Poco común desde el 5, como las de tienda). Se calcula al vuelo: la pieza guardada no cambia.
 const PUNOS_POCO=5;
 function piezaReal(pj,it){return it&&it.tipo==="no"&&pj.clase==="monje"?{...it,nivel:pj.nivel,rareza:pj.nivel>=PUNOS_POCO?"Poco común":"Común",atr:CLASES.monje.ataca,valor:valor(it),d:"Arma del monje: sube de nivel contigo"}:it&&it.tipo==="tela"&&pj.clase==="monje"?{...it,k:TUNICA_MONJE}:it}
-function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.entries(eq).forEach(([r,x])=>{const it=piezaReal(pj,x);if(it.atr===k&&it.ranura!=="arma"&&it.tipo!=="no")v=conEquipo(v,it)});Object.values(e).forEach(it=>v*=1+(modEquipo(pj,it)[k]||0));return v+(pj.guiso&&pj.guiso.atr===k?pj.guiso.k:0)}
+function atrFinal(pj,k){let v=pj.atr[k];const e=pj.equipo,eq=pj.clase==="monje"&&!e.arma?{...e,arma:{tipo:"no"}}:e;Object.entries(eq).forEach(([r,x])=>{const it=piezaReal(pj,x);if(it.atr===k&&it.ranura!=="arma"&&it.tipo!=="no")v=conEquipo(v,it)});if(e.arma&&escalaArma(pj.clase,e.arma.tipo)===k)v+=statArma(e.arma);Object.values(e).forEach(it=>v*=1+(modEquipo(pj,it)[k]||0));return v+(pj.guiso&&pj.guiso.atr===k?pj.guiso.k:0)}
+// Para lo que no se hace con el arma en la mano (pescar, forjar).
+const sinArma=pj=>{const{arma,...e}=pj.equipo;return{...pj,equipo:e}};
 // Ataque del personaje según de dónde sale el golpe (ver ATAQUES). it = arma con la que se mide; flojera quita Destreza de madrugada.
 const armaReal=pj=>piezaReal(pj,pj.equipo.arma||{tipo:"no"}),escalaDe=pj=>escalaArma(pj.clase,armaReal(pj).tipo);
 function ataquePJ(pj,k,it=armaReal(pj),flojera){const at=x=>ESCALA*atrFinal(pj,x)*(flojera&&x==="des"?.8:1),propio=danoPropio(pj.nivel),esc=escalaArma(pj.clase,it.tipo),w=RAREZA[it.rareza]?danoArma(it):propio/2; // con las manos vacías, la mitad
@@ -216,11 +220,11 @@ function ataquePJ(pj,k,it=armaReal(pj),flojera){const at=x=>ESCALA*atrFinal(pj,x
  if(k==="cuerpo"||k==="golpe"&&pj.clase!=="monje")return at(k==="cuerpo"?"vit":"fue")+propio;
  return at(esc)+w}
 // Daño de un arma en palabras: «daño 10 Cortante + mitad de Fuerza».
-const danoTxt=(pj,it)=>`daño ${Math.round(danoArma(it))} ${baseArma(it)} + mitad de ${ATR_NOMBRE[escalaArma(pj.clase,it.tipo)]}`;
+const danoTxt=(pj,it)=>{const k=ATR_NOMBRE[escalaArma(pj.clase,it.tipo)],s=statArma(it);return`daño ${Math.round(danoArma(it))} ${baseArma(it,pj.clase)} + mitad de ${k}${s?` · +${s} de ${k}`:""}`};
 // Mano Zurda: tipo de daño y ataque del segundo golpe, como si llevaras esa arma en la principal. El monje sin armas usa el otro puño. null = no hay segundo golpe.
 function zurdaDe(pj,flojera){if(pj.talento!=="Mano Zurda")return null;const{arma,secundaria:s}=pj.equipo;
  if(!s&&pj.clase==="monje"&&(!arma||arma.tipo==="no"))return{arma:"no",base:TIPO_ARMA.no,atk:ataquePJ(pj,"arma",undefined,flojera)};
- if(!s||s.ranura!=="arma"||!arma||!ARMAS_ZURDA.includes(arma.tipo))return null;return{arma:s.tipo,base:TIPO_ARMA[s.tipo],atk:ataquePJ(pj,"arma",s,flojera)}}
+ if(!s||s.ranura!=="arma"||!arma||!ARMAS_ZURDA.includes(arma.tipo))return null;return{arma:s.tipo,base:baseArma(s,pj.clase),atk:ataquePJ(pj,"arma",s,flojera)}}
 // Efectos de los talentos exclusivos de los sauces: null si el del personaje es común. Nombre, texto y números, en la ficha de la aldea (sauce.talentos).
 const talentoSauce=pj=>Object.hasOwn(TALENTO_SAUCE,pj.talento)?TALENTO_SAUCE[pj.talento]:null;
 // Lo que se gasta una vez por combate. true = se usa ahora.
@@ -235,7 +239,7 @@ const esquivaDe=pj=>Object.entries(pj.equipo).reduce((s,[r,it])=>s+(r==="secunda
 function resisteDe(pj){const d=pj.raza==="tiflin"?{Fuego:.5}:{};Object.values(pj.equipo).forEach(it=>{const r=efectosPieza(it).res;for(const k in r)d[k]=(d[k]??1)*clamp(1+r[k],.5,1.5)});return d}
 function combatientePJ(pj,flojera){const a={},ts=talentoSauce(pj);ATR.forEach(k=>a[k]=atrFinal(pj,k));if(flojera)["des","dff","dfm"].forEach(k=>a[k]*=.8);ATAQUES.forEach(k=>a[k]=ataquePJ(pj,k,undefined,flojera));const escala=escalaDe(pj),r=recursos(pj);
  return{pj:1,clase:pj.clase,...(ts&&ts.nevada?{escudo:{v:Math.round(r.vida*ts.nevada),t:3}}:{}),nombre:pj.nombre,N:pj.nivel,a,vida:pj.vida,vidaMax:r.vida,mana:pj.mana,manaMax:r.mana,ene:pj.energia,eneMax:r.energia,ataca:escala==="mag"?"armaM":"arma",escala,
-  base:(estiloDe(pj.equipo.arma)||{}).base||baseDe(pj),debil:resisteDe(pj),...armaEf(pj.equipo.arma),esquiva:esquivaDe(pj),estados:{},mods:[],dm:1,maes:maestriaDe(pj,pj.equipo.arma?pj.equipo.arma.tipo:"no",pj.equipo.arma)/100,manos:pj.clase==="monje",raza:pj.raza,talento:pj.talento,sauceT:ts,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
+  base:baseDe(pj),debil:resisteDe(pj),...armaEf(pj.equipo.arma),esquiva:esquivaDe(pj),estados:{},mods:[],dm:1,maes:maestriaDe(pj,pj.equipo.arma?pj.equipo.arma.tipo:"no",pj.equipo.arma)/100,manos:pj.clase==="monje",raza:pj.raza,talento:pj.talento,sauceT:ts,zurda:zurdaDe(pj,flojera),usado:{},rz:typeof rzPJ==="function"?rzPJ(pj):SUBRASGO[pj.subclase]||{},armaEq:pj.equipo.arma?pj.equipo.arma.tipo:"no",escudoEq:!!(pj.equipo.secundaria&&["redondo","cometa"].includes(pj.equipo.secundaria.tipo))}}
 
 // ---------- reglas de combate (Doc Parte 1 y 2a) ----------
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

@@ -17,6 +17,10 @@ const TEMPLES={
 const FALLOS={arma:[["Mal equilibrada","acierto",-5,-2],["Golpe flojo","dan",-4,-2],["Pesada","mod.vel",-.04,-.02]],
  defensa:[["Uniones flojas","def",-.07,-.03],["Rígida","mod.vel",-.04,-.02],["Estorba al mover los brazos","mod.des",-.04,-.02]],
  joya:[["Engaste flojo","mod.dfm",-.04,-.02],["Montura pesada","mod.vel",-.03,-.02]]};
+// Rasgos que se contradicen: [bueno, malo, cómo se llama ahora el malo en las piezas viejas que ya llevaban los dos]. Una pieza nueva nunca junta los dos.
+const CHOCAN=[["Peso justo","Pesada","Torpe de manejar"],["Buen ajuste","Uniones flojas","Costuras flojas"]];
+// Partidas guardadas: recorre todo (bolsa, baúl, equipo de compañeros…) y cambia solo el nombre; la pieza conserva sus números.
+function sinContradiccion(o){if(!o||typeof o!=="object")return;if(Array.isArray(o.rasgos))for(const[b,m,n]of CHOCAN)if(o.rasgos.some(x=>x&&x.n===b))o.rasgos.forEach(x=>{if(x&&x.n===m)x.n=n});Object.values(o).forEach(sinContradiccion)}
 // Un arma puede heredar el estado que causa el monstruo del que sale; una armadura o joya, su atributo fuerte. Sin aturdir ni dormir: serían demasiado fuertes.
 const HUELLA_EST=["Veneno","Sangrado","Quemadura","Ralentizado","Ceguera","Enredado","Debilitado","Miedo"],HUELLA_ATR=["fue","des","mag","sue","vel","dff","dfm"];
 const grupoPieza=it=>it.ranura==="arma"?"arma":["cuello","anillo"].includes(it.ranura)?"joya":"defensa";
@@ -34,7 +38,7 @@ function especiales(ri,g,nivel,rnd){const t=ELEMENTOS[Math.floor(rnd()*ELEMENTOS
  return out}
 // Tosca: un fallo. Normal: un rasgo bueno y 35 % de llevar además un fallo. Lograda: dos buenos distintos. Una pieza más rara nunca trae menos que su rareza.
 function rasgosForja(r,it,calidad,op={},rnd=Math.random){const g=grupoPieza(it),t=TEMPLES[op.temple]||Object.values(TEMPLES)[Math.floor(rnd()*3)],h=huella(r,g),mano=op.mano||0,out=[];
- const usadas=[],saca=(l,x)=>{l=l.filter(c=>!usadas.includes(c[1]));const c=l[Math.floor(rnd()*l.length)];usadas.push(c[1]);out.push(rasgoDe(c,x()))}; // ni repetido ni bueno y malo en lo mismo
+ const usadas=[],saca=(l,x)=>{l=l.filter(c=>!usadas.includes(c[1])&&!CHOCAN.some(([b,m])=>c[0]===m&&out.some(x=>x.n===b)));const c=l[Math.floor(rnd()*l.length)];if(!c)return;usadas.push(c[1]);out.push(rasgoDe(c,x()))}; // ni repetido, ni bueno y malo en lo mismo, ni contradictorio
  const ri=RAR_ORDEN.indexOf(it.rareza),extra=especiales(ri,g,it.nivel,rnd),buenas=Math.max(calidad==="defectuoso"?0:calidad==="logrado"?2:1,ri)-extra.length,propios=[...t[g],...(h?[h]:[])],otros=Object.values(TEMPLES).flatMap(x=>x[g]);
  for(let i=0;i<buenas;i++)saca(propios.some(c=>!usadas.includes(c[1]))?propios:otros,()=>.7*rnd()+.3*(mano+15)/30);
  if(calidad==="defectuoso"||calidad==="normal"&&ri<2&&rnd()<.35)saca(FALLOS[g],rnd);
@@ -279,7 +283,7 @@ function abrirFragua(o){if(FRAGUA)return;const{W_ESC,H_ESC,esc,barraMini,MJ}=JP,
  d.innerHTML=`<div class="esc-caja"><canvas width="${W_ESC*2}" height="${H_ESC*2}"></canvas><button class="sec pz-salir" id="pzSalir">Dejarlo <kbd>Esc</kbd></button>
   <div class="esc-pie"><div class="esc-yo" id="pzYo"></div><div class="esc-info" id="pzInfo" aria-live="polite"></div><div class="esc-menu" id="pzMenu"></div></div></div>`;
  document.body.append(d);
- const j={oficio:oficioDe(pj,"forja"),fue:atrFinal(pj,"fue"),des:atrFinal(pj,"des"),per:atrFinal(pj,"per")};
+ const j={oficio:oficioDe(pj,"forja"),fue:atrFinal(sinArma(pj),"fue"),des:atrFinal(sinArma(pj),"des"),per:atrFinal(sinArma(pj),"per")};
  const V=FRAGUA={fase:"trabajo",vivo:true,C:FraguaMotor.crear(j),t:0,fx:[],golpe:9,temple:null,bien:0,mal:0},C=V.C,cv2=d.querySelector("canvas"),x=cv2.getContext("2d"),q=id=>d.querySelector("#"+id);x.imageSmoothingEnabled=false;
  const mat=MATERIAL_DE[o.tipo]||"metal",yunque=mat==="metal"||mat==="malla",fondo=fondoCerca(mat);let antes=performance.now();
  const di=h=>{q("pzInfo").innerHTML=h;q("pzInfo").scrollTop=0};
