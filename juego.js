@@ -39,7 +39,7 @@ function objArte(o){
  return CACHE[k]={img,ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego,png:a.png}}
 function solidosDe(o){
  if(o.tipo==="sauce")return huellaSauce(o);
- if(o.solido)return o.solido;{const h=huellaObj(o,objArte);if(h)return h} // por dónde se pisa = lo que se ve
+ if(o.solido)return o.solido;{const h=huellaObj(o,objArte);if(h)return o.cambio&&h.length&&!h.some(([x,y])=>x===o.x&&y===o.y)?[...h,[o.x,o.y]]:h} // por dónde se pisa = lo que se ve; la casilla de un suceso nunca se pisa
  if(o.tipo==="casa"){const s=[];for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++)s.push([o.x+i,o.y-j]);return s}
  if(o.tipo==="mostrador"){const s=[];for(let i=0;i<(o.w||3);i++)s.push([o.x+i,o.y]);return s}
  if(["chimenea","forja","horno_pan","estante","altar","banco_igl","mesa","carro","ruina"].includes(o.tipo)){const w={chimenea:2,forja:2,horno_pan:2,estante:2,altar:2,banco_igl:2,mesa:1,carro:2,ruina:1}[o.tipo];return Array.from({length:w},(_,i)=>[o.x+i,o.y])}
