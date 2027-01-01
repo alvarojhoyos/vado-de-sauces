@@ -587,6 +587,7 @@ function dibujar(){
   for(let i=0;i<4;i++){const t=(reloj*.6+i/4+o.x*.37)%1,k=Math.round(Math.sin(t*Math.PI)*4),x=Math.round(bx-15+(i*11+o.y*5)%30),y=Math.round(by+12-t*30);ctx.fillStyle="#f2fdff";ctx.fillRect(x-k,y,k*2+1,1);ctx.fillRect(x,y-k,1,k*2+1)}});
  // fuego animado
  mapa.dibujables.forEach(({o,a})=>{if(!a.fuego)return;const x=o.x*T+a.ox+a.fuego[0]-cam.x,y=o.y*T+a.oy+a.fuego[1]-cam.y;for(let i=0;i<6;i++){const h=4+((reloj*12+i*3)%6);ctx.fillStyle=i%2?"#f6b04a":"#e0602a";ctx.fillRect(x-9+i*3,y-h,2,h)}});
+ if(window.pintaSubidaNivel)pintaSubidaNivel(ctx,E.pj,reloj,jx+16-cam.x,jy+30-cam.y,!bloqueo&&!TITULO&&!document.querySelector(".cine"));
 }
 let pausaHasta=0,quieto=0,giro=0,andando=false,toque=null;const T_GIRO=.16; // lo que hay que mantener una dirección nueva para que, además de girar, camine
 let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mientras alguien se reconecta
@@ -1917,7 +1918,7 @@ function abrirMisiones(){renovarTablon();const M=E.misiones,pj=E.pj,dia=fecha(E.
  $("ok").onclick=cerrarModal}
 // Botones de cada NPC según su oficio, que sale de la ficha de su aldea: recepción del gremio, posada, comida, tiendas y mesas.
 function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entries(o||{}).filter(([,x])=>x.npc===id).map(f);return[
- ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2>${lienzoEscena(340)}<p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones;escenaTarjeta(id,{...paraEscena(),pj:E.pj,fecha:`${fecha(E.min).dia} de ${fecha(E.min).mes}`})}]]:[]),
+ ...(A.gremio.recepcion===id&&!E.gremio?[["Inscribirme en el gremio",()=>{E.gremio=true;registrar("Te inscribes en el gremio de aventureros.");E.guia=null;guardar();actualizarPanel();abrirModal(`<h2>Ya eres del gremio</h2>${lienzoEscena(TARJETA_ALTO)}<p><b>${esc(primerNombre(id))}:</b> ${A.gremio.alta}</p><div class="botones"><button id="ok">Ver el tablón</button></div>`,1);$("ok").onclick=abrirMisiones;escenaTarjeta(id,{...paraEscena(),pj:E.pj,fecha:`${fecha(E.min).dia} de ${fecha(E.min).mes}`})}]]:[]),
  ...(id==="ysolde"&&histMundo("ysolde_remedio")?[["Pedir el remedio de la Llama (gratis)",remedioYsolde]]:[]),
  ...(A.posada.npc===id&&!(A.id===E.aldea&&miCasa())?[["Dormir 8 horas (8 c por cama; duerme todo el grupo)",dormir]]:[]),
  ...(A.comida===id?[["Comer un guiso (3 c)",comer]]:[]),
