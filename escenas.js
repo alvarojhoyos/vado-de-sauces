@@ -115,29 +115,66 @@ function escenaSuceso(s,j,fin){const cv=document.querySelector("#modal canvas.es
   if(combate&&t<.5){x.fillStyle=`rgba(200,40,30,${.45*(1-t*2)})`;x.fillRect(0,0,ESC_W,ESC_H)}
   if(t<.4){x.fillStyle=`rgba(0,0,0,${1-t/.4})`;x.fillRect(0,0,ESC_W,ESC_H)}})}
 
-// La tarjeta de aventurero: quien atiende el mostrador la desliza, se levanta y recibe el sello. Un clic salta al final.
+// La tarjeta de aventurero, como una ceremonia: quien atiende el mostrador la desliza, se levanta girando, se escribe tu nombre,
+// cae el sello y salta la celebración. El botón no aparece hasta el final, para no saltársela sin querer; un clic en el dibujo la adelanta.
+const TARJETA_FIN=4.4,TARJETA_ALTO=400;
 function escenaTarjeta(recepcion,j){const cv=document.querySelector("#modal canvas.escena");if(!cv)return;
  const pj=j.pj,quien=spritePJ(NPCS[recepcion].a,"abajo",0),yo=spritePJ(j.ap,"abajo",0);
  const raza=(RAZAS[pj.raza]||{}).nombre||pj.raza,clase=(CLASES[pj.clase]||{}).nombre||pj.clase;
+ const modal=cv.closest("#modal"),boton=modal.querySelector(".botones");modal.classList.add("alta-gremio");boton.style.visibility="hidden";
  let salta=0;cv.onclick=()=>salta=10;
- const texto=(x,t,px,py,tam,color,peso)=>{x.fillStyle=color;x.font=`${peso||700} ${tam}px 'Pixelify Sans',monospace`;x.textAlign="center";x.fillText(t,px,py,330);x.textAlign="left"};
- const tarjeta=(x,sello)=>{ // 360×200, con el centro en 0,0
-  x.fillStyle="#6a4a2c";x.fillRect(-180,-100,360,200);x.fillStyle="#f1dfae";x.fillRect(-173,-93,346,186);x.strokeStyle="#b8955a";x.lineWidth=2;x.strokeRect(-166,-86,332,172);
-  texto(x,"GREMIO DE AVENTUREROS",0,-60,21,"#4a2a10");x.fillStyle="#b8955a";x.fillRect(-140,-49,280,2);
-  x.fillStyle="#ddc58c";x.fillRect(-150,-36,92,108);x.save();x.beginPath();x.rect(-150,-36,92,108);x.clip();x.drawImage(yo,-104-yo.width,-40,yo.width*2,yo.height*2);x.restore();
-  texto(x,pj.nombre,55,-14,24,"#2a1c10");texto(x,`${raza} · ${clase}`,55,14,16,"#4a3420",500);texto(x,`Nivel ${pj.nivel}`,55,38,16,"#4a3420",500);
-  texto(x,`${ALDEA.nombre}, ${j.fecha}`,55,62,14,"#6a5236",500);
-  if(sello){x.save();x.translate(122,52);x.rotate(-.3);const e=1+(1-sello)*1.6;x.scale(e,e);x.globalAlpha=Math.min(1,sello*1.5);
-   x.strokeStyle="#9c2a1e";x.fillStyle="rgba(156,42,30,.16)";x.lineWidth=4;x.beginPath();x.arc(0,0,34,0,7);x.fill();x.stroke();x.lineWidth=1.5;x.beginPath();x.arc(0,0,27,0,7);x.stroke();
-   texto(x,"ADMITIDO",0,5,12,"#9c2a1e");x.restore()}};
- animarLienzo(cv,(x,tr)=>{const t=tr+salta,W=ESC_W,H=cv.height;
-  // pared de tablas y mostrador
+ const texto=(x,t,px,py,tam,color,peso,ancho)=>{x.fillStyle=color;x.font=`${peso||700} ${tam}px 'Pixelify Sans',monospace`;x.textAlign="center";x.fillText(t,px,py,ancho||420);x.textAlign="left"};
+ const tarjeta=(x,escrito,sello)=>{ // 460×270, con el centro en 0,0
+  x.fillStyle="#3a2412";x.fillRect(-234,-139,468,278);x.fillStyle="#d8b45a";x.fillRect(-230,-135,460,270);x.fillStyle="#f1dfae";x.fillRect(-221,-126,442,252);x.strokeStyle="#b8955a";x.lineWidth=2;x.strokeRect(-213,-118,426,236);
+  for(const[a,b]of[[-213,-118],[213,-118],[-213,118],[213,118]]){x.fillStyle="#9c6a2a";x.fillRect(a-5,b-5,10,10);x.fillStyle="#f6e39a";x.fillRect(a-2,b-2,4,4)}
+  texto(x,"GREMIO DE AVENTUREROS",0,-85,27,"#4a2a10");x.fillStyle="#b8955a";x.fillRect(-180,-70,360,3);
+  x.fillStyle="#6a4a2c";x.fillRect(-199,-54,126,154);x.fillStyle="#ddc58c";x.fillRect(-195,-50,118,146);
+  x.save();x.beginPath();x.rect(-195,-50,118,146);x.clip();const s=Math.max(1,Math.round(150/yo.height*2)/2);x.drawImage(yo,-136-yo.width*s/2,-40,yo.width*s,yo.height*s);x.restore();
+  const letras=(t,n)=>t.slice(0,Math.max(0,Math.round(t.length*n)));
+  texto(x,letras(pj.nombre,escrito*2),70,-20,34,"#2a1c10",700,250);
+  texto(x,letras(`${raza} · ${clase}`,escrito*2-.6),70,14,20,"#4a3420",500,250);
+  texto(x,letras(`Nivel ${pj.nivel}`,escrito*2-1),70,42,20,"#4a3420",500,250);
+  texto(x,letras(`${ALDEA.nombre}, ${j.fecha}`,escrito*2-1),35,76,16,"#6a5236",500,180);
+  if(sello){x.save();x.translate(172,80);x.rotate(-.3);const e=1+(1-sello)*2.4;x.scale(e,e);x.globalAlpha=Math.min(1,sello*1.5);
+   x.strokeStyle="#9c2a1e";x.fillStyle="rgba(156,42,30,.2)";x.lineWidth=5;x.beginPath();x.arc(0,0,40,0,7);x.fill();x.stroke();x.lineWidth=2;x.beginPath();x.arc(0,0,32,0,7);x.stroke();
+   texto(x,"ADMITIDO",0,5,14,"#9c2a1e");x.restore()}};
+ animarLienzo(cv,(x,tr)=>{const t=tr+salta,W=ESC_W,H=cv.height,cx=W/2;
+  if(t>=TARJETA_FIN&&boton.style.visibility){boton.style.visibility="";const b=boton.querySelector("button");b&&b.focus()}
+  // pared de tablas, antorchas, quien atiende y mostrador
   for(let i=0;i<W;i+=40){x.fillStyle=i%80?"#3b2a1c":"#443020";x.fillRect(i,0,40,H)}
-  [70,W-110].forEach((px,i)=>{const b=.75+.25*Math.sin(t*9+i*3);x.fillStyle=`rgba(255,170,60,${.16*b})`;x.beginPath();x.arc(px+20,70,60,0,7);x.fill();x.fillStyle="#2a1a10";x.fillRect(px+16,74,8,26);x.fillStyle="#ffb040";x.fillRect(px+14,58-b*6,12,18+b*4);x.fillStyle="#ffe890";x.fillRect(px+17,64,6,10)});
-  const resp=Math.round(Math.sin(t*2.2));x.drawImage(quien,W/2-quien.width*1.5,205-quien.height*2.6+resp,quien.width*3,quien.height*3);
-  x.fillStyle="#8a6034";x.fillRect(0,195,W,26);x.fillStyle="#5a3c20";x.fillRect(0,221,W,H-221);x.fillStyle="#b88a50";x.fillRect(0,195,W,4);for(let i=30;i<W;i+=110){x.fillStyle="#4a3018";x.fillRect(i,235,70,H-250)}
-  const desliza=escSuave((t-.4)/.9),sube=escSuave((t-1.5)/.8),sello=Math.max(0,Math.min(1,(t-2.7)/.22));
-  if(t>.4){const golpe=t>2.9&&t<3.15?Math.sin(t*90)*5:0;x.save();x.translate(W/2+golpe,208+(H/2-208)*sube);
-   const e=.22+.98*sube;x.scale(e*(t>1.5&&t<2.3?Math.max(.05,Math.abs(Math.cos(sube*Math.PI*2))):1),e*(.4*(1-sube)+sube));
-   x.translate(0,(1-desliza)*-60);x.globalAlpha=desliza;tarjeta(x,sello);x.restore()}
-  if(t>2.95)for(let i=0;i<16;i++){const a=i*.4+1,r=200+(i%4)*22+Math.sin(t*3+i)*8;x.globalAlpha=.4+.6*Math.abs(Math.sin(t*4+i));x.fillStyle="#ffe07a";const px=W/2+Math.cos(a*3)*r,py=H/2+Math.sin(a*5)*r*.55;x.fillRect(px-1,py-4,3,9);x.fillRect(px-4,py-1,9,3)}x.globalAlpha=1})}
+  [60,W-100].forEach((px,i)=>{const b=.75+.25*Math.sin(t*9+i*3);x.fillStyle=`rgba(255,170,60,${.16*b})`;x.beginPath();x.arc(px+20,90,70,0,7);x.fill();x.fillStyle="#2a1a10";x.fillRect(px+16,94,8,30);x.fillStyle="#ffb040";x.fillRect(px+14,78-b*6,12,18+b*4);x.fillStyle="#ffe890";x.fillRect(px+17,84,6,10)});
+  const resp=Math.round(Math.sin(t*2.2));x.drawImage(quien,cx-quien.width*1.75,255-quien.height*3.1+resp,quien.width*3.5,quien.height*3.5);
+  x.fillStyle="#8a6034";x.fillRect(0,245,W,30);x.fillStyle="#5a3c20";x.fillRect(0,275,W,H-275);x.fillStyle="#b88a50";x.fillRect(0,245,W,5);for(let i=30;i<W;i+=110){x.fillStyle="#4a3018";x.fillRect(i,292,70,H-310)}
+  const desliza=escSuave((t-.4)/.8),sube=escSuave((t-1.4)/.8),escrito=Math.max(0,Math.min(1,(t-2.3)/1)),sello=Math.max(0,Math.min(1,(t-3.5)/.2)),golpe=t-3.7,fiesta=t-3.75;
+  // la sala se apaga mientras la tarjeta sube, y detrás de ella giran los rayos al caer el sello
+  if(sube){x.fillStyle=`rgba(10,6,2,${.6*sube})`;x.fillRect(0,0,W,H)}
+  if(fiesta>0){x.save();x.translate(cx,H/2);x.rotate(t*.35);x.fillStyle=`rgba(255,214,100,${.22*Math.min(1,fiesta*2)})`;for(let i=0;i<12;i++){x.rotate(Math.PI/6);x.beginPath();x.moveTo(0,0);x.lineTo(460,-52);x.lineTo(460,52);x.fill()}x.restore()}
+  if(t>.4){const tiembla=golpe>0&&golpe<.3?Math.sin(t*90)*9*(1-golpe/.3):0;x.save();x.translate(cx+tiembla,258+(H/2-258)*sube+tiembla*.5);
+   const e=(.2+1.02*sube)*(golpe>0&&golpe<.25?1+.05*Math.sin(golpe/.25*Math.PI):1);x.scale(e*(t>1.4&&t<2.2?Math.max(.05,Math.abs(Math.cos(sube*Math.PI*2))):1),e*(.4*(1-sube)+sube));
+   x.translate(0,(1-desliza)*-80);x.globalAlpha=desliza;tarjeta(x,escrito,sello);
+   if(golpe>0&&golpe<.5){x.globalAlpha=1-golpe*2;x.fillStyle="#9c2a1e";for(let i=0;i<14;i++){const a=i*2.4,r=45+golpe*(110+(i%3)*50);x.fillRect(170+Math.cos(a)*r,80+Math.sin(a)*r,6,6)}}
+   x.restore()}
+  if(golpe>0&&golpe<.2){x.fillStyle=`rgba(255,245,210,${.55*(1-golpe/.2)})`;x.fillRect(0,0,W,H)}
+  if(fiesta>0){const colores=["#ffe07a","#e0602a","#7ac8f0","#8fd070","#f090b0"]; // confeti que sale de abajo y cae
+   for(let i=0;i<70;i++){const lado=i%2?1:-1,vx=40+(i*37)%230,vy=300+(i*53)%240,px=cx+lado*(300-vx*fiesta),py=H-vy*fiesta+170*fiesta*fiesta;
+    if(py<H+10){x.fillStyle=colores[i%5];x.fillRect(px,py,6,Math.max(2,10*Math.abs(Math.sin(t*8+i))))}}
+   for(let i=0;i<16;i++){const a=i*.4+1,r=250+(i%4)*18+Math.sin(t*3+i)*8;x.globalAlpha=.4+.6*Math.abs(Math.sin(t*4+i));x.fillStyle="#ffe07a";const px=cx+Math.cos(a*3)*r,py=H/2+Math.sin(a*5)*r*.6;x.fillRect(px-1,py-5,3,11);x.fillRect(px-5,py-1,11,3)}x.globalAlpha=1}})}
+
+// Subida de nivel en el mapa: columna de luz, dos ondas en el suelo, chispas y el rótulo sobre tu personaje.
+// Lo llama dibujar() en cada cuadro. Vigila el nivel de la ficha, así vale para combate, encargos, sucesos y red; si hay una ventana
+// abierta (o una cinemática), espera a que se cierre. La recuperación del 50 % la hace ganarXP (combate.js).
+const SUBIDA_DURA=3.2,nivelVisto=new WeakMap();let subida=null;
+function pintaSubidaNivel(ctx,pj,reloj,px,py,libre){ // px,py: pies del personaje en pantalla
+ const antes=nivelVisto.get(pj);if(antes!==pj.nivel){nivelVisto.set(pj,pj.nivel);if(antes!==undefined)subida=pj.nivel>antes?{pj,t0:null}:null}
+ if(!subida||subida.pj!==pj||!libre)return;if(subida.t0===null)subida.t0=reloj;
+ const t=reloj-subida.t0;if(t>SUBIDA_DURA){subida=null;return}
+ const fin=Math.min(1,(SUBIDA_DURA-t)/.6),entra=escSuave(t/.35);
+ ctx.save();ctx.globalCompositeOperation="lighter";
+ const ancho=15*entra*(1+Math.sin(t*14)*.08),g=ctx.createLinearGradient(0,py-96,0,py);g.addColorStop(0,"rgba(255,230,140,0)");g.addColorStop(1,`rgba(255,220,110,${.45*fin})`);
+ ctx.fillStyle=g;ctx.fillRect(px-ancho,py-96,ancho*2,96);ctx.fillStyle=`rgba(255,250,215,${.22*fin})`;ctx.fillRect(px-ancho*.4,py-80,ancho*.8,80);
+ for(const d of[0,.35]){const k=(t-d)/.8;if(k<0||k>1)continue;ctx.strokeStyle=`rgba(255,225,120,${1-k})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(px,py-2,8+k*46,3+k*17,0,0,7);ctx.stroke()}
+ for(let i=0;i<18;i++){const k=(t*.9+i*.13)%1,x=Math.round(px+Math.sin(i*2.4+t*2)*(8+(i%5)*4)),y=Math.round(py-k*70);ctx.fillStyle=`rgba(255,${200+i%3*25},110,${(1-k)*fin})`;ctx.fillRect(x-1,y-3,2,6);ctx.fillRect(x-3,y-1,6,2)}
+ ctx.restore();
+ const sube=escSuave(t/.5),y=Math.round(py-46-sube*18);ctx.save();ctx.globalAlpha=fin*sube;ctx.textAlign="center";ctx.lineJoin="round";ctx.strokeStyle="#1a1410";
+ const rotulo=(txt,ty,tam,color)=>{ctx.font=`700 ${tam}px 'Pixelify Sans',monospace`;ctx.lineWidth=3;ctx.strokeText(txt,px,ty);ctx.fillStyle=color;ctx.fillText(txt,px,ty)};
+ rotulo(`¡Nivel ${pj.nivel}!`,y,15,"#ffe07a");rotulo("+50 % vida, maná y energía",y+11,8,"#f4ecd0");ctx.restore()}
