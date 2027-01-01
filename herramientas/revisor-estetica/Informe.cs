@@ -1,0 +1,117 @@
+// Pestaña «Informe»: lista de lo que no encaja, con su imagen, la recomendación y tu decisión.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+using Dic = System.Collections.Generic.Dictionary<string, object>;
+
+class Hallazgo { public string Id, Lamina, Grupo, Cosa, Que, Gravedad, Problema, Recomendacion; public Rectangle Celda; }
+
+class PanelInforme : UserControl {
+    const int ANCHO = 1560, ALTO = 1120;
+    readonly string salida;
+    readonly ListView lista = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false };
+    readonly Panel foto = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(40, 32, 24) };
+    readonly TextBox texto = new TextBox { Dock = DockStyle.Bottom, Height = 150, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+    readonly ComboBox ver = new ComboBox { Width = 130, DropDownStyle = ComboBoxStyle.DropDownList };
+    readonly Label cuenta = new Label { AutoSize = true, Margin = new Padding(8, 9, 3, 3) };
+    Dic decisiones = new Dic(); List<Hallazgo> todos = new List<Hallazgo>(); Bitmap imagen; Rectangle corte;
+    public Action<int> Contado = n => { };
+
+    public PanelInforme(string carpeta) {
+        salida = carpeta; Dock = DockStyle.Fill;
+        lista.Columns.Add("Importancia", 80); lista.Columns.Add("Cosa", 190); lista.Columns.Add("Dónde", 110); lista.Columns.Add("Decidí", 70);
+        var botones = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 38 };
+        botones.Controls.AddRange(new Control[] { B("Arreglar", () => Decidir("arreglar")), B("Dejar así", () => Decidir("dejar")), B("Copiar mi decisión para Claude", Copiar), cuenta });
+        var arriba = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 32 };
+        ver.Items.AddRange(new object[] { "Todo", "Sin decidir", "Para arreglar" }); ver.SelectedIndex = 0; ver.SelectedIndexChanged += (s, e) => Llenar();
+        arriba.Controls.Add(new Label { Text = "Ver:", AutoSize = true, Margin = new Padding(3, 6, 3, 3) }); arriba.Controls.Add(ver);
+        var partes = new SplitContainer { Dock = DockStyle.Fill, Width = 960, SplitterDistance = 465 };
+        partes.Panel1.Controls.Add(lista); partes.Panel1.Controls.Add(arriba);
+        partes.Panel2.Controls.Add(foto); partes.Panel2.Controls.Add(texto);
+        Controls.Add(partes); Controls.Add(botones);
+        lista.SelectedIndexChanged += (s, e) => Mostrar();
+        foto.Resize += (s, e) => foto.Invalidate();
+        foto.Paint += (s, e) => {
+            if (imagen == null) return;
+            double k = Math.Min((double)foto.Width / corte.Width, (double)foto.Height / corte.Height);
+            int w = (int)(corte.Width * k), h = (int)(corte.Height * k);
+            e.Graphics.InterpolationMode = k >= 1 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic; e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            e.Graphics.DrawImage(imagen, new Rectangle((foto.Width - w) / 2, (foto.Height - h) / 2, w, h), corte, GraphicsUnit.Pixel);
+        };
+    }
+    static Button B(string t, Action a) { var b = new Button { Text = t, AutoSize = true, Height = 30 }; b.Click += (s, e) => a(); return b; }
+    static string Campo(Dic d, string k) { object v; return d.TryGetValue(k, out v) ? Convert.ToString(v) : ""; }
+    static int Peso(string g) { return g == "alta" ? 0 : g == "media" ? 1 : g == "baja" ? 2 : 3; }
+
+    /// Relee resultados.json (lo que ha ido guardando la revisión).
+    public void Cargar() {
+        var f = Path.Combine(salida, "resultados.json"); var fd = Path.Combine(salida, "decisiones.json");
+        if (File.Exists(fd)) decisiones = (Dic)Codex.J.DeserializeObject(File.ReadAllText(fd, Encoding.UTF8));
+        var l = new List<Hallazgo>();
+        if (File.Exists(f)) foreach (var k in (Dic)Codex.J.DeserializeObject(File.ReadAllText(f, Encoding.UTF8))) {
+            var d = (Dic)k.Value; int c = Convert.ToInt32(d["c"]), fi = Convert.ToInt32(d["f"]), lam = Convert.ToInt32(d["lamina"]);
+            var nombres = (object[])d["nombres"]; bool pantalla = (string)d["grupo"] == "pantallas";
+            foreach (var h in ((object[])d["hallazgos"]).OfType<Dic>()) {
+                int num; if (!int.TryParse(Campo(h, "n"), out num)) continue;
+                int i = num - 1 - lam * c * fi; if (i < 0 || i >= nombres.Length) continue;
+                string que = Campo(h, "que"), cosa = Convert.ToString(nombres[i]);
+                l.Add(new Hallazgo { Id = d["titulo"] + " / " + cosa + (pantalla && que != "" ? " / " + que : ""), Lamina = k.Key, Grupo = Convert.ToString(d["titulo"]), Cosa = cosa, Que = que == "" ? cosa : que,
+                    Gravedad = Campo(h, "gravedad"), Problema = Campo(h, "problema"), Recomendacion = Campo(h, "recomendacion"),
+                    Celda = pantalla ? Rectangle.Empty : new Rectangle(i % c * (ANCHO / c), i / c * (ALTO / fi), ANCHO / c, ALTO / fi) });
+            }
+        }
+        todos = l.OrderBy(x => Peso(x.Gravedad)).ThenBy(x => x.Grupo).ThenBy(x => x.Lamina).ToList();
+        Llenar();
+    }
+
+    string Decision(Hallazgo h) { object v; return decisiones.TryGetValue(h.Id, out v) ? Convert.ToString(v) : ""; }
+    static string Texto(string d) { return d == "arreglar" ? "Arreglar" : d == "dejar" ? "Dejar así" : ""; }
+
+    void Llenar() {
+        var antes = lista.SelectedItems.Count > 0 ? ((Hallazgo)lista.SelectedItems[0].Tag).Id : null;
+        lista.BeginUpdate(); lista.Items.Clear();
+        foreach (var h in todos) {
+            if (ver.SelectedIndex == 1 && Decision(h) != "" || ver.SelectedIndex == 2 && Decision(h) != "arreglar") continue;
+            var it = new ListViewItem(new[] { h.Gravedad, h.Que, h.Grupo, Texto(Decision(h)) }) { Tag = h }; lista.Items.Add(it);
+            if (h.Id == antes) it.Selected = true;
+        }
+        lista.EndUpdate();
+        if (lista.Items.Count > 0 && lista.SelectedItems.Count == 0) lista.Items[0].Selected = true;
+        if (lista.Items.Count == 0) { imagen = null; foto.Invalidate(); texto.Text = todos.Count == 0 ? "Todavía no hay nada que mirar." : "Nada en esta vista."; }
+        cuenta.Text = todos.Count + " cosas, " + todos.Count(h => Decision(h) == "arreglar") + " para arreglar";
+        Contado(todos.Count);
+    }
+
+    void Mostrar() {
+        if (lista.SelectedItems.Count == 0) return;
+        var h = (Hallazgo)lista.SelectedItems[0].Tag; var f = Path.Combine(salida, "laminas", h.Lamina + ".png");
+        if (imagen != null) { imagen.Dispose(); imagen = null; }
+        // se lee a memoria para no dejar el archivo bloqueado mientras la revisión lo rehace
+        if (File.Exists(f)) using (var m = new MemoryStream(File.ReadAllBytes(f))) using (var b = new Bitmap(m)) imagen = new Bitmap(b);
+        if (imagen != null) corte = h.Celda.IsEmpty ? new Rectangle(Point.Empty, imagen.Size) : h.Celda;
+        texto.Text = h.Grupo + ": " + h.Cosa + "\r\n\r\nQué pasa: " + h.Problema + "\r\n\r\nRecomiendo: " + h.Recomendacion;
+        foto.Invalidate();
+    }
+
+    void Decidir(string v) {
+        if (lista.SelectedItems.Count == 0) return;
+        int i = lista.SelectedIndices[0]; var h = (Hallazgo)lista.SelectedItems[0].Tag;
+        if (Decision(h) == v) decisiones.Remove(h.Id); else decisiones[h.Id] = v;
+        Directory.CreateDirectory(salida); File.WriteAllText(Path.Combine(salida, "decisiones.json"), Codex.J.Serialize(decisiones), new UTF8Encoding(false));
+        Llenar();
+        // pasa al siguiente para ir decidiendo seguido
+        if (lista.Items.Count > 0) { int n = Math.Min(ver.SelectedIndex == 0 ? i + 1 : i, lista.Items.Count - 1); lista.Items[n].Selected = true; lista.Items[n].EnsureVisible(); }
+    }
+
+    void Copiar() {
+        var l = todos.Where(h => Decision(h) == "arreglar").Select(h => "- " + h.Id + ": " + h.Recomendacion).ToList();
+        if (l.Count == 0) { MessageBox.Show(this, "No has marcado nada para arreglar."); return; }
+        Clipboard.SetText("Arregla la estética de esto (y nada más):\r\n" + string.Join("\r\n", l.ToArray()));
+        MessageBox.Show(this, "Copiado: " + l.Count + " cosas. Pégaselo a Claude.");
+    }
+}
