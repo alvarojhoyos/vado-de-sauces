@@ -50,6 +50,7 @@ function prepararMapa(id){
  ponerBaulPosada(id);const m=MAPAS[id];if(m.listo)return m;
  const antes=ALDEA.id;usarAldea(aldeaDeMapa(id)||(E&&E.aldea)||antes);try{return pintarMapa(id,m)}finally{usarAldea(antes)}}
 function pintarMapa(id,m){
+ if(window.guardarCofre)guardarCofre(id,m,solidosDe); // cofres.js: recinto y guardián
  if(window.pedirPintura)pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)});
  m.objs.filter(o=>o.tipo==="alfombra").forEach(o=>{for(let j=0;j<(o.h||1);j++)for(let i=0;i<(o.w||1);i++)m.suelo[o.y+j][o.x+i]="alfombra"});
  m.solido=Array.from({length:m.h},()=>Array(m.w).fill(0));
@@ -239,13 +240,13 @@ const REAPARECE=180; // minutos de juego hasta que vuelve un monstruo muerto (3 
 // Un ejemplar nace en un sitio libre de su área, separado de otros monstruos y lejos del jugador.
 function nacer(s,si,lejos){const[x0,y0,x1,y1]=s.area;
  for(let k=0;k<60;k++){const x=x0+Math.floor(Math.random()*(x1-x0+1)),y=y0+Math.floor(Math.random()*(y1-y0+1));
-  if(!libre(x,y))continue;if(ents.some(e=>e.tipo==="monstruo"&&Math.abs(e.x-x)+Math.abs(e.y-y)<(k<40?4:2)))continue;
-  if(jugador&&Math.abs(jugador.x-x)+Math.abs(jugador.y-y)<(lejos||5))continue;
+  if(!libre(x,y))continue;if(ents.some(e=>e.tipo==="monstruo"&&Math.abs(e.x-x)+Math.abs(e.y-y)<(s.guarda?1:k<40?4:2)))continue;
+  if(jugador&&Math.abs(jugador.x-x)+Math.abs(jugador.y-y)<(s.guarda?2:lejos||5))continue;
   ents.push({tipo:"monstruo",esp:s.especie,spawn:s,si,x,y,cx:x,cy:y,px:x*T,py:y*T,izq:0,f:0,t:Math.random()*2,calma:0,uid:Math.random().toString(36).slice(2,9)});return true}return false}
-function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+REAPARECE})}
+function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+REAPARECE*(e.spawn.guarda?8:1)})}
 function reaparecer(){if(!mapa||!mjGuia())return;const l=(E.muertos||{})[E.mapa];if(!l||!l.length||mapa.interior)return;
  E.muertos[E.mapa]=l.filter(d=>{if(d.t>E.min)return true;const c=mapa.spawns[d.si];if(c&&c.cuando&&!c.cuando())return false;return!nacer(mapa.spawns[d.si],d.si,9)})}
-function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&e.tipo!=="monstruo"&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
+function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&(e.tipo!=="monstruo"||e.spawn.guarda)&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
@@ -493,7 +494,7 @@ function moverMonstruos(dt){
   if(e.pelea){if(Date.now()-e.pelea<6e5)return;e.pelea=0} // otro jugador está luchando con ella
   if(dist>1)e.dicho=0;
   if(!e.dicho&&(dist===0||(dist===1&&!e.mov&&e.calma<=0&&!jugador.mov))){if(e.calma<=0)return encuentro(e)}
-  if(e.mov||S.jefe||mapa.interior||!guia)return; // guia: en multijugador las mueve un solo jugador; en interiores (Torre) no deambulan, pero sí se animan y atacan
+  if(e.mov||S.jefe||e.spawn.guarda||mapa.interior||!guia)return; // guia: en multijugador las mueve un solo jugador; en interiores (Torre) no deambulan, pero sí se animan y atacan
   e.t-=dt;if(e.t>0)return;
   const vista=S.vista+(lobunas?2:0),lejos=p=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y),p=presas.reduce((a,b)=>lejos(b)<lejos(a)?b:a);let d; // va a por el jugador más cercano
   if(e.calma<=0&&lejos(p)<=vista){d=Math.abs(p.x-e.x)>Math.abs(p.y-e.y)?(p.x>e.x?"der":"izq"):(p.y>e.y?"abajo":"arriba");e.t=S.lenta?.5:.38}
@@ -527,7 +528,8 @@ function dibujar(){
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[frAgua],-cam.x,-cam.y);tironSuelo();
  const tiempo=climaAqui(E);climaSuelo(ctx,mapa,tiempo,W,H,cam,reloj); // lo que el tiempo deja en el suelo (clima.js)
- const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{(window.ambiente||((c,q,r,x,y)=>dib(c,r.img,x,y)))(ctx,o,a,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y,reloj);
+ const lista=mapa.dibujables.map(({o,a})=>({y:o.orden??o.y,z:0,d:()=>{const cd=window.cofreDibujo&&cofreDibujo(E,E.mapa,o);if(cd)a=objArte({...o,tipo:cd});
+  (window.ambiente||((c,q,r,x,y)=>dib(c,r.img,x,y)))(ctx,o,a,o.x*T+a.ox-cam.x,o.y*T+a.oy-cam.y,reloj);
   if(o.usar&&o.usar.startsWith("rec_")&&window.zarzaLista&&zarzaLista(E,o)){ // T80: brillo en las zarzas que aún tienen algo que recoger hoy
    const bx=o.x*T-cam.x,by=o.y*T-cam.y;ctx.save();ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(bx+16,by+16,2,bx+16,by+16,20),p=.35+.2*Math.sin(reloj*3+o.x);g.addColorStop(0,`rgba(255,240,150,${p})`);g.addColorStop(1,"rgba(255,240,150,0)");ctx.fillStyle=g;ctx.fillRect(bx-6,by-6,44,44);ctx.restore();
    for(let i=0;i<3;i++){const t=(reloj*.8+i/3+o.x*.37)%1;ctx.fillStyle=`rgba(255,250,200,${1-t})`;const sx=bx+6+((i*11+o.y*5)%20),sy=by+24-t*20;ctx.fillRect(Math.round(sx),Math.round(sy),2,2)}}}}));
