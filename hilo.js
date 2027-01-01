@@ -3,7 +3,7 @@
 // Para hablar de otra cosa se empieza otra charla. Lo que el vecino tiene que contarte («?») lo dice nada más empezar (hablar, juego.js).
 // Los encargos no se piden: hablando de cómo le va o de una zona, el vecino deja ver que le pasa algo, o antes si le escuchas. Si le cortas, ese día se lo calla.
 // El juego vive dentro de su bloque: window.hiloCharla recibe de él lo que usa (J) y devuelve las funciones de la charla.
-// charla.hilo = {tema: con qué empezó la charla, pasos: respuestas suyas, dichos: lo ya dicho en esta charla, gesto: el de su última respuesta, zona: la última por la que preguntaste, abierto, cerrado, asunto, vuelta}
+// charla.hilo = {tema: con qué empezó la charla, pasos: respuestas suyas, dichos: lo ya dicho en esta charla, gesto: el de su última respuesta, zona: la última por la que preguntaste, abierto, cerrado, asunto}
 const HILO={max:3,pasosFavor:2,esperaFavor:3};
 // ---------- tus reacciones ----------
 // Solo siguen a «¿Qué tal todo?». Se ofrecen dos según el gesto de lo último que dijo. di: lo que dices. Por carácter: lo que responde y, si toca, abre (se anima a contarte lo suyo), cierra (hoy no te pedirá nada) o rel (una vez al día).
@@ -27,7 +27,7 @@ const RAMAS={
  rumor:[["¿Tú crees que es verdad?",c3("Algo habrá. La gente no inventa tanto.","La mitad, como mucho.","Yo solo repito lo que oigo."),"pensativo",""],["Iré a mirarlo.",c3("Ten cuidado, y luego me cuentas cómo ha ido.","Si ves algo, avísame.","Allá tú. Luego no digas que no te avisé."),"asiente","",1]],
  zona:[["¿Algún consejo más?",c3("Sal de día, lleva comida y vuelve antes de que te pese el cansancio.","Ve con la bolsa preparada y no pelees sin fuerzas.","Sí: no vayas solo a hacerte el valiente."),"serio",""],["Tendré cuidado.",c3("Así me gusta. Quiero verte volver.","Bien. Con eso ya llevas media ventaja.","Eso dicen todos. Cumple."),"asiente","",1]]};
 window.hiloCharla=J=>{const{fecha,linea,pasar,TIEMPO,charlaHoy,cambiarRel,aprecia,histEstado,confDe,tramoConf,abrirHist,encargosVivos,opcionesEscolta,histH,decir,guardar,pintarRel,delGremio,nivelMat,crearEncargo,notas,actualizarPanel,opciones,sigRumor,temasDe,primerNombre,histOpciones,charlaMenu}=J;
-const hiloDe=()=>J.charla.hilo=J.charla.hilo||{pasos:0,dichos:{},vuelta:0};
+const hiloDe=()=>J.charla.hilo=J.charla.hilo||{pasos:0,dichos:{}};
 const caracter=id=>{const h=(DIALOGO[id]||{}).halago;return h>0?"calido":h<0?"aspero":"sereno"};
 const deTurno=l=>l[hiloDe().pasos%l.length];
 function opcionesReaccion(id){const h=hiloDe();
@@ -45,7 +45,7 @@ function asuntoDe(id){const h=hiloDe(),S=histEstado(),c=confDe(id);
  const f=favorDe(id);if(f)return{favor:1,abre:antes=>contarFavor(id,f,antes)};
  const p=pistaEncargo(id,histH(),S);return p?{abre:()=>responder(id,p,"pensativo")}:null}
 // Todo lo que responde pasa por aquí: suma un paso, guarda el gesto para ofrecerte reacciones y mira si asoma algo.
-function responder(id,t,g,rama){const h=hiloDe();h.pasos++;h.gesto=g||"neutral";h.vuelta=0;h.rama=rama||"";const a=h.asunto?null:asuntoDe(id);let acc="";
+function responder(id,t,g,rama){const h=hiloDe();h.pasos++;h.gesto=g||"neutral";h.rama=rama||"";const a=h.asunto?null:asuntoDe(id);let acc="";
  if(a){h.asunto=1;if(a.favor&&h.abierto){a.abre(t);return}
   acc=deTurno(ASOMA.cue);h.sigue=[deTurno(ASOMA.di),()=>{h.sigue=null;h.gesto="";linea("yo",deTurno(ASOMA.di));a.abre()}]}
  decir({dice:t,gesto:h.gesto,accion:acc});guardar();pintarRel(id);charlaMenu(id)}
@@ -78,9 +78,9 @@ function temasCharla(id){const D=DIALOGO[id],O=OPCIONES_NPC[id]||{},sin=O.sin||[
  if(ya.tal!==hoy)l.push(di("tal","¿Qué tal todo?",()=>{const t=tramoConf(c);ya.tal=hoy;if(t>=1&&charlaHoy(id,"charla")){const d=cambiarRel(id,1,"Charló un rato sin prisa",1);if(d)linea("",aprecia(id,d))}responder(id,D.tal[t],["serio","neutral","sonrie","sonrie"][t],"r")}));
  l.push(...temasDe(id).filter(x=>x.nuevo).map(tema));
  if(D.sec&&c>=D.sec[0]&&!r.sec)l.push(di("ti",O.ti||"Háblame de ti",()=>{const R=J.E.relaciones[id],antes=O.tras&&((R||{}).recuerdos||[]).includes("Le confió un secreto");r.sec=1;if(R&&!(R.recuerdos||[]).includes("Le confió un secreto"))R.recuerdos=[...(R.recuerdos||[]),"Le confió un secreto"].slice(-8);responder(id,antes?O.tras:D.sec[1],antes?"pensativo":"triste","secreto")}));
- if(c>-2&&O.propia&&ya.propia!==sello)l.push(di("propia",O.propia[0],()=>{ya.propia=sello;const f=fecha(J.E.min),[t,g]=O.propia[1]({E:J.E,S:J.histCharla(),pj:J.E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});responder(id,t,g)}));
  if(c>-2){zonas.forEach(z=>l.push(di("z_"+z,`¿Qué sabes de ${ZONA_VADO[z]||zona(z).nombre||z}?`,()=>{ya["z_"+z]=1;h.zona=z;responder(id,D.zona[z],"pensativo","zona")})));
   if(!sin.includes("rumores")&&ya.rumor!==sello)l.push(di("rumor",O.rumor||"¿Qué se cuenta por ahí?",()=>{ya.rumor=sello;responder(id,sigRumor(id),"pensativo","rumor")}))}
+ if(c>-2&&O.propia&&ya.propia!==sello)l.push(di("propia",O.propia[0],()=>{ya.propia=sello;const f=fecha(J.E.min),[t,g]=O.propia[1]({E:J.E,S:J.histCharla(),pj:J.E.pj,dia:f.diaAbs,mes:Math.max(0,MESES.indexOf(f.mes)),h:f.h,rota:n=>{const v=(r.pro||0)%n;r.pro=(r.pro||0)+1;return v}});responder(id,t,g)})); // lo último: se contesta y ahí acaba
  return l.filter(([k])=>!h.dichos[k])}
 // Las que siguen a lo último que dijiste. "r": reaccionas a cómo le va.
 function opcionesRama(id){const h=hiloDe();if(h.rama==="r")return opcionesReaccion(id);
@@ -88,13 +88,12 @@ function opcionesRama(id){const h=hiloDe();if(h.rama==="r")return opcionesReacci
    const D=DIALOGO[id],t=resp==="ti"?(confDe(id)<=-2?"No te conozco tanto.":D.ti):resp[caracter(id)];
    if(rel&&charlaHoy(id,"cierre")){const d=cambiarRel(id,rel,rel>0?"Charló con interés":"Le habló de malas maneras",1);if(d)linea("",aprecia(id,d))}
    responder(id,t,g,resp==="ti"&&confDe(id)<=-2?"":sig)}])}
-// Nunca más de HILO.max respuestas. Al empezar, lo pendiente y de qué hablar; después, solo lo que sigue a lo dicho.
+// Al empezar, lo pendiente y los temas que quepan, por importancia (el orden de temasCharla); después, solo lo que sigue a lo dicho.
 function opcionesCharla(id,urgente){const h=hiloDe();
  if(h.rama!==undefined)return[...(h.sigue?[h.sigue]:[]),...opcionesRama(id)];
- const l=[...histOpciones(id),...(J.E.escolta&&J.E.escolta.id===id?opcionesEscolta(id):[]),...urgente,...temasCharla(id).map(x=>x.length>2?x.slice(1):x)];
- if(l.length<=HILO.max)return l;
- const n=HILO.max-1,i=h.vuelta<l.length?h.vuelta:0;
- return[...l.slice(i,i+n),["Hablar de otra cosa…",()=>{h.vuelta=i+n;charlaMenu(id)}]]}
+ const l=[...histOpciones(id),...(J.E.escolta&&J.E.escolta.id===id?opcionesEscolta(id):[]),...urgente]; // lo importante sale siempre (si pasa de HILO.max, opciones() lo pagina)
+ l.push(...temasCharla(id).slice(0,Math.max(0,HILO.max-l.length)).map(x=>x.slice(1))); // el resto de temas, en otra charla
+ return l}
 function hablarTema(id,x){const t=x.t;linea("yo",t.pregunta||`Cuéntame sobre ${t.tema.toLowerCase()}.`);pasar(TIEMPO.charla);
  const tr=tramoConf(confDe(id)),rec=(J.E.relaciones[id]||{}).recuerdos||[],C=J.E.charlas=J.E.charlas||{},r=C[id]=C[id]||{},T=r.temas=r.temas||{},antes=T[t.id];
  let txt=x.txt;const m=(t.mem||[]).find(([k])=>rec.some(r=>r.includes(k)));if(m)txt=m[1]+txt;

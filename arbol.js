@@ -151,11 +151,6 @@ function hojaVecina(b,dir){const h=[...b.closest(".sauce-arbol").querySelectorAl
   de=n=>h.filter(x=>+x.dataset.col===n).sort((p,q)=>p.dataset.fila-q.dataset.fila);
  if(dir==="arriba"||dir==="abajo")return de(c)[f+(dir==="arriba"?1:-1)]||null;
  const v=de(c+(dir==="der"?1:-1));return v[Math.min(f,v.length-1)]||null}
-// La hoja con el foco (flechas o mando) señala en sus vecinas la dirección que lleva a cada una.
-const FLECHAS_HOJA={arriba:"▲",abajo:"▼",izq:"◀",der:"▶"};
-if(typeof addEventListener==="function")addEventListener("focusin",e=>{const b=e.target;if(!b.matches||!b.matches(".hoja-h"))return;
- b.closest(".sauce-arbol").querySelectorAll("[data-va]").forEach(x=>delete x.dataset.va);
- for(const d in FLECHAS_HOJA){const n=hojaVecina(b,d);if(n)n.dataset.va=FLECHAS_HOJA[d]}});
 // Teclado: las flechas recorren las hojas y Enter pasa al botón de aprender o subir. El mando mueve el foco él mismo.
 if(typeof addEventListener==="function")addEventListener("keydown",e=>{const d={ArrowUp:"arriba",ArrowDown:"abajo",ArrowLeft:"izq",ArrowRight:"der"}[e.code];
  if(!d&&e.code!=="Enter"||e.ctrlKey||e.altKey||e.metaKey||!e.isTrusted)return;

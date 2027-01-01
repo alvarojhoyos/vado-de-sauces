@@ -17,15 +17,16 @@ let r=await p.evaluate(()=>{const mal=[];let n=0;for(const id in DIALOGO){for(co
 r=await p.evaluate(()=>{const mal=[],pierde=[],asoma=[];let max=0;for(const id in DIALOGO)for(const c of[-4,0,8]){if(!con(id,E=>{E.relaciones[id]={confianza:c,recuerdos:["Le ayudó"],saludado:1};E.pj.nivel={"-4":5,0:12,8:25}[c]})){mal.push("no se pudo hablar con "+id);break}
   if(bot().some(t=>/Conversar|Volver|Hay algo más|Cuenta conmigo/.test(t)))mal.push(id+": menú viejo o encargo nada más saludar "+bot().join("|"));
   const total=new Set(_dbg.HILO_CHARLA.temasCharla(id).map(x=>x[1])),vistos=new Set();
-  for(let i=0;i<20;i++){bot().forEach(t=>vistos.add(t));if(!pulsa("Hablar de otra cosa…"))break} // todo con lo que se puede empezar
+  for(let i=0;i<40;i++){const l=bot();max=Math.max(max,l.length);const x=l.find(t=>total.has(t)&&!vistos.has(t));l.forEach(t=>vistos.add(t));if(!pulsa(x||l[0]))break;_dbg.cerrarModal();_dbg.E.min=1440*3+600;_dbg.hablarCon(id)} // charla tras charla se llega a todo
+  total.forEach(t=>vistos.has(t)||t==="¿Qué tal todo?"||pierde.push(id+": no se llega a «"+t+"»"));con(id,E=>{E.relaciones[id]={confianza:c,recuerdos:["Le ayudó"],saludado:1};E.pj.nivel={"-4":5,0:12,8:25}[c]});
   let k=0;for(;k<80&&bot().length;k++){const l=bot();max=Math.max(max,l.length);l.forEach(t=>vistos.add(t));if(new Set(l).size!==l.length)mal.push(id+": opción repetida "+l.join("|"));
    if(/undefined|NaN|\[object|null/.test(document.querySelector('.ch-dialogo').innerText+l.join()))mal.push(id+": texto raro "+dice());
-   const x=l.find(t=>!/^Hablar de otra cosa|acompañarme/.test(t)&&!REAC.test(t))||l.find(t=>/^Hablar de otra/.test(t));if(!x)break;if(/algo más, ¿verdad|Eso no es todo|Qué ha pasado/.test(x)){asoma.push(id)}if(x==="Ahora no puedo"||!pulsa(l.includes("Ahora no puedo")?"Ahora no puedo":x))if(!l.includes("Ahora no puedo"))break}
+   if(l.includes("Hablar de otra cosa…"))mal.push(id+": sigue el botón");const x=l.find(t=>!/acompañarme/.test(t)&&!REAC.test(t))||l.find(t=>REAC.test(t));if(!x)break;if(/algo más, ¿verdad|Eso no es todo|Qué ha pasado/.test(x)){asoma.push(id)}if(x==="Ahora no puedo"||!pulsa(l.includes("Ahora no puedo")?"Ahora no puedo":x))if(!l.includes("Ahora no puedo"))break}
   if(k>=80)mal.push(id+": la charla no acaba");total.forEach(t=>vistos.has(t)||t==="¿Qué tal todo?"||pierde.push(id+": no se llega a «"+t+"»"))}
  return{mal,pierde,max,sin:Object.keys(DIALOGO).filter(id=>(DIALOGO[id].pide||[]).length&&!asoma.includes(id))}});
 ok(r.mal,'todas las charlas se recorren de principio a fin');ok(r.pierde,'no se pierde ningún tema');ok(r.max>3?['llega a '+r.max]:[],`nunca más de ${r.max} opciones a la vez`);if(r.sin.length)A.push('aviso: sin asunto en todo el recorrido: '+r.sin.join());
 // cada respuesta abre las suyas: la lista del principio no vuelve y la charla acaba
-r=await p.evaluate(()=>{const mal=[];con("tobias",E=>{E.relaciones.tobias={confianza:4,recuerdos:[],saludado:1}});const ini=bot().filter(t=>t!=="Hablar de otra cosa…");
+r=await p.evaluate(()=>{const mal=[];con("tobias",E=>{E.relaciones.tobias={confianza:4,recuerdos:[],saludado:1}});const ini=bot();
  pulsa("¿Qué tal todo?");let k=0;for(;k<12;k++){const l=bot();if(l.some(t=>ini.includes(t)))mal.push("vuelve a la lista: "+l.join("|"));const x=l.find(t=>!/Cuenta conmigo|Ahora no|verdad\?|no es todo|ha pasado/.test(t));if(!x)break;pulsa(x)}
  if(k>=12)mal.push("no acaba");const c0=_dbg.E.relaciones.tobias.confianza;if(!(c0>4))mal.push("charlar no afecta a la relación: "+c0);return mal});ok(r,'cada respuesta abre opciones nuevas y la charla casual cuenta');
 // lo que dices cambia lo que pasa
@@ -47,7 +48,7 @@ r=await p.evaluate(()=>{const mal=[],abre=()=>con("tobias"),E=()=>_dbg.E;
  for(let i=0;i<8&&_dbg.charla.hist;i++)pulsa(bot()[0]);if(_dbg.charla.hist||bot().length)mal.push("tras la historia quedan opciones: "+bot());
  _dbg.cerrarModal();_dbg.hablarCon("tobias");if(_dbg.charla.hist||!bot().includes("¿Qué tal todo?"))mal.push("la siguiente charla no vuelve a los temas: "+bot());
  // un tema no salta a otro asunto ni ofrece respuestas genéricas
- con("tobias",E=>E.relaciones.tobias={confianza:4,recuerdos:[],saludado:1});const pro=OPCIONES_NPC.tobias.propia[0];for(let i=0;i<5&&!pulsa(pro);i++)pulsa("Hablar de otra cosa…");if(bot().length)mal.push("tras «"+pro+"» siguen respuestas: "+bot());
+ con("tobias",E=>E.relaciones.tobias={confianza:4,recuerdos:[],saludado:1});const pro=OPCIONES_NPC.tobias.propia[0];for(let i=0;i<20&&!pulsa(pro);i++){pulsa(bot()[0]);_dbg.cerrarModal();_dbg.hablarCon("tobias")}if(bot().length)mal.push("tras «"+pro+"» siguen respuestas: "+bot());
  // con cinco encargos en marcha una historia que da encargo espera, sin quedarse en blanco
  const g=HISTORIAS.find(b=>b.npc==="tobias"&&!b.busca&&b.usaEnc);con("tobias",(E,H)=>{H.pend.push({id:g.id});E.encargos=[1,2,3,4,5].map(i=>({id:"h9"+i,npc:"x"+i,titulo:"x",tipo:"cazar",esp:"rata",n:3,prog:0,K:1,nivel:1,dia:0}))});if(_dbg.charla.hist||!bot().includes("¿Qué tal todo?")||!_dbg.H.pend.length)mal.push("con cinco encargos se atasca: "+bot());
  // escolta
