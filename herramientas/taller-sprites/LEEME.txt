@@ -1,6 +1,7 @@
 TALLER DE SPRITES - fuente de TallerSprites.exe (PC de Alvaro, carpeta TallerSprites)
 
 Manda a Codex los encargos marcados, uno por uno, recorta el resultado y prepara los ZIP.
+Las criaturas (arte/monstruos) salen dos veces: al tamaño del juego y al doble (<nombre>_hd.png), que es el que pinta el juego. El doble va en hojas «fino_…».
 Compilar en Windows:
   csc /optimize+ /target:winexe /codepage:65001 /out:TallerSprites.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll *.cs
 (csc de .NET Framework 4: %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe)

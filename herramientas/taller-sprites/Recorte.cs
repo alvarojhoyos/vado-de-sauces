@@ -47,7 +47,7 @@ class Pieza { public Rectangle C; public HashSet<int> Et = new HashSet<int>(); p
 class Recorte {
     const int TINTA = unchecked((int)0xFF1A1410);
     Img o; bool[] fondo; int[] et; public List<string> Avisos = new List<string>();
-    readonly Dictionary<string, object> r; readonly List<int[]> tam; readonly string neutral;
+    readonly Dictionary<string, object> r; readonly List<int[]> tam; readonly string neutral; List<Img> finos;
 
     /// Un repintado de mapa: la imagen entera al tamaño pedido, sin recortar ni quitar fondo.
     static Img Entero(Img o, int w, int h, List<string> avisos) {
@@ -62,9 +62,10 @@ class Recorte {
         }
     }
 
-    public static List<Img> Hacer(Img o, Dictionary<string, object> receta, List<int[]> tam, string neutral, List<string> avisos) {
+    /// Con «finos» guarda además cada figura al doble de píxeles, en el mismo sitio, para que el juego no pierda la cara.
+    public static List<Img> Hacer(Img o, Dictionary<string, object> receta, List<int[]> tam, string neutral, List<string> avisos, List<Img> finos = null) {
         if ((string)receta["m"] == "entero") return new List<Img> { Entero(o, Convert.ToInt32(receta["w"]), Convert.ToInt32(receta["h"]), avisos) };
-        var c = new Recorte(o, receta, tam, neutral); var s = c.Todo(); avisos.AddRange(c.Avisos.Distinct()); return s;
+        var c = new Recorte(o, receta, tam, neutral) { finos = finos }; var s = c.Todo(); avisos.AddRange(c.Avisos.Distinct()); return s;
     }
     Recorte(Img o, Dictionary<string, object> r, List<int[]> tam, string neutral) { this.o = o; this.r = r; this.tam = tam; this.neutral = neutral; }
     int N(string k) { return Convert.ToInt32(r[k]); }
@@ -160,6 +161,36 @@ class Recorte {
             if (vac * 2 < tot || vac * 2 == tot && mejor != null && vac < tot) s.P[y * w + x] = unchecked((int)0xFF000000) | mejor[1] / mejor[0] << 16 | mejor[2] / mejor[0] << 8 | mejor[3] / mejor[0];
         }
         return s;
+    }
+    /// Para el dibujo al doble: mitad el color más repetido de cada bloque (conserva líneas y ojos) y mitad el promedio con
+    /// algo más de contraste (suaviza el ruido). Es la misma cuenta de herramientas/dibujo_fino.py.
+    Img Fino(RectangleF C, int w, int h, HashSet<int> solo) {
+        var s = Reducir(C, w, h, solo); double bw = C.Width / (double)w, bh = C.Height / (double)h; var med = new double[w * h][];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            if (s.P[y * w + x] == 0) continue;
+            int x0 = (int)(C.X + x * bw), x1 = Math.Max(x0 + 1, (int)Math.Ceiling(C.X + (x + 1) * bw)), y0 = (int)(C.Y + y * bh), y1 = Math.Max(y0 + 1, (int)Math.Ceiling(C.Y + (y + 1) * bh));
+            var v = new double[3]; double t = 0;
+            for (int Y = y0; Y < Math.Min(y1, o.H); Y++) for (int X = x0; X < Math.Min(x1, o.W); X++) {
+                int i = Y * o.W + X; if (fondo[i] || solo != null && !solo.Contains(et[i])) continue;
+                double p = (Math.Min(X + 1, C.X + (x + 1) * bw) - Math.Max(X, C.X + x * bw)) * (Math.Min(Y + 1, C.Y + (y + 1) * bh) - Math.Max(Y, C.Y + y * bh)); if (p <= 0) continue;
+                for (int e = 0; e < 3; e++) { double q = (o.P[i] >> (16 - 8 * e) & 255) / 255.0; v[e] += q * q * p; } t += p;
+            }
+            for (int e = 0; e < 3; e++) v[e] = t > 0 ? Math.Sqrt(v[e] / t) * 255 : s.P[y * w + x] >> (16 - 8 * e) & 255;
+            med[y * w + x] = v;
+        }
+        var r = new Img(w, h); var tinta = new[] { 26, 15, 12 };
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int i = y * w + x; if (s.P[i] == 0) continue;
+            var su = new double[3]; int n = 0;
+            for (int dy = -1; dy < 2; dy++) for (int dx = -1; dx < 2; dx++) { int X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h || med[Y * w + X] == null) continue; n++; for (int e = 0; e < 3; e++) su[e] += med[Y * w + X][e]; }
+            bool filo = x == 0 || y == 0 || x == w - 1 || y == h - 1 || s.P[i - 1] == 0 || s.P[i + 1] == 0 || s.P[i - w] == 0 || s.P[i + w] == 0; int c = 255;
+            for (int e = 0; e < 3; e++) {
+                double v = Math.Max(0, Math.Min(255, med[i][e] + 0.5 * (med[i][e] - su[e] / n))); if (filo) v = v * 0.6 + tinta[e] * 0.4;
+                c = c << 8 | (int)((v + (s.P[i] >> (16 - 8 * e) & 255)) / 2);
+            }
+            r.P[i] = filo && Rosado(c) ? TINTA : c;
+        }
+        return r;
     }
     static Img Borde(Img s) {
         var q = (int[])s.P.Clone();
@@ -298,7 +329,8 @@ class Recorte {
                 var c = l[i].C; int w = Math.Max(1, (int)Math.Round(c.Width / k)), h = Math.Max(1, (int)Math.Round(c.Height / k));
                 if (!r.ContainsKey("w") && Math.Abs(h - N("h")) > 3) Avisos.Add("la figura " + (i + 1) + " mide " + h + " de alto y se pidieron " + N("h"));
                 var z = SinMotas(Borde(Reducir(c, w, h, l[i].Et)), 0.02); int cx = (bool)r["cabeza"] ? CentroArriba(z, 15) : w / 2;
-                s.Add(Lienzo(z, i, N("cx") - cx, N("by") + 1 - z.Caja().Bottom));
+                int dx = N("cx") - cx, dy = N("by") + 1 - z.Caja().Bottom; s.Add(Lienzo(z, i, dx, dy));
+                if (finos != null) finos.Add(SinMotas(Fino(c, w * 2, h * 2, l[i].Et), 0.02).En(tam[i][0] * 2, tam[i][1] * 2, dx * 2, dy * 2));
             }
         } else if (m == "expresiones") {
             if (neutral == null) throw new Exception("falta el retrato neutral");

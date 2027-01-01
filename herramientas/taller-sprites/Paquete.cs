@@ -19,7 +19,7 @@ partial class Taller {
     SortedDictionary<string, string> Buenos(Grupo g) {
         var r = new SortedDictionary<string, string>(StringComparer.Ordinal);
         string raiz = Path.Combine(Carpeta, g.Dir, "arte"); if (!Directory.Exists(raiz)) return r;
-        var malos = new HashSet<string>(Por.Values.Where(t => t.Est != "hecho").SelectMany(t => t.Arch.Select(a => Path.GetFullPath(Final(t, a)))), StringComparer.OrdinalIgnoreCase);
+        var malos = new HashSet<string>(Por.Values.Where(t => t.Est != "hecho").SelectMany(t => t.Arch.Concat(t.Arch.Select(Doble)).Select(a => Path.GetFullPath(Final(t, a)))), StringComparer.OrdinalIgnoreCase);
         foreach (var f in Directory.GetFiles(raiz, "*.png", SearchOption.AllDirectories))
             if (!malos.Contains(Path.GetFullPath(f))) r[f.Substring(raiz.Length + 1).Replace('\\', '/')] = f;
         return r;
@@ -57,13 +57,13 @@ partial class Taller {
         }
         var todos = fs.Select(k => new Puesto { R = k.Key, Im = Img.Abrir(k.Value) }).ToList();
         var medidas = new StringBuilder(); var lineas = new List<string>(); var hojas = new List<KeyValuePair<string, byte[]>>();
-        foreach (var tarde in new[] { false, true }) {
-            var de = todos.Where(p => Tarde(p.R) == tarde).ToList(); if (de.Count == 0) continue;
+        foreach (var clase in new[] { 0, 1, 2 }) { // 2: dibujos al doble, en hojas «fino_…» que el juego baja las últimas
+            bool tarde = clase > 0; var de = todos.Where(p => (p.R.EndsWith("_hd.png") ? 2 : Tarde(p.R) ? 1 : 0) == clase).ToList(); if (de.Count == 0) continue;
             foreach (var h in Empaquetado(de)) {
                 var lienzo = new Img(h.Max(p => p.X + p.Im.W), h.Max(p => p.Y + p.Im.H));
                 foreach (var p in h) for (int y = 0; y < p.Im.H; y++) Array.Copy(p.Im.P, y * p.Im.W, lienzo.P, (p.Y + y) * lienzo.W + p.X, p.Im.W);
                 var partes = h.ToDictionary(p => p.R, p => (object)new[] { p.X, p.Y, p.Im.W, p.Im.H });
-                string f = Nombre(g.N) + "_" + Huella(lienzo, Codex.J.Serialize(partes)) + (tarde ? "_tarde" : "") + ".png";
+                string f = (clase == 2 ? "fino_" : "") + Nombre(g.N) + "_" + Huella(lienzo, Codex.J.Serialize(partes)) + (tarde ? "_tarde" : "") + ".png";
                 using (var m = new MemoryStream()) using (var b = lienzo.Mapa()) { b.Save(m, System.Drawing.Imaging.ImageFormat.Png); hojas.Add(new KeyValuePair<string, byte[]>(f, m.ToArray())); }
                 medidas.Append("   - " + f + ": " + lienzo.W + "×" + lienzo.H + " píxeles\n");
                 lineas.Add(Codex.J.Serialize(new Dic { { "f", "hojas/" + f }, { "tarde", tarde }, { "p", partes } }));
