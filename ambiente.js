@@ -72,10 +72,51 @@ function chispas(ctx,x,y,t,s){
   ctx.fillRect(Math.round(x+Math.sin(p*7+i*1.9)*4),Math.round(y-p*16),1,p<.5?2:1)}
  ctx.globalAlpha=1}
 
+// ---------- animales del mapa: pasean cerca de su sitio, pacen y te miran cuando te acercas ----------
+// El dibujo mira a la derecha. Se mueven de casilla en casilla, así que lo que bloquean va con ellos; al cambiar de mapa vuelven a su sitio.
+const ANIMAL={yegua:1,yegua_torda:1,yegua_blanca:1},ATADOS={carrizo_2:1},PASO=.9;
+const marca=(m,o,v)=>o.an.huella.forEach(([dx,dy])=>{if(m.solido[o.y+dy])m.solido[o.y+dy][o.x+dx]=v});
+const ponEn=(m,o,x,y)=>{marca(m,o,0);o.x=x;o.y=y;o.solido=o.an.huella.map(([dx,dy])=>[x+dx,y+dy]);marca(m,o,1)};
+let mapaAn=null,mapa,jugador,ents,solidosDe;
+function cabeEn(o,x,y){ // con un paso libre alrededor, para no cerrar nunca un camino ni tapar una salida o una puerta
+ if(Math.max(Math.abs(x-o.an.casa[0]),Math.abs(y-o.an.casa[1]))>2)return false;
+ const mia=(a,b)=>o.an.huella.some(([dx,dy])=>o.x+dx===a&&o.y+dy===b);
+ return o.an.huella.every(([dx,dy])=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=x+dx+i,b=y+dy+j;
+  if(a<1||b<1||a>=mapa.w-1||b>=mapa.h-1||mapa.solido[b][a]&&!mia(a,b))return false;
+  if((mapa.salidas||[]).some(s=>a>=s.x&&a<s.x+s.w&&b>=s.y&&b<s.y+s.h)||(mapa.puertas||[]).some(p=>p.x===a&&p.y===b)||ents.some(e=>e.x===a&&e.y===b)||jugador.x===a&&jugador.y===b)return false}return true})}
+window.animales=(dt,ctxJ)=>{({mapa,jugador,ents,solidosDe}=ctxJ); // juego.js los guarda dentro de su bloque: los pasa él
+
+ if(mapaAn!==mapa){if(mapaAn)for(const o of mapaAn.objs)if(o.an){ponEn(mapaAn,o,...o.an.casa);delete o.an}mapaAn=mapa}
+ for(const{o}of mapa.dibujables){if(!ANIMAL[o.tipo])continue;
+  const A=o.an||(o.an={casa:[o.x,o.y],huella:solidosDe(o).map(([x,y])=>[x-o.x,y-o.y]),izq:(o.x+o.y)%2,que:"quieta",t:1+Math.random()*3,k:0});
+  A.k+=dt;A.t-=dt;
+  if(A.mov){A.mov.k+=dt/PASO;if(A.mov.k>=1)A.mov=null;continue}
+  if(Math.max(Math.abs(jugador.x-o.x),Math.abs(jugador.y-o.y))<=2){A.que="mira";A.t=1.5;if(jugador.x!==o.x)A.izq=jugador.x<o.x?1:0;continue} // levanta la cabeza y no se va: se puede hablar con ella
+  if(A.t>0)continue;
+  const r=Math.random();
+  if(r<.4){A.que="pace";A.t=3+Math.random()*4;A.k=0}
+  else if(r<.75&&!ATADOS[ctxJ.id]){const l=[[1,0],[-1,0],[1,0],[-1,0],[0,1],[0,-1]].filter(([i,j])=>cabeEn(o,o.x+i,o.y+j));
+   if(!l.length){A.que="quieta";A.t=1;continue}
+   const[i,j]=l[Math.random()*l.length|0];if(i)A.izq=i<0?1:0;A.mov={x:o.x,y:o.y,k:0};ponEn(mapa,o,o.x+i,o.y+j);A.que="anda";A.t=PASO}
+  else{A.que="quieta";A.t=1.5+Math.random()*3;if(r>.9)A.izq^=1}}};
+// al cargar partida: la casilla de un animal no cuenta como pared (pudo haberse apartado antes de guardar)
+window.animalEn=(m,x,y,solidosDe)=>m.objs.some(o=>ANIMAL[o.tipo]&&solidosDe(o).some(([a,b])=>a===x&&b===y));
+// Pacer: la parte de delante baja poco a poco (cuello y cabeza); el resto respira.
+function animal(ctx,o,a,px,py){
+ const A=o.an,img=a.img,W=img.width,H=img.height,w=W/2,h=H/2,corte=Math.round(H*.62),piv=Math.round(W*.6);
+ if(A.mov){px-=(o.x-A.mov.x)*(1-A.mov.k)*T;py-=(o.y-A.mov.y)*(1-A.mov.k)*T;py-=Math.abs(Math.sin(A.mov.k*Math.PI*3))}
+ const resp=!A.mov&&Math.sin(A.k*2+o.x)>.6?.5:0,baja=A.que==="pace"?Math.max(0,Math.min(1,A.k/.8,A.t/.6))*(H*.36+(Math.sin(A.k*7)>.5?2:0)):0;
+ ctx.save();ctx.translate(Math.round(px+w/2),Math.round(py));if(A.izq)ctx.scale(-1,1);ctx.translate(-w/2,0);
+ ctx.drawImage(img,0,corte,W,H-corte,0,corte/2,w,(H-corte)/2); // patas
+ ctx.drawImage(img,0,0,piv,corte,0,resp,w*piv/W,corte/2);
+ for(let x=piv;x<W;x+=2){const p=(x-piv)/(W-piv),n=Math.min(2,W-x);ctx.drawImage(img,x,0,n,corte,x/2,resp+baja*p*Math.sqrt(p)/2,n/2,corte/2)}
+ ctx.restore()}
+
 // dibuja un objeto del mapa en (px,py), coordenadas de pantalla del mundo, con su movimiento
 window.ambiente=(ctx,o,a,px,py,t)=>{
  const w=a.img.width/2,h=a.img.height/2,c=ctx.canvas;
- if(px>c.width/2+8||px+w<-8||py>c.height/2+40||py+h<-8)return; // fuera de la pantalla
+ if(px>c.width/2+40||px+w<-40||py>c.height/2+40||py+h<-40)return; // fuera de la pantalla
+ if(o.an)return animal(ctx,o,a,px,py);
  const m=a.amb||(a.amb=preparar(o,a));
  const mec=VIENTO[o.tipo];
  if(mec)viento(ctx,a.img,px,py,o,t,mec);

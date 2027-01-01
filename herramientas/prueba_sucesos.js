@@ -35,7 +35,7 @@ let r=(await Promise.all(ps.map((p,i)=>p.evaluate(([i,k])=>{const mal=[],raro=/u
   _dbg.interactuar()} // los de s.anda los trae un vecino andando: el paseo, en prueba_visitas.js
   if(H.flags["suc_"+s.id])mal.push(q+"decidido antes de elegir");if(raro.test(document.querySelector('#modal').textContent))mal.push(q+"texto raro");
   if(!pulsa(t)){mal.push(q+"falta la opción "+document.querySelector('#modal').textContent.slice(0,80));continue}
-  if(!H.flags["suc_"+s.id]||!H.flags[ef.flag])mal.push(q+"no deja marca");if(ef.mundo&&!H.mundo[ef.mundo])mal.push(q+"no cambia el pueblo");if(raro.test(document.querySelector('#modal').textContent))mal.push(q+"texto raro después");
+  if(!H.flags["suc_"+s.id]||!H.flags[ef.flag]&&!(ef.azar&&H.flags[ef.azar.gana[0].flag]))mal.push(q+"no deja marca");if(ef.mundo&&!H.mundo[ef.mundo])mal.push(q+"no cambia el pueblo");if(raro.test(document.querySelector('#modal').textContent))mal.push(q+"texto raro después");
   if(ef.oro&&E.pj.cobre!==500+ef.oro)mal.push(q+"oro "+E.pj.cobre);
   if(ef.combate){pulsa("pelear");const C=_dbg.CB;if(!C||C.enem.length!==ef.combate[1]||C.enem[0].esp!==ef.combate[0])mal.push(q+"no empieza la pelea");if(C){C.enem.forEach(m=>m.vida=0);C.fin=1;_dbg.terminarCombate(C);if(!H.flags["suc_"+s.id+"_gana"])mal.push(q+"ganar no deja marca")}}
   _dbg.cerrarModal();_dbg.abrirSuceso(s,o);if(botones().some(b=>b.dataset.n!==undefined))mal.push(q+"se puede repetir");_dbg.cerrarModal();
