@@ -15,7 +15,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Dic = System.Collections.Generic.Dictionary<string, object>;
 
-class Grupo { public string Id, Titulo; public int C, F; public string[] Nombres; public int Laminas { get { return (Nombres.Length + C * F - 1) / (C * F); } } }
+class Grupo { public string Id, Titulo, Nota = ""; public int C, F; public string[] Nombres; public int Laminas { get { return (Nombres.Length + C * F - 1) / (C * F); } } }
 
 partial class Codex {
     /// Pregunta algo sobre unas imágenes y devuelve el texto de la respuesta.
@@ -157,7 +157,7 @@ class Revisor : Form {
     void LeerIndice() {
         var f = Path.Combine(Juego, "revisor-indice.json"); if (!File.Exists(f)) return;
         var d = (Dic)Codex.J.DeserializeObject(File.ReadAllText(f, Encoding.UTF8));
-        grupos = d.Select(k => { var g = (Dic)k.Value; return new Grupo { Id = k.Key, Titulo = (string)g["titulo"], C = Convert.ToInt32(g["c"]), F = Convert.ToInt32(g["f"]), Nombres = ((object[])g["ids"]).Select(x => x.ToString()).ToArray() }; }).ToList();
+        grupos = d.Select(k => { var g = (Dic)k.Value; object nota; return new Grupo { Id = k.Key, Titulo = (string)g["titulo"], Nota = g.TryGetValue("nota", out nota) ? Convert.ToString(nota) : "", C = Convert.ToInt32(g["c"]), F = Convert.ToInt32(g["f"]), Nombres = ((object[])g["ids"]).Select(x => x.ToString()).ToArray() }; }).ToList();
         lista.Items.Clear();
         foreach (var g in grupos) lista.Items.Add(g.Titulo + " (" + g.Nombres.Length + " cosas, " + g.Laminas + " láminas)", g.Id == "objetos");
         bRevisar.Enabled = bTraer.Enabled && grupos.Count > 0;
@@ -220,6 +220,7 @@ class Revisor : Form {
             "No recomiendes simplificar, quitar detalle ni agrandar los píxeles. Cuando algo no se distinga, recomienda conservar exactamente el mismo diseño y pedir solo más calidad (rostro legible y formas separadas por contorno y tonos). Lo normal es que casi todo encaje: si todo encaja, devuelve la lista vacía. ";
         if (g.Id == "pantallas") t += "Es una pantalla completa del juego («" + g.Nombres[primero] + "»). Revisa interfaz, fondos y objetos; en \"n\" pon siempre " + (primero + 1) + " y en \"que\" di qué parte es. Las pantallas cortadas por el borde de la foto no son un error. ";
         else t += "Es una lámina de «" + g.Titulo + "»: cada casilla tiene su número arriba a la izquierda (del " + (primero + 1) + " al " + (primero + cuantos) + "). El fondo verde grisáceo, los números y los nombres son de la lámina, no del juego: no los juzgues. Las cosas pueden verse ampliadas: eso no es un error. ";
+        if (g.Nota != "") t += g.Nota + " Si el mismo fallo se repite en varias casillas, ponlo una sola vez y di en cuáles más pasa. ";
         return t + "Escribe en español sencillo, para alguien que no programa. Contesta SOLO con JSON, sin nada más: " +
             "{\"hallazgos\":[{\"n\":número de casilla,\"casilla\":\"el nombre escrito en esa casilla, copiado tal cual\",\"que\":\"nombre corto de la cosa\",\"gravedad\":\"alta|media|baja\",\"problema\":\"por qué no encaja, una frase\",\"recomendacion\":\"cómo cambiarlo para que se ajuste, una o dos frases\"}]}";
     }
