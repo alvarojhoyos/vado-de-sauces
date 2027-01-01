@@ -29,6 +29,10 @@ La ficha nombra los mapas solo por su id (`centro`, `mapas`, `sauce.mapa`). El e
 - `rito` (`oficia`, `intro`, `mano`, `otros`), `bienvenida` (`npc`, `lineas` con `{nombre}` y `{clase}`), `companeroHistoria`.
 - `gremio` (`mapa`, `recepcion`, `maestro`, `senas`, `alta`, `consejo`), `tablon` (encargos del primer día), `posada` (`mapa`, `npc`, `nombre`, `cuida`, `despierta`), `comida` (quién sirve el guiso), `sello` (lo que añade su herrero a las piezas).
 - `rutinas`, `companeros` (con `clase`), `escoltas`: mismas filas que `RUTINAS`, `COMPANEROS`/`COMP_CLASE` y `ESCOLTAS` de `index.html`. `pistas`: rumores sobre sus zonas.
+  En `companeros`, el nivel sale de dos campos opcionales (reglas en `companeros.js`); el campo `poder` ya no existe:
+  - Sin ninguno: es joven, crece del 1 al 100 cerca del nivel del jugador.
+  - `crece:[mín,máx]`: crece solo entre esos niveles.
+  - `nivel:N`: maestro o veterano, nivel y estadísticas fijos. No entra en un grupo que tenga un nivel muy por debajo del suyo.
 - En `tiendas`, `tipo` (`herreria` o `almacen`) recibe el surtido común y `accion` cambia el texto del botón. En un mapa, `como:"<id de un mapa de Vado>"` le da el mismo sonido.
 
 ## Aldea nueva

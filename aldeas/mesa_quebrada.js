@@ -129,11 +129,11 @@
   lucio:{mapa:"mq_plaza",puesto:[11,18],radio:2,casa:[6,22]},
   neva:{mapa:"mq_plaza",puesto:[17,18],radio:4,casa:[30,22]}},
  companeros:{
-  kaldrax:{conf:4,favor:1,poder:12,si:"—Vamos. Yo delante, tú detrás, y el agua en medio.",no:"—Todavía no sé cómo caminas cuando se acaba el agua.",favor:"—Hazme un encargo antes. No por el encargo. Por verte volver.",adios:"—Me quedo. Alguien tiene que estar en la puerta por si llegan.",clase:{c:"guerrero",arma:"hacha",arm:"malla"}},
-  sorak:{conf:4,favor:1,poder:11,si:"—Bien. Cierro. Apunto las horas y ya las recupero.",no:"—No puedo permitirme caer. Todavía me faltan números.",favor:"—Un recado y voy. Un recado que pague.",adios:"—Vuelvo al fuego. Cada hora es un número.",clase:{c:"custodio",arma:"maza",arm:"malla"}},
-  zarina:{conf:3,poder:10,si:"—¡Por fin! Yo llevo el mapa. Y la cuerda. Y el otro mapa.",no:"—¿Tú también vas a decirme que espere? Entonces no.",adios:"—Vuelvo a dibujar lo que hemos visto antes de que se mueva.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
-  lucio:{conf:3,poder:10,si:"—Vale. Si hay un puente, me llevas con los ojos cerrados.",no:"—Me lo pensaré. Desde aquí. Que es suelo.",adios:"—Me vuelvo. Por abajo. Tardo el triple, no me esperéis a cenar.",clase:{c:"picaro",arma:"daga",arm:"cuero"}},
-  neva:{conf:3,poder:9,si:"—Voy. Avisa a Bruna, que pone el plato igual.",no:"—Todavía no me sé tu apellido.",adios:"—Me vuelvo a casa. Me gusta decirlo: a casa.",clase:{c:"clerigo",arma:"maza",arm:"tela"}}},
+  kaldrax:{conf:4,favor:1,nivel:26,si:"—Vamos. Yo delante, tú detrás, y el agua en medio.",no:"—Todavía no sé cómo caminas cuando se acaba el agua.",favor:"—Hazme un encargo antes. No por el encargo. Por verte volver.",adios:"—Me quedo. Alguien tiene que estar en la puerta por si llegan.",clase:{c:"guerrero",arma:"hacha",arm:"malla"}},
+  sorak:{conf:4,favor:1,nivel:18,si:"—Bien. Cierro. Apunto las horas y ya las recupero.",no:"—No puedo permitirme caer. Todavía me faltan números.",favor:"—Un recado y voy. Un recado que pague.",adios:"—Vuelvo al fuego. Cada hora es un número.",clase:{c:"custodio",arma:"maza",arm:"malla"}},
+  zarina:{conf:3,si:"—¡Por fin! Yo llevo el mapa. Y la cuerda. Y el otro mapa.",no:"—¿Tú también vas a decirme que espere? Entonces no.",adios:"—Vuelvo a dibujar lo que hemos visto antes de que se mueva.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
+  lucio:{conf:3,si:"—Vale. Si hay un puente, me llevas con los ojos cerrados.",no:"—Me lo pensaré. Desde aquí. Que es suelo.",adios:"—Me vuelvo. Por abajo. Tardo el triple, no me esperéis a cenar.",clase:{c:"picaro",arma:"daga",arm:"cuero"}},
+  neva:{conf:3,si:"—Voy. Avisa a Bruna, que pone el plato igual.",no:"—Todavía no me sé tu apellido.",adios:"—Me vuelvo a casa. Me gusta decirlo: a casa.",clase:{c:"clerigo",arma:"maza",arm:"tela"}}},
  escoltas:{
   fausto:{titulo:"Acompañar a Fausto al pozo del camino",destino:{mapa:"caravanas_1",x:21,y:14,r:2,lugar:"el pozo del Camino de las Caravanas"},horas:4,K:1,nivelMin:2,
    pide:"—Espero un pedido en el pozo del camino. Es un trayecto segurísimo. Por eso te pido que vengas. Con el arma. A mano.",gracias:"—¡Ni un rasguño! Lo pondré en el cartel: «Ni un rasguño, casi nunca»."},
