@@ -6,4 +6,4 @@ R=$(cd "$1" && pwd) && [ -f "$R/mscorlib.dll" ] || { echo "falta la carpeta de r
 cd "$(dirname "$0")" || exit 1
 S=${2:-.}; mkdir -p "$S"
 refs=""; for d in mscorlib System System.Core System.Windows.Forms System.Drawing System.Web.Extensions System.IO.Compression System.IO.Compression.FileSystem; do refs="$refs -r:$R/$d.dll"; done
-mcs -nostdlib -noconfig -target:winexe -optimize+ -out:"$S/RevisorEstetica.exe" $refs Revisor.cs Codex.cs Navegador.cs Informe.cs && cp captura.js LEEME.txt "$S/"
+mcs -nostdlib -noconfig -target:winexe -optimize+ -out:"$S/RevisorEstetica.exe" $refs Revisor.cs Codex.cs Navegador.cs Informe.cs Comparar.cs && cp captura.js LEEME.txt "$S/"

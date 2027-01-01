@@ -42,6 +42,10 @@ if(grupo==="referencia"){
  document.body.append(cv);return}
 if(grupo==="indice"){
  const o={};for(const g in G)o[g]={titulo:G[g].titulo,c:G[g].c,f:G[g].f,ids:G[g].ids()};
+ // cuántos píxeles de mundo ocupa en el juego cada píxel de la casilla, para enseñarlo a su tamaño real en el informe
+ const MUNDO={objetos:()=>.5,criaturas:k=>Math.max((TAM[k]||3)/3,.7)/2};
+ for(const g in MUNDO){o[g].juego=[];for(const k of G[g].ids()){const img=await G[g].ver(k);let e=0;if(img){e=Math.min((ANCHO/G[g].c-16)/img.width,(ALTO/G[g].f-40)/img.height);if(e>1)e=Math.floor(e)}o[g].juego.push(e?MUNDO[g](k)/e:0)}}
+ o.criaturas.tam=Object.assign({},TAM);
  window.REV_INDICE=JSON.stringify(o);return}
 const g=G[grupo],n=+pag||0;
 if(grupo==="pantallas"){
