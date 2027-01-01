@@ -93,6 +93,8 @@ class Revisor : Form {
         Ocupado(false);
         Shown += (s, e) => {
             informe.Cargar();
+            // --comparar: rehace revision\aceptados.txt, apunta el recuento y cierra (no gasta)
+            if (args.Contains("--comparar")) { comparar.Cargar(); Directory.CreateDirectory(Salida); File.WriteAllText(Path.Combine(Salida, "comparar.txt"), comparar.Resumen()); Close(); return; }
             LeerIndice(); int r = Array.IndexOf(args, "--revisar"); var ids = r >= 0 && r + 1 < args.Length ? args[r + 1].Split(',') : null;
             if (args.Contains("--traer") || args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--traer")) Traer(); else if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains("todo") || ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna"); } });
             // una lista hecha por una versión anterior no trae los tamaños del juego: se rehace (no gasta)
@@ -212,11 +214,10 @@ class Revisor : Form {
         var t = "Eres el director de arte de «Los Sauces de Eredia», un RPG de fantasía medieval en pixel art. " +
             "La PRIMERA imagen es la referencia aprobada: así se ve el juego (contorno oscuro, volumen con varios tonos, luz desde arriba a la izquierda, colores cálidos y detalle fino). " +
             "La SEGUNDA imagen es lo que debes revisar. No uses la terminal ni herramientas: solo mira. " +
-            "Señala únicamente lo que de verdad NO parece del mismo juego que la referencia: otro estilo, otro nivel de detalle, píxeles de otro tamaño, formas planas o geométricas hechas por programa, contorno o luz distintos, colores fuera de la paleta, errores visibles (recortes, fondos que no se quitaron, huecos). " +
-            "No señales gustos menores. Tener mucho detalle NUNCA es un defecto: el nivel que se quiere en todo el juego es el de la mesa de alquimia de la referencia (abajo a la derecha). " +
-            "No recomiendes simplificar, quitar detalle ni agrandar los píxeles; si algo tiene menos detalle que la referencia, recomienda subirlo. " +
-            "También es un defecto perder calidad frente a la mesa de alquimia: una figura sin rostro legible, o formas que no se distinguen al tamaño pequeño en que se ven en el juego. " +
-            "En ese caso recomienda conservar exactamente el mismo diseño y pedir solo más calidad (rostro legible y formas separadas por contorno y tonos). Si todo encaja, devuelve la lista vacía. ";
+            "Señala SOLO dos cosas: lo que desentona claramente (salta a la vista que es de otro juego: otro estilo, píxeles de otro tamaño, formas planas hechas por programa, recortes, fondos sin quitar o huecos) y lo que no se distingue (al tamaño pequeño en que se ve jugando no se entiende qué es, o una figura no tiene rostro legible). " +
+            "Antes de señalar algo, pregúntate si un jugador lo notaría jugando: si la mejora apenas se vería (más tonos, más textura, un contorno algo distinto, un retoque de luz o de color), NO lo señales. Ante la duda, no lo señales. " +
+            "Tener mucho detalle NUNCA es un defecto: el nivel que se quiere en todo el juego es el de la mesa de alquimia de la referencia (abajo a la derecha). " +
+            "No recomiendes simplificar, quitar detalle ni agrandar los píxeles. Cuando algo no se distinga, recomienda conservar exactamente el mismo diseño y pedir solo más calidad (rostro legible y formas separadas por contorno y tonos). Lo normal es que casi todo encaje: si todo encaja, devuelve la lista vacía. ";
         if (g.Id == "pantallas") t += "Es una pantalla completa del juego («" + g.Nombres[primero] + "»). Revisa interfaz, fondos y objetos; en \"n\" pon siempre " + (primero + 1) + " y en \"que\" di qué parte es. Las pantallas cortadas por el borde de la foto no son un error. ";
         else t += "Es una lámina de «" + g.Titulo + "»: cada casilla tiene su número arriba a la izquierda (del " + (primero + 1) + " al " + (primero + cuantos) + "). El fondo verde grisáceo, los números y los nombres son de la lámina, no del juego: no los juzgues. Las cosas pueden verse ampliadas: eso no es un error. ";
         return t + "Escribe en español sencillo, para alguien que no programa. Contesta SOLO con JSON, sin nada más: " +
