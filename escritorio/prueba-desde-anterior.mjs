@@ -38,7 +38,8 @@ try {
   const antes = await leer(p), borra = await p.evaluate(() => !localStorage.getItem("vado_epoca"));
   exige(antes.claves.length > 0, "hay una partida creada con la versión anterior (" + antes.pj.nombre + ")");
   await p.evaluate(() => localStorage.setItem("vado_opciones", JSON.stringify({ mando: "tap" })));
-  await espera(2000); cerrar(); await espera(3000);
+  // WebView2 tarda en pasar localStorage al disco: se espera y se recarga antes de cerrar.
+  await espera(8000); await p.reload(); await p.waitForSelector("#ttCont"); await espera(2000); cerrar(); await espera(3000);
   copyFileSync(nuevo, juego); errores.length = 0;
   p = await abrir(juego);
   console.log("nueva:", await p.textContent("#ttVer"));
