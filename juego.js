@@ -37,6 +37,10 @@ function objArte(o){
  else if(o.tipo==="flores_obj")a=PROP.flores();else if(o.tipo==="tablon_int")a=PROP.tablon();else if(o.tipo==="mostrador")a=PROP.mostrador(o.w||3);else a=PROP[tp]();
  const img=lienzo(a.px),de=a.px.png;if(de&&de.width===img.width)finoDe(img,()=>de.hd);
  return CACHE[k]={img,ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego,png:a.png}}
+// En los interiores, ningún mueble asoma por los lados de la sala: si su dibujo se sale, se pinta corrido hacia dentro.
+function dentroDeSala(m,o,a){if(!m.interior)return a;const{width:w,height:h}=a.img,d=a.img.getContext("2d").getImageData(0,0,w,h).data;let min=w,max=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>127){if(x<min)min=x;if(x>max)max=x}
+ const izq=o.x*T+a.ox+min/2,der=o.x*T+a.ox+(max+1)/2,dx=max<0?0:izq<0?-izq:Math.min(0,m.w*T-der);return dx?{...a,ox:a.ox+dx}:a}
 function solidosDe(o){
  if(o.tipo==="sauce")return huellaSauce(o);
  if(o.solido)return o.solido;{const h=huellaObj(o,objArte);if(h)return o.cambio&&h.length&&!h.some(([x,y])=>x===o.x&&y===o.y)?[...h,[o.x,o.y]]:h} // por dónde se pisa = lo que se ve; la casilla de un suceso nunca se pisa
@@ -77,7 +81,7 @@ function pintarMapa(id,m){
   if(PINTURAS[id])x.drawImage(PINTURAS[id],0,0,c.width,c.height); // la pintura tapa el dibujo por código; por dónde se anda sigue saliendo de m.suelo
   m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
   if(!fr)m.fondos0=c;return c});
- m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:objArte(o)}));
+ m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:dentroDeSala(m,o,objArte(o))}));
  m.luces=m.formas?lucesFormas(m):[];m.objs.filter(o=>o.tipo!=="alfombra").forEach(o=>{const a=objArte(o);if(a.luz)m.luces.push([o.x*T+a.ox+a.luz[0],o.y*T+a.oy+a.luz[1],a.fuego?90:o.tipo==="ventana_int"?50:70])});
  if(!m.interior)m.objs.filter(o=>o.tipo==="casa").forEach(o=>{for(let vx=T/2;vx<o.w*T-T/2;vx+=T*2)m.luces.push([o.x*T+vx+12,o.y*T+29,34])});
  m.listo=1;
