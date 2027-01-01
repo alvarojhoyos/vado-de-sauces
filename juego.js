@@ -446,9 +446,18 @@ function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.
  setTimeout(()=>{fn();bloqueo=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)},350)}
 // Pantalla de actividad: tu personaje descansa, duerme o trabaja mientras el reloj corre. fn hace el cambio real (al terminar) si se da.
 const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],mineria:["Picas la veta…","icono_mena",2200],cocina:["Cocinas…","icono_carne",2200],pesca:["Pescas…","icono_pescado",0]};
+// La cabeza de una figura, para la cama, con los ojos cerrados. El cuello está a una altura fija de cada cuerpo (filas de un lienzo de 80);
+// por arriba vale lo que haya dibujado (cresta, moño, cuernos). cx: su centro.
+const CUELLO={enano:40,mediano:43,gnomo:48,orco:26};
+function cabezaPJ(img,raza){const c=document.createElement("canvas"),w=c.width=img.width,al=c.height=img.height,g=c.getContext("2d");g.drawImage(img,0,0);const I=g.getImageData(0,0,w,al),d=I.data,
+ cuello=Math.round((CUELLO[raza]||27)*al/80),en=(x,y)=>(y*w+x)*4,blanco=i=>d[i+3]&&d[i]>232&&d[i+1]>232&&d[i+2]>215,oscuro=i=>d[i+3]&&d[i]+d[i+1]+d[i+2]<260,ojos=[];
+ for(let y=cuello-11;y<cuello-3;y++)for(let x=3;x<w-3;x++)if(blanco(en(x,y)))for(const s of[-1,1])for(let k=0;k<4;k++){const i=en(x+s*k,y);if(!blanco(i)&&!oscuro(i))break;ojos.push(i)}
+ for(const i of ojos)d.set([122,66,44],i);g.putImageData(I,0,0);
+ let y0=cuello,x0=w,x1=0;for(let y=0;y<cuello;y++)for(let x=0;x<w;x++)if(d[en(x,y)+3]>8){y0=Math.min(y0,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}
+ const h=cuello-y0,r=document.createElement("canvas");r.width=w;r.height=h;r.getContext("2d").drawImage(c,0,y0,w,h,0,0,w,h);return{img:r,h,cx:(x0+x1+1)/2}}
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
 function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
- const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k));
+ const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k)),cabeza=tipo==="dormir"&&cabezaPJ(spritePJ(aspectoPJ({...E.pj,equipo:{}}),"abajo",0),E.pj.aspecto.raza); // en la cama, sin armas ni armadura
  if(fn)bloqueo={pausa:tipo==="descanso"||tipo==="dormir"};MJ.act=tipo;MJ.actT=o?Infinity:Date.now()+dur+1500;teclas={};d.className=o?"activ larga":"activ";d.innerHTML=`<canvas width="640" height="360"></canvas><p>${esc(txt)}</p><b></b>${o?'<small></small><button>Levantarse</button>':""}`;document.body.append(d);addEventListener("keydown",tapa,true);
  const x=d.querySelector("canvas").getContext("2d"),b=d.querySelector("b"),t0=performance.now();x.scale(2,2);x.imageSmoothingEnabled=false; // se dibuja en 320×180; los PNG de act_* traen el doble y salen a su tamaño
  // Arte propio (arte/fondos/act_* y arte/objetos/act_*). Lo que falte sigue con el dibujo por código.
@@ -460,7 +469,7 @@ function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||A
   if(fondo){x.drawImage(fondo,0,0,320,180);if(noche){x.fillStyle="rgba(10,16,46,.3)";x.fillRect(0,0,320,180)}}
   else{x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
    x.fillStyle="#5a4128";x.fillRect(0,140,320,40)}
-  if(tipo==="dormir"){if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(116,134);x.rotate(-Math.PI/2);x.drawImage(img,0,0,img.width,img.height*.55,-18,-24,64,44);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],118,96,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}}
+  if(tipo==="dormir"){if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(129-cabeza.h/2,120);x.rotate(-Math.PI/2);x.drawImage(cabeza.img,-cabeza.cx,-cabeza.h/2);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],118,96,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}}
   else{const golpe=tipo==="descanso"?0:Math.abs(Math.sin(t*6)),q=tipo==="descanso"?img:lado[golpe>.5?1:0];x.drawImage(q,96,62+(tipo==="descanso"?Math.sin(t*2)*1.5:0),q.width*1.4,q.height*1.4);
    if(util){ // gira sobre el mango (abajo a la izquierda); en la olla y el mortero da vueltas en vez de golpear
     const vueltas=tipo==="cocina"||tipo==="alquimia";x.save();x.translate(150+(vueltas?Math.cos(t*5)*6:0),128+(vueltas?Math.sin(t*5)*3:0));x.rotate(vueltas?Math.sin(t*5)*.12:golpe*.9-.5);x.drawImage(util,0,-32,32,32);x.restore()}
