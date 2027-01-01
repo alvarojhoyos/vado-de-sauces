@@ -14,7 +14,7 @@ const RUTAS=[
  [boca("bosque_3","izq",14,1,[2,13],["sendero_bosque",0,14,11,1]),boca("terrazas_1","der",18,1,[37,17],["tierra",22,18,18,1])],
  [boca("terrazas_2","abajo",20,2,[23,27],["tierra",20,16,2,14]),boca("palmeral_1","arriba",20,2,[23,3])],
  [boca("salinas_2","abajo",18,2,[21,27],["tierra",18,16,2,14]),boca("mq_plaza","arriba",5,2,[7,2],["tierra",5,0,2,4])],
- [boca("carrizo_1","arriba",28,2,[30,3],["tierra",28,0,2,16]),boca("laderas_1","abajo",19,2,[22,27],["tierra",19,16,2,14])],
+ [boca("carrizo_1","arriba",23,2,[22,3],["tierra",23,0,2,16]),boca("laderas_1","abajo",19,2,[22,27],["tierra",19,16,2,14])],
  [boca("cantera_1","der",19,1,[37,20],["tierra",22,19,18,1]),boca("trampas_1","izq",17,1,[2,16],["tierra",0,17,19,1])],
  // Primer tramo del continente (23-12-2026): del Vado a Aurelia por Redeluna. El tercer dato son los minutos de juego que cuesta la etapa.
  [boca("ribera_2","der",21,1,[37,20],["grava",25,21,15,1]),boca("camino_1","izq",15,2,[2,13]),180],
