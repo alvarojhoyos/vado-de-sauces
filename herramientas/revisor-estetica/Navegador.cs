@@ -77,7 +77,9 @@ class Navegador : IDisposable {
         while (DateTime.Now < limite) {
             if (parar()) throw new OperationCanceledException();
             Thread.Sleep(500);
-            var e = Valor("window.REV_ERROR||(window.REV_LISTO?'listo':'')");
+            string e;
+            // mientras la página cambia, preguntar falla: se vuelve a preguntar
+            try { e = Valor("window.REV_ERROR||(window.REV_LISTO?'listo':'')"); } catch (Exception x) { if (x.Message.Contains("navigated")) continue; throw; }
             if (e == "listo") return;
             if (e != "") throw new Exception("El juego dio un error: " + e);
         }

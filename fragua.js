@@ -15,12 +15,15 @@ const TEMPLES={
  aire:{tono:"#cfd6de",dice:["Queda ligera: más Velocidad o Destreza.","Queda ligera: más Velocidad.","Queda fina: Velocidad y Destreza."],
   arma:[["Hoja ligera","mod.vel",.03,.06],["Agarre firme","mod.des",.02,.05]],defensa:[["Aligerada","mod.vel",.03,.06]],joya:[["Montura fina","mod.vel",.03,.05],["Montura suave","mod.des",.02,.04]]}};
 const FALLOS={arma:[["Mal equilibrada","acierto",-5,-2],["Golpe flojo","dan",-4,-2],["Pesada","mod.vel",-.04,-.02]],
- defensa:[["Uniones flojas","def",-.07,-.03],["Rígida","mod.vel",-.04,-.02],["Estorba al mover los brazos","mod.des",-.04,-.02]],
+ defensa:[["Uniones flojas","def",-.07,-.03],["Rígida","mod.vel",-.04,-.02],["Estorba al moverse","mod.des",-.04,-.02]],
  joya:[["Engaste flojo","mod.dfm",-.04,-.02],["Montura pesada","mod.vel",-.03,-.02]]};
 // Rasgos que se contradicen: [bueno, malo, cómo se llama ahora el malo en las piezas viejas que ya llevaban los dos]. Una pieza nueva nunca junta los dos.
 const CHOCAN=[["Peso justo","Pesada","Torpe de manejar"],["Buen ajuste","Uniones flojas","Costuras flojas"]];
+// Nombres que no pegan con la pieza: un arco no tiene filo ni un báculo hoja. Los números no cambian.
+const CON_HOJA=["espada","hacha","daga","lanza"],CON_PUNTA=["espada","daga","lanza","arco"];
+function nombreRasgo(n,tipo){if(n==="Filo fino"&&!CON_HOJA.includes(tipo))return"Golpe certero";if(n==="Hoja ligera"&&!CON_HOJA.includes(tipo))return"Poco peso";if(n==="Punta dura"&&!CON_PUNTA.includes(tipo))return"Golpe penetrante";return n==="Estorba al mover los brazos"?"Estorba al moverse":n}
 // Partidas guardadas: recorre todo (bolsa, baúl, equipo de compañeros…) y cambia solo el nombre; la pieza conserva sus números.
-function sinContradiccion(o){if(!o||typeof o!=="object")return;if(Array.isArray(o.rasgos))for(const[b,m,n]of CHOCAN)if(o.rasgos.some(x=>x&&x.n===b))o.rasgos.forEach(x=>{if(x&&x.n===m)x.n=n});Object.values(o).forEach(sinContradiccion)}
+function sinContradiccion(o){if(!o||typeof o!=="object")return;if(Array.isArray(o.rasgos))for(const[b,m,n]of CHOCAN)if(o.rasgos.some(x=>x&&x.n===b))o.rasgos.forEach(x=>{if(x&&x.n===m)x.n=n});if(Array.isArray(o.rasgos))o.rasgos.forEach(x=>{if(x&&x.n)x.n=nombreRasgo(x.n,o.tipo)});Object.values(o).forEach(sinContradiccion)}
 // Un arma puede heredar el estado que causa el monstruo del que sale; una armadura o joya, su atributo fuerte. Sin aturdir ni dormir: serían demasiado fuertes.
 const HUELLA_EST=["Veneno","Sangrado","Quemadura","Ralentizado","Ceguera","Enredado","Debilitado","Miedo"],HUELLA_ATR=["fue","des","mag","sue","vel","dff","dfm"];
 const grupoPieza=it=>it.ranura==="arma"?"arma":["cuello","anillo"].includes(it.ranura)?"joya":"defensa";
@@ -42,6 +45,7 @@ function rasgosForja(r,it,calidad,op={},rnd=Math.random){const g=grupoPieza(it),
  const ri=RAR_ORDEN.indexOf(it.rareza),extra=especiales(ri,g,it.nivel,rnd),buenas=Math.max(calidad==="defectuoso"?0:calidad==="logrado"?2:1,ri)-extra.length,propios=[...t[g],...(h?[h]:[])],otros=Object.values(TEMPLES).flatMap(x=>x[g]);
  for(let i=0;i<buenas;i++)saca(propios.some(c=>!usadas.includes(c[1]))?propios:otros,()=>.7*rnd()+.3*(mano+15)/30);
  if(calidad==="defectuoso"||calidad==="normal"&&ri<2&&rnd()<.35)saca(FALLOS[g],rnd);
+ out.forEach(x=>x.n=nombreRasgo(x.n,it.tipo));
  return[...out,...extra]}
 // Una línea por rasgo, para la ventana y el aviso.
 function rasgoTxt(x){const pct=v=>`${v>0?"+":"−"}${Math.abs(v)} %`,p=[];

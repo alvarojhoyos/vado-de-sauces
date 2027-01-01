@@ -1,33 +1,73 @@
 // Ventanas animadas: lo que pasa en un suceso o evento y la entrega de la tarjeta al entrar en el gremio.
 // Todo se compone con dibujos que ya existen (fondo de la zona, vecinos, criaturas y objetos); no pide arte nuevo.
-// Un suceso sin entrada en ESCENAS sale solo: su objeto y las criaturas de su combate.
+// Un suceso sin entrada en ESCENAS sale solo: su objeto y, si lo cuenta alguien («anda»), esa persona.
+// Criaturas: solo las que ya están cuando se cuenta («bichos»). Las de una opción de combate salen al elegirla, no antes.
 // Vecinos: solo los que están allí («gente»), o quien viene andando a contarlo (s.anda). «dicen» es lo que comentan después y no cuenta.
 // El estado del juego vive dentro de index.html: lo que hace falta llega en «j» ({ap:aspecto del jugador, mon:dibujo de criatura, obj:dibujo de objeto}).
-// Entrada: gente:[ids de NPC], bichos:[[especie, cuántos]] (se ven desde el principio), aire:"nieve"|"ceniza"|"polvo"|"luces"|"velas", noche:1, corre:1.
+// Entrada: gente:[ids de NPC], bichos:[[especie, cuántos]] (se ven desde el principio), aire:"nieve"|"ceniza"|"polvo"|"luces"|"velas", noche:1, corre:1, sinObjeto:1 (el dibujo genérico dice otra cosa que el texto; con dibujo propio obj_<id> vuelve a salir).
 const ESCENAS={
+ // Vado de Sauces
  ev_jabalies:{gente:["nilo"],bichos:[["jabali",3]]},
  ev_titiritero:{gente:["hagen","teo"]},
  ev_velas:{gente:["remedios","pip"],aire:"velas",noche:1},
  ev_marca:{bichos:[["contrabandista",3]],aire:"luces",noche:1},
- al_e_puerta:{aire:"nieve"},
- al_e_zorros:{gente:["bersi","joren"],bichos:[["zorro_nieve",4]],aire:"nieve"},
+ carro_volcado:{bichos:[["lobo",2]]},
+ lle_vd_baul:{gente:["lia","corvin"]},
+ lle_vd_apuesta:{gente:["tobias","fenna"]},
+ // Albanieve
+ al_e_puerta:{aire:"nieve",noche:1},
+ al_e_zorros:{gente:["bersi","joren"],bichos:[["zorro_nieve",3]],aire:"nieve",noche:1},
  al_e_hielo:{gente:["lua"],aire:"nieve"},
- ho_e_rio:{gente:["greta"],bichos:[["babosa_lava",1]],aire:"ceniza"},
- mq_e_puente:{gente:["lucio"],aire:"polvo"},
- mq_e_huespedes:{gente:["kaldrax"],noche:1},
- mq_e_kaldrax:{gente:["kaldrax"],aire:"luces",noche:1},
- os_e_medusas:{gente:["omar"],bichos:[["medusa_varada",3]],aire:"luces",noche:1},
- os_e_tormenta:{aire:"polvo"},
- ps_e_cabras:{bichos:[["cabra_risco",3]],corre:1},
- ps_e_cascotes:{aire:"polvo"},
- ph_e_yeguas:{bichos:[["cuatrero",2]]},
- ph_e_potrillo:{aire:"luces",noche:1},
+ al_g_eco:{bichos:[["oso_hielo",1]]},
+ lle_al_plato:{gente:["yrsa","joren"]},
+ lle_al_reno:{gente:["uzka","bersi","nieves"]},
+ // Hornalba
+ ho_e_rio:{gente:["greta"],bichos:[["babosa_lava",1]],aire:"ceniza",noche:1},
  ho_e_ceniza:{gente:["ignara"],aire:"ceniza"},
  ho_e_enviada:{gente:["tizon"]},
+ lle_ho_gatos:{gente:["greta","tino"]},
+ lle_ho_vidrio:{gente:["durgan","marga"],sinObjeto:1},
+ // Mesa Quebrada
+ mq_s_registro:{bichos:[["momia",1]]},
+ mq_e_puente:{gente:["lucio"],aire:"polvo"},
+ mq_e_huespedes:{gente:["kaldrax"],noche:1},
+ mq_e_kaldrax:{gente:["kaldrax"],bichos:[["farolero",1]],aire:"luces",noche:1},
+ lle_mq_cuerda:{gente:["lucio","bruna"],sinObjeto:1},
+ // Oasis Salobre
+ os_s_fuego:{bichos:[["raquero",3]],noche:1},
+ os_s_criado:{bichos:[["ahogado",1]]},
+ os_g_botella:{bichos:[["raquero",1]]},
+ os_e_medusas:{gente:["omar"],bichos:[["medusa_varada",3]],aire:"luces",noche:1},
+ os_e_tormenta:{aire:"polvo"},
+ lle_os_caja:{gente:["tuerca","tecla"]},
+ lle_os_sombra:{gente:["omar","rashid","simun"]},
+ // Peña del Sauce
+ ps_s_cepo:{bichos:[["lobo",1]]},
+ ps_e_cabras:{bichos:[["cabra_risco",3]],corre:1},
+ ps_e_cascotes:{aire:"polvo"},
+ ps_e_queso:{gente:["tome","vera","fermin"]},
+ lle_ps_bulto:{gente:["runa","nela"]},
+ lle_ps_banco:{gente:["hilda","kili"]},
+ // Prado Hondo
+ ph_s_dados:{bichos:[["esqueleto_jinete",2]]},
+ ph_g_relevo:{bichos:[["esqueleto_jinete",1]]},
+ ph_e_yeguas:{bichos:[["cuatrero",2]]},
+ ph_e_potrillo:{aire:"luces",noche:1},
  ph_e_carrera:{gente:["lino","osric"],aire:"polvo",corre:1},
  lle_ph_yegua:{gente:["aldara","milo"]},
- ps_e_queso:{gente:["tome","vera","fermin"]},
- au_e_subasta:{gente:["leocadia"]}};
+ lle_ph_aire:{gente:["quico","gaspar"]},
+ // Redeluna y Aurelia
+ rl_g_practicas:{bichos:[["salteador_real",2]]},
+ rl_e_campana:{gente:["oliva","catalina","candela"],noche:1},
+ lle_rl_hora:{gente:["tadeo","amparo"],sinObjeto:1},
+ lle_rl_lombrices:{gente:["bartolo","ginebra"]},
+ frascos_brisela:{sinObjeto:1},
+ au_s_estatua:{sinObjeto:1},
+ au_s_espantajo:{bichos:[["espantajo",2]]},
+ au_e_subasta:{gente:["leocadia"]},
+ lle_au_moneda:{gente:["pulga","simon","gil"]}};
+// Los de la escena solo saltan de alegría si lo elegido le sienta bien a alguien y mal a nadie.
+const alegra=ef=>{const r=(ef&&ef.rel)||[];return r.some(x=>x[1]>0)&&!r.some(x=>x[1]<0)?1:0};
 const ESC_W=640,ESC_H=300;
 
 // Dibuja en bucle mientras el lienzo siga en la ventana. cuadro(x, segundos)
@@ -53,9 +93,9 @@ const objetoSuceso=(s,j)=>{try{return ARTE["obj_"+s.id]||j.obj({tipo:s.tipo,v:0}
 function escenaSuceso(s,j,fin){const cv=document.querySelector("#modal canvas.escena");if(!cv)return;
  const D=ESCENAS[s.id]||{},yo=spritePJ(j.ap,"der",0),yo1=spritePJ(j.ap,"der",1);
  const gente=(D.gente||(s.anda||[]).slice(0,1)).filter(id=>NPCS[id]).slice(0,3).map(id=>[0,1].map(k=>spritePJ(NPCS[id].a,"izq",k)));
- const combate=fin&&fin.combate,especies=combate?[combate]:D.bichos||s.op.map(o=>o[1].combate).filter(Boolean).slice(0,1);
+ const combate=fin&&fin.combate,especies=combate?[combate]:D.bichos||[];
  const bichos=especies.flatMap(([esp,n])=>Array.from({length:Math.min(n||1,4)},()=>[0,1].map(k=>j.mon(esp,k,1))));
- const obj=objetoSuceso(s,j),suelo=ESC_H-28;
+ const obj=D.sinObjeto&&!ARTE["obj_"+s.id]?null:objetoSuceso(s,j),suelo=ESC_H-28;
  animarLienzo(cv,(x,t)=>{
   fondoSuceso(x,s.mapa);const entra=escSuave(t/1.4);
   if(D.noche){x.fillStyle="rgba(10,16,55,.45)";x.fillRect(0,0,ESC_W,ESC_H)}
