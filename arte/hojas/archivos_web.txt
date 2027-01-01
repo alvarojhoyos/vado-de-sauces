@@ -13,7 +13,9 @@ casas.js
 charlas.js
 clima.js
 codice.js
+cofres.js
 combate.js
+companeros.js
 continente.js
 conversaciones.js
 creador.js
@@ -39,6 +41,7 @@ gestos.js
 glosario.js
 hilo.js
 index.html
+indicaciones.js
 jefes.js
 juego.js
 laud-dibujo.js
