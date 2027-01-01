@@ -69,3 +69,7 @@ La app leerá y escribirá este mismo archivo. Las partidas del navegador pasan 
 Desde el 18-12-2026 (T38) la partida puede llevar `cajas`: el dinero de cada tienda, `{ "<tienda>": { "c": cobre, "dia": día absoluto de la última cuenta } }`. Si falta (partida anterior), cada tienda empieza con su capital lleno. No sube `v`.
 
 Desde el 25-12-2026 (tiempo límite) la partida puede llevar `plazo` (de 0 a 6: última señal contada) y `final` (día en que se cerró por agotarse el plazo; con él, la partida ya no se puede jugar). Si faltan, la partida sigue como siempre. No sube `v`.
+
+## 6. Partidas anteriores a la 0.7.1
+
+La versión descargable 0.7.1 borra una sola vez, al abrirse, las partidas creadas con versiones anteriores, a solas y en grupo (decisión de Alvaro, 1-1-2027). La marca `vado_epoca` evita que vuelva a ocurrir. Los ajustes se conservan. En la web no se borra nada.

@@ -18,6 +18,10 @@ const dibMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);
  return(e?`<canvas class="mon-mis" data-mon="${e}" width="64" height="64" title="${esc(ESPECIES[e].nombre)}"></canvas>`:"")+(it?`<canvas class="mon-mis" data-obj="${esc(icoK(it))}" width="64" height="64" title="${esc(it.nombre)}"></canvas>`:"")};
 const origenMision=m=>{const e=espMision(m),it=m.entrega&&itemBib(m.entrega);return it?`<p class="nota">Objeto: <b>${esc(it.nombre)}</b>${e?` · Lo suelta: <b>${esc(ESPECIES[e].nombre)}</b>`:""}</p>`:""};
 const CLAVE="vado_partida_v1";
+// La descargable empieza de cero en la 0.7.1 (Alvaro, 1-1-2027): las partidas de versiones anteriores se borran una sola vez.
+// No cambies EPOCA_K ni su valor: las partidas creadas desde la 0.7.1 no se borran nunca. Los ajustes no se tocan y la web no se ve afectada.
+const EPOCA_K="vado_epoca";
+if(window.__TAURI__&&window.__TAURI__.core)try{if(localStorage.getItem(EPOCA_K)!=="0.7.1"){Object.keys(localStorage).filter(k=>k===CLAVE||k==="vado_lista"||k.startsWith("vado_p_")).forEach(k=>localStorage.removeItem(k));localStorage.setItem(EPOCA_K,"0.7.1")}}catch(e){}
 let E=null; // estado guardado
 let PRUEBA=null;try{PRUEBA=JSON.parse(sessionStorage.getItem("vado_probar"));sessionStorage.removeItem("vado_probar")}catch(e){} // partida de prueba que manda Admin (pestaña Mazmorras): {pj,mapa,lugar,aldea}. Se juega de verdad, pero nunca se guarda
 let PROBADOR=null; // Admin abierto (admin.js): no se guarda nada y el mundo y el reloj se detienen
