@@ -178,7 +178,7 @@ function pintarArbol(el,pj,hecho,u){U=u||U;const ramas=hojasArbol(pj),todas=rama
   <div class="sauce-arbol"><div class="sauce-lienzo"><img class="sauce-dib" src="arte/arbol/sauce.png" alt="">
   ${ramas.map(dibujaRama).join("")}</div>${sobran(ramas)}</div>
   <div class="hoja-detalle" aria-live="polite">${detalleHoja(pj,sel)}</div></div>`;
- el.querySelectorAll(".hoja-h").forEach(b=>{const x=todas.find(y=>y.k===b.dataset.k),c=b.querySelector("canvas");if(c)c.getContext("2d").drawImage(iconoHoja(x),0,0);
+ el.querySelectorAll(".hoja-h").forEach(b=>{const x=todas.find(y=>y.k===b.dataset.k),c=b.querySelector("canvas");if(c){const im=iconoHoja(x);c.width=im.width;c.height=im.height;c.getContext("2d").drawImage(im,0,0)}
   b.onclick=()=>{selArbol=x.k;pintarArbol(el,pj,hecho);const d=el.querySelector(".hoja-detalle");if(innerWidth<=760&&d.scrollIntoView)d.scrollIntoView({block:"nearest"})}});
  el.querySelectorAll("[data-arb]").forEach(b=>b.onclick=()=>{const k=b.dataset.arb,id=k.slice(2);hecho(k[0]==="c"&&!tieneHoja(pj,id)?gastarCodice(pj,id):k[0]==="p"||CPAS[id]?gastarPasiva(pj,id):gastarHab(pj,id))});
  el.querySelectorAll("[data-vinc]").forEach(b=>b.onclick=()=>{if(!b.dataset.seguro){b.dataset.seguro=1;b.textContent="¿Seguro? No se puede deshacer";return}

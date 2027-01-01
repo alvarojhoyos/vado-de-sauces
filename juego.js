@@ -437,20 +437,26 @@ function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.
 // Pantalla de actividad: tu personaje descansa, duerme o trabaja mientras el reloj corre. fn hace el cambio real (al terminar) si se da.
 const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],mineria:["Picas la veta…","icono_mena",2200],cocina:["Cocinas…","icono_carne",2200],pesca:["Pescas…","icono_pescado",0]};
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
-function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
+function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k));
- if(fn)bloqueo={pausa:tipo==="descanso"||tipo==="dormir"};MJ.act=tipo;MJ.actT=o?Infinity:Date.now()+dur+1500;teclas={};d.className=o?"activ larga":"activ";d.innerHTML=`<canvas width="320" height="180"></canvas><p>${esc(txt)}</p><b></b>${o?'<small></small><button>Levantarse</button>':""}`;document.body.append(d);addEventListener("keydown",tapa,true);
- const x=d.querySelector("canvas").getContext("2d"),b=d.querySelector("b"),t0=performance.now();x.imageSmoothingEnabled=false;
+ if(fn)bloqueo={pausa:tipo==="descanso"||tipo==="dormir"};MJ.act=tipo;MJ.actT=o?Infinity:Date.now()+dur+1500;teclas={};d.className=o?"activ larga":"activ";d.innerHTML=`<canvas width="640" height="360"></canvas><p>${esc(txt)}</p><b></b>${o?'<small></small><button>Levantarse</button>':""}`;document.body.append(d);addEventListener("keydown",tapa,true);
+ const x=d.querySelector("canvas").getContext("2d"),b=d.querySelector("b"),t0=performance.now();x.scale(2,2);x.imageSmoothingEnabled=false; // se dibuja en 320×180; los PNG de act_* traen el doble y salen a su tamaño
+ // Arte propio (arte/fondos/act_* y arte/objetos/act_*). Lo que falte sigue con el dibujo por código.
+ const fondo=ARTE[tipo==="dormir"&&E.mapa!==miCasa()&&ARTE.act_dormir_posada?"act_dormir_posada":"act_"+tipo],manta=ARTE.act_manta_0&&ARTE.act_manta_1,fogata=[0,1,2,3].map(i=>ARTE["act_fogata_"+i]).filter(Boolean),util=ARTE["act_"+({forja:"martillo",mineria:"pico",cocina:"cucharon",alquimia:"mano_mortero"}[tipo])];
  const acabar=()=>{if(hecho)return;hecho=1;clearInterval(iv);removeEventListener("keydown",tapa,true);d.classList.add("fuera");setTimeout(()=>d.remove(),400);if(o)MJ.actT=0;if(fn){bloqueo=null;teclas={};fn()}};
  if(o){o.D.parar=acabar;d.querySelector("button").onclick=acabar}
  const cuadro=()=>{const ahora=performance.now(),p=o?o.avanza((ahora-antes)/1000):Math.min(1,(ahora-t0)/dur),t=o?(ahora-t0)/1000:p*dur/1000,f=fecha(o?E.min:desde+min*p),noche=f.h>=20||f.h<6;antes=ahora;b.textContent=f.hora;
   if(o){const r=recursos(E.pj);d.querySelector("p").textContent=o.txt();b.textContent+=` · Vida ${Math.round(E.pj.vida)}/${r.vida} · Maná ${Math.round(E.pj.mana)}/${r.mana} · Energía ${Math.round(E.pj.energia)}/${r.energia}`;d.querySelector("small").innerHTML=o.nota()}
-  x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
-  x.fillStyle="#5a4128";x.fillRect(0,140,320,40);
-  if(tipo==="dormir"){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18);x.save();x.translate(116,134);x.rotate(-Math.PI/2);x.drawImage(img,0,0,img.width,img.height*.55,-18,-24,64,44);x.restore();x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}
+  if(fondo){x.drawImage(fondo,0,0,320,180);if(noche){x.fillStyle="rgba(10,16,46,.3)";x.fillRect(0,0,320,180)}}
+  else{x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
+   x.fillStyle="#5a4128";x.fillRect(0,140,320,40)}
+  if(tipo==="dormir"){if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(116,134);x.rotate(-Math.PI/2);x.drawImage(img,0,0,img.width,img.height*.55,-18,-24,64,44);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],118,96,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}}
   else{const golpe=tipo==="descanso"?0:Math.abs(Math.sin(t*6)),q=tipo==="descanso"?img:lado[golpe>.5?1:0];x.drawImage(q,96,62+(tipo==="descanso"?Math.sin(t*2)*1.5:0),q.width*1.4,q.height*1.4);
-   const I=ARTE[ico];if(I)x.drawImage(I,188,100-golpe*8,44,44);
-   if(golpe>.85){x.fillStyle="#ffd060";for(let i=0;i<6;i++)x.fillRect(205+Math.random()*44-22,92+Math.random()*18-9,3,3)}}
+   if(util){ // gira sobre el mango (abajo a la izquierda); en la olla y el mortero da vueltas en vez de golpear
+    const vueltas=tipo==="cocina"||tipo==="alquimia";x.save();x.translate(150+(vueltas?Math.cos(t*5)*6:0),128+(vueltas?Math.sin(t*5)*3:0));x.rotate(vueltas?Math.sin(t*5)*.12:golpe*.9-.5);x.drawImage(util,0,-32,32,32);x.restore()}
+   else if(tipo==="descanso"&&fogata.length)x.drawImage(fogata[Math.floor(t*7)%fogata.length],168,98,48,48);
+   else{const I=ARTE[ico];if(I)x.drawImage(I,188,100-golpe*8,44,44)}
+   if(golpe>.85){x.fillStyle="#ffd060";for(let i=0;i<6;i++)x.fillRect((util?178:205)+Math.random()*44-22,(util?112:92)+Math.random()*18-9,3,3)}}
   if(tipo==="dormir"||tipo==="descanso"){x.fillStyle="#f3e7c4";x.font="700 16px 'Cinzel',monospace";for(let i=0;i<3;i++){const s=(t*.6+i/3)%1;x.globalAlpha=1-s;x.fillText("z",150+i*8+s*14,92-s*46)}x.globalAlpha=1}
   if(p>=1)acabar()};
  const iv=setInterval(cuadro,50);cuadro()}
@@ -486,7 +492,8 @@ function moverMonstruos(dt){
   if(e.calma>0){e.calma-=dt;}
   const dist=Math.abs(e.x-jugador.x)+Math.abs(e.y-jugador.y);
   if(e.pelea){if(Date.now()-e.pelea<6e5)return;e.pelea=0} // otro jugador está luchando con ella
-  if(dist===0||(dist===1&&!e.mov&&e.calma<=0&&!jugador.mov)){if(e.calma<=0)return encuentro(e)}
+  if(dist>1)e.dicho=0;
+  if(!e.dicho&&(dist===0||(dist===1&&!e.mov&&e.calma<=0&&!jugador.mov))){if(e.calma<=0)return encuentro(e)}
   if(e.mov||S.jefe||e.spawn.guarda||mapa.interior||!guia)return; // guia: en multijugador las mueve un solo jugador; en interiores (Torre) no deambulan, pero sí se animan y atacan
   e.t-=dt;if(e.t>0)return;
   const vista=S.vista+(lobunas?2:0),lejos=p=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y),p=presas.reduce((a,b)=>lejos(b)<lejos(a)?b:a);let d; // va a por el jugador más cercano
@@ -497,7 +504,12 @@ function moverMonstruos(dt){
   if(presas.some(p=>p.x===nx&&p.y===ny))return;
   if(libre(nx,ny,e)&&!ents.some(o=>o!==e&&o.tipo==="monstruo"&&!o.oculto&&o.x===nx&&o.y===ny)){e.mov={x0:e.x,y0:e.y,t:0};e.x=nx;e.y=ny}
  })}
-function encuentro(e){iniciarCombate(e)}
+// Un jefe no salta a pelear sin avisar: se dice que lo es y se pregunta. Al decir que no, no vuelve a preguntar solo hasta que te apartes (e.dicho); si chocas otra vez con él, sí.
+function encuentro(e){if(!e.spawn||!e.spawn.jefe)return iniciarCombate(e);if(bloqueo||CB)return;
+ const S=ESPECIES[e.esp];e.dicho=1;teclas={};toque=null;ruta=[];
+ abrirModal(`<h2>${esc(S.nombre)}</h2><p class="papel">Jefe de nivel ${S.nivel}. Tú eres de nivel ${E.pj.nivel}.</p><p>Es un jefe, mucho más fuerte que una criatura normal. Si empiezas la pelea no podrás huir.</p>${mjActivo()?`<p class="nota">Tus compañeros no entran solos: verán el combate y decidirán si se unen.</p>`:""}<p><b>¿Quieres enfrentarlo?</b></p><div class="botones"><button id="jefeSi">Enfrentarlo</button><button id="jefeNo" class="sec">Ahora no</button></div>`);
+ $("jefeNo").onclick=cerrarModal;$("jefeNo").focus(); // que una tecla suelta no empiece la pelea
+ $("jefeSi").onclick=()=>{cerrarModal();if(ents.includes(e)&&!e.pelea)iniciarCombate(e)}}
 
 // ---------- dibujo ----------
 const cv=$("mapa"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
@@ -1609,7 +1621,7 @@ function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();co
  const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0),centro=(k,t,ic,tecla,no)=>`<button class="cb-accion ${k}" data-a="${k}"${no?" disabled":""}><i>${ic}</i>${t}<kbd>${tecla}</kbd></button>`;
  el.innerHTML=flecha(-1,"◀")+lado(0)+`<div class="cb-centro">${centro("atacar","Atacar","⚔","A")}${centro("defender","Cubrirse","⛨","C")}${centro("huir",C.duelo?"Rendirse":"Escapar","➜","H",jefe)}</div>`+lado(4)+flecha(1,"▶")+
   centro("obj",obj?"Habilidades":"Objetos",obj?"✦":"⚗","O")+(obj?'<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>':"")+(filas.length?pg.n>1?`<span class="cb-num">${pg.p+1}/${pg.n}</span>`:"":`<span class="cb-num">${vacia}</span>`);
- el.querySelectorAll("canvas[data-ic]").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.ic),0,0));el.querySelectorAll("canvas[data-hab]").forEach(c=>c.getContext("2d").drawImage(iconoHab(HAB[c.dataset.hab]),0,0));
+ el.querySelectorAll("canvas[data-ic]").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.ic),0,0));el.querySelectorAll("canvas[data-hab]").forEach(c=>pintarIconoHab(c,iconoHab(HAB[c.dataset.hab])));
  info("");
  const desc=k=>{if(k==="atacar")return`<h4>Atacar</h4><p>${ACC_DESC.atacar} Tipo: ${esc(P.base)}.</p>${estimado(null,10,P.ataca,P.base)}`;
   if(k==="huir")return C.duelo?"<h4>Rendirse</h4><p>El duelo termina y gana tu rival. No pierdes nada.</p>":jefe?`<h4>Escapar</h4><p>${C.remoto?`Solo ${esc(C.alis[0].nombre)}, que empezó el combate, puede decidir la huida.`:"No se puede huir de un jefe."}</p>`:`<h4>Escapar</h4><p>${ACC_DESC.huir}</p>`;
@@ -1650,7 +1662,9 @@ const GLIFO={golpe:["......##",".....###","....###.","#..###..",".####...","..##
  rayo:["....###.","...###..","..###...",".######.","...###..","..###...",".##.....","#......."],hoja:["......##","....####","..#####.",".######.",".#####..",".####...","#.......","........"],sol:["#..#..#.",".#.#.#..","..###...","#######.","..###...",".#.#.#..","#..#..#.","........"],
  sombra:["..####..",".######.","##.##.##","########","########",".#.##.#.",".######.","..#..#.."],estrella:["...#....","...#....","..###...","#######.",".#####..","..#.#...",".#...#..","........"],cura:[".##.##..","########","########","########",".######.","..####..","...##...","........"],
  escudo:["########","#......#","#.####.#","#.####.#","#.####.#",".#.##.#.","..#..#..","...##..."],mejora:["...#....","..###...",".#####..","#######.","..###...","..###...","..###...","........"],estado:["..####..",".#....#.","#..##..#","#.#..#.#","#.#..#.#","#..##..#",".#....#.","..####.."],flecha:["......##",".....###","....###.","#..###..",".###....","..#.....",".#.#....","#......."]};
-const _icoH={};function iconoHab(h){const k=h.nombre;if(_icoH[k])return _icoH[k];
+// Icono de habilidad: si un colaborador ha subido arte/iconos/icono_hab_<id>.png (32×32) se usa; si no, se dibuja por código. El lienzo toma el tamaño de la imagen (el CSS fija cómo se ve).
+const pintarIconoHab=(c,img)=>{c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0)};
+const _icoH={};function iconoHab(h){const id=Object.keys(HAB).find(i=>HAB[i]===h),png=id&&ARTE["icono_hab_"+id];if(png)return png;const k=h.nombre;if(_icoH[k])return _icoH[k];
  const tipo=h.t,g=h.cura||h.regen?"cura":h.escudo||h.mej&&(h.mej.def||h.mej.recibe||h.mej.evade)?"escudo":h.mej||h.anima||h.protege||h.esp==="aliento"||h.esp==="forma"||h.esp==="pacto"||h.esp==="pureza"?"mejora":!h.p&&h.est?"estado":
   {Fuego:"fuego",Hielo:"hielo",Rayo:"rayo",Naturaleza:"hoja",Luz:"sol",Sombra:"sombra",Arcano:"estrella",Psíquico:"estrella",Ácido:"hoja",Viento:"estrella"}[tipo]||(h.c==="explorador"?"flecha":"golpe");
  const col=g==="cura"?"#4fc36a":g==="escudo"?"#5f8fd0":g==="mejora"?"#e0a83a":g==="estado"?"#a060d0":COLOR_TIPO[tipo]?{Cortante:"#9aa6b6",Contundente:"#a08660",Perforante:"#8a9a70"}[tipo]||COLOR_TIPO[tipo]:"#9aa6b6";
@@ -1692,11 +1706,38 @@ function bandaNarr(C,t){if(!t||!C.vivo)return;const b=document.createElement("di
 
 // ---------- crónica: al despertar o al volver tras una ausencia. T06: un texto armado con los eventos del motor (E.eventos desde E.cronIdx); hoy no muestra nada ----------
 function cronica(diasAus){}
+// Animación al recibir la subclase: el Don despierta otra vez, dos anillos se cierran sobre ti y aparece el nombre del camino. Un toque, clic, Enter o espacio la adelanta.
+function cineSubclase(pj,nom,fin){
+ const col=COLOR_DON[pj.clase]||"#f6d860",img=spritePJ(aspectoPJ(pj),"abajo",0);bloqueo={};teclas={};ruta=[];$("aviso").hidden=true;
+ const cap=document.createElement("div");cap.className="cine";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="cine-sig" hidden>Seguir ▸</button>`;document.body.append(cap);
+ const cv=cap.querySelector("canvas"),x=cv.getContext("2d"),txt=cap.querySelector(".cine-txt"),sig=cap.querySelector(".cine-sig");
+ const parts=Array.from({length:90},(_,i)=>({a:i*2.4,r:40+i*137%220,v:.4+i%7*.12,s:2+i%3}));
+ let t=0,antes=performance.now(),paso=0,vivo=true;const NOMBRE=3;
+ const decir=h=>{txt.innerHTML=h;txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")};
+ decir(`<p>Algo se mueve en tu Don...</p>`);
+ const cerrar=()=>{if(!vivo)return;vivo=false;removeEventListener("keydown",tecla,true);cap.classList.add("fuera");setTimeout(()=>cap.remove(),600);bloqueo=null;fin()};
+ const avanzar=()=>{if(t<NOMBRE)t=NOMBRE;else if(t>NOMBRE+.8)cerrar()};
+ const tecla=e=>{e.stopPropagation();if(["Enter"," ","Escape","ArrowRight"].includes(e.key)){e.preventDefault();if(!e.repeat)avanzar()}};addEventListener("keydown",tecla,true);
+ cap.addEventListener("click",avanzar);
+ function cuadro(now){if(!vivo)return;requestAnimationFrame(cuadro);t+=Math.min(.1,(now-antes)/1000);antes=now;
+  if(!paso&&t>=NOMBRE){paso=1;decir(`<p class="cine-don" style="color:${col}">Tu camino se abre</p><h1 class="cine-clase" style="color:#fff">${esc(nom)}</h1>`)}
+  if(sig.hidden&&t>NOMBRE+.8){sig.hidden=false;sig.focus()}
+  const W=cv.width=innerWidth,H=cv.height=innerHeight,e=Math.max(3,Math.min(6,Math.floor(H/150))),cx=W/2,cy=H*.42,carga=Math.min(1,t/NOMBRE),post=t>=NOMBRE;x.imageSmoothingEnabled=false;
+  x.fillStyle="#05070d";x.fillRect(0,0,W,H);
+  const au=x.createRadialGradient(cx,cy,4,cx,cy,60*e*(.4+carga));au.addColorStop(0,col);au.addColorStop(1,"transparent");x.globalAlpha=.25+.35*carga;x.fillStyle=au;x.fillRect(0,0,W,H);
+  // chispas: se juntan mientras carga y estallan al llegar el nombre
+  x.fillStyle=col;for(const p of parts){const r=post?(t-NOMBRE)*260*p.v+8:p.r*(1-carga*.92),a=p.a+t*p.v*(post?.3:2.2);x.globalAlpha=post?Math.max(0,1-(t-NOMBRE)/1.6):.35+.65*carga;x.fillRect(cx+Math.cos(a)*r*e/3,cy+Math.sin(a)*r*e/4,p.s,p.s)}
+  x.strokeStyle=col;x.lineWidth=3;for(let i=0;i<2;i++){const r=(post?26+i*8:80*(1-carga)+26+i*8)*e;x.globalAlpha=post?.5:carga*.8;x.beginPath();x.ellipse(cx,cy+img.height*e*.42,r,r*.3,0,t*(i?-2:2),t*(i?-2:2)+5);x.stroke()}
+  x.globalAlpha=1;const sube=post?0:Math.sin(carga*Math.PI/2)*6*e;x.drawImage(img,cx-img.width*e/2,cy-img.height*e/2-sube,img.width*e,img.height*e);
+  if(post&&t<NOMBRE+.5){x.globalAlpha=1-(t-NOMBRE)/.5;x.fillStyle="#fff";x.fillRect(0,0,W,H);x.globalAlpha=1}}
+ requestAnimationFrame(cuadro)}
 // ---------- subclase (T05): sin IA, desde el nivel 10 con la probabilidad de probSubclase y la regla de estilo de arbol.js ----------
 async function revisarSubclase(){const pj=E.pj;if(pj.subclase||pj.nivel<10||(E.subIntento||0)>=pj.nivel||bloqueo)return;E.subIntento=pj.nivel;guardar();
  const lista=SUBCLASES[pj.clase]||[];if(!lista.length||Math.random()>=probSubclase(pj.nivel))return;
  const enc=(E.misiones||{hechas:[]}).hechas.length+(E.encargos||[]).filter(x=>x.hecho==="cumplido").length,nom=elegirSubclase(pj.clase,metricasEstilo(E.estilo||{},pj.nivel,enc)),narr="";
  if(!nom||!asignarSubclase(pj,nom))return;const s=lista.find(l=>l[0]===nom),h=HAB[SUBRASGO[nom].hab];evento(`${pj.nombre} descubrió su camino: ${nom}.`);guardar();actualizarPanel();
+ cineSubclase(pj,nom,()=>fichaSubclase(pj,nom,s,h,narr))}
+function fichaSubclase(pj,nom,s,h,narr){
  abrirModal(`<div class="cronica"><h2>${esc(nom)}</h2><p class="nota">Tu camino como ${esc(CLASES[pj.clase].nombre)}</p><p class="cr-t"></p><p><b>Rasgo:</b> ${esc(s[2])}</p><p><b>Nueva habilidad:</b> ${esc(h.nombre)}: ${esc(habDesc(h,baseDe(pj)))}</p><div class="botones"><button id="ok">Seguir</button></div></div>`,1);
  $("modal").querySelector(".cr-t").textContent=narr||`Algo cambia en tu forma de pelear. Lo notas en el cuerpo antes que en la cabeza: tu camino es el de ${nom}.`;$("ok").onclick=cerrarModal}
 // Contadores de estilo (los usará T05 para elegir subclase con reglas fijas).
@@ -2494,7 +2535,7 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
  if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel){R.ok=1;R.t=Date.now()}return}
  if(k==="cb_ini"){let choca=0;const H=MJ.cbHost;if(H&&!H.ini&&m.mapa===E.mapa&&(H.e.spawn.jefe?H.e.esp===m.esp:H.e.uid===m.uid)&&mjOrden(m.de)<mjOrden(yo)){clearTimeout(H.t);MJ.cbHost=null;bloqueo=null;mjEnviar("cb_x",{id:H.id});choca=1} // los dos a la vez contra el mismo: un solo combate
   if(m.mapa===E.mapa){const e=ents.find(z=>z.tipo==="monstruo"&&!z.spawn.jefe&&z.uid===m.uid);if(e)e.pelea=Date.now()}
-  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo||!opc.autoUnir&&!choca){mjEnviar("cb_no",{a:m.de,id:m.id});return} // en un menú, o con la opción apagada, no te arrastra: sale en la barra de abajo
+  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo||(!opc.autoUnir||(ESPECIES[m.esp]||{}).jefe)&&!choca){mjEnviar("cb_no",{a:m.de,id:m.id});if(m.mapa===E.mapa&&(ESPECIES[m.esp]||{}).jefe)aviso(`${mjNombre(m.de)} se enfrenta a ${ESPECIES[m.esp].nombre}. Si quieres entrar, únete desde la barra de abajo.`,1);return} // en un menú, o con la opción apagada, no te arrastra: sale en la barra de abajo
   bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,esp:m.esp,t:Date.now(),panel:0};cbEnviarPJ(m.de,m.id);return}
  if(k==="cb_oferta"&&m.a===yo){const O=MJ.rem[m.de];if(O&&(!O.pe||O.pe.t)&&typeof m.id==="string")O.pe={id:m.id,esp:m.esp,h:1,n:0,t:Date.now()};return} // solo hace falta si el otro lleva la 0.3.0, que no manda «pe»
  if(m.a&&m.a!==yo)return;
@@ -2571,7 +2612,7 @@ function cbTick(){if(!E||!E.multi)return;const C=CB,ahora=Date.now();
   cbEntran(C);
   if(!C.fin)for(const m of E.multi.miembros){const j=m.jid,O=C.multi.ofertas;if(j===E.multi.jid||C.alis.some(a=>a.jid===j)||C.pendHum.some(p=>p.jid===j))continue;
    if(!cbEnMapa(j)){delete O[j];continue}if(C.alis.length+C.pendHum.length>=3||O[j]==="no"||ahora-(O[j]||0)<3000)continue;O[j]=ahora;mjEnviar("cb_oferta",{a:j,id:C.multi.id,mapa:C.multi.mapa,esp:C.ent.esp})}} // se repite hasta que conteste: puede estar cargando o en otra cosa
- if(opc.autoUnir&&mjActivo()&&!CB&&!MJ.cbRem&&!MJ.cbHost&&!bloqueo&&!TITULO&&!PAUSA_RED&&!cbTrans()){const p=cbPeleas().find(p=>cbCabe(p)&&p.id!==MJ.noAuto);if(p)cbUnirse(p)}
+ if(opc.autoUnir&&mjActivo()&&!CB&&!MJ.cbRem&&!MJ.cbHost&&!bloqueo&&!TITULO&&!PAUSA_RED&&!cbTrans()){const p=cbPeleas().find(p=>cbCabe(p)&&p.id!==MJ.noAuto&&!(ESPECIES[p.esp]||{}).jefe);if(p)cbUnirse(p)}
  cbBarra();
  for(const j in MJ.fines){const f=MJ.fines[j],r=MJ.rem[j];if(r&&mjViva(j)&&String(r.cb).startsWith(f.id+":")&&ahora-(f.t||0)>3000){if(f.t)mjEnviar("cb_fin",f);f.t=ahora}} // se le perdió el final
  const R=MJ.cbRem;if(R){if(!R.panel&&(ahora-R.t>(R.ok?90000:8000)||!mjViva(R.host,10000)))cbRemCerrar("No se pudo entrar al combate.");
