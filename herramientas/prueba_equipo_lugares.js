@@ -14,9 +14,22 @@ const {chromium}=require('playwright'),path=require('path');
    const q={...pj,inventario:[],recetas:[id],legendarias:{},unicas:{}};
    for(const azar of[0,.999]){q.inventario=r.pide.map(([m,n])=>itemBib(m,n));r.pide.forEach(([m,n],i)=>q.inventario[i].n=n);
     const h=hacerReceta(q,id,{tipo:r.da.pieza[0],mano:15},()=>azar);ok(!h.error,id+" "+h.error);if(h.error)continue;const it=h.item;ok(it.unica&&it.nivel===r.nivel&&it.rasgos.length>0,"pieza "+id+" "+JSON.stringify(it))}}
+  // una victoria da todo lo del jefe que pide cada una de sus dos piezas, con la peor y la mejor suerte
+  R.jefes=JEFES_EQUIPO.length;for(const[j]of JEFES_EQUIPO)for(const azar of[0,.999]){const cae={};botin(crearMonstruoNivel(j,0,ESPECIES[j].nivel),()=>azar).items.forEach(i=>cae[i.id]=(cae[i.id]||0)+(i.n||1));
+   const suyos=(FICHA[j].mat||[]).filter(Boolean).map(x=>x[0]);
+   for(const k of["a","d"])RECETAS[`f_mj_${j}_${k}`].pide.forEach(([m,n])=>suyos.includes(m)&&ok((cae[m]||0)>=n,`${j}_${k}: pide ${n} de ${m} y caen ${cae[m]||0} (azar ${azar})`))}
   // frecuencia de una legendaria de forja
   let n=0;const N=20000;for(let i=0;i<N;i++){const it=acabarUnica(RECETAS.f_lf_metal,{...pj,legendarias:{}},"logrado",15);if(it.rareza==="Legendario")n++}R.legendaria=Math.round(1000*n/N)/10;
   ok(R.legendaria<=23.8,"legendaria demasiado probable");ok(acabarUnica(RECETAS.f_lf_metal,pj,"normal",0).rareza==="Raro","normal no sube");
+  // cada intento sin legendaria sube el siguiente, se guarda en el personaje y se ve en la receta
+  {const q={...pj,intentosLeg:{},legendarias:{}},R2=RECETAS.f_lf_metal,base=probLegendaria(q,"lf_metal",15);acabarUnica(R2,q,"normal",0);acabarUnica(R2,q,"defectuoso",0);acabarUnica(R2,q,"logrado",15,()=>.999);
+   ok(q.intentosLeg.lf_metal===3&&probLegendaria(q,"lf_metal",15)===base+45,"no sube "+JSON.stringify(q.intentosLeg));ok(textoLegendaria(q,"lf_metal").includes("45 puntos"),"no se ve");
+   const g=JSON.parse(JSON.stringify(q));ok(g.intentosLeg.lf_metal===3,"no se guarda");
+   ok(acabarUnica(R2,q,"logrado",15,()=>0).rareza==="Legendario"&&!q.intentosLeg.lf_metal,"no se borra al salir");acabarUnica(R2,q,"logrado",15,()=>0);ok(!q.intentosLeg.lf_metal&&textoLegendaria(q,"lf_metal").startsWith("Ya la"),"ya hecha");
+   ok(!acabarUnica(R2,{...pj,intentosLeg:{lf_metal:5}},"normal",0,()=>0).rareza.startsWith("Leg"),"sin obra lograda no hay legendaria")}
+  // una partida de la 0.7.1 (sin intentosLeg) abre la mesa con el texto
+  {const q={...pj,inventario:[],recetas:["f_lf_metal"],legendarias:{}};delete q.intentosLeg;ok(textoLegendaria(q,"lf_metal").includes("sube 15 puntos"),"texto en partida vieja");
+   let html="";abrirMesa("forja",{E:{pj:q,bestiario:{}},esc:s=>String(s),conf:()=>3,resumen:()=>"",comparar:()=>"",abrirModal:h=>{html=h;document.getElementById("modal").innerHTML=h},cerrarModal:()=>{}});ok(html.includes("probabilidad"),"la receta no lo muestra")}
   // todas las piezas con nombre se pueden crear y puntuar
   R.piezas=Object.keys(UNICAS).length;for(const id in UNICAS){const it=UNICAS[id].venta?piezaUnica(id):piezaNombrada(id);ok(it.ranura&&valor(it)>0&&it.nivel>0,"pieza "+id);efectosPieza(it)}
   // tesoros: mapa, sitio y jefe

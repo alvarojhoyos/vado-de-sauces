@@ -520,7 +520,7 @@ const bonoBotin=l=>BONO_BOTIN=Math.min(.25,l.reduce((s,c)=>s+c.a.sue*.003+c.a.ve
 // Botín de un monstruo derrotado (tabla de la Parte 3).
 function botin(m,rnd=Math.random){const S=ESPECIES[m.esp],F=FICHA[m.esp],r=S.rango,N=m.vez?m.N:S.nivel,out=[];let cobre=0;const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
  const nCom={esbirro:rnd()<.6?1:0,normal:ri(1,3),elite:ri(2,4),jefe:ri(4,6)}[r];
- if(F.mat[0]&&nCom)out.push(material(m.esp,0,F.humano?Math.max(1,nCom>>1):nCom));
+ if(F.mat[0]&&nCom)out.push(material(m.esp,0,F.humano?Math.max(r==="jefe"?4:1,nCom>>1):nCom)); // un jefe humano da al menos 4: lo que pide como mucho su pieza
  if(F.extra&&nCom)out.push(material(m.esp,"extra",ri(1,2)));
  if(F.mat[1]&&rnd()<{esbirro:.08,normal:.25,elite:.5,jefe:1}[r]*(1+BONO_BOTIN))out.push(material(m.esp,1));
  if(F.mat[2]&&rnd()<{esbirro:.01,normal:.03,elite:.15,jefe:1}[r]*(1+BONO_BOTIN))out.push(material(m.esp,2));

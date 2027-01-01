@@ -79,11 +79,20 @@ for(const[j,insignia,a,d]of JEFES_EQUIPO){const F=FICHA[j],N=ESPECIES[j].nivel,r
 
 // La obra: probabilidad de subir un escalón. Nunca segura; solo en una obra lograda, con oficio y mano, y la suerte suma (tope 20 % en legendaria).
 function probUnica(pj,calidad,mano,tope){if(calidad!=="logrado")return 0;const merito=Math.min(tope,(oficioDe(pj,"forja")-50)/2+Math.max(0,mano));return merito>0?merito+bonoSuerte(pj):0}
-function acabarUnica(r,pj,calidad,mano=0,rnd=Math.random){let id=r.da.unica,rr="Raro";const u=UNICAS[id];
+// Cada intento que no sale legendaria suma SUBE_LEG puntos al siguiente de esa receta (pj.intentosLeg). Sigue haciendo falta obra lograda.
+const SUBE_LEG=15;
+const probLegendaria=(pj,id,mano,calidad="logrado")=>{const p=probUnica(pj,calidad,mano,20);return p&&Math.min(100,p+SUBE_LEG*((pj.intentosLeg||{})[id]||0))};
+// Lo que se lee en la receta antes de gastar los materiales.
+function textoLegendaria(pj,id){if((pj.legendarias||{})[id])return"Ya la forjaste en legendaria: de esta receta no saldrá otra.";
+ const n=(pj.intentosLeg||{})[id]||0,a=Math.round(probLegendaria(pj,id,0)),b=Math.round(probLegendaria(pj,id,15)),
+  llevas=n?` Llevas ${n} ${n===1?"intento":"intentos"} sin que salga: tienes ${n*SUBE_LEG} puntos de más.`:"";
+ return(b?`Solo puede salir legendaria si la obra sale lograda. Entonces la probabilidad es ${a===b?`del ${b} %`:a?`de entre el ${a} y el ${b} %, según tu trabajo`:`de hasta el ${b} %, según tu trabajo`}.`:"Con tu oficio de ahora todavía no puede salir legendaria.")+llevas+` Cada intento que no salga legendaria sube ${SUBE_LEG} puntos el siguiente.`}
+function acabarUnica(r,pj,calidad,mano=0,rnd=Math.random){let id=r.da.unica,rr="Raro";const u=UNICAS[id],leg=u.rareza==="Legendario",hecha=leg&&(pj.legendarias||{})[id];
  if(calidad==="defectuoso")rr="Poco común";
- else if(u.rareza==="Legendario"){const hecha=(pj.legendarias||{})[id],p=probUnica(pj,calidad,mano,20);
-  if(p&&!hecha&&rnd()*100<p){rr="Legendario";(pj.legendarias=pj.legendarias||{})[id]=1}else{const q=probUnica(pj,calidad,mano,50);if(q&&rnd()*100<q)rr="Épico"}}
+ else if(leg){const p=hecha?0:probLegendaria(pj,id,mano,calidad);
+  if(p&&rnd()*100<p){rr="Legendario";(pj.legendarias=pj.legendarias||{})[id]=1}else{const q=probUnica(pj,calidad,mano,50);if(q&&rnd()*100<q)rr="Épico"}}
  else if(UNICAS[id+"_e"]){const p=probUnica(pj,calidad,mano,50);if(p&&rnd()*100<p){id+="_e";rr="Épico"}}
+ if(leg&&!hecha){const t=pj.intentosLeg=pj.intentosLeg||{};if(rr==="Legendario")delete t[id];else t[id]=(t[id]||0)+1}
  const it=piezaNombrada(id,rr);it.forjada=1;it.d=`${calidad==="logrado"?"Obra lograda. ":calidad==="defectuoso"?"Le faltó oficio. ":""}Hecha por ${pj.nombre}.`;
  if(calidad==="defectuoso")it.rasgos.push({n:"Uniones flojas",mod:{vel:-.03}});return it}
 
