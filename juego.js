@@ -48,7 +48,7 @@ function solidosDe(o){
 // Un camino o una mazmorra no son de ninguna: se pintan con la de la partida, igual que al entrar.
 function prepararMapa(id){
  ponerBaulPosada(id);const m=MAPAS[id];if(m.listo)return m;
- const antes=ALDEA.id;usarAldea(aldeaDeMapa(id)||(E&&E.aldea)||antes);try{return pintarMapa(id,m)}finally{usarAldea(antes)}}
+ const antes=ALDEA.id;usarAldea(aldeaDeMapa(id)||(E&&E.aldea)||antes);window.dentroDe=m&&m.interior?aldeaDeMapa(id):null;try{return pintarMapa(id,m)}finally{usarAldea(antes);window.dentroDe=null}}
 function pintarMapa(id,m){
  if(window.guardarCofre)guardarCofre(id,m,solidosDe); // cofres.js: recinto y guardián
  if(window.pedirPintura)pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)});
@@ -65,7 +65,7 @@ function pintarMapa(id,m){
   if(fr){x.drawImage(m.fondos0,0,0)}
   for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){let k=m.suelo[j][i],t,su;if(fr&&k!=="agua"&&!(SUAVE.has(k)&&tocaAgua(m,i,j)))continue;
    if(t=cuadroRelieve(m,i,j)){x.drawImage(lienzo(t),i*T*2,j*T*2);continue} // desniveles (relieve.js)
-   if(su=cuadroSuave(m,i,j,fr))t=su;else if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[j-1][i]==="alfombra"?"madera":(m.suelo[j-1][i]||"madera")](i,j);t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}else t=SUELO[k](i,j,k==="agua"?fr:0);
+   if(su=cuadroSuave(m,i,j,fr))t=su;else if(k==="flores")t=SUELO.pasto(i,j,1);else if(k==="pared")t=paredInt(i,j,m.pared);else if(k==="felpudo"){t=SUELO[m.suelo[j-1][i]==="alfombra"?m.suelo[j][i-1]||"madera":m.suelo[j-1][i]||"madera"](i,j);if(!ponFelpudo(t)){t.r(8,12,48,40,"#7a3a2a");t.r(12,16,40,32,"#a8562f");t.r(12,16,40,2,"#c06a3a")}}else t=SUELO[k](i,j,k==="agua"?fr:0);
    const base=k==="flores"?"pasto":k;
    [["n",0,-1],["s",0,1],["o",-1,0],["e",1,0]].forEach(([l,dx,dy])=>{const v=(m.suelo[j+dy]||[])[i+dx];const vb=v==="flores"?"pasto":v;
     if(su&&SUAVE.has(vb))return; // ese borde ya va redondeado (formas.js)
