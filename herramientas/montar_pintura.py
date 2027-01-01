@@ -45,6 +45,17 @@ def unir(a, b, ov):
     w = np.clip((np.arange(ov)[None, :] - corte[:, None]) / 8 + .5, 0, 1)[..., None]
     return np.concatenate([a[:, :-ov], x * (1 - w) + y * w, b[:, ov:]], 1)
 
+def igualar_luz(s, actual):
+    """curva (gamma) que deja la luz media como la del mapa actual, sin quemar blancos ni negros"""
+    peso = np.array([.299, .587, .114], np.float32)
+    meta = (np.asarray(Image.open(actual).convert('RGB'), np.float32) @ peso).mean()
+    lo, hi = .6, 1.6
+    for _ in range(20):
+        g = (lo + hi) / 2
+        lo, hi = (lo, g) if (255 * (s / 255) ** g @ peso).mean() < meta else (g, hi)
+    print('gamma de luz', round(g, 2))
+    return 255 * (s / 255) ** g
+
 def montar(mid, origen, salida=None):
     destino = 'arte/mapas/%s.jpg' % mid
     W, H = Image.open(destino).size
@@ -88,6 +99,7 @@ def montar(mid, origen, salida=None):
     for k in range(1, len(tiras)):
         s = unir(s, tiras[k].transpose(1, 0, 2), ys[k - 1] + 1152 - ys[k])
     s = s.transpose(1, 0, 2)
+    s = igualar_luz(np.clip(s, 0, 255), destino)
     Image.fromarray(np.uint8(np.clip(s + .5, 0, 255))).save(salida or destino, quality=88)
     print(salida or destino, s.shape[1], s.shape[0])
 
