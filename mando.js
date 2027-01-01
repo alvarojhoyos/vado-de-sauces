@@ -50,6 +50,8 @@ function asegurar(c){if(c!==enCapa)origen=visto=""; // el artículo abierto se c
 function mover(d,l){if(!foco)return;const r=caja(foco),h=d==="izq"||d==="der",s=d==="der"||d==="abajo"?1:-1;let mejor=null,m=1/0;
  if(h&&foco.type==="range"){foco.value=+foco.value+s*5;foco.dispatchEvent(new Event("input",{bubbles:true}));return}
  if(foco.matches(".hoja-h")){const n=hojaVecina(foco,d);quitarTip();if(n)enfocar(n);else if(!h)desplazar(s*60);return} // en el sauce manda la rama (arbol.js)
+ // Arriba y abajo dentro de un artículo elegido lo sueltan y pasan al siguiente: si no, la marca se quedaba atrás al seguir bajando.
+ if(!h&&abierta){const fa=filaArt();if(fa&&fa.contains(foco)){abierta=null;enfocar(fa);return mover(d,asegurar(capa()))}}
  // Arriba y abajo recorren primero la lista en la que se está; de otra lista solo se alcanza lo que se ve.
  const mia=lista(foco),buscar=de=>{for(const e of de){if(e===foco)continue;const q=caja(e),x=lista(e);if(x&&!x.contains(foco)){const v=x.getBoundingClientRect();if(q.bottom<=v.top||q.top>=v.bottom)continue}const [a0,a1,b0,b1]=h?[r.left,r.right,q.left,q.right]:[r.top,r.bottom,q.top,q.bottom],[c0,c1,e0,e1]=h?[r.top,r.bottom,q.top,q.bottom]:[r.left,r.right,q.left,q.right];
   if((b0+b1-a0-a1)*s<=2||(s>0?b0-a1:a0-b1)<-Math.min(a1-a0,b1-b0)/2)continue; // no está de verdad a ese lado

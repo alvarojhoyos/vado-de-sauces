@@ -425,7 +425,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   u.n++;guardar();V.fase_dia=fase(fecha(E.min).h);V.cana=laCana()||CANAS.cana_pescar;V.pez=PescaMotor.elegirPez({nivel:nivel(),mapa:E.mapa,fase:V.fase_dia,cebo:V.cebo,clima:typeof climaAqui==="function"?climaAqui(E):null,cana:V.cana,suerte:typeof bonoSuerte==="function"?bonoSuerte(E.pj):0,tiene:E.peces||{}});V.pronto=0;V.fase="lanza";V.t=0;V.espera=2+Math.random()*4;V.amago=Math.random()<.5?1+Math.random()*(V.espera-1.5):-1;
   pintarBarras();di("<h4>Esperas…</h4>");
   menu(`<button data-k="tirar" class="pz-tirar"><i>←</i>¡Tirar!<kbd>Espacio</kbd></button>`,tirar)};
- const tirar=()=>{if(V.ayuda)return;if(V.fase==="pica"){V.C=PescaMotor.crear(V.pez,{nivel:nivel(),fue:atrFinal(E.pj,"fue"),des:atrFinal(E.pj,"des"),per:atrFinal(E.pj,"per"),noche:V.fase_dia==="noche",cana:V.cana,masa:V.cebo==="masa"},V.t<.8);V.C.fuerza*=1-((talentoSauce(E.pj)||{}).pesca||0);V.fase="duelo";V.fx.push({t:"agua",x:xPez(),v:1});faseDuelo()}
+ const tirar=()=>{if(V.ayuda)return;if(V.fase==="pica"){V.C=PescaMotor.crear(V.pez,{nivel:nivel(),fue:atrFinal(sinArma(E.pj),"fue"),des:atrFinal(sinArma(E.pj),"des"),per:atrFinal(sinArma(E.pj),"per"),noche:V.fase_dia==="noche",cana:V.cana,masa:V.cebo==="masa"},V.t<.8);V.C.fuerza*=1-((talentoSauce(E.pj)||{}).pesca||0);V.fase="duelo";V.fx.push({t:"agua",x:xPez(),v:1});faseDuelo()}
   else if(V.fase==="espera"){if(V.pronto++)return acabar("Tiras otra vez antes de tiempo y el pez se asusta.");V.t=0;V.espera=2+Math.random()*3;V.amago=-1;di("<h4>Demasiado pronto</h4><p>El corcho solo temblaba. El pez sigue cerca: espera a que se hunda. Si vuelves a adelantarte, se irá.</p>")}};
  // La pelea va en vivo: sin turnos ni frases. Se mira lo que hace el pez y se deja puesto el botón que toca.
  const faseDuelo=()=>{const C=V.C;V.acc=null;V.tAcc=0;d.classList.add("duelo");pintarBarras();
@@ -437,11 +437,11 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   d.classList.remove("duelo");if(fin==="pescado")pescado();else acabar(FIN_PESCA[fin])};
  const pescado=()=>{const C=V.C,p=PECES[C.id],n=C.grande?2:1,L=E.peces=E.peces||{},r=L[C.id],nuevo=!r,rec=r&&C.kg>r.max;
   L[C.id]={n:(r?r.n:0)+1,max:Math.max(C.kg,r?r.max:0),dia:r?r.dia:fecha(E.min).diaAbs};
-  const cabe=aBolsa(E.pj,{...consumible(C.id),nombre:`${p.nombre} (${kgTxt(C.kg)})`,kg:C.kg,valor:valorPez(C.id,C.kg)}),m=PescaMotor.maestria(C),sube=U.subir(E,"pesca",Math.round(p.xp*n*MAESTRIA_XP[m]),"pescador");V.muestra=C.id;
-  let otro="";if(p.m==="cardumen"&&Math.random()<.35){const kg=Math.round((p.kg[0]+(p.kg[1]-p.kg[0])*.4*Math.random())*100)/100;if(aBolsa(E.pj,{...consumible(C.id),nombre:`${p.nombre} (${kgTxt(kg)})`,kg,valor:valorPez(C.id,kg)})){L[C.id].n++;otro=`Venía otro detrás, de ${kgTxt(kg)}.`}}
-  const mp=materialPez(C.id);if(cabe&&mp&&aBolsa(E.pj,itemBib(mp[0],mp[1])))otro+=` Al limpiarlo apartas ${mp[1]} de ${MATERIALES_PEZ[mp[0]].nombre.toLowerCase()}.`;
+  const cabe=JP.tomar({...consumible(C.id),nombre:`${p.nombre} (${kgTxt(C.kg)})`,kg:C.kg,valor:valorPez(C.id,C.kg)}),m=PescaMotor.maestria(C),sube=U.subir(E,"pesca",Math.round(p.xp*n*MAESTRIA_XP[m]),"pescador");V.muestra=C.id;
+  let otro="";if(p.m==="cardumen"&&Math.random()<.35){const kg=Math.round((p.kg[0]+(p.kg[1]-p.kg[0])*.4*Math.random())*100)/100;if(JP.tomar({...consumible(C.id),nombre:`${p.nombre} (${kgTxt(kg)})`,kg,valor:valorPez(C.id,kg)})){L[C.id].n++;otro=`Venía otro detrás, de ${kgTxt(kg)}.`}}
+  const mp=materialPez(C.id);if(mp&&JP.tomar(itemBib(mp[0],mp[1])))otro+=` Al limpiarlo apartas ${mp[1]} de ${MATERIALES_PEZ[mp[0]].nombre.toLowerCase()}.`;
   const premio=[premioAgua(E,p.aguas||"serena"),typeof retoCaptura==="function"?retoCaptura(E,C.id,C.kg):""].filter(Boolean).join(" ");JP.enviar("rz",{id:C.id,kg:C.kg,quien:E.pj.nombre});
-  const l=[`Pescas ${p.nombre} de ${kgTxt(C.kg)}.`,m?`${"★".repeat(m+1)} ${m===2?"Pelea impecable":"Buena mano"}: ${m===2?"+50":"+25"} % de experiencia.`:"",cabe?(C.grande?"Es una pieza enorme: cura y vale más.":""):"Tu bolsa está llena: lo devuelves al río.",otro,nuevo?`Nuevo en tu libro de peces: ${RAREZAS_PEZ[p.r].toLowerCase()}.`:rec?"¡Es tu mejor marca!":"",premio,sube].filter(Boolean);
+  const l=[`Pescas ${p.nombre} de ${kgTxt(C.kg)}.`,m?`${"★".repeat(m+1)} ${m===2?"Pelea impecable":"Buena mano"}: ${m===2?"+50":"+25"} % de experiencia.`:"",cabe?(C.grande?"Es una pieza enorme: cura y vale más.":""):"Tu bolsa está llena: decide qué dejar.",otro,nuevo?`Nuevo en tu libro de peces: ${RAREZAS_PEZ[p.r].toLowerCase()}.`:rec?"¡Es tu mejor marca!":"",premio,sube].filter(Boolean);
   acabar(l.join(" "),1)};
  const acabar=(t,bien)=>{V.fase="fin";V.C=null;registrar(t);guardar();actualizarHUD();pintarBarras();const n=quedan();
   di(`<h4>${bien?"¡Lo tienes!":"Se escapó"}</h4><p>${esc(t)}</p>${n?"":'<p class="nota">Aquí ya no pica nada más hoy. Mañana volverán.</p>'}`);
