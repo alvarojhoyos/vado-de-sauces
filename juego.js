@@ -74,7 +74,7 @@ function pintarMapa(id,m){
      if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
    sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
   if(m.formas&&!fr)pintaFormas(m,x); // montañas redondas, agujeros y vacío (formas.js)
-  if(PINTURAS[id]){x.drawImage(PINTURAS[id],0,0,c.width,c.height);pintaPeldanos(x,id)} // la pintura tapa el dibujo por código; por dónde se anda sigue saliendo de m.suelo
+  if(PINTURAS[id])x.drawImage(PINTURAS[id],0,0,c.width,c.height); // la pintura tapa el dibujo por código; por dónde se anda sigue saliendo de m.suelo
   m.objs.forEach(o=>{if(["flores_obj","ventana_int","tablon_int"].includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
   if(!fr)m.fondos0=c;return c});
  m.dibujables=m.objs.filter(o=>!["flores_obj","ventana_int","tablon_int","alfombra"].includes(o.tipo)).map(o=>({o,a:objArte(o)}));
