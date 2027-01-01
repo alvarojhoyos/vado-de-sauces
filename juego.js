@@ -141,8 +141,10 @@ function visitaBuscar(){
   if([...s.anda,...Object.keys(NPCS).filter(n=>!s.anda.includes(n))].some(npc=>visitaVenir({s,npc})))return;
   andados.add(s.id);novedadAnota(histH(),E.min);abrirSuceso(s);return} // nadie puede llegar hasta ti: se cuenta sin paseo
  const h=fecha(E.min).h,V=E.visitas||{};if(h<VISITA.horas[0]||h>=VISITA.horas[1]||V.ult!=null&&E.min-V.ult<VISITA.pausa)return;
- for(const c of visitasPendientes(E,S,ALDEA.id,mjMio)){
-  const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id)||!c.h&&!novedadLibre(histH(),E.min))continue;
+ // El compañero de tu historia, si aún no te lo ha propuesto.
+ const yo=(ALDEAS[E.aldea]||ALDEA).companeroHistoria,compa=porHistoria(yo)&&quiereVenir(yo)&&(E.grupoPropuso||{})[yo]===undefined?[{k:"compa",npc:yo}]:[];
+ for(const c of[...compa,...visitasPendientes(E,S,ALDEA.id,mjMio)]){
+  const id=c.npc;if(!NPCS[id]||acompana(id)||mjLleva(id)||!c.h&&c.k!=="compa"&&!novedadLibre(histH(),E.min))continue;
   if(c.h){const b=HISTORIAS.find(x=>x.id===c.h);if(b.usaEnc&&encargosVivos().length>=HIST.maxEnc||mjHistOcupada(c.h))continue}
   if(visitaVenir(c))return}}
 // Pone en camino hacia ti a c.npc. Devuelve si ha podido.
@@ -162,6 +164,7 @@ function visitaEntregar(){const v=visita,{e,c}=v;v.fase="vuelve";e.ruta=[];e.vis
  const dx=Math.sign(e.x-jugador.x),dy=Math.sign(e.y-jugador.y);jugador.dir=dx>0?"der":dx<0?"izq":dy<0?"arriba":"abajo";
  if(c.h){if(!abrirHist(c.h,1))visitaSoltar();return}
  if(c.s){abrirSuceso(c.s,null,c.s.anda.includes(c.npc)?"":`${conocido(c.npc)?nombreCorto(c.npc):"Alguien del lugar"} viene a buscarte y te lleva a verlo.`);return}
+ if(c.k==="compa"){hablar(e,1);if(!charla)return;charla.hilo={pasos:0,dichos:{},vuelta:0,rama:""};charlaMenu(c.npc);proponeCompania(c.npc,1);return}
  V[c.k]=1;novedadAnota(histH(),E.min);if(c.ev){const r=(histH().eventos||{})[c.ev];if(r)r.visto=1} // ya te lo han contado
  hablar(e,1);if(!charla)return;charla.hilo={pasos:0,dichos:{},vuelta:0,rama:""};charlaMenu(c.npc);charla.saludo=genSal(c.texto);linea(c.npc,charla.saludo);charla.gesto={g:c.gesto,t0:performance.now()};guardar()}
 function visitaTick(dt){
@@ -719,7 +722,8 @@ function entrenarGrupo(ids,xp){return ids.flatMap(id=>{const s=estadoCompa(id),n
 const ponerCerca=id=>{let e=ents.find(x=>x.tipo==="npc"&&x.id===id);const t=casillaCercaDelJugador(e||null)||[jugador.x,jugador.y+1];
  if(!e){e=npcNuevo(id,t[0],t[1],"abajo");ents.push(e)}else{e.x=t[0];e.y=t[1];e.px=t[0]*T;e.py=t[1]*T;e.mov=null}e.sol=0;e.ruta=[]};
 // Se ofrecen ellos (Alvaro, 24-12): no hay botón para invitar y nadie entra en el grupo sin una charla y tu sí.
-const porHistoria=id=>!E.histGrupo&&E.pj.nivel>=10&&!grupoIds().length&&id===(ALDEAS[E.aldea]||ALDEA).companeroHistoria&&CONF_COMPANERO(id)>=0;
+// El de tu historia se ofrece en cuanto cabe en el grupo (nivel 5), y si no le has hablado, viene él a buscarte (visitaBuscar).
+const porHistoria=id=>!E.histGrupo&&E.pj.nivel>=5&&!grupoIds().length&&id===(ALDEAS[E.aldea]||ALDEA).companeroHistoria&&CONF_COMPANERO(id)>=0;
 // Querría ir contigo (te tiene confianza) y hay sitio; quiereVenir mira además que no sea demasiado fuerte para tu grupo.
 function seFia(id){const C0=COMPANEROS[id];if(!C0||enGrupo(id)||(E.escolta&&E.escolta.id===id)||mjCompaDe(id)||cupoGrupo()<=0)return false;
  const s=(E.grupoSalio||{})[id];if(s!==undefined&&diaHoy()-s<2)return false;
@@ -727,11 +731,11 @@ function seFia(id){const C0=COMPANEROS[id];if(!C0||enGrupo(id)||(E.escolta&&E.es
 const quiereVenir=id=>seFia(id)&&!muyFuerte(id);
 const respuestaCompania=id=>opciones([["Ven conmigo",()=>unirCompania(id)],["Ahora no",()=>{linea("yo","Ahora no. Otro día.");opciones(opcionesBase(id))}]]);
 // Al despedirte: la primera vez (y luego cada 3 días) lo saca el NPC; devuelve true si la charla sigue.
-function proponeCompania(id){const d=fecha(E.min).diaAbs,P=E.grupoPropuso=E.grupoPropuso||{};
+function proponeCompania(id,llega){const d=fecha(E.min).diaAbs,P=E.grupoPropuso=E.grupoPropuso||{};
  if(seFia(id)&&muyFuerte(id)){const D=E.compaEspera=E.compaEspera||{};if(D[id])return false;D[id]=1; // lo dice una sola vez
   linea(id,`—Iría contigo, pero a mi paso te llevaría a sitios que aún no puedes pisar. Cuando llegues al nivel ${nivelDe(id)-COMPA.margen}, vuelve y salimos.`);opciones(opcionesBase(id));guardar();return true}
  if(!quiereVenir(id)||P[id]!==undefined&&d-P[id]<3)return false;P[id]=d;
- linea(id,porHistoria(id)?`Antes de que te vayas, ${primerNombre(id)} te detiene: lleva tiempo pensándolo y quiere salir a explorar y entrenar contigo.`:`Antes de que te vayas, ${primerNombre(id)} te detiene: quiere acompañarte en tu próxima salida.`);
+ linea(id,porHistoria(id)?`${llega?`${primerNombre(id)} viene a buscarte`:`Antes de que te vayas, ${primerNombre(id)} te detiene`}: lleva tiempo pensándolo y quiere salir a explorar y entrenar contigo.`:`Antes de que te vayas, ${primerNombre(id)} te detiene: quiere acompañarte en tu próxima salida.`);
  respuestaCompania(id);guardar();return true}
 function unirCompania(id){if(!quiereVenir(id))return opciones(opcionesBase(id));
  const R=E.relaciones[id]=E.relaciones[id]||nuevaRel(),historia=porHistoria(id);linea("yo","Ven conmigo.");
