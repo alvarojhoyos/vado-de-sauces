@@ -61,7 +61,8 @@ class Revisor : Form {
     static string Salida { get { return Path.Combine(Base, "revision"); } }
     static string Laminas { get { return Path.Combine(Salida, "laminas"); } }
 
-    CheckedListBox lista; TextBox registro; Button bTraer, bRevisar, bParar, bInforme; Label limite; ComboBox modelo;
+    CheckedListBox lista; TextBox registro; Button bTraer, bRevisar, bParar;
+    PanelInforme informe; TabPage tInforme; Label limite; ComboBox modelo;
     List<Grupo> grupos = new List<Grupo>(); volatile bool parar; Codex codex; Thread trabajo;
 
     [STAThread] static void Main(string[] args) {
@@ -69,25 +70,28 @@ class Revisor : Form {
         Application.EnableVisualStyles(); Application.Run(new Revisor(args));
     }
 
-    // para probar sin tocar botones: --preparar (rehace la lista con la carpeta «juego») y --revisar objetos,pantallas
+    // sin tocar botones: --traer (baja el juego), --preparar (rehace la lista) y --revisar objetos,pantallas (o «todo»)
     Revisor(string[] args) {
-        Text = "Revisor de estética — Los Sauces de Eredia"; ClientSize = new Size(760, 560); StartPosition = FormStartPosition.CenterScreen; Font = new Font("Segoe UI", 9.5f);
+        Text = "Revisor de estética — Los Sauces de Eredia"; ClientSize = new Size(1000, 660); StartPosition = FormStartPosition.CenterScreen; Font = new Font("Segoe UI", 9.5f);
         var intro = new Label { Text = "Mira el juego y te dice qué no parece del mismo juego. No cambia nada: tú decides.", Left = 12, Top = 10, Width = 730, Height = 22 };
         bTraer = B("1. Traer el juego actual", 12, 36, 200, (s, e) => EnHilo(Traer));
         var ayuda = new Label { Text = "2. Marca qué revisar (cada lámina es una pregunta a Codex):", Left = 12, Top = 78, Width = 330, Height = 20 };
         lista = new CheckedListBox { Left = 12, Top = 100, Width = 330, Height = 300, CheckOnClick = true };
         bRevisar = B("3. Revisar lo marcado", 12, 410, 200, (s, e) => { var sel = lista.CheckedIndices.Cast<int>().Select(i => grupos[i]).ToList(); string m = modelo.Text.Trim(); EnHilo(() => Revisar(sel, m)); });
         bParar = B("Parar", 220, 410, 122, (s, e) => { parar = true; if (codex != null) codex.Cortar(); });
-        bInforme = B("Abrir el informe", 12, 446, 200, (s, e) => { var f = Path.Combine(Salida, "informe.html"); if (File.Exists(f)) Process.Start(f); else Decir("Todavía no hay informe."); });
-        var lm = new Label { Text = "Modelo:", Left = 12, Top = 488, Width = 60, Height = 22 };
-        modelo = new ComboBox { Left = 74, Top = 484, Width = 138, Text = "gpt-6-luna" }; modelo.Items.AddRange(new object[] { "gpt-6-luna", "gpt-6-terra", "gpt-6-sol" });
+        var lm = new Label { Text = "Modelo:", Left = 12, Top = 452, Width = 60, Height = 22 };
+        modelo = new ComboBox { Left = 74, Top = 448, Width = 138, Text = "gpt-6-luna" }; modelo.Items.AddRange(new object[] { "gpt-6-luna", "gpt-6-terra", "gpt-6-sol" });
         limite = new Label { Left = 12, Top = 540, Width = 730, Height = 18 };
-        registro = new TextBox { Left = 354, Top = 36, Width = 394, Height = 496, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
-        Controls.AddRange(new Control[] { intro, bTraer, ayuda, lista, bRevisar, bParar, bInforme, lm, modelo, limite, registro });
+        registro = new TextBox { Left = 354, Top = 36, Width = 620, Height = 496, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+        var tRevisar = new TabPage("Revisar"); tRevisar.Controls.AddRange(new Control[] { intro, bTraer, ayuda, lista, bRevisar, bParar, lm, modelo, limite, registro });
+        tInforme = new TabPage("Informe"); informe = new PanelInforme(Salida);
+        informe.Contado = n => tInforme.Text = "Informe (" + n + ")"; tInforme.Controls.Add(informe);
+        var pestanas = new TabControl { Dock = DockStyle.Fill }; pestanas.TabPages.Add(tRevisar); pestanas.TabPages.Add(tInforme); Controls.Add(pestanas);
         Ocupado(false);
         Shown += (s, e) => {
+            informe.Cargar();
             LeerIndice(); int r = Array.IndexOf(args, "--revisar"); var ids = r >= 0 && r + 1 < args.Length ? args[r + 1].Split(',') : null;
-            if (args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna"); } });
+            if (args.Contains("--traer") || args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--traer")) Traer(); else if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains("todo") || ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna"); } });
             else if (grupos.Count == 0 && File.Exists(Path.Combine(Juego, "index.html"))) { Decir("El juego ya está descargado."); EnHilo(Preparar); }
             else if (grupos.Count == 0) Decir("Empieza por «Traer el juego actual».");
         };
@@ -193,6 +197,8 @@ class Revisor : Form {
         File.Copy(Path.Combine(Base, "captura.js"), Path.Combine(Juego, "revisor-captura.js"), true);
         var hechoF = Path.Combine(Salida, "resultados.json");
         var hecho = File.Exists(hechoF) ? (Dic)Codex.J.DeserializeObject(File.ReadAllText(hechoF, Encoding.UTF8)) : new Dic();
+        // fuera las láminas que ya no existen (el juego ahora tiene menos cosas en ese grupo)
+        foreach (var k in hecho.Keys.ToList()) { var d = (Dic)hecho[k]; var g = sel.FirstOrDefault(x => x.Id == (string)d["grupo"]); if (g != null && Convert.ToInt32(d["lamina"]) >= g.Laminas) hecho.Remove(k); }
         if (!HayLimite()) return;
         using (var nav = new Navegador()) {
         var referencia = Foto(nav, "referencia.0", "referencia", ANCHO, ALTO);
@@ -214,56 +220,17 @@ class Revisor : Form {
             if (hallazgos == null) { Decir(cabeza + ": Codex contestó raro, la salto."); continue; }
             hecho[clave] = new Dic { { "huella", huella }, { "grupo", g.Id }, { "titulo", g.Titulo }, { "lamina", l }, { "c", g.C }, { "f", g.F }, { "nombres", g.Nombres.Skip(primero).Take(cuantos).ToArray() }, { "hallazgos", hallazgos.ToArray() } };
             File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false));
-            Informe(hecho);
+            Ui(informe.Cargar);
             Decir(cabeza + ": " + (hallazgos.Count == 0 ? "todo encaja." : hallazgos.Count + " para mirar."));
         }
         }
-        Informe(hecho); HayLimite();
-        Decir("Terminado. Pulsa «Abrir el informe».");
+        File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false));
+        Ui(informe.Cargar); HayLimite();
+        Decir("Terminado. Mira la pestaña «Informe».");
     }
 
     static List<object> Leer(string r) {
         int a = r.IndexOf('{'), b = r.LastIndexOf('}'); if (a < 0 || b < a) return null;
         try { var d = (Dic)Codex.J.DeserializeObject(r.Substring(a, b - a + 1)); return ((object[])d["hallazgos"]).Where(x => x is Dic).ToList(); } catch { return null; }
-    }
-
-    // ---------- informe ----------
-    static string H(object o) { return WebUtility.HtmlEncode(Convert.ToString(o ?? "")); }
-    static string Campo(Dic d, string k) { object v; return d.TryGetValue(k, out v) ? Convert.ToString(v) : ""; }
-
-    static void Informe(Dic hecho) {
-        var tarjetas = new StringBuilder(); int total = 0;
-        var peso = new Dictionary<string, int> { { "alta", 0 }, { "media", 1 }, { "baja", 2 } };
-        var laminas = hecho.Select(k => new { Clave = k.Key, D = (Dic)k.Value }).OrderBy(x => (string)x.D["titulo"]).ThenBy(x => Convert.ToInt32(x.D["lamina"])).ToList();
-        foreach (var x in laminas) {
-            var d = x.D; int c = Convert.ToInt32(d["c"]), f = Convert.ToInt32(d["f"]), l = Convert.ToInt32(d["lamina"]);
-            var nombres = ((System.Collections.IEnumerable)d["nombres"]).Cast<object>().Select(o => o.ToString()).ToArray();
-            bool pantalla = (string)d["grupo"] == "pantallas";
-            foreach (Dic h in ((System.Collections.IEnumerable)d["hallazgos"]).Cast<object>().OfType<Dic>().OrderBy(h => peso.ContainsKey(Campo(h, "gravedad")) ? peso[Campo(h, "gravedad")] : 3)) {
-                int num; if (!int.TryParse(Campo(h, "n"), out num)) continue;
-                int i = num - 1 - l * c * f; if (i < 0 || i >= nombres.Length) continue;
-                total++;
-                string recorte;
-                if (pantalla) recorte = "<img class=pantalla src=\"laminas/" + x.Clave + ".png\">";
-                else {
-                    int w = ANCHO / c, al = ALTO / f; double k = Math.Min(1.0, 260.0 / w);
-                    recorte = string.Format(System.Globalization.CultureInfo.InvariantCulture, "<div class=recorte style=\"width:{0}px;height:{1}px;background:url(laminas/{2}.png) -{3}px -{4}px/{5}px {6}px\"></div>",
-                        (int)(w * k), (int)(al * k), x.Clave, (int)(i % c * w * k), (int)(i / c * al * k), (int)(ANCHO * k), (int)(ALTO * k));
-                }
-                string que = Campo(h, "que"), id = (string)d["titulo"] + " / " + nombres[i] + (pantalla && que != "" ? " / " + que : "");
-                tarjetas.Append("<article data-id=\"" + H(id) + "\" data-que=\"" + H(Campo(h, "recomendacion")) + "\"><a href=\"laminas/" + x.Clave + ".png\" target=_blank>" + recorte + "</a><div><small>" + H(d["titulo"]) + " · " + H(nombres[i]) + "</small><h3>" + H(que == "" ? nombres[i] : que) +
-                    " <span class=\"g " + H(Campo(h, "gravedad")) + "\">" + H(Campo(h, "gravedad")) + "</span></h3><p>" + H(Campo(h, "problema")) + "</p><p class=rec><b>Recomiendo:</b> " + H(Campo(h, "recomendacion")) + "</p><p class=voto><button data-v=arreglar>Arreglar</button><button data-v=dejar>Dejar así</button></p></div></article>\n");
-            }
-        }
-        var html = "<!doctype html><meta charset=utf-8><title>Revisión de estética</title><style>body{background:#1e1710;color:#f3e2b8;font:15px Segoe UI,sans-serif;max-width:900px;margin:0 auto;padding:16px}" +
-            "article{display:flex;gap:16px;background:#2e2318;border:2px solid #6a5230;border-radius:8px;padding:12px;margin:12px 0}.recorte,img{image-rendering:pixelated;border-radius:4px}.pantalla{width:320px}h3{margin:4px 0}small{color:#b9a47a}" +
-            ".g{font-size:12px;border-radius:9px;padding:2px 8px;background:#555}.alta{background:#9c2f2f}.media{background:#a06a1e}.rec{color:#d8e6b0}button{margin-right:8px;padding:6px 14px;border-radius:6px;border:1px solid #8a6a3a;background:#3d2e1e;color:inherit;cursor:pointer}" +
-            "button.si{background:#d8b45a;color:#1e1710;font-weight:bold}#copiar{font-size:16px}textarea{width:100%;height:140px;margin-top:8px;display:none}</style>" +
-            "<h1>Revisión de estética</h1><p>" + total + " cosas para mirar en " + laminas.Count + " láminas. Nada se cambia solo: marca lo que quieras arreglar, pulsa el botón y pégale el texto a Claude.</p>" +
-            "<p><button id=copiar>Copiar mi decisión para Claude</button><textarea id=texto></textarea></p>\n" + tarjetas +
-            "<script>const K='revisor-estetica';let v={};try{v=JSON.parse(localStorage.getItem(K))||{}}catch(e){}" +
-            "document.querySelectorAll('article').forEach(a=>{const id=a.dataset.id,pon=()=>a.querySelectorAll('[data-v]').forEach(b=>b.className=v[id]===b.dataset.v?'si':'');a.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{v[id]=v[id]===b.dataset.v?'':b.dataset.v;try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}pon()});pon()});" +
-            "document.getElementById('copiar').onclick=()=>{const l=[...document.querySelectorAll('article')].filter(a=>v[a.dataset.id]==='arreglar').map(a=>'- '+a.dataset.id+': '+a.dataset.que);const t=document.getElementById('texto');t.value=l.length?'Arregla la estética de esto (y nada más):\\n'+l.join('\\n'):'No marqué nada para arreglar.';t.style.display='block';t.select();document.execCommand('copy')};</script>";
-        File.WriteAllText(Path.Combine(Salida, "informe.html"), html, new UTF8Encoding(false));
     }
 }
