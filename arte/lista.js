@@ -4891,5 +4891,7 @@ const ARTE_LISTA=[
  "suelos/suelo_escalera.png",
  "suelos/suelo_escalon.png",
  "suelos/suelo_risco.png",
- "suelos/suelo_vias_v.png"
+ "suelos/suelo_vias_v.png",
+ "iconos/icono_hab_cerrojo.png",
+ "iconos/icono_hab_soplo_guardado.png"
 ];
