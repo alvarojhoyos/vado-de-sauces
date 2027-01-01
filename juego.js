@@ -605,7 +605,7 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
     if(reloj>=giro){andando=true;intentarPaso(d)}else if(!h)giro=0}
    else if(andando=false,giro=0,ruta.length){const s=ruta.shift();if(s.startsWith("mirar:")){jugador.dir=s.slice(6);interactuar()}else if(!intentarPaso(s))ruta=[]}}
   ents.forEach(e=>{if(e.tipo==="npc"&&e.mov&&!e.ajeno){e.mov.t+=dt/.3;if(e.mov.t>=1)e.mov=null}});
-  moverMonstruos(reloj<pausaHasta||!$("aviso").hidden?0:dt);moverNPCs(reloj<pausaHasta||!$("aviso").hidden?0:dt);
+  moverMonstruos(reloj<pausaHasta||!$("aviso").hidden?0:dt);moverNPCs(reloj<pausaHasta||!$("aviso").hidden?0:dt);if(window.animales)animales(reloj<pausaHasta||!$("aviso").hidden?0:dt,{mapa,jugador,ents,solidosDe,id:E.mapa});
  }
  if(E&&mapa&&relojCorre()){quieto+=dt*RITMO_RELOJ;if(quieto>=1){pasar(quieto);quieto=0}}
  dibujar()}
@@ -1991,7 +1991,7 @@ let sucesoAbierto="",sucT=0,sucS=null;
 const sucesoPend=o=>{const s=sucesoPor(o.usar);if(!s)return false;if(Date.now()-sucT>1000){sucT=Date.now();sucS=histEstado()}return!!sucS&&(sucesoToca(s,sucS)||sucesoAjeno(s,sucS))};
 const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
 function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
- if(sucesoAjeno(s,S)){histViv()[id]=1;const x=s.op.find(o=>H.flags[o[1].flag])||s.op[0];(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
+ if(sucesoAjeno(s,S)){histViv()[id]=1;let x=s.op.find((o,i)=>H.flags[id+"_op"+i])||s.op.find(o=>H.flags[o[1].flag])||s.op[0];{const a=x[1].azar;if(a&&H.flags[a.gana[0].flag])x=[x[0],...a.gana]}(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:alegra(x[1])});return}
  if(H.flags[id])return leer([sucesoYa(s,S)]);
  if(!sucesoToca(s,S))return leer([s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto)]);
@@ -2001,7 +2001,9 @@ function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;suc
  $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
  $("modal").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(histH().flags[id]||histH().flags[id+"_pasa"]){cerrarModal();return abrirSuceso(s,o)} // otro se adelantó, o se acabó el plazo
  
-  const[t,ef,que]=op[+b.dataset.n],out={lineas:[]};dejarVerde("f:"+id);H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histDecidir("",ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
+  let[t,ef,que]=op[+b.dataset.n];const out={lineas:[]};
+  if(ef.azar){H.flags[id+"_op"+s.op.indexOf(op[+b.dataset.n])]=1;if(Math.random()*100<ef.azar.p(E.pj))[ef,que]=ef.azar.gana} // el jugador elige qué hace; si sale o no, el motor
+  dejarVerde("f:"+id);H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histDecidir("",ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
   pasar(TIEMPO.charla);out.lineas.forEach(([x])=>registrar(x));guardar();actualizarHUD();actualizarPanel();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
   $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})};escenaSuceso(s,paraEscena(),ef.combate?{combate:ef.combate}:{bien:alegra(ef)})})}
@@ -2797,7 +2799,7 @@ function dueloTick(){if(!mjActivo())return;const ahora=Date.now(),U=MJ.duUlt,D=M
 setInterval(dueloTick,500);
 //>>DUELO
 function cargar(){let g=null;try{g=JSON.parse(localStorage.getItem(CLAVE))}catch(e){}
- if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();{const m=prepararMapa(E.mapa);if(m.solido[E.y]&&m.solido[E.y][E.x])[E.x,E.y]=m.inicio} /* donde guardaste puede haber ahora una casa */ entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes pelean con las manos desnudas: el arma o el escudo que llevabas está en tu bolsa.",1)}
+ if(!g)return false;E=prepararPartida(g);$("crear").hidden=true;$("juego").hidden=false;ajustarTamano();{const m=prepararMapa(E.mapa);if(m.solido[E.y]&&m.solido[E.y][E.x]&&!(window.animalEn&&animalEn(m,E.x,E.y,solidosDe)))[E.x,E.y]=m.inicio} /* donde guardaste puede haber ahora una casa */ entrarMapa(E.mapa,E.x,E.y);actualizarPanel();if(E.viaje)llegar();if(E.pj.avisoPunos){delete E.pj.avisoPunos;aviso("Los monjes pelean con las manos desnudas: el arma o el escudo que llevabas está en tu bolsa.",1)}
  const aus=Date.now()-(E.t||Date.now());if(aus>3*3600e3)setTimeout(()=>cronica(Math.floor(aus/864e5)),1500);return true}
 requestAnimationFrame(bucle);
 // Partida de prueba en un lugar especial: el personaje ya viene hecho de Admin. Al salir se recarga y vuelve la partida guardada.
