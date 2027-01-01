@@ -38,7 +38,7 @@ function crearSala(o){
  if(dueno){J[yo]={...yoInfo,visto:ahora()};if(miembros)miembros.forEach(m=>{if(m.jid!==yo)J[m.jid]={jid:m.jid,nombre:txt(m.nombre,MAX_NOMBRE),clase:m.clase||"",listo:true,visto:0}});else if(!o.n)n=2}
  const viva=p=>p.jid===yo||ahora()-p.visto<CAIDA;
  const faltan=()=>fase!=="jugando"?[]:Object.values(J).filter(p=>!viva(p)).map(p=>p.nombre);
- const snap=()=>({codigo:o.codigo,de:yo,n,fase,jugadores:Object.values(J).map(p=>({jid:p.jid,nombre:p.nombre,clase:p.clase,listo:p.listo,conectado:viva(p)})),pausa:faltan(),dueno:duenoJid,unica,v:o.version});
+ const snap=()=>({codigo:o.codigo,de:yo,n,fase,jugadores:Object.values(J).map(p=>({jid:p.jid,nombre:p.nombre,clase:p.clase,listo:p.listo,conectado:viva(p)})),pausa:faltan(),dueno:duenoJid,unica,aldea:o.aldea||"",v:o.version});
  // «No repetir clase»: si dos hacen el rito a la vez, gana el primero que llega al anfitrión y el otro lo repite.
  const tomada=(jid,clase)=>unica&&fase==="lobby"&&!!clase&&Object.values(J).some(p=>p.jid!==jid&&p.listo&&p.clase===clase);
  const puede=()=>dueno&&fase==="lobby"&&Object.keys(J).length===n&&Object.values(J).every(p=>viva(p)&&p.listo);
@@ -56,12 +56,12 @@ function crearSala(o){
   }else{if(rechazado)return;
    if(m.t==="estado"&&typeof m.de==="string"){if(o.version&&m.v!==o.version){rechazado=true;cb.rechazo(motivoVersion(o.version,m.v));return}
     if(duenoJid&&m.de!==duenoJid)return;duenoJid=m.de;ultimoEstado=ahora();tuvoEstado=true;duenoMarcado=false;n=m.n;
-    if(fase==="lobby"&&m.fase==="jugando"&&Array.isArray(m.jugadores)&&m.jugadores.some(j=>j&&j.jid===yo)){fase="jugando";miembros=m.jugadores.map(j=>({jid:j.jid,nombre:j.nombre,clase:j.clase}));cb.inicio({codigo:m.codigo,n:m.n,dueno:m.de,miembros})} // se perdió el mensaje de inicio
+    if(fase==="lobby"&&m.fase==="jugando"&&Array.isArray(m.jugadores)&&m.jugadores.some(j=>j&&j.jid===yo)){fase="jugando";miembros=m.jugadores.map(j=>({jid:j.jid,nombre:j.nombre,clase:j.clase}));cb.inicio({codigo:m.codigo,n:m.n,dueno:m.de,miembros,aldea:txt(m.aldea,40)})} // se perdió el mensaje de inicio
     fase=m.fase;
     const e={codigo:m.codigo,de:m.de,n:m.n,fase:m.fase,jugadores:Array.isArray(m.jugadores)?m.jugadores:[],pausa:Array.isArray(m.pausa)?m.pausa:[],puedeIniciar:false,dueno:m.dueno,unica:!!m.unica};ultE=e;cb.estado(e);avisaPausa(e.pausa)}
    else if(m.t==="clase"&&m.a===yo){if(yoInfo.listo){yoInfo.clase="";yoInfo.listo=false;cb.claseTomada()}}
    else if(m.t==="rechazo"&&m.a===yo){rechazado=true;cb.rechazo(o.version&&m.v&&m.v!==o.version?motivoVersion(o.version,m.v):txt(m.motivo,120))}
-   else if(m.t==="inicio"&&Array.isArray(m.miembros)){if(!m.miembros.some(x=>x&&x.jid===yo))return;fase="jugando";miembros=m.miembros;cb.inicio({codigo:m.codigo,n:m.n,dueno:m.de,miembros:m.miembros})}
+   else if(m.t==="inicio"&&Array.isArray(m.miembros)){if(!m.miembros.some(x=>x&&x.jid===yo))return;fase="jugando";miembros=m.miembros;cb.inicio({codigo:m.codigo,n:m.n,dueno:m.de,miembros:m.miembros,aldea:txt(m.aldea,40)})}
   }}
  T.alRecibir(alMensaje);
  const hola=()=>envia({t:"hola",jid:yo,nombre:yoInfo.nombre,clase:yoInfo.clase,listo:yoInfo.listo});
@@ -74,7 +74,7 @@ function crearSala(o){
  return{
   anunciar(d){Object.assign(yoInfo,{clase:txt(d.clase,40),listo:!!d.listo},d.nombre?{nombre:txt(d.nombre,MAX_NOMBRE)}:{});if(dueno){if(yoInfo.listo&&tomada(yo,yoInfo.clase)){yoInfo.clase="";yoInfo.listo=false;cb.claseTomada()}Object.assign(J[yo],yoInfo,{visto:ahora()});difunde()}else hola()},
   iniciar(){if(!puede())return false;fase="jugando";miembros=Object.values(J).map(p=>({jid:p.jid,nombre:p.nombre,clase:p.clase}));
-   envia({t:"inicio",de:yo,codigo:o.codigo,n,miembros});cb.inicio({codigo:o.codigo,n,dueno:yo,miembros});difunde();return true},
+   const aldea=o.aldea||"";envia({t:"inicio",de:yo,codigo:o.codigo,n,miembros,aldea});cb.inicio({codigo:o.codigo,n,dueno:yo,miembros,aldea});difunde();return true},
   estado:()=>dueno?{...snap(),puedeIniciar:puede()}:ultE,
   enviar(k,datos){if(cerrada||typeof k!=="string")return;envia({...(datos&&typeof datos==="object"?datos:{}),t:"juego",k,de:yo})},
   cerrar(){if(cerrada)return;envia({t:"adios",jid:yo});cerrada=true;parar();T.cerrar()},
