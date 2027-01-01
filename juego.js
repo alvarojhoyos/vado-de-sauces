@@ -47,7 +47,7 @@ function solidosDe(o){
 // Cada mapa se pinta con los dibujos de su aldea, se pida desde donde se pida (al cargar la partida aún está puesta la de partida).
 // Un camino o una mazmorra no son de ninguna: se pintan con la de la partida, igual que al entrar.
 function prepararMapa(id){
- const m=MAPAS[id];if(m.listo)return m;
+ ponerBaulPosada(id);const m=MAPAS[id];if(m.listo)return m;
  const antes=ALDEA.id;usarAldea(aldeaDeMapa(id)||(E&&E.aldea)||antes);try{return pintarMapa(id,m)}finally{usarAldea(antes)}}
 function pintarMapa(id,m){
  if(window.pedirPintura)pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)});
@@ -436,20 +436,26 @@ function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.
 // Pantalla de actividad: tu personaje descansa, duerme o trabaja mientras el reloj corre. fn hace el cambio real (al terminar) si se da.
 const ACTIVIDAD={descanso:["Descansas un rato…","icono_fogata",2600],dormir:["Duermes…","icono_racion",3600],forja:["Trabajas en la forja…","icono_lingote",2200],alquimia:["Preparas el remedio…","icono_frasco",2200],mineria:["Picas la veta…","icono_mena",2200],cocina:["Cocinas…","icono_carne",2200],pesca:["Pescas…","icono_pescado",0]};
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
-function animarActividad(tipo,min,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
+function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k));
- if(fn)bloqueo={pausa:tipo==="descanso"||tipo==="dormir"};MJ.act=tipo;MJ.actT=o?Infinity:Date.now()+dur+1500;teclas={};d.className=o?"activ larga":"activ";d.innerHTML=`<canvas width="320" height="180"></canvas><p>${esc(txt)}</p><b></b>${o?'<small></small><button>Levantarse</button>':""}`;document.body.append(d);addEventListener("keydown",tapa,true);
- const x=d.querySelector("canvas").getContext("2d"),b=d.querySelector("b"),t0=performance.now();x.imageSmoothingEnabled=false;
+ if(fn)bloqueo={pausa:tipo==="descanso"||tipo==="dormir"};MJ.act=tipo;MJ.actT=o?Infinity:Date.now()+dur+1500;teclas={};d.className=o?"activ larga":"activ";d.innerHTML=`<canvas width="640" height="360"></canvas><p>${esc(txt)}</p><b></b>${o?'<small></small><button>Levantarse</button>':""}`;document.body.append(d);addEventListener("keydown",tapa,true);
+ const x=d.querySelector("canvas").getContext("2d"),b=d.querySelector("b"),t0=performance.now();x.scale(2,2);x.imageSmoothingEnabled=false; // se dibuja en 320×180; los PNG de act_* traen el doble y salen a su tamaño
+ // Arte propio (arte/fondos/act_* y arte/objetos/act_*). Lo que falte sigue con el dibujo por código.
+ const fondo=ARTE[tipo==="dormir"&&E.mapa!==miCasa()&&ARTE.act_dormir_posada?"act_dormir_posada":"act_"+tipo],manta=ARTE.act_manta_0&&ARTE.act_manta_1,fogata=[0,1,2,3].map(i=>ARTE["act_fogata_"+i]).filter(Boolean),util=ARTE["act_"+({forja:"martillo",mineria:"pico",cocina:"cucharon",alquimia:"mano_mortero"}[tipo])];
  const acabar=()=>{if(hecho)return;hecho=1;clearInterval(iv);removeEventListener("keydown",tapa,true);d.classList.add("fuera");setTimeout(()=>d.remove(),400);if(o)MJ.actT=0;if(fn){bloqueo=null;teclas={};fn()}};
  if(o){o.D.parar=acabar;d.querySelector("button").onclick=acabar}
  const cuadro=()=>{const ahora=performance.now(),p=o?o.avanza((ahora-antes)/1000):Math.min(1,(ahora-t0)/dur),t=o?(ahora-t0)/1000:p*dur/1000,f=fecha(o?E.min:desde+min*p),noche=f.h>=20||f.h<6;antes=ahora;b.textContent=f.hora;
   if(o){const r=recursos(E.pj);d.querySelector("p").textContent=o.txt();b.textContent+=` · Vida ${Math.round(E.pj.vida)}/${r.vida} · Maná ${Math.round(E.pj.mana)}/${r.mana} · Energía ${Math.round(E.pj.energia)}/${r.energia}`;d.querySelector("small").innerHTML=o.nota()}
-  x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
-  x.fillStyle="#5a4128";x.fillRect(0,140,320,40);
-  if(tipo==="dormir"){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18);x.save();x.translate(116,134);x.rotate(-Math.PI/2);x.drawImage(img,0,0,img.width,img.height*.55,-18,-24,64,44);x.restore();x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}
+  if(fondo){x.drawImage(fondo,0,0,320,180);if(noche){x.fillStyle="rgba(10,16,46,.3)";x.fillRect(0,0,320,180)}}
+  else{x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
+   x.fillStyle="#5a4128";x.fillRect(0,140,320,40)}
+  if(tipo==="dormir"){if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(116,134);x.rotate(-Math.PI/2);x.drawImage(img,0,0,img.width,img.height*.55,-18,-24,64,44);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],118,96,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}}
   else{const golpe=tipo==="descanso"?0:Math.abs(Math.sin(t*6)),q=tipo==="descanso"?img:lado[golpe>.5?1:0];x.drawImage(q,96,62+(tipo==="descanso"?Math.sin(t*2)*1.5:0),q.width*1.4,q.height*1.4);
-   const I=ARTE[ico];if(I)x.drawImage(I,188,100-golpe*8,44,44);
-   if(golpe>.85){x.fillStyle="#ffd060";for(let i=0;i<6;i++)x.fillRect(205+Math.random()*44-22,92+Math.random()*18-9,3,3)}}
+   if(util){ // gira sobre el mango (abajo a la izquierda); en la olla y el mortero da vueltas en vez de golpear
+    const vueltas=tipo==="cocina"||tipo==="alquimia";x.save();x.translate(150+(vueltas?Math.cos(t*5)*6:0),128+(vueltas?Math.sin(t*5)*3:0));x.rotate(vueltas?Math.sin(t*5)*.12:golpe*.9-.5);x.drawImage(util,0,-32,32,32);x.restore()}
+   else if(tipo==="descanso"&&fogata.length)x.drawImage(fogata[Math.floor(t*7)%fogata.length],168,98,48,48);
+   else{const I=ARTE[ico];if(I)x.drawImage(I,188,100-golpe*8,44,44)}
+   if(golpe>.85){x.fillStyle="#ffd060";for(let i=0;i<6;i++)x.fillRect((util?178:205)+Math.random()*44-22,(util?112:92)+Math.random()*18-9,3,3)}}
   if(tipo==="dormir"||tipo==="descanso"){x.fillStyle="#f3e7c4";x.font="700 16px 'Cinzel',monospace";for(let i=0;i<3;i++){const s=(t*.6+i/3)%1;x.globalAlpha=1-s;x.fillText("z",150+i*8+s*14,92-s*46)}x.globalAlpha=1}
   if(p>=1)acabar()};
  const iv=setInterval(cuadro,50);cuadro()}
@@ -485,7 +491,8 @@ function moverMonstruos(dt){
   if(e.calma>0){e.calma-=dt;}
   const dist=Math.abs(e.x-jugador.x)+Math.abs(e.y-jugador.y);
   if(e.pelea){if(Date.now()-e.pelea<6e5)return;e.pelea=0} // otro jugador está luchando con ella
-  if(dist===0||(dist===1&&!e.mov&&e.calma<=0&&!jugador.mov)){if(e.calma<=0)return encuentro(e)}
+  if(dist>1)e.dicho=0;
+  if(!e.dicho&&(dist===0||(dist===1&&!e.mov&&e.calma<=0&&!jugador.mov))){if(e.calma<=0)return encuentro(e)}
   if(e.mov||S.jefe||mapa.interior||!guia)return; // guia: en multijugador las mueve un solo jugador; en interiores (Torre) no deambulan, pero sí se animan y atacan
   e.t-=dt;if(e.t>0)return;
   const vista=S.vista+(lobunas?2:0),lejos=p=>Math.abs(e.x-p.x)+Math.abs(e.y-p.y),p=presas.reduce((a,b)=>lejos(b)<lejos(a)?b:a);let d; // va a por el jugador más cercano
@@ -496,7 +503,12 @@ function moverMonstruos(dt){
   if(presas.some(p=>p.x===nx&&p.y===ny))return;
   if(libre(nx,ny,e)&&!ents.some(o=>o!==e&&o.tipo==="monstruo"&&!o.oculto&&o.x===nx&&o.y===ny)){e.mov={x0:e.x,y0:e.y,t:0};e.x=nx;e.y=ny}
  })}
-function encuentro(e){iniciarCombate(e)}
+// Un jefe no salta a pelear sin avisar: se dice que lo es y se pregunta. Al decir que no, no vuelve a preguntar solo hasta que te apartes (e.dicho); si chocas otra vez con él, sí.
+function encuentro(e){if(!e.spawn||!e.spawn.jefe)return iniciarCombate(e);if(bloqueo||CB)return;
+ const S=ESPECIES[e.esp];e.dicho=1;teclas={};toque=null;ruta=[];
+ abrirModal(`<h2>${esc(S.nombre)}</h2><p class="papel">Jefe de nivel ${S.nivel}. Tú eres de nivel ${E.pj.nivel}.</p><p>Es un jefe, mucho más fuerte que una criatura normal. Si empiezas la pelea no podrás huir.</p>${mjActivo()?`<p class="nota">Tus compañeros no entran solos: verán el combate y decidirán si se unen.</p>`:""}<p><b>¿Quieres enfrentarlo?</b></p><div class="botones"><button id="jefeSi">Enfrentarlo</button><button id="jefeNo" class="sec">Ahora no</button></div>`);
+ $("jefeNo").onclick=cerrarModal;$("jefeNo").focus(); // que una tecla suelta no empiece la pelea
+ $("jefeSi").onclick=()=>{cerrarModal();if(ents.includes(e)&&!e.pelea)iniciarCombate(e)}}
 
 // ---------- dibujo ----------
 const cv=$("mapa"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
@@ -657,7 +669,7 @@ const equipoDe=id=>Object.values((E.equipoNPC||{})[id]||{});
 const COMP_CLASE={urga:{c:"explorador",arma:"arco",arm:"cuero"},hagen:{c:"guerrero",sub:"Veterano de Frontera",arma:"espada",arm:"malla"},brokk:{c:"custodio",sub:"Baluarte",arma:"maza",arm:"malla"},
  pip:{c:"bardo",sub:"Juglar de Estandarte",arma:"daga",arm:"tela"},teo:{c:"guerrero",sub:"Primer Brazo",arma:"espada",arm:"cuero"},mirelle:{c:"mago",sub:"Escuela de la Guarda",arma:"baculo",arm:"tela"},varo:{c:"clerigo",sub:"Llama del Hogar",arma:"maza",arm:"tela"},
  ...Object.fromEntries(Object.entries(juntarAldeas("companeros")).map(([id,c])=>[id,c.clase]))};
-const BASE_CLASE={mago:"Fuego",hechicero:"Fuego",brujo:"Fuego",clerigo:"Luz",druida:"Contundente",bardo:"Perforante",explorador:"Perforante",picaro:"Perforante",monje:"Contundente",custodio:"Contundente",barbaro:"Cortante",guerrero:"Cortante",paladin:"Cortante"};
+const BASE_CLASE={mago:"Fuego",hechicero:"Fuego",brujo:"Fuego",clerigo:"Luz",druida:"Arcano",bardo:"Arcano",explorador:"Perforante",picaro:"Perforante",monje:"Contundente",custodio:"Contundente",barbaro:"Cortante",guerrero:"Cortante",paladin:"Cortante"};
 const claseDe=id=>(COMP_CLASE[id]||{c:"guerrero"}).c;
 // Equipo propio del compañero (lo que lleva al unirse). Si le das algo mejor, te entrega esto y luego te lo exigirá de vuelta.
 const itemBase=(id,ranura)=>{const q=COMP_CLASE[id]||{},c=claseDe(id);if(ranura==="arma")return{nombre:`${ARMA_NOMBRE[q.arma]||"Arma"} de ${primerNombre(id)}`,ranura,tipo:q.arma,rareza:"Común",nivel:1,atr:CLASES[c].ataca,de:id};
@@ -1079,7 +1091,7 @@ function histEfectos(ef,b,out){if(!ef)return;const H=histH(),pj=E.pj;
  (ef.rel||[]).forEach(([id,d,rec])=>{const c=cambiarRel(id,d,rec);if(c)out.lineas.push([aprecia(id,c)])});
  if(ef.flag)H.flags[ef.flag]=1;
  if(ef.oro){pj.cobre=Math.max(0,pj.cobre+ef.oro);out.lineas.push([ef.oro>0?`Recibes ${dinero(ef.oro)}.`:`Entregas ${dinero(-ef.oro)}.`])}
- if(ef.dar){const it=consumible(ef.dar[0],ef.dar[1]);if(aBolsa(pj,it))out.lineas.push([`Recibes ${it.nombre}${it.n>1?" ×"+it.n:""}.`]);else out.lineas.push(["Tu bolsa está llena: no pudiste llevarte el regalo."])}
+ if(ef.dar){const it=consumible(ef.dar[0],ef.dar[1]);if(tomar(it))out.lineas.push([`Recibes ${it.nombre}${it.n>1?" ×"+it.n:""}.`]);else out.lineas.push([`Tu bolsa está llena: decide qué dejar para llevarte ${it.nombre}.`])}
  if(ef.enc){const err=crearEncargo({...ef.enc},b.npc,out);if(err)out.lineas.push([err]);else{const x=encargosVivos().slice(-1)[0];if(x)x.beat=b.id}}
  if(ef.mundo){H.mundo[ef.mundo]=1;if(MUNDO[ef.mundo])out.lineas.push(["En el pueblo: "+MUNDO[ef.mundo]])}
  if(ef.evento)evento(ef.evento)}
@@ -1222,11 +1234,12 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   const it=selInv?piezaReal(pj,selInv.r?eq[selInv.r]:pj.inventario[selInv.b]):null;
   if(!it)$("detalle").innerHTML=`<h3>Detalle</h3><p class="nota">Haz clic en un objeto de tu equipo o de la bolsa para ver qué hace.</p>`;
   else{const usable=OBJ[it.id]&&(OBJ[it.id].vida||OBJ[it.id].mana||OBJ[it.id].ene||OBJ[it.id].eneP||it.id==="vendas"&&pj.talento==="Manos de Sanador");
-   const zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=it.ranura==="arma"?`${zur?"<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella.</p>":""}<p><b>Daño ${Math.round(danoArma(it))} ${esc(baseArma(it))}</b> + la mitad de tu ${ATR_NOMBRE[escalaArma(pj.clase,it.tipo)]} <span class="nota">(ataque ${Math.round(ataquePJ(pj,"arma",it))})</span></p>`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
-   $("detalle").innerHTML=`<div class="det-cab"${rarAttr(it)}>${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:PECES[it.id]?nombrePez(it):OBJ[it.id]&&OBJ[it.id].util?"Para pescar":"Consumible"}</p></div></div>
-    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${armaVetada(pj,it)?"":rasgosHTML(pj,it)}${OBJ[it.id]?`<p>${esc(objDe(it).d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
+   const cod=OBJ[it.id]&&OBJ[it.id].codice,zur=selInv.r==="secundaria"&&it.ranura==="arma",stat=it.ranura==="arma"?`${zur?"<p>Segunda arma: tu ataque básico da otro golpe de Poder 5 con ella.</p>":""}<p><b>Daño ${Math.round(danoArma(it))} ${esc(baseArma(it,pj.clase))}</b> + la mitad de tu ${ATR_NOMBRE[escalaArma(pj.clase,it.tipo)]} <span class="nota">(ataque ${Math.round(ataquePJ(zur?pj:{...pj,equipo:{...pj.equipo,arma:it}},"arma",it))})</span></p>${!zur&&statArma(it)?`<p><b>${ATR_NOMBRE[escalaArma(pj.clase,it.tipo)]} +${statArma(it)}</b> mientras la llevas</p>`:""}`:it.atr?`<p><b>${ATR_NOMBRE[it.atr]}</b>: ${pj.atr[it.atr]} → ${conEquipo(pj.atr[it.atr],it).toFixed(1)} <span class="nota">(+${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)})</span></p>`:"";
+   $("detalle").innerHTML=`<div class="det-cab"${rarAttr(it)}>${ico(icoK(it),"ico grande")}<div><h3>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</h3><p class="nota">${it.ranura?`${RANURAS[zur?"secundaria":it.ranura==="anillo"?"anillo1":it.ranura]}${it.dosManos?" (dos manos)":""} · ${it.rareza} · nivel ${it.nivel}`:it.material?`Material ${it.rareza.toLowerCase()}`:OBJ[it.id]&&OBJ[it.id].codice?"Códice":PECES[it.id]?nombrePez(it):OBJ[it.id]&&OBJ[it.id].util?"Para pescar":"Consumible"}</p></div></div>
+    ${stat}${!selInv.r&&it.ranura&&!armaVetada(pj,it)?cmpEq(pj,it):""}${armaVetada(pj,it)?"":rasgosHTML(pj,it)}${OBJ[it.id]?`<p>${esc(objDe(it).d)}.</p>`:""}${it.ranura&&it.d?`<p class="nota">${esc(it.d)}.</p>`:""}${cod&&pj.codice?`<p class="nota">Ya tienes vinculado ${esc(pj.codice.nombre)}. Solo puedes llevar un códice.</p>`:""}${it.material?`<p class="nota">Se vende en el almacén y sirve en la forja, la alquimia o la cocina.</p>`:""}
     ${armaVetada(pj,it)?`<p class="alerta">Los monjes pelean con las manos desnudas: no puedes usar armas ni escudos.</p>`:it.nivel>pj.nivel?`<p class="alerta">Necesitas nivel ${it.nivel} para equiparlo.</p>`:!selInv.r&&faltaReq(pj,it)?`<p class="alerta">${faltaReq(pj,it)}</p>`:""}<p class="nota">Vale ${dinero(valor(it))}. Peso: ${fmtPeso(pesoUni(it))} kg${it.n>1?` c/u · ${fmtPeso(pesoUni(it)*it.n)} kg en total`:""}.</p>
-    ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`${armaVetada(pj,it)?"":`<button id="accion">Equipar</button>`}${puedeZurda(pj,it)?`<button id="zurda">En la otra mano</button>`:""}`:usable?`<button id="accion">Usar</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
+    ${selInv.tirar&&!selInv.r?`<p class="alerta">¿Tirar ${esc(it.nombre)}${it.n>1?" ×"+it.n:""}? Se pierde para siempre.${E.misiones&&MISIONES.some(m=>m.entrega===it.id&&E.misiones.activas[m.id]!==undefined)?" Ojo: un encargo activo lo necesita.":""}</p><div class="botones">${it.n>1?`<button id="tirar1" class="sec">Tirar uno</button>`:""}<button id="tirarT">${it.n>1?"Tirar todos":"Sí, tirar"}</button><button id="tirarNo" class="sec">Cancelar</button></div>`:`<div class="botones">${selInv.r?`<button id="accion" class="sec">Quitar</button>`:it.ranura?`${armaVetada(pj,it)?"":`<button id="accion">Equipar</button>`}${puedeZurda(pj,it)?`<button id="zurda">En la otra mano</button>`:""}`:usable?`<button id="accion">Usar</button>`:cod&&!pj.codice?`<button id="vinc">${selInv.vinc?"¿Seguro? No se puede deshacer":"Vincular para siempre"}</button>`:""}${selInv.r?"":`<button id="tirar" class="sec">Tirar</button>`}</div>`}`;
+   if($("vinc"))$("vinc").onclick=()=>{if(!selInv.vinc){selInv.vinc=true;return actualizarPanel()}const e=vincularCodice(pj,cod,fecha(E.min).diaAbs);selInv=null;hecho(e);if(!e)aviso(`Has vinculado ${pj.codice.nombre}. Su rama ya brota en tu sauce, en Habilidades.`,1)};
    if($("zurda"))$("zurda").onclick=()=>{const e=equiparZurda(pj,selInv.b);selInv=null;hecho(e)};
    const a=$("accion");if(a)a.onclick=()=>{if(selInv.r){hecho(quitar(pj,selInv.r));selInv=null;actualizarPanel()}else if(it.ranura){const e=equipar(pj,selInv.b);selInv=null;hecho(e)}else{usarFuera(selInv.b);selInv=null;actualizarPanel()}};
     // N08: tirar objetos de la bolsa, con confirmación dentro de la propia ventana
@@ -1325,7 +1338,7 @@ const PARTIDA_V=1;
 const aldeaPrueba=()=>{try{return ESCRITORIO?"":sessionStorage.getItem("vado_aldea")||""}catch(e){return""}};
 function aldeaNueva(){const q=new URLSearchParams(location.search).get("aldea")||aldeaPrueba(),l=aldeasDeInicio();if((ALDEAS[q]||{}).rito&&!MULTI)return q; // pueblos y ciudades no tienen rito: no se empieza en ellos
  return l[MULTI?[...String(MULTI.codigo)].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,0)%l.length:Math.floor(Math.random()*l.length)]||ALDEA_BASE}
-function prepararPartida(g){g.aldea=g.aldea||ALDEA_BASE;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
+function prepararPartida(g){g.aldea=g.aldea||ALDEA_BASE;g.v=g.v||0;if(g.mapa==="llanos"){const n=g.y>=24?1:g.y>=11?2:3;g.mapa="llanos_"+n;g.x=23;g.y=n===1?27:14} /* partidas antiguas: los Llanos ahora son tres partes */ migrarEquipo(g.pj);migrarPJ(g.pj);sinContradiccion(g);g.pj.aspecto=normalizar(g.pj.aspecto);g.bestiario=g.bestiario||{};g.relaciones=g.relaciones||{};g.memoria=g.memoria||{resumen:"",ultimos:[]};g.v=PARTIDA_V;return g}
 // ---------- exportar e importar partidas (formato en docs/formato-partida.md) ----------
 // La huella (FNV-1a de 32 bits) solo detecta archivos dañados o editados por accidente; no autentica nada.
 const FORMATO="vado-partida",FORMATO_V=1,IMPORT_MAX=2e6;
@@ -1611,7 +1624,7 @@ function pintarMenu(){if(PROBADOR&&PROBADOR.animando())return PROBADOR.menu();co
  const jefe=C.remoto||C.enem.some(m=>m.jefe&&m.vida>0),centro=(k,t,ic,tecla,no)=>`<button class="cb-accion ${k}" data-a="${k}"${no?" disabled":""}><i>${ic}</i>${t}<kbd>${tecla}</kbd></button>`;
  el.innerHTML=flecha(-1,"◀")+lado(0)+`<div class="cb-centro">${centro("atacar","Atacar","⚔","A")}${centro("defender","Cubrirse","⛨","C")}${centro("huir",C.duelo?"Rendirse":"Escapar","➜","H",jefe)}</div>`+lado(4)+flecha(1,"▶")+
   centro("obj",obj?"Habilidades":"Objetos",obj?"✦":"⚗","O")+(obj?'<button class="sec volver" id="cbVolver">Volver <kbd>Esc</kbd></button>':"")+(filas.length?pg.n>1?`<span class="cb-num">${pg.p+1}/${pg.n}</span>`:"":`<span class="cb-num">${vacia}</span>`);
- el.querySelectorAll("canvas[data-ic]").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.ic),0,0));el.querySelectorAll("canvas[data-hab]").forEach(c=>c.getContext("2d").drawImage(iconoHab(HAB[c.dataset.hab]),0,0));
+ el.querySelectorAll("canvas[data-ic]").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.ic),0,0));el.querySelectorAll("canvas[data-hab]").forEach(c=>pintarIconoHab(c,iconoHab(HAB[c.dataset.hab])));
  info("");
  const desc=k=>{if(k==="atacar")return`<h4>Atacar</h4><p>${ACC_DESC.atacar} Tipo: ${esc(P.base)}.</p>${estimado(null,10,P.ataca,P.base)}`;
   if(k==="huir")return C.duelo?"<h4>Rendirse</h4><p>El duelo termina y gana tu rival. No pierdes nada.</p>":jefe?`<h4>Escapar</h4><p>${C.remoto?`Solo ${esc(C.alis[0].nombre)}, que empezó el combate, puede decidir la huida.`:"No se puede huir de un jefe."}</p>`:`<h4>Escapar</h4><p>${ACC_DESC.huir}</p>`;
@@ -1652,7 +1665,9 @@ const GLIFO={golpe:["......##",".....###","....###.","#..###..",".####...","..##
  rayo:["....###.","...###..","..###...",".######.","...###..","..###...",".##.....","#......."],hoja:["......##","....####","..#####.",".######.",".#####..",".####...","#.......","........"],sol:["#..#..#.",".#.#.#..","..###...","#######.","..###...",".#.#.#..","#..#..#.","........"],
  sombra:["..####..",".######.","##.##.##","########","########",".#.##.#.",".######.","..#..#.."],estrella:["...#....","...#....","..###...","#######.",".#####..","..#.#...",".#...#..","........"],cura:[".##.##..","########","########","########",".######.","..####..","...##...","........"],
  escudo:["########","#......#","#.####.#","#.####.#","#.####.#",".#.##.#.","..#..#..","...##..."],mejora:["...#....","..###...",".#####..","#######.","..###...","..###...","..###...","........"],estado:["..####..",".#....#.","#..##..#","#.#..#.#","#.#..#.#","#..##..#",".#....#.","..####.."],flecha:["......##",".....###","....###.","#..###..",".###....","..#.....",".#.#....","#......."]};
-const _icoH={};function iconoHab(h){const k=h.nombre;if(_icoH[k])return _icoH[k];
+// Icono de habilidad: si un colaborador ha subido arte/iconos/icono_hab_<id>.png (32×32) se usa; si no, se dibuja por código. El lienzo toma el tamaño de la imagen (el CSS fija cómo se ve).
+const pintarIconoHab=(c,img)=>{c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0)};
+const _icoH={};function iconoHab(h){const id=Object.keys(HAB).find(i=>HAB[i]===h),png=id&&ARTE["icono_hab_"+id];if(png)return png;const k=h.nombre;if(_icoH[k])return _icoH[k];
  const tipo=h.t,g=h.cura||h.regen?"cura":h.escudo||h.mej&&(h.mej.def||h.mej.recibe||h.mej.evade)?"escudo":h.mej||h.anima||h.protege||h.esp==="aliento"||h.esp==="forma"||h.esp==="pacto"||h.esp==="pureza"?"mejora":!h.p&&h.est?"estado":
   {Fuego:"fuego",Hielo:"hielo",Rayo:"rayo",Naturaleza:"hoja",Luz:"sol",Sombra:"sombra",Arcano:"estrella",Psíquico:"estrella",Ácido:"hoja",Viento:"estrella"}[tipo]||(h.c==="explorador"?"flecha":"golpe");
  const col=g==="cura"?"#4fc36a":g==="escudo"?"#5f8fd0":g==="mejora"?"#e0a83a":g==="estado"?"#a060d0":COLOR_TIPO[tipo]?{Cortante:"#9aa6b6",Contundente:"#a08660",Perforante:"#8a9a70"}[tipo]||COLOR_TIPO[tipo]:"#9aa6b6";
@@ -1674,16 +1689,16 @@ function terminarCombate(C){if(PROBADOR){if(CB!==C)return;CB=null;cerrarEscena(C
  caidos.forEach(m=>{xp+=Math.round(3*Math.max(m.N,ESPECIES[m.esp].nivel+(C.lobunas?1:0))*RANGO[ESPECIES[m.esp].rango][2]); /* T76 (V): las criaturas alteradas (0–4 h) nacen con +1 nivel, así que dan la XP de su nivel real (antes daban la de la especie) */bestDe(m.esp).derrotados++;const b=botinPedido(botin(m),m,loQueFalta(pj.inventario,encargosVivos()));cobre+=b.cobre;items.push(...b.items);
   const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===m.esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n){act[mi.id]++;if(act[mi.id]===mi.n)avisos.push(`Misión cumplida: ${mi.titulo}. Vuelve con ${recN()} al gremio a cobrar.`)}});
   encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===m.esp&&x.prog<x.n){x.prog++;if(x.prog===x.n)avisos.push(`Encargo cumplido: ${x.titulo}. Vuelve con ${NPCS[x.npc].nombre}.`)}})});
- {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!aBolsa(pj,it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
+ {const ro=rzPJ(pj).oro;if(ro)cobre=Math.round(cobre*(1+ro))}if(caidos.some(m=>m.jefe||m.elite))contar("jefes");pj.cobre+=cobre;const sinSitio=items.filter(it=>!tomar(it));const nHum=1+(C.alis||[]).filter(a=>a.hum).length,nNpc=(C.alis||[]).length+1-nHum;if(nHum>1||nNpc)xp=xpGrupo(xp,nHum,nNpc);const sube=ganarXP(pj,xp);
  morirMonstruo(C.ent);const jefe=ESPECIES[C.ent.esp].jefe&&caidos.length,quien=jefe?(C.enem.find(m=>m.esp===C.ent.esp)||ESPECIES[C.ent.esp]).nombre:"",adios=jefe?despedidaJefe(C.ent.esp,(C.enem.find(m=>m.esp===C.ent.esp)||{}).vez):"";if(jefe){jefeCae(E,C.ent.esp);evento(`${pj.nombre} derrotó a ${quien}.`);if(adios)registrar(adios);narrarCombate(C,"victoria_jefe").then(t=>{const q=$("modal").querySelector(".cb-n");if(q&&t)q.textContent=t})}
  if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(0);
  registrar(`Vences a ${caidos.length>1?caidos.length+" × ":""}${ESPECIES[C.ent.esp].nombre.toLowerCase()}: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+Object.entries(items.reduce((o,i)=>(o[i.nombre]=(o[i.nombre]||0)+(i.n||1),o),{})).map(([n,k])=>n+(k>1?" ×"+k:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);avisos.forEach(registrar);{const m=practicarArma(pj,caidos.map(x=>x.N));if(m)registrar(m)}
  abrirModal(`<h2>¡Victoria!</h2><p class="cb-n"></p>${adios?`<p>${esc(adios)}</p>`:""}<p>Ganas <b>${xp} XP</b>${nHum>1?` (×${String(XP_GRUPO).replace(".",",")} por ir en grupo)`:nNpc?` (repartida entre ${nNpc+1})`:""}${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>
-  ${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+(i.n>1?" ×"+i.n:"")).join(", ")}.</p>`:"<p class=\"nota\">No dejó nada útil.</p>"}
-  ${sinSitio.length?`<p class="alerta">La bolsa está llena: dejas ${sinSitio.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}
+  ${items.length?botinHTML(items):"<p class=\"nota\">No dejó nada útil.</p>"}
+  ${sinSitio.length?`<p class="alerta">La bolsa está llena: al continuar eliges qué dejas.</p>`:""}
   ${sube?`<p class="alerta">¡Subes al nivel ${pj.nivel}! Tienes puntos para repartir en la pestaña Personaje.</p>`:""}
   ${avisos.map(a=>`<p class="alerta">${esc(a)}</p>`).join("")}<div class="botones"><button id="ok">Continuar</button></div>`,1);
- $("ok").onclick=()=>{cerrarModal();revisarSubclase()};guardar();actualizarHUD();actualizarPanel()}
+ activarBotin();$("ok").onclick=()=>{cerrarModal();revisarSubclase()};guardar();actualizarHUD();actualizarPanel()}
 // Momentos clave del combate (inicio contra jefe, Vida baja, derrota, victoria contra jefe). T07: aquí irán frases fijas variadas; hoy no dice nada.
 // T07: frases fijas de BIB.combate (biblioteca.js). Mezcla las del jefe concreto con las generales y evita repetir la última.
 const _ultFrase={};
@@ -1694,11 +1709,38 @@ function bandaNarr(C,t){if(!t||!C.vivo)return;const b=document.createElement("di
 
 // ---------- crónica: al despertar o al volver tras una ausencia. T06: un texto armado con los eventos del motor (E.eventos desde E.cronIdx); hoy no muestra nada ----------
 function cronica(diasAus){}
+// Animación al recibir la subclase: el Don despierta otra vez, dos anillos se cierran sobre ti y aparece el nombre del camino. Un toque, clic, Enter o espacio la adelanta.
+function cineSubclase(pj,nom,fin){
+ const col=COLOR_DON[pj.clase]||"#f6d860",img=spritePJ(aspectoPJ(pj),"abajo",0);bloqueo={};teclas={};ruta=[];$("aviso").hidden=true;
+ const cap=document.createElement("div");cap.className="cine";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="cine-sig" hidden>Seguir ▸</button>`;document.body.append(cap);
+ const cv=cap.querySelector("canvas"),x=cv.getContext("2d"),txt=cap.querySelector(".cine-txt"),sig=cap.querySelector(".cine-sig");
+ const parts=Array.from({length:90},(_,i)=>({a:i*2.4,r:40+i*137%220,v:.4+i%7*.12,s:2+i%3}));
+ let t=0,antes=performance.now(),paso=0,vivo=true;const NOMBRE=3;
+ const decir=h=>{txt.innerHTML=h;txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")};
+ decir(`<p>Algo se mueve en tu Don...</p>`);
+ const cerrar=()=>{if(!vivo)return;vivo=false;removeEventListener("keydown",tecla,true);cap.classList.add("fuera");setTimeout(()=>cap.remove(),600);bloqueo=null;fin()};
+ const avanzar=()=>{if(t<NOMBRE)t=NOMBRE;else if(t>NOMBRE+.8)cerrar()};
+ const tecla=e=>{e.stopPropagation();if(["Enter"," ","Escape","ArrowRight"].includes(e.key)){e.preventDefault();if(!e.repeat)avanzar()}};addEventListener("keydown",tecla,true);
+ cap.addEventListener("click",avanzar);
+ function cuadro(now){if(!vivo)return;requestAnimationFrame(cuadro);t+=Math.min(.1,(now-antes)/1000);antes=now;
+  if(!paso&&t>=NOMBRE){paso=1;decir(`<p class="cine-don" style="color:${col}">Tu camino se abre</p><h1 class="cine-clase" style="color:#fff">${esc(nom)}</h1>`)}
+  if(sig.hidden&&t>NOMBRE+.8){sig.hidden=false;sig.focus()}
+  const W=cv.width=innerWidth,H=cv.height=innerHeight,e=Math.max(3,Math.min(6,Math.floor(H/150))),cx=W/2,cy=H*.42,carga=Math.min(1,t/NOMBRE),post=t>=NOMBRE;x.imageSmoothingEnabled=false;
+  x.fillStyle="#05070d";x.fillRect(0,0,W,H);
+  const au=x.createRadialGradient(cx,cy,4,cx,cy,60*e*(.4+carga));au.addColorStop(0,col);au.addColorStop(1,"transparent");x.globalAlpha=.25+.35*carga;x.fillStyle=au;x.fillRect(0,0,W,H);
+  // chispas: se juntan mientras carga y estallan al llegar el nombre
+  x.fillStyle=col;for(const p of parts){const r=post?(t-NOMBRE)*260*p.v+8:p.r*(1-carga*.92),a=p.a+t*p.v*(post?.3:2.2);x.globalAlpha=post?Math.max(0,1-(t-NOMBRE)/1.6):.35+.65*carga;x.fillRect(cx+Math.cos(a)*r*e/3,cy+Math.sin(a)*r*e/4,p.s,p.s)}
+  x.strokeStyle=col;x.lineWidth=3;for(let i=0;i<2;i++){const r=(post?26+i*8:80*(1-carga)+26+i*8)*e;x.globalAlpha=post?.5:carga*.8;x.beginPath();x.ellipse(cx,cy+img.height*e*.42,r,r*.3,0,t*(i?-2:2),t*(i?-2:2)+5);x.stroke()}
+  x.globalAlpha=1;const sube=post?0:Math.sin(carga*Math.PI/2)*6*e;x.drawImage(img,cx-img.width*e/2,cy-img.height*e/2-sube,img.width*e,img.height*e);
+  if(post&&t<NOMBRE+.5){x.globalAlpha=1-(t-NOMBRE)/.5;x.fillStyle="#fff";x.fillRect(0,0,W,H);x.globalAlpha=1}}
+ requestAnimationFrame(cuadro)}
 // ---------- subclase (T05): sin IA, desde el nivel 10 con la probabilidad de probSubclase y la regla de estilo de arbol.js ----------
 async function revisarSubclase(){const pj=E.pj;if(pj.subclase||pj.nivel<10||(E.subIntento||0)>=pj.nivel||bloqueo)return;E.subIntento=pj.nivel;guardar();
  const lista=SUBCLASES[pj.clase]||[];if(!lista.length||Math.random()>=probSubclase(pj.nivel))return;
  const enc=(E.misiones||{hechas:[]}).hechas.length+(E.encargos||[]).filter(x=>x.hecho==="cumplido").length,nom=elegirSubclase(pj.clase,metricasEstilo(E.estilo||{},pj.nivel,enc)),narr="";
  if(!nom||!asignarSubclase(pj,nom))return;const s=lista.find(l=>l[0]===nom),h=HAB[SUBRASGO[nom].hab];evento(`${pj.nombre} descubrió su camino: ${nom}.`);guardar();actualizarPanel();
+ cineSubclase(pj,nom,()=>fichaSubclase(pj,nom,s,h,narr))}
+function fichaSubclase(pj,nom,s,h,narr){
  abrirModal(`<div class="cronica"><h2>${esc(nom)}</h2><p class="nota">Tu camino como ${esc(CLASES[pj.clase].nombre)}</p><p class="cr-t"></p><p><b>Rasgo:</b> ${esc(s[2])}</p><p><b>Nueva habilidad:</b> ${esc(h.nombre)}: ${esc(habDesc(h,baseDe(pj)))}</p><div class="botones"><button id="ok">Seguir</button></div></div>`,1);
  $("modal").querySelector(".cr-t").textContent=narr||`Algo cambia en tu forma de pelear. Lo notas en el cuerpo antes que en la cabeza: tu camino es el de ${nom}.`;$("ok").onclick=cerrarModal}
 // Contadores de estilo (los usará T05 para elegir subclase con reglas fijas).
@@ -1718,13 +1760,28 @@ function usarCasa(o){const mia=E.mapa===miCasa(),n=nombreCasa(E.mapa).replace("C
  if(!mia)return aviso(`La cama de ${n}. Tú tienes la tuya.`,1);
  abrirModal(`<h2>Tu cama</h2><p>Aquí duermes sin pagar${grupoIds().length?", y tu grupo se acomoda junto al fuego":""}.</p><div class="botones"><button id="caSi">Dormir 8 horas</button><button id="caNo" class="sec">Ahora no</button></div>`,1);
  $("caNo").onclick=cerrarModal;$("caSi").onclick=()=>{cerrarModal();dormirYa(480,mjActivo()?1:0)}}
-const BAUL_MAX=40;
+const BAUL_MAX=60;
 const meter=(l,max,it,n)=>{const ig=it.id&&it.kg===undefined&&l.find(i=>i.id===it.id&&i.kg===undefined);if(ig)ig.n=(ig.n||1)+n;else if(l.length<max)l.push(it.n?{...it,n}:it);else return false;return true};
-function abrirBaul(){const pj=E.pj,B=E.baul=E.baul||[],fila=(it,i,k,t)=>`<div class="art"${rarAttr(it)}><canvas class="ico" width="32" height="32" data-i="${icoK(it)}"></canvas><div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div><span style="display:flex;gap:4px">${it.n>1?`<button class="sec" data-${k}="${i}" data-n="1">${t} 1</button>`:""}<button data-${k}="${i}">${it.n>1?"Todo":t}</button></span></div>`;
- abrirModal(`<h2>Tu baúl</h2><p class="papel">Bolsa ${pj.inventario.length}/${BOLSA_MAX} · Baúl ${B.length}/${BAUL_MAX}</p><div class="tienda"><div><h3>En la bolsa</h3><div class="lista-t">${pj.inventario.map((it,i)=>fila(it,i,"g","Guardar")).join("")||'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="bMat" class="sec">Guardar todos los materiales</button></div>':""}</div><div><h3>En el baúl</h3><div class="lista-t">${B.map((it,i)=>fila(it,i,"s","Sacar")).join("")||'<p class="nota">El baúl está vacío.</p>'}</div></div></div><p class="nota">Lo que llevas puesto no se guarda: quítatelo primero. Para forjar, cocinar o entregar algo tienes que llevarlo en la bolsa.</p><div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
+// Vuelve a pintar una ventana (tienda, baúl) sin perder el desplazamiento ni el botón en el que se estaba.
+function repintar(abre){const M=$("modal"),a=document.activeElement,k=a&&M.contains(a)?a.id?"#"+a.id:Object.entries(a.dataset).filter(([n])=>n!=="tip"&&n!=="kw").map(([n,v])=>`[data-${n}="${v}"]`).join(""):"",
+ sc=[M.scrollTop,...[...M.querySelectorAll(".lista-t")].map(e=>e.scrollTop)];abre();M.scrollTop=sc[0];M.querySelectorAll(".lista-t").forEach((e,i)=>e.scrollTop=sc[i+1]||0);
+ const n=k&&M.querySelector(k);if(n&&!n.disabled)n.focus({preventScroll:true})}
+const activarCats=abre=>$("modal").querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{const[k,c]=b.dataset.cat.split("|");CAT_ABIERTA[k]=b.getAttribute("aria-expanded")==="true"?"":c;repintar(abre)});
+// El baúl de casa (E.baul) y los de las posadas de los demás lugares (E.baules[aldea]): cada uno guarda lo suyo.
+const baulDe=aldea=>aldea?((E.baules=E.baules||{})[aldea]=E.baules[aldea]||[]):(E.baul=E.baul||[]);
+function ponerBaulPosada(id){const m=MAPAS[id],A=m&&E&&E.aldea&&Object.values(ALDEAS).find(A=>A.posada&&A.posada.mapa===id);if(!A)return;
+ const i=m.objs.findIndex(o=>o.usar==="posada_baul"),quiere=A.id!==E.aldea;if(quiere===(i>=0))return;
+ if(!quiere)m.objs.splice(i,1);else{const oc=new Set([...m.objs.flatMap(solidosDe),...(m.npcs||[]).map(n=>[n.x,n.y]),...m.puertas.map(p=>[p.x,p.y]),A.posada.despierta||[],m.inicio||[]].map(String)),libre=(x,y)=>x>=0&&y>=2&&x<m.w&&y<m.h-1&&!oc.has(x+","+y)&&!SUELO_SOLIDO.has(m.suelo[y][x]);
+  let s=null;for(const x of[m.w-1,0,7,6,4,m.w-2,1])for(let y=2;y<m.h-2&&!s;y++)if(libre(x,y)&&libre(x,y+1))s=[x,y];if(!s)return;
+  obj(m,"cofre",s[0],s[1],{usar:"posada_baul",texto:"Un baúl para los viajeros. La posada te lo guarda."})}
+ m.listo=false}
+function abrirBaul(aldea,sigue){if(sigue!==1){delete CAT_ABIERTA.bolsa;delete CAT_ABIERTA.baul}const pj=E.pj,B=baulDe(aldea),fila=(it,i,k,t)=>`<div class="art"${rarAttr(it)}><canvas class="ico" width="32" height="32" data-i="${icoK(it)}"></canvas><div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div><span style="display:flex;gap:4px">${it.n>1?`<button class="sec" data-${k}="${i}" data-n="1">${t} 1</button>`:""}<button data-${k}="${i}">${it.n>1?"Todo":t}</button></span></div>`;
+ const otros=[["",E.baul||[]],...Object.entries(E.baules||{})].filter(([k,l])=>k!==(aldea||"")&&l.length).map(([k,l])=>`${k?ALDEAS[k].nombre:"tu casa"} (${l.length})`);
+ abrirModal(`<h2>${aldea?`Tu baúl en ${esc(ALDEAS[aldea].posada.nombre)}`:"Tu baúl"}</h2><p class="papel">Bolsa ${pj.inventario.length}/${BOLSA_MAX} · Baúl ${B.length}/${BAUL_MAX}</p>${otros.length?`<p class="nota">También tienes cosas guardadas en: ${esc(otros.join(", "))}.</p>`:""}<div class="tienda"><div><h3>En la bolsa</h3><div class="lista-t">${cuadrosCat(pj.inventario,catObjeto,icoK,(it,i)=>fila(it,i,"g","Guardar"),"bolsa")||'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="bMat" class="sec">Guardar todos los materiales</button></div>':""}</div><div><h3>En el baúl</h3><div class="lista-t">${cuadrosCat(B,catObjeto,icoK,(it,i)=>fila(it,i,"s","Sacar"),"baul")||'<p class="nota">El baúl está vacío.</p>'}</div></div></div><p class="nota">Lo que llevas puesto no se guarda: quítatelo primero. Para forjar, cocinar o entregar algo tienes que llevarlo en la bolsa.</p><div class="botones"><button id="ok" class="sec">Cerrar</button></div>`,1);
  const M=$("modal");M.classList.add("ancho");M.querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
  const pasa=(de,a,max,it,n)=>{const t=it.n||1;n=Math.min(n||t,t);if(!meter(a,max,it,n))return false;if(t>n)it.n-=n;else de.splice(de.indexOf(it),1);return true};
- const hecho=(ok,t)=>{if(!ok)return aviso(t);guardar();actualizarHUD();actualizarPanel();const sc=[M.scrollTop,...[...M.querySelectorAll(".lista-t")].map(e=>e.scrollTop)];abrirBaul();M.scrollTop=sc[0];M.querySelectorAll(".lista-t").forEach((e,k)=>e.scrollTop=sc[k+1]||0)};
+ const otra=()=>abrirBaul(aldea,1),hecho=(ok,t)=>{if(!ok)return aviso(t);guardar();actualizarHUD();actualizarPanel();repintar(otra)};
+ activarCats(otra);
  M.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>hecho(pasa(pj.inventario,B,BAUL_MAX,pj.inventario[+b.dataset.g],+b.dataset.n),"El baúl está lleno."));
  M.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>hecho(pasa(B,pj.inventario,BOLSA_MAX,B[+b.dataset.s],+b.dataset.n),"La bolsa está llena."));
  if($("bMat"))$("bMat").onclick=()=>hecho(pj.inventario.filter(x=>x.material).map(it=>pasa(pj.inventario,B,BAUL_MAX,it)).some(Boolean),"El baúl está lleno.");
@@ -1754,7 +1811,7 @@ function rasgosHTML(pj,it){const t=rasgosEquipo(pj,it);if(!t)return"";const b=it
 function cmpEq(pj,it){const e=pj.equipo,r=it.ranura==="anillo"?(!e.anillo1?"anillo1":!e.anillo2?"anillo2":"anillo1"):it.ranura,salen=[r];if(it.dosManos)salen.push("secundaria");if(r==="secundaria"&&e.arma&&e.arma.dosManos)salen.push("arma");
  const eq2={...e};salen.forEach(k=>delete eq2[k]);eq2[r]=it;const p2={...pj,equipo:eq2},quita=salen.map(k=>piezaReal(pj,e[k])).filter(Boolean);
  const filas=ATR.map(k=>[k,atrFinal(pj,k),atrFinal(p2,k)]).concat([["Ataque con el arma","arma"],["Fuerza de tus hechizos","hechizo"]].map(([t,k])=>[t,ataquePJ(pj,k),ataquePJ(p2,k)])).filter(([,a,b])=>Math.abs(a-b)>=.05);
- const arma=it.ranura==="arma"&&e.arma&&baseArma(e.arma)!==baseArma(it)?`<p class="nota">Tipo de daño: ${esc(baseArma(e.arma))} → ${esc(baseArma(it))}</p>`:"";
+ const arma=it.ranura==="arma"&&e.arma&&baseArma(e.arma,pj.clase)!==baseArma(it,pj.clase)?`<p class="nota">Tipo de daño: ${esc(baseArma(e.arma,pj.clase))} → ${esc(baseArma(it,pj.clase))}</p>`:"";
  return`<div class="cmp"><h4>Frente a lo que llevas</h4><p class="nota">${quita.length?"Te quitarías: "+quita.map(x=>`${esc(x.nombre)} (${x.rareza}, nivel ${x.nivel})`).join(", "):"Esa ranura está libre."}</p>`+
   (filas.length?`<table>${filas.map(([k,a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const d=b-a;return`<tr><td>${ATR_NOMBRE[k]||k}</td><td>${a.toFixed(1)} → ${b.toFixed(1)}</td><td style="color:${d>0?"#7de07a":"#ff7a6a"};font-weight:700">${d>0?"+":"−"}${Math.abs(d).toFixed(1)}</td></tr>`}).join("")}</table>`:`<p class="nota">No cambia ninguna estadística.</p>`)+arma+`</div>`}
 const resumenPieza=(pj,it)=>(it=piezaReal(pj,it)).ranura?`${it.rareza} · nivel ${it.nivel}${it.ranura==="arma"?" · "+danoTxt(pj,it):it.atr?` · ${ATR_NOMBRE[it.atr]} +${(conEquipo(pj.atr[it.atr],it)-pj.atr[it.atr]).toFixed(1)}`:""}${reqDe(it)?` · pide ${reqDe(it).n} de Fuerza`:""}${it.dosManos?" · dos manos":""}${armaVetada(pj,it)?" · un monje no puede usarlo":(r=>r?" · "+r:"")(rasgosEquipo(pj,it))}`:PECES[it.id]?`${nombrePez(it)} · ${objDe(it).d}`:it.id&&OBJ[it.id]?objDe(it).d:it.material?`Material ${it.rareza.toLowerCase()}`:"";
@@ -1763,14 +1820,15 @@ const fmtPeso=p=>(Math.round(p*10)/10).toString().replace(".",",");
 function moverCaja(id,d,ajeno){const c=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);c.c=Math.max(0,c.c+d);c.n=(c.n||0)+1;if(ajeno)verCaja(id);else mjEnviar("ca",{id,d})}
 function verCaja(id){const e=$("cajaT");if(e&&e.dataset.t===id)e.textContent=dinero(E.cajas[id].c)}
 const factorTienda=id=>factorEconomia(E.mapa)*factorCronica(id,E,fecha(E.min).diaAbs)*(TIENDAS[id].recargo||1); // la economía del lugar y lo que pasa en el pueblo (cronica.js)
-function abrirTienda(id){const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];if(typeof ventaPezDia==="function")ventaPezDia(pj,fecha(E.min).diaAbs);const lista=T.vende(pj);lista.forEach(it=>{if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1});const C=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);
+function abrirTienda(id,sigue){if(sigue!==1){delete CAT_ABIERTA.comprar;delete CAT_ABIERTA.vender}const T=TIENDAS[id],pj=E.pj,N=NPCS[T.npc];if(typeof ventaPezDia==="function")ventaPezDia(pj,fecha(E.min).diaAbs);const lista=T.vende(pj);lista.forEach(it=>{if(it.estilo)(pj.armeria=pj.armeria||{})[it.estilo]=1});const C=caja(E.cajas||(E.cajas={}),id,fecha(E.min).diaAbs);
  const ico=k=>`<canvas class="ico" width="32" height="32" data-i="${k}"></canvas>`;
  abrirModal(`<h2>${esc(T.nombre)}</h2><p class="papel">${esc(nombreVisto(T.npc))} · Llevas <b>${dinero(pj.cobre)}</b> · Bolsa ${pj.inventario.length}/${BOLSA_MAX} · Caja de la tienda <b id="cajaT" data-t="${id}">${dinero(C.c)}</b></p>
-  <div class="tienda"><div><h3>Comprar</h3><div class="lista-t">${porCategorias(lista,catObjeto,(it,i)=>`<div class="art" data-art="c${i}"${rarAttr(it)}>${ico(icoK(it))}<div><b>${esc(it.nombre)}</b><small>${esc(resumenPieza(pj,it))}</small></div><button data-c="${i}"${it.nivel>pj.nivel?' class="sec" title="Aún no tienes el nivel para usarlo"':""}>${dinero(Math.max(1,Math.round(precioCompra(pj,it)*factorTienda(id))))}</button></div>`)}</div></div>
-  <div><h3>Vender</h3><div class="lista-t">${pj.inventario.length?porCategorias(pj.inventario,catObjeto,(it,i)=>`<div class="art" data-art="v${i}"${rarAttr(it)}>${ico(icoK(it))}<div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div>${it.n>1?`<input type="number" class="cant" data-q="${i}" min="1" max="${it.n}" value="1" title="Cuántos vender" style="width:46px">`:""}<button class="sec" data-v="${i}"${precioVentaPJ(pj,it)>C.c?' title="La tienda no tiene dinero para pagarlo" style="opacity:.45"':' title="Mantén pulsado para vender seguido"'}>${dinero(precioVentaPJ(pj,it))}</button>${it.n>1?`<button class="sec" data-vt="${i}" title="Vender todas">Todo</button>`:""}</div>`):'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="vMat" class="sec">Vender todos los materiales</button></div>':""}<p class="nota">Lo que llevas puesto no se vende: quítatelo primero. Mantén pulsado el precio para vender seguido. La tienda solo paga con lo que tiene en caja: lo que le compras la llena y cada día se repone un poco.</p></div></div>
+  <div class="tienda"><div><h3>Comprar</h3><div class="lista-t">${cuadrosCat(lista,catObjeto,icoK,(it,i)=>`<div class="art" data-art="c${i}"${rarAttr(it)}>${ico(icoK(it))}<div><b>${esc(it.nombre)}</b><small>${esc(resumenPieza(pj,it))}</small></div><button data-c="${i}"${it.nivel>pj.nivel?' class="sec" title="Aún no tienes el nivel para usarlo"':""}>${dinero(Math.max(1,Math.round(precioCompra(pj,it)*factorTienda(id))))}</button></div>`,"comprar")}</div></div>
+  <div><h3>Vender</h3><div class="lista-t">${pj.inventario.length?cuadrosCat(pj.inventario,catObjeto,icoK,(it,i)=>`<div class="art" data-art="v${i}"${rarAttr(it)}>${ico(icoK(it))}<div><b>${esc(it.nombre)}${it.n>1?" ×"+it.n:""}</b><small>${esc(resumenPieza(pj,it))}</small></div>${it.n>1?`<input type="number" class="cant" data-q="${i}" min="1" max="${it.n}" value="1" title="Cuántos vender" style="width:46px">`:""}<button class="sec" data-v="${i}"${precioVentaPJ(pj,it)>C.c?' title="La tienda no tiene dinero para pagarlo" style="opacity:.45"':' title="Mantén pulsado para vender seguido"'}>${dinero(precioVentaPJ(pj,it))}</button>${it.n>1?`<button class="sec" data-vt="${i}" title="Vender todas">Todo</button>`:""}</div>`,"vender"):'<p class="nota">La bolsa está vacía.</p>'}</div>${pj.inventario.some(x=>x.material)?'<div class="botones"><button id="vMat" class="sec">Vender todos los materiales</button></div>':""}<p class="nota">Lo que llevas puesto no se vende: quítatelo primero. Mantén pulsado el precio para vender seguido. La tienda solo paga con lo que tiene en caja: lo que le compras la llena y cada día se repone un poco.</p></div></div>
   <div class="botones"><button id="ok" class="sec">Salir</button></div>`,1);
  $("modal").classList.add("ancho");$("modal").querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
- const hecho=t=>{registrar(t);guardar();actualizarHUD();actualizarPanel();const M=$("modal"),sc=[M.scrollTop,...[...M.querySelectorAll(".lista-t")].map(e=>e.scrollTop)];abrirTienda(id);M.scrollTop=sc[0];M.querySelectorAll(".lista-t").forEach((e,k)=>e.scrollTop=sc[k+1]||0);aviso(t)}; // al comprar o vender se conserva el desplazamiento de la tienda (antes volvía al inicio)
+ activarCats(()=>abrirTienda(id,1));
+ const hecho=t=>{registrar(t);guardar();actualizarHUD();actualizarPanel();repintar(()=>abrirTienda(id,1));aviso(t)}; // al comprar o vender se conserva el desplazamiento de la tienda (antes volvía al inicio)
  $("modal").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const it=lista[+b.dataset.c],p=Math.max(1,Math.round(precioCompra(pj,it)*factorTienda(id)));if(pj.cobre<p)return aviso("No te alcanza el dinero.");if(!aBolsa(pj,{...it}))return aviso("La bolsa está llena.");pj.cobre-=p;moverCaja(id,p);hecho(`Compras ${it.nombre} por ${dinero(p)}.`)});
  const vende=(it,k)=>{if(typeof pezNoSeVende==="function"&&pezNoSeVende(it))return[-1,0];const u=precioVentaPJ(pj,it);k=Math.min(Math.max(1,Math.min(k|0,it.n||1)),Math.floor(C.c/u));if(k<1)return[0,0];const p=u*k;pj.cobre+=p;moverCaja(id,-p);if(typeof apuntarVentaPez==="function")apuntarVentaPez(pj,it.id,k);if((it.n||1)>k)it.n-=k;else pj.inventario.splice(pj.inventario.indexOf(it),1);return[k,p]};
  const msgV=(it,k,p)=>k<0?`${it.nombre} es único: no hay quien se atreva a ponerle precio.`:k?`Vendes ${k>1?k+" × ":""}${it.nombre} por ${dinero(p)}.`:`${N.nombre} no tiene dinero en caja para pagarte eso.`;
@@ -1813,7 +1871,7 @@ function serviciosNPC(id){const A=ALDEAS[aldeaDeNpc(id)],de=(o,f)=>Object.entrie
  ...(NPCS[id].ambulante?[["Comerciar",()=>abrirTienda(id)]]:[]),
  ...de(A.mesas,([k,m])=>[m.accion||m.verbo,usarMesa(k)])]}
 // Ventana de pesca (pesca.js): vive fuera de este bloque, así que recibe aquí lo que usa del juego.
-JP={W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",abrirModal:(h,x)=>abrirModal(h,x),cerrarModal:()=>cerrarModal(),aviso:t=>aviso(t),enviar:(k,d)=>mjEnviar(k,d),bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
+JP={tomar:it=>tomar(it),W_ESC,H_ESC,esc,esNoche,barraMini,get MJ(){return MJ},mjActivo:()=>mjActivo(),mjViva:j=>mjViva(j),registrar,pasar:n=>pasar(n),guardar:()=>guardar(),actualizarHUD:()=>actualizarHUD(),actualizarPanel:()=>actualizarPanel(),pausa:()=>PAUSA_RED,E:()=>E,enBestiario:()=>pestana==="bestiario",abrirModal:(h,x)=>abrirModal(h,x),cerrarModal:()=>cerrarModal(),aviso:t=>aviso(t),enviar:(k,d)=>mjEnviar(k,d),bloquear:v=>{bloqueo=v;teclas={};ruta=[]}};
 // Mesa de trabajo (forja.js, T09): se le pasan las utilidades del juego.
 const usarMesa=m=>()=>abrirMesa(m,{E,enRed:mjActivo(),abrirModal:(h,c)=>abrirModal(h,c),cerrarModal,aviso,guardar,pasar:()=>{animarActividad(m);pasar(0)},registrar,esc,conf:confDe,resumen:resumenPieza,comparar:cmpEq,actualizar:()=>{actualizarHUD();actualizarPanel()}});
 
@@ -1836,12 +1894,32 @@ function nivelGrupo(){const l=[E.pj.nivel];if(mjActivo())E.multi.miembros.forEac
 const zonaUsos=()=>(E.zona=E.zona||{dia:{},hecho:{}});
 const clavObj=o=>E.mapa+":"+o.x+","+o.y;
 function contarZona(lineas){lineas.forEach(t=>registrar(t));guardar();actualizarHUD();actualizarPanel();leer(lineas)}
-function darZona(it){if(aBolsa(E.pj,it))return`Recoges ${it.nombre}${it.n>1?" ×"+it.n:""}.`;return"Tu bolsa está llena."}
+function darZona(it){if(tomar(it))return`Recoges ${it.nombre}${it.n>1?" ×"+it.n:""}.`;return`Tu bolsa está llena: decide qué dejar para llevarte ${it.nombre}.`}
+// Bolsa llena al recoger algo: queda pendiente (se guarda con la partida) y, al quedar libre la pantalla, el jugador elige qué deja.
+function tomar(it){if(aBolsa(E.pj,it))return true;(E.porDecidir=E.porDecidir||[]).push(it);return false}
+function decidirBolsa(sel){const pj=E.pj,it=E.porDecidir&&E.porDecidir[0];if(!it)return;
+ const sig=t=>{E.porDecidir.shift();if(t)registrar(t);cerrarModal();guardar();actualizarHUD();actualizarPanel()};
+ if(aBolsa(pj,it))return sig(`Guardas ${it.nombre} en la bolsa.`);
+ const ico=x=>`<canvas class="ico" width="32" height="32" data-i="${icoK(x)}"></canvas>`,nom=x=>esc(x.nombre)+(x.n>1?" ×"+x.n:""),v=pj.inventario[sel];
+ abrirModal(`<h2>La bolsa está llena</h2><p class="papel">Para llevarte lo nuevo tienes que dejar algo.</p><div class="art"${rarAttr(it)}>${ico(it)}<div><b>${nom(it)}</b><small>${esc(resumenPieza(pj,it))}</small></div></div><div class="bolsa dejar">${pj.inventario.map((x,i)=>`<button class="celda${i===sel?" sel":""}"${rarAttr(x)} data-dj="${i}" aria-label="${esc(x.nombre)}" data-tip="${esc(x.nombre)}">${ico(x)}${x.n>1?`<i>${x.n}</i>`:""}</button>`).join("")}</div>
+  ${v?`<div class="art"${rarAttr(v)}>${ico(v)}<div><b>${nom(v)}</b><small>${esc(resumenPieza(pj,v))}</small></div></div>${E.misiones&&MISIONES.some(m=>m.entrega===v.id&&E.misiones.activas[m.id]!==undefined)?'<p class="alerta">Un encargo activo necesita esto.</p>':""}`:'<p class="nota">Elige un objeto de la bolsa para ver cuál dejarías.</p>'}
+  <div class="botones">${v?`<button id="djSi">Dejar ${nom(v)} (se pierde)</button>`:""}<button id="djNo" class="sec">No llevarme ${nom(it)}</button></div>`);
+ $("modal").querySelectorAll("canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
+ $("modal").querySelectorAll("[data-dj]").forEach(b=>b.onclick=()=>repintar(()=>decidirBolsa(+b.dataset.dj)));
+ if(v)$("djSi").onclick=()=>{pj.inventario.splice(sel,1);aBolsa(pj,it);sig(`Dejas ${v.nombre} y te llevas ${it.nombre}.`)};
+ $("djNo").onclick=()=>sig(`Dejas ${it.nombre}.`)}
+setInterval(()=>{if(E&&E.porDecidir&&E.porDecidir.length&&!bloqueo&&!CB&&!charla&&!PAUSA_RED&&!$("juego").hidden&&$("capa").hidden&&$("libro").hidden)decidirBolsa()},300);
+// Botín al ganar: un icono por objeto; el nombre y lo que hace salen al señalarlo o elegirlo.
+function botinHTML(items){const l=[];items.forEach(it=>{const ig=it.id&&it.kg===undefined&&l.find(x=>x.it.id===it.id);if(ig)ig.n+=it.n||1;else l.push({it,n:it.n||1})});
+ return`<div class="botin">${l.map(({it,n})=>{const t=`${it.nombre}${n>1?" ×"+n:""}: ${resumenPieza(E.pj,it)}`;return`<button class="celda"${rarAttr(it)} aria-label="${esc(t)}" data-tip="${esc(t)}" data-bt="${esc(t)}"><canvas class="ico" width="32" height="32" data-i="${icoK(it)}"></canvas>${n>1?`<i>${n}</i>`:""}</button>`}).join("")}</div><p class="nota botin-det" aria-live="polite"></p>`}
+function activarBotin(){const M=$("modal");M.querySelectorAll(".botin canvas.ico").forEach(c=>c.getContext("2d").drawImage(ICONO(c.dataset.i),0,0));
+ M.querySelectorAll("[data-bt]").forEach(b=>b.onclick=b.onfocus=()=>M.querySelector(".botin-det").textContent=b.dataset.bt);const ok=M.querySelector("#ok");ok&&ok.focus()}
 // Un trabajo corto: a solas se hace al momento; en red dura lo que su pantalla. El reloj sigue corriendo como siempre.
 function tarea(tipo,min,fn){if(!mjActivo())return fn();animarActividad(tipo,0,fn)}
 function usarZona(o){const Z=zonaUsos(),k=(o.usar==="cristal"?"yo:":"")+clavObj(o),hoy=fecha(E.min).diaAbs,H=histH(),diario=()=>{if(Z.dia[k]===hoy)return false;Z.dia[k]=hoy;return true},unico=()=>{if(Z.hecho[k])return false;Z.hecho[k]=1;return true};
  if(o.usar==="perla"&&Z.hecho["ribera_3:perla"])o={...o,usar:"pescar",texto:"Juncos espesos junto al agua negra. Ya no brilla nada."}; // sin la perla, el Remanso queda como sitio de pesca
  if(o.usar.startsWith("casa_"))return usarCasa(o);
+ if(o.usar==="posada_baul")return abrirBaul((Object.values(ALDEAS).find(A=>A.posada&&A.posada.mapa===E.mapa)||{}).id);
  switch(o.usar){
   case"redes":if(!diario())return leer([o.texto+" Hoy ya miraste las redes."]);pasar(TIEMPO.charla);return contarZona([`${o.texto} Sacas algo de lo que cayó.`,darZona(material("cangrejo","extra",1))]);
   case"setas":if(!diario())return leer([o.texto+" Ya recogiste las buenas; mañana habrá más."]);pasar(TIEMPO.charla);return contarZona([darZona(consumible("seta_bosque",2))]);
@@ -1976,7 +2054,7 @@ const HILO_CHARLA=hiloCharla({get E(){return E},get charla(){return charla},fech
 // Admin: el personaje de prueba vive en una partida aparte que nunca se guarda; al salir se recarga la página.
 function abrirAdmin(tab){const aspecto=E?E.pj.aspecto:{};if(E)guardar();TITULO=false;teclas={};bloqueo=null;E={min:(2280-HORA_INICIO%1440)%1440,mapa:ALDEA.centro,bestiario:Object.fromEntries(Object.keys(FICHA).map(e=>[e,{derrotados:1,ataques:FICHA[e].habs.map(h=>h.nombre),tipos:{},estados:{}}])),relaciones:{},memoria:{resumen:"",ultimos:[]}};
  PROBADOR={animando:()=>true,menu(){}};PROBADOR=crearAdmin({E,resumen:resumenPieza,comparar:cmpEq,iniciarCombate,reproducir,fondoEscena,actorEnem,pintarYo,pintarCartas,info,fotoC,iconoHab,aviso,abrirModal,cerrarModal,cerrarPanel,panel:p=>{pestana=null;bloqueo=null;abrirPanel(p)},ponMapa:m=>mapa=m,quitarCombate(){const C=CB;CB=null;C.vivo=false;C.dom.remove();bloqueo=null},get CB(){return CB}},aspecto);PROBADOR.ir(tab||"animaciones")}
-window._dbg={revisarHistorias,abrirHist,cambiosTrasReposo,HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioLargo,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,set ruta(r){ruta=r},get E(){return E}}; // solo para pruebas
+window._dbg={tomar,botinHTML,activarBotin,abrirModal,revisarHistorias,abrirHist,cambiosTrasReposo,HILO_CHARLA,histDecidir,histCharla,dejarVerde,verde,usarFuera,actualizarHUD,conocido,papelDe,marcaDe,crearEncargo,notas,entregarEncargo,encargosVivos,mjPaso,mjAndar,prepararMapa,get remEnem(){return remEnem},get PROBADOR(){return PROBADOR},entrarEdificio,reproducir,mundoMsg,serviciosNPC,terminarCombate,get duelo(){return MJ.duelo},get DUELO(){return DUELO},dueloHumano,dueloFinal,iniciarCombate,abrirSuceso,histMias,histViv,revisarSucesos,revisarEventos,refrescarMapa,sucesoPend,pintarYo,pesoGesto,xpGrupo,esApoyo,cambiarRel,abrirDescanso,descansar,planComida,horasComida,sitioLargo,dormir,combatienteCompanero,crearHumano,usarZona,abrirTienda,revisarSubclase,abrirPanel,cerrarModal,charlaMenu,temasDe,saludoNPC,histEstado,revisarHistorias,abrirHist,histProximos,HISTORIAS,get H(){return histH()},abrirMisiones,hablarCon,get charla(){return charla},get CB(){return CB},get jugador(){return jugador},get mapa(){return mapa},get ents(){return ents},bfs,interactuar,pasar,get entrarMapa(){return entrarMapa},ESCOLTAS,aceptarEscolta,escoltaTick,encListo,listosDe,entregarEncargo,set ruta(r){ruta=r},get E(){return E}}; // solo para pruebas
 window.empezarPartida=function(pj,camino){usarAldea(aldeaNueva());camino=camino&&ALDEA.sauce.mapa===ALDEA.centro; // sin sauce en la plaza de entrada (Aurelia, solo por ?aldea=) no hay paseo
  if(pj.talento===undefined)pj.talento=talentoAlAzar(ALDEA);migrarPJ(pj);pj.inventario.push(consumible("pocion_menor",2));
  if(pj.ritoTexto)pj.ritoTexto=pj.ritoTexto.replace("{oficia}",NPCS[ALDEA.rito.oficia].nombre); // habla quien oficia en esta aldea
@@ -2497,7 +2575,7 @@ function cbMsg(m){if(!E||!E.multi)return;const yo=E.multi.jid,k=m.k;
  if(k==="cb_ok"&&m.a===yo){const R=MJ.cbRem;if(R&&R.id===m.id&&!R.panel){R.ok=1;R.t=Date.now()}return}
  if(k==="cb_ini"){let choca=0;const H=MJ.cbHost;if(H&&!H.ini&&m.mapa===E.mapa&&(H.e.spawn.jefe?H.e.esp===m.esp:H.e.uid===m.uid)&&mjOrden(m.de)<mjOrden(yo)){clearTimeout(H.t);MJ.cbHost=null;bloqueo=null;mjEnviar("cb_x",{id:H.id});choca=1} // los dos a la vez contra el mismo: un solo combate
   if(m.mapa===E.mapa){const e=ents.find(z=>z.tipo==="monstruo"&&!z.spawn.jefe&&z.uid===m.uid);if(e)e.pelea=Date.now()}
-  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo||!opc.autoUnir&&!choca){mjEnviar("cb_no",{a:m.de,id:m.id});return} // en un menú, o con la opción apagada, no te arrastra: sale en la barra de abajo
+  if(m.mapa!==E.mapa||MJ.cbRem||CB||TITULO||PAUSA_RED||bloqueo||(!opc.autoUnir||(ESPECIES[m.esp]||{}).jefe)&&!choca){mjEnviar("cb_no",{a:m.de,id:m.id});if(m.mapa===E.mapa&&(ESPECIES[m.esp]||{}).jefe)aviso(`${mjNombre(m.de)} se enfrenta a ${ESPECIES[m.esp].nombre}. Si quieres entrar, únete desde la barra de abajo.`,1);return} // en un menú, o con la opción apagada, no te arrastra: sale en la barra de abajo
   bloqueo={};teclas={};ruta=[];MJ.cbRem={id:m.id,host:m.de,esp:m.esp,t:Date.now(),panel:0};cbEnviarPJ(m.de,m.id);return}
  if(k==="cb_oferta"&&m.a===yo){const O=MJ.rem[m.de];if(O&&(!O.pe||O.pe.t)&&typeof m.id==="string")O.pe={id:m.id,esp:m.esp,h:1,n:0,t:Date.now()};return} // solo hace falta si el otro lleva la 0.3.0, que no manda «pe»
  if(m.a&&m.a!==yo)return;
@@ -2526,12 +2604,12 @@ function remFin(m){const R=MJ.cbRem,pj=E.pj,num=mjNum,r=recursos(pj);
   bloqueo.fijo=1;$("ok").onclick=()=>{cerrarModal();entrarMapa(P.mapa,...P.despierta,"arriba");actualizarPanel()};guardar();actualizarHUD();return}
  if(esNoche())contar("noche");if(res!=="victoria"){contar("combates");contar("huidas");registrar("El grupo huye del combate.");guardar();actualizarPanel();aviso("Escapáis del combate.",1);return}
  const cobre=Math.round(num(m.cobre,0,1e7)*(1+(rzPJ(pj).oro||0))),xp=num(m.xp,0,1e6),items=(Array.isArray(m.items)?m.items:[]).slice(0,40).map(trLimpia).filter(Boolean);
- pj.cobre+=cobre;const sin=items.filter(it=>!aBolsa(pj,it)),sube=ganarXP(pj,xp);
+ pj.cobre+=cobre;const sin=items.filter(it=>!tomar(it)),sube=ganarXP(pj,xp);
  (Array.isArray(m.caidos)?m.caidos:[]).slice(0,12).forEach(esp=>{if(!ESPECIES[esp])return;bestDe(esp).derrotados++;if(ESPECIES[esp].jefe){const vez=jefeVeces(E,esp),nom=REGRESO[esp]?nombreJefe(esp,vez):ESPECIES[esp].nombre;if(jefeCae(E,esp)){ents=ents.filter(e=>!(e.tipo==="monstruo"&&e.esp===esp));evento(`${pj.nombre} derrotó a ${nom}.`);const x=despedidaJefe(esp,vez);if(x)registrar(x)}}const act=(E.misiones||{}).activas||{};MISIONES.forEach(mi=>{if(mi.esp===esp&&act[mi.id]!==undefined&&act[mi.id]<mi.n&&!(E.misiones.inst||{})[mi.id])act[mi.id]++});encargosVivos().forEach(x=>{if(x.tipo==="cazar"&&x.esp===esp&&x.prog<x.n)x.prog++})});
  try{contar("combates");if((Array.isArray(m.caidos)?m.caidos:[]).some(e=>["jefe","elite"].includes((ESPECIES[e]||{}).rango)))contar("jefes")}catch(e){}if(sube)evento(`${pj.nombre} subió al nivel ${pj.nivel}.`);pasar(0);
  registrar(`Vences en grupo: +${xp} XP${cobre?", "+dinero(cobre):""}${items.length?". Botín: "+items.map(i=>i.nombre+((i.n||1)>1?" ×"+i.n:"")).join(", "):""}.`);if(sube)registrar(`¡Subes al nivel ${pj.nivel}!`);{const n=practicarArma(pj,(Array.isArray(m.caidos)?m.caidos:[]).filter(e=>ESPECIES[e]).map(e=>ESPECIES[e].nivel));if(n)registrar(n)}
- abrirModal(`<h2>¡Victoria!</h2><p>Ganas <b>${xp} XP</b>${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>${items.length?`<p>Botín: ${items.map(i=>esc(i.nombre)+((i.n||1)>1?" ×"+i.n:"")).join(", ")}.</p>`:'<p class="nota">No os dejó nada útil.</p>'}${sin.length?`<p class="alerta">La bolsa está llena: dejas ${sin.map(i=>esc(i.nombre)).join(", ")}.</p>`:""}${sube?`<p>¡Subes al nivel ${pj.nivel}!</p>`:""}<div class="botones"><button id="ok">Seguir</button></div>`);
- $("ok").onclick=()=>{cerrarModal();actualizarPanel();revisarSubclase()};guardar();actualizarHUD();actualizarPanel()}
+ abrirModal(`<h2>¡Victoria!</h2><p>Ganas <b>${xp} XP</b>${cobre?` y <b>${dinero(cobre)}</b>`:""}.</p>${items.length?botinHTML(items):'<p class="nota">No os dejó nada útil.</p>'}${sin.length?`<p class="alerta">La bolsa está llena: al seguir eliges qué dejas.</p>`:""}${sube?`<p>¡Subes al nivel ${pj.nivel}!</p>`:""}<div class="botones"><button id="ok">Seguir</button></div>`);
+ activarBotin();$("ok").onclick=()=>{cerrarModal();actualizarPanel();revisarSubclase()};guardar();actualizarHUD();actualizarPanel()}
 // ---- escena de quien se une: la misma del anfitrión, contada desde tu personaje ----
 // Todo pasa en orden: cada ronda espera a que termine de verse la anterior.
 function remCola(R,fn){R.cola=(R.cola||Promise.resolve()).then(()=>MJ.cbRem===R?fn():0).catch(e=>console.error(e))}
@@ -2574,7 +2652,7 @@ function cbTick(){if(!E||!E.multi)return;const C=CB,ahora=Date.now();
   cbEntran(C);
   if(!C.fin)for(const m of E.multi.miembros){const j=m.jid,O=C.multi.ofertas;if(j===E.multi.jid||C.alis.some(a=>a.jid===j)||C.pendHum.some(p=>p.jid===j))continue;
    if(!cbEnMapa(j)){delete O[j];continue}if(C.alis.length+C.pendHum.length>=3||O[j]==="no"||ahora-(O[j]||0)<3000)continue;O[j]=ahora;mjEnviar("cb_oferta",{a:j,id:C.multi.id,mapa:C.multi.mapa,esp:C.ent.esp})}} // se repite hasta que conteste: puede estar cargando o en otra cosa
- if(opc.autoUnir&&mjActivo()&&!CB&&!MJ.cbRem&&!MJ.cbHost&&!bloqueo&&!TITULO&&!PAUSA_RED&&!cbTrans()){const p=cbPeleas().find(p=>cbCabe(p)&&p.id!==MJ.noAuto);if(p)cbUnirse(p)}
+ if(opc.autoUnir&&mjActivo()&&!CB&&!MJ.cbRem&&!MJ.cbHost&&!bloqueo&&!TITULO&&!PAUSA_RED&&!cbTrans()){const p=cbPeleas().find(p=>cbCabe(p)&&p.id!==MJ.noAuto&&!(ESPECIES[p.esp]||{}).jefe);if(p)cbUnirse(p)}
  cbBarra();
  for(const j in MJ.fines){const f=MJ.fines[j],r=MJ.rem[j];if(r&&mjViva(j)&&String(r.cb).startsWith(f.id+":")&&ahora-(f.t||0)>3000){if(f.t)mjEnviar("cb_fin",f);f.t=ahora}} // se le perdió el final
  const R=MJ.cbRem;if(R){if(!R.panel&&(ahora-R.t>(R.ok?90000:8000)||!mjViva(R.host,10000)))cbRemCerrar("No se pudo entrar al combate.");

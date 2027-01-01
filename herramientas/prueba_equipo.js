@@ -34,6 +34,6 @@ const leer=async(clase,tipo)=>{await p.evaluate(([clase,tipo])=>{document.queryS
 {const t=await leer("guerrero","daga");ok(/Maestría: haces el 90 % de daño/.test(t)&&/hasta el 110 %/.test(t),'inventario del guerrero con daga: explica la maestría')}
 {const t=await leer("monje","redondo");ok(/ni escudos/.test(t)&&!await p.$('#accion'),'inventario del monje con escudo: no se puede equipar')}
 await p.evaluate(()=>{_dbg.E.pj.inventario=[];_dbg.abrirPanel("personaje")});ok(/Maestría con el arma/.test(await p.textContent('#contenido')),'la ficha muestra la maestría');
-await p.evaluate(()=>_dbg.abrirTienda("almacen"));ok(/Túnica[^]*Magia/.test(await p.textContent('#modal')),'la tienda muestra la ventaja de la túnica');if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/tienda.png'});
+await p.evaluate(()=>_dbg.abrirTienda("almacen"));await p.evaluate(()=>document.querySelector('[data-cat="comprar|Armaduras y escudos"]').click());ok(/Túnica[^]*Magia/.test(await p.textContent('#modal')),'la tienda muestra la ventaja de la túnica');if(process.env.FOTO)await p.screenshot({path:process.env.FOTO+'/tienda.png'});
 console.log(A.join('\n'));errs.forEach(e=>console.log('FALLA error de página: '+e));
 await b.close();srv.close();if(errs.length||A.some(x=>x.startsWith('FALLA')))process.exitCode=1})();

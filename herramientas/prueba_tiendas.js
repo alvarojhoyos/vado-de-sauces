@@ -15,14 +15,15 @@ const out=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+
  c=caja(cj,"almacen",30);ok(c.c===1000,"y se queda en su capital");
  ok(caja(cj,"herreria",30).c===1000&&caja(cj,"horno",30).c===1000,"cada tienda tiene su caja");
  // tienda de verdad
+ const _ver=(col,sel)=>{if(document.querySelector(sel))return document.querySelector(sel);for(const c of [...document.querySelectorAll(`[data-cat^="${col}|"]`)].map(b=>b.dataset.cat)){document.querySelector(`[data-cat="${c}"]`).click();if(document.querySelector(sel))break}return document.querySelector(sel)};
  const pj0=crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{},personalidad:"",rasgos:[]});
  empezarPartida(pj0);const D=window._dbg,E=D.E,pj=E.pj,abrirTienda=D.abrirTienda,cerrarModal=D.cerrarModal;
  pj.inventario=[];aBolsa(pj,material("lobo",0,1000));const u=precioVentaPJ(pj,pj.inventario[0]);
  abrirTienda("almacen");const vt=document.querySelector("[data-vt]");if(!vt)return [document.getElementById("modal").innerHTML.slice(0,600)];vt.click();
  const quedan=(pj.inventario[0]||{n:0}).n,vendidas=1000-quedan;
  ok(vendidas===Math.floor(1000/u)&&E.cajas.almacen.c===1000-vendidas*u,`"Todo" vende solo lo que paga la caja (${vendidas} de 1000 a ${u} c)`);
- const antes=pj.cobre;document.querySelector("[data-v]").click();ok(pj.cobre===antes||E.cajas.almacen.c>=u,"con la caja vacía no paga");
- pj.cobre=1000;const cc=E.cajas.almacen.c;document.querySelector("[data-c]").click();ok(E.cajas.almacen.c>cc&&pj.cobre<1000,"comprar llena la caja");
+ const antes=pj.cobre;_ver("vender","[data-v]").click();ok(pj.cobre===antes||E.cajas.almacen.c>=u,"con la caja vacía no paga");
+ pj.cobre=1000;const cc=E.cajas.almacen.c;_ver("comprar","[data-c]").click();ok(E.cajas.almacen.c>cc&&pj.cobre<1000,"comprar llena la caja");
  cerrarModal();
  // guardado: la caja va en la partida y una partida vieja sin cajas empieza llena
  const g=JSON.parse(localStorage.getItem("vado_partida_v1")||localStorage.getItem("vado_p_"+E.id)||"{}");ok(g.cajas&&g.cajas.almacen&&g.cajas.almacen.c===E.cajas.almacen.c,"la caja se guarda con la partida");

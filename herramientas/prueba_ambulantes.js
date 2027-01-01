@@ -24,7 +24,7 @@ let r=await p.evaluate(()=>{const D=_dbg,E=D.E,o={};let d=fecha(E.min).diaAbs;E.
  abre();o.saludo=document.getElementById("hist").textContent;o.botones=[...document.querySelectorAll("#serv button,#opc button")].map(b=>b.textContent);
  [...document.querySelectorAll("#opc button")].find(b=>/mañana/.test(b.textContent)).click();o.manana=document.getElementById("hist").textContent;
  E.pj.cobre=10000;[...document.querySelectorAll("#serv button")].find(b=>b.textContent==="Comerciar").click();
- const antes=E.pj.cobre,caja0=E.cajas.baldomero.c;document.querySelector('[data-c="0"]').click();o.precio=antes-E.pj.cobre;o.caja=E.cajas.baldomero.c-caja0;
+ const antes=E.pj.cobre,caja0=E.cajas.baldomero.c;(()=>{const _ver=(col,sel)=>{if(document.querySelector(sel))return document.querySelector(sel);for(const c of [...document.querySelectorAll(`[data-cat^="${col}|"]`)].map(b=>b.dataset.cat)){document.querySelector(`[data-cat="${c}"]`).click();if(document.querySelector(sel))break}return document.querySelector(sel)};return _ver("comprar",'[data-c="0"]')})().click();o.precio=antes-E.pj.cobre;o.caja=E.cajas.baldomero.c-caja0;
  o.esperado=Math.round(precioCompra(E.pj,consumible("pocion_menor"))*factorEconomia(E.mapa)*1.2);
  abre();o.segundo=document.getElementById("hist").textContent;document.getElementById("cerrar").click();return o});
 ok(r.botones.includes("Comerciar")&&!r.botones.some(t=>/acompañ/.test(t)),"charla: "+r.botones.join(" | "));
