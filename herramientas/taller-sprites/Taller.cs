@@ -8,6 +8,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Dic = System.Collections.Generic.Dictionary<string, object>;
@@ -99,7 +100,7 @@ partial class Taller {
     public static string Doble(string a) { return a.Substring(0, a.Length - 4) + "_hd.png"; }
     public void Recortar(Tarea t) {
         string ne = null; if ((string)t.R["m"] == "expresiones") { var de = Por.Values.First(x => x.Arch.Contains("arte/retratos/" + t.Adj[0])); ne = Final(de, de.Arch[0]); if (!File.Exists(ne)) ne = null; }
-        var av = new List<string>(); List<Img> s; var finos = t.Arch.All(a => a.StartsWith("arte/monstruos/")) ? new List<Img>() : null; // las criaturas salen también al doble
+        var av = new List<string>(); List<Img> s; var finos = t.Arch.All(a => Regex.IsMatch(a, "^arte/(monstruos|npcs|retratos|objetos)/")) ? new List<Img>() : null; // estos salen también al doble
         try { s = Recorte.Hacer(Img.Abrir(Original(t)), t.R, t.Tam, ne, av, finos); } catch (Exception e) { s = new List<Img>(); av.Add(e.Message); }
         if (ne != null && s.Count > 0) { var n0 = Img.Abrir(ne); if (s.Average(z => Recorte.OtrosColores(n0, z)) > 0.2 && s.Average(z => Recorte.Silueta(n0, z)) < 0.91) av.Add("no parece la misma persona que en el retrato neutral"); }
         foreach (var a in t.Arch.Concat(t.Arch.Select(Doble))) if (File.Exists(Final(t, a))) File.Delete(Final(t, a));

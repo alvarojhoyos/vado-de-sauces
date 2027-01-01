@@ -4,7 +4,7 @@ Volver a ejecutarlo cada vez que se añade o cambia un PNG. Si se olvida, el jue
 Las hojas "tarde" (retratos, monstruos, fondos de combate) se descargan después de abrir el juego: solo se usan en charla y combate.
 También escribe arte/hojas/archivos_web.txt: los únicos archivos que hay que subir a la web/artefacto (código + hojas).
 Los PNG sueltos NO se suben (ya van dentro de las hojas): así el artefacto queda muy lejos de su tope de 512 archivos."""
-import json, re
+import hashlib, json, re
 from pathlib import Path
 from PIL import Image
 
@@ -84,17 +84,27 @@ def cuerpos():
     return dentro, nombres
 
 
-def pasados(finos):
-    """Dibujos finos que ya no son el del PNG normal (se cambió uno y no el otro): el juego enseñaría el viejo."""
-    mal = []
+def retirar_viejos(finos):
+    """Quita (archivo y línea de lista.js) los dibujos finos cuyo PNG normal ya es otro: si no, el juego enseñaría el viejo.
+    Con la huella que pone dibujo_fino.py se sabe seguro; sin ella (llegó en una hoja del Taller), por el parecido."""
+    viejos = []
     for r in finos:
-        n = Image.open(ARTE / r.replace("_hd.png", ".png")).convert("RGBA"); f = Image.open(ARTE / r).convert("RGBA").resize(n.size, Image.BOX)
-        u = y = dif = 0
+        n = Image.open(ARTE / r.replace("_hd.png", ".png")).convert("RGBA"); im = Image.open(ARTE / r); marca = im.info.get("normal")
+        if marca:
+            if marca != hashlib.md5(n.tobytes()).hexdigest(): viejos.append(r)
+            continue
+        f = im.convert("RGBA").resize(n.size, Image.BOX); u = y = dif = 0
         for p, q in zip(n.getdata(), f.getdata()):
             a, b = p[3] > 127, q[3] > 127; u += a or b
             if a and b: y += 1; dif += sum(abs(p[i] - q[i]) for i in range(3)) / 3
-        if y < u * 0.8 or dif > y * 40: mal.append(r)
-    return mal
+        if y < u * 0.8 or dif > y * 40: viejos.append(r)
+    if viejos:
+        t = (ARTE / "lista.js").read_text(encoding="utf-8")
+        for r in viejos:
+            (ARTE / r).unlink(); t = re.sub(r'[ \t]*"' + re.escape(r) + r'",?\n?', "", t)
+        (ARTE / "lista.js").write_text(t, encoding="utf-8")
+        print("AVISO: cambió su PNG normal, se retira el dibujo fino (rehazlo con dibujo_fino.py):", viejos)
+    return viejos
 
 
 def main():
@@ -102,8 +112,8 @@ def main():
     rescatar(lista)
     faltan = [r for r in lista if not (ARTE / r).exists()]
     lista = [r for r in lista if (ARTE / r).exists()]
-    if mal := pasados(r for r in lista if es_fino(r)):
-        raise SystemExit(f"Estos dibujos finos ya no se parecen a su PNG normal: rehazlos con dibujo_fino.py o bórralos (también de lista.js): {mal}")
+    viejos = retirar_viejos([r for r in lista if es_fino(r)])
+    lista = [r for r in lista if r not in viejos]
     HOJAS.mkdir(exist_ok=True)
     for viejo in HOJAS.glob("*.png"):
         viejo.unlink()

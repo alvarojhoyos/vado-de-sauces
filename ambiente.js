@@ -22,7 +22,7 @@ const VAPOR={columna_vapor:[[0,0,64,58,27]]};
 const VIENTO={arbol:[2,.6],pino:[2,.7],roble:[2,.6],palmera:[2,.65],sauce:[3,.7],arbusto:[1,.6],juncos:[2,.75]};
 const FUEGO={fogata:[32,30],antorcha:[14,12]};
 
-const dib=(c,img,x,y)=>c.drawImage(img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
+const dib=(c,img,x,y)=>pintaFino(c,img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
 const lienzoDe=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
 // separa el humo pintado: devuelve la casa sin él y cada columna en su propio lienzo
 function separar(img,zonas){
@@ -58,11 +58,12 @@ function columna(ctx,h,px,py,t){
  ctx.globalAlpha=1}
 
 function viento(ctx,img,px,py,o,t,[amp,parte]){
- const W=img.width,H=img.height,lim=Math.round(H*parte),PASO=4,
+ const W=img.width,H=img.height,lim=Math.round(H*parte),PASO=4,g=cabeFino(ctx,img,W/2)?img.hd:img,k=g.width/W,liso=ctx.imageSmoothingEnabled, // con el dibujo fino, las mismas tiras con más píxeles
   fase=o.x*.7+o.y*.45,racha=.75+.25*Math.sin(t*.37+o.x*.11);
+ if(k>1)ctx.imageSmoothingEnabled=true;
  for(let f=0;f<lim;f+=PASO){const h=Math.min(PASO,lim-f),d=Math.round(Math.sin(t*1.5+fase+f*.025)*amp*racha*(1-f/lim));
-  ctx.drawImage(img,0,f,W,h,px+d/2,py+f/2,W/2,h/2)}
- ctx.drawImage(img,0,lim,W,H-lim,px,py+lim/2,W/2,(H-lim)/2)}
+  ctx.drawImage(g,0,f*k,W*k,h*k,px+d/2,py+f/2,W/2,h/2)}
+ ctx.drawImage(g,0,lim*k,W*k,(H-lim)*k,px,py+lim/2,W/2,(H-lim)/2);ctx.imageSmoothingEnabled=liso}
 
 function chispas(ctx,x,y,t,s){
  ctx.save();ctx.globalCompositeOperation="lighter";

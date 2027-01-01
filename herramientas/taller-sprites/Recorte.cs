@@ -192,6 +192,10 @@ class Recorte {
         }
         return r;
     }
+    /// Apunta la figura «i» al doble, justo donde quedó en su lienzo la normal (dx, dy; «f»: si la normal ya va con cada píxel repetido).
+    void Doble(RectangleF c, int w, int h, HashSet<int> solo, double parte, int i, int dx, int dy, int f = 1) {
+        if (finos != null) finos.Add(SinMotas(Fino(c, w * 2 * f, h * 2 * f, solo), parte).En(tam[i][0] * 2, tam[i][1] * 2, dx * 2, dy * 2));
+    }
     static Img Borde(Img s) {
         var q = (int[])s.P.Clone();
         for (int y = 0; y < s.H; y++) for (int x = 0; x < s.W; x++) {
@@ -285,6 +289,7 @@ class Recorte {
             float k = Math.Min(o.W, o.H) / 1024f, L = 960 * k;
             var z = SinMotas(Borde(Reducir(new RectangleF((o.W - L) / 2, (o.H - L) / 2, L, L), 96, 96, null)), 1); var c = z.Caja();
             if (c.IsEmpty) throw new Exception("la imagen está vacía");
+            Doble(new RectangleF((o.W - L) / 2, (o.H - L) / 2, L, L), 96, 96, null, 1, 0, 0, 96 - c.Bottom);
             if (c.Bottom < 96) z = z.En(96, 96, 0, 96 - c.Bottom);
             if (c.Height < 70) Avisos.Add("el busto no tiene el tamaño pedido");
             s.Add(z); return s;
@@ -303,7 +308,7 @@ class Recorte {
             int w = N("w"), h = N("h"); var c = l[0].C; double d = (double)c.Width / c.Height / ((double)w / h);
             if (d < 0.85 || d > 1.18) Avisos.Add("el edificio tiene otra proporción y se estiró");
             var z = SinMotas(Borde(Reducir(c, w, h, l[0].Et)), 0.02); if (Huecos(z) > 2) Avisos.Add("hay huecos transparentes dentro del edificio");
-            s.Add(z.Doble().En(tam[0][0], tam[0][1], 0, 0));
+            s.Add(z.Doble().En(tam[0][0], tam[0][1], 0, 0)); Doble(c, w, h, l[0].Et, 0.02, 0, 0, 0, 2);
         } else if (m == "piezas") {
             var med = ((System.Collections.IEnumerable)r["medidas"]).Cast<object>().Select(x => ((System.Collections.IEnumerable)x).Cast<object>().Select(Convert.ToInt32).ToArray()).ToList();
             for (int i = 0; i < l.Count; i++) {
@@ -312,13 +317,13 @@ class Recorte {
                 // si se parece a la medida pedida se ajusta exacta; si no, se conserva su forma
                 if (d < 0.87) w = Math.Max(1, (int)Math.Round((double)h * c.Width / c.Height)); else if (d > 1.15) h = Math.Max(1, (int)Math.Round((double)w * c.Height / c.Width));
                 var z = SinMotas(Borde(Reducir(c, w, h, l[i].Et)), 0.004); int f = tam[i][0] / med[i][0]; if (f == 2) z = z.Doble();
-                var b = z.Caja(); s.Add(z.En(tam[i][0], tam[i][1], (tam[i][0] - z.W) / 2, tam[i][1] - b.Bottom));
+                var b = z.Caja(); s.Add(z.En(tam[i][0], tam[i][1], (tam[i][0] - z.W) / 2, tam[i][1] - b.Bottom)); Doble(c, w, h, l[i].Et, 0.004, i, (tam[i][0] - z.W) / 2, tam[i][1] - b.Bottom, f == 2 ? 2 : 1);
             }
         } else if (m == "centradas") {
             for (int i = 0; i < l.Count; i++) {
                 var c = l[i].C; double k = Math.Max((double)c.Width / (r.ContainsKey("anchos") ? Convert.ToInt32(((System.Collections.IEnumerable)r["anchos"]).Cast<object>().ElementAt(i)) : N("w")), (double)c.Height / N("h"));
                 int w = Math.Max(1, (int)Math.Round(c.Width / k)), h = Math.Max(1, (int)Math.Round(c.Height / k));
-                s.Add(SinMotas(Borde(Reducir(c, w, h, l[i].Et)), 0.02).En(tam[i][0], tam[i][1], (tam[i][0] - w) / 2, (tam[i][1] - h) / 2));
+                s.Add(SinMotas(Borde(Reducir(c, w, h, l[i].Et)), 0.02).En(tam[i][0], tam[i][1], (tam[i][0] - w) / 2, (tam[i][1] - h) / 2)); Doble(c, w, h, l[i].Et, 0.02, i, (tam[i][0] - w) / 2, (tam[i][1] - h) / 2);
             }
         } else if (m == "figuras") {
             // una sola escala para todas: la que da a la primera figura la medida pedida
@@ -330,7 +335,7 @@ class Recorte {
                 if (!r.ContainsKey("w") && Math.Abs(h - N("h")) > 3) Avisos.Add("la figura " + (i + 1) + " mide " + h + " de alto y se pidieron " + N("h"));
                 var z = SinMotas(Borde(Reducir(c, w, h, l[i].Et)), 0.02); int cx = (bool)r["cabeza"] ? CentroArriba(z, 15) : w / 2;
                 int dx = N("cx") - cx, dy = N("by") + 1 - z.Caja().Bottom; s.Add(Lienzo(z, i, dx, dy));
-                if (finos != null) finos.Add(SinMotas(Fino(c, w * 2, h * 2, l[i].Et), 0.02).En(tam[i][0] * 2, tam[i][1] * 2, dx * 2, dy * 2));
+                Doble(c, w, h, l[i].Et, 0.02, i, dx, dy);
             }
         } else if (m == "expresiones") {
             if (neutral == null) throw new Exception("falta el retrato neutral");
@@ -339,7 +344,7 @@ class Recorte {
                 var c = l[i].C; int h = cn.Height, w = Math.Max(1, (int)Math.Round((double)c.Width * h / c.Height));
                 if (Math.Abs((double)w / cn.Width - 1) > 0.12) Avisos.Add("la expresión " + (i + 1) + " no encuadra igual que el neutral");
                 var z = SinMotas(Borde(Reducir(c, w, h, l[i].Et)), 1);
-                s.Add(z.En(96, 96, cab - CentroArriba(z, 30), cn.Top));
+                int dx = cab - CentroArriba(z, 30); s.Add(z.En(96, 96, dx, cn.Top)); Doble(c, w, h, l[i].Et, 1, i, dx, cn.Top);
             }
         } else throw new Exception("receta desconocida: " + m);
         return s;

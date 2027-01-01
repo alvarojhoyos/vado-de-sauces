@@ -24,7 +24,7 @@ let PROBADOR=null; // Admin abierto (admin.js): no se guarda nada y el mundo y e
 let TITULO=false; // pantalla de título abierta: el juego queda en pausa detrás
 // Arte al doble: lo dibujado a 64 px (esc 2) va tal cual; lo viejo de 32 px se amplía x2.
 const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
-const dib=(c,img,x,y)=>c.drawImage(img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
+const dib=(c,img,x,y)=>pintaFino(c,img,x,y,img.width/2,img.height/2); // imagen al doble en coordenadas del mundo
 
 // ---------- preparar mapas (fondo pintado una vez, 3 cuadros de agua) ----------
 const CACHE={};
@@ -35,7 +35,8 @@ function objArte(o){
  let a;
  if(o.tipo==="casa")a=casa(o.w,o.h,o.estilo);else if(o.tipo==="arbol")a=arbol(o.v||0);else if(o.tipo==="pino")a=pino();else if(o.tipo==="sauce")a=sauce();
  else if(o.tipo==="flores_obj")a=PROP.flores();else if(o.tipo==="tablon_int")a=PROP.tablon();else if(o.tipo==="mostrador")a=PROP.mostrador(o.w||3);else a=PROP[tp]();
- return CACHE[k]={img:lienzo(a.px),ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego,png:a.png}}
+ const img=lienzo(a.px),de=a.px.png;if(de&&de.width===img.width)finoDe(img,()=>de.hd);
+ return CACHE[k]={img,ox:a.ox,oy:a.oy,plano:a.plano,luz:a.luz,fuego:a.fuego,png:a.png}}
 function solidosDe(o){
  if(o.tipo==="sauce")return huellaSauce(o);
  if(o.solido)return o.solido;{const h=huellaObj(o,objArte);if(h)return h} // por dónde se pisa = lo que se ve
@@ -87,11 +88,9 @@ function pintarMapa(id,m){
 
 // ---------- entidades ----------
 let mapa,cam={x:0,y:0},ents=[],jugador,ruta=[],teclas={},bloqueo=null,ultimoT=0,reloj=0,frAgua=0;
-const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n){const im=izq?espejo(n,ARTE[n]):ARTE[n],g=n+"_hd";if(ARTE[g]&&!im.hd)im.hd=izq?espejo(g,ARTE[g]):ARTE[g];return im}const c=(ESPECIES[esp]||{}).como;if(c)return sprMonstruo(c,f,izq); // sin dibujo propio todavía: usa el de otra especie
+const SPR={};window.sprMon=(e,f,i)=>sprMonstruo(e,f,i);function sprMonstruo(esp,f,izq){const n=typeof ARTE!=="undefined"&&[`${esp}_lado_${f}`,`${esp}_frente_${f}`].find(n=>ARTE[n]);if(n){return izq?espejo(n,ARTE[n]):ARTE[n]}const c=(ESPECIES[esp]||{}).como;if(c)return sprMonstruo(c,f,izq); // sin dibujo propio todavía: usa el de otra especie
  return SPR._vacio=SPR._vacio||document.createElement("canvas")} // su PNG aún está bajando: se ve en cuanto llega
 // Animación en su sitio (jefes quietos): si hay <esp>_quieto_0, _1, ... en el arte, los pasa en bucle a 6 cuadros por segundo.
-// Dibujo fino (<nombre>_hd.png): el mismo dibujo con el doble o el triple de píxeles. Las medidas del juego siguen saliendo del normal; solo cambia lo que se pinta.
-function pintaFino(x,im,...m){if(!im.hd)return x.drawImage(im,...m);const s=x.imageSmoothingEnabled;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(im.hd,...m);x.imageSmoothingEnabled=s}
 function sprQuieto(e){if(typeof ARTE==="undefined"||!ARTE[e.esp+"_quieto_0"])return null;let n=0;while(ARTE[`${e.esp}_quieto_${n}`])n++; // se cuenta cada vez: los cuadros pueden llegar sueltos
  const k=`${e.esp}_quieto_${Math.floor((e.q||0)*6)%n}`;return e.izq?espejo(k,ARTE[k]):ARTE[k]}
 const acompana=id=>!!(enGrupo(id)||(E.escolta&&E.escolta.id===id)); // va contigo: compañero (T08) o persona escoltada (T31)
@@ -990,7 +989,7 @@ function escenaCharla(N){const f=$("chCv").getContext("2d"),cvR=$("chRet"),x=cvR
    else if(mov==="asiente")dy+=Math.abs(Math.sin(tg*8))*4*q;else if(mov==="niega")dx+=Math.sin(tg*14)*4*q}
   if(mov==="baja")dy+=3;if(mov==="ladea")ang=-.06;
   const ret=retratoExt(N.a.arte||yo.id,G.g);cvR.hidden=!ret;if(!ret)return;
-  x.clearRect(0,0,224,224);x.imageSmoothingEnabled=false;x.save();x.translate(112+dx,112+dy);x.rotate(ang);x.fillStyle="#2a1d12";x.fillRect(-100,-100,200,200);x.drawImage(ret,-96,-96,192,192);x.restore()}
+  x.clearRect(0,0,224,224);x.imageSmoothingEnabled=false;x.save();x.translate(112+dx,112+dy);x.rotate(ang);x.fillStyle="#2a1d12";x.fillRect(-100,-100,200,200);pintaFino(x,ret,-96,-96,192,192);x.restore()}
  requestAnimationFrame(cuadro)}
 // Solo se ve el último mensaje: lo que dijiste, lo que dice el NPC y lo que hace. Las notas del juego salen como avisos.
 function partirNarr(t){const p=String(t||"").split("—");if(p.length<2)return["",t.trim()];
