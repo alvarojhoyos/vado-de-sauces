@@ -65,7 +65,7 @@ MAPAS.ph_plaza=(()=>{const m=mapaVacio(40,30);m.nombre="Prado Hondo";m.zona="ph_
 
 // ---------- interiores ----------
 const dentro=(id,como,nombre,suelo,pared,cosas,npcs)=>{const m=interior(id,nombre,suelo,pared,cosas,npcs);m.fuera="ph_plaza";m.como=como;MAPAS[id]=m};
-dentro("ph_gremio","gremio","Casa del Gremio","madera","piedra",[["mostrador",1,3,{w:4}],["libreria",9,1],["tablon_int",6,1,{texto:"Tablón de misiones"}],["mesa",8,5],["armero",10,7],["ventana_int",3,1],["alfombra",5,5,{w:2,h:3}]],[{id:"beltran",x:2,y:2,dir:"abajo"},{id:"aldara",x:9,y:4,dir:"izq"}]);
+dentro("ph_gremio","gremio","Casa del Gremio","madera","piedra",[["mostrador",1,3,{w:4}],["libreria",9,1],["tablon_int",6,1,{texto:"Tablón de misiones"}],["mesa",8,5],["armero",9,7],["ventana_int",3,1],["alfombra",5,5,{w:2,h:3}]],[{id:"beltran",x:2,y:2,dir:"abajo"},{id:"aldara",x:9,y:4,dir:"izq"}]);
 dentro("ph_taberna","taberna","La Espuela","madera","yeso",[["mostrador",1,3,{w:4}],["chimenea",9,1],["mesa",3,6],["mesa",7,5],["taburete",2,6],["taburete",5,6],["taburete",6,5],["taburete",9,5],["sacos",0,2],["barril",5,2],["ventana_int",7,1]],[{id:"tilda",x:2,y:2,dir:"abajo"}]);
 dentro("ph_posada","posada","El Relevo","madera","yeso",[["mostrador",1,3,{w:3}],["cama",8,3],["cama",10,3],["telar",5,2],["alfombra",5,4,{w:2,h:4}],["ventana_int",9,1],["heno",0,6]],[{id:"rosalba",x:2,y:2,dir:"abajo"}]);
 dentro("ph_herreria","herreria","Herrería Clavijo","piedra_int","piedra",[["forja",8,2],["yunque",7,5],["armero",1,2],["heno",0,6],["cajas",3,6],["barril",11,7]],[{id:"gaspar",x:6,y:5,dir:"der"}]);

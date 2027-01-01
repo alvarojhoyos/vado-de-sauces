@@ -62,7 +62,7 @@ MAPAS.ps_plaza=(()=>{const m=mapaVacio(40,30,"roca");m.nombre="Peña del Sauce";
 
 // ---------- interiores ----------
 const dentro=UTIL_MAPA.dentro("ps_plaza");
-dentro("ps_gremio","gremio","Casa del Gremio","piedra_int","piedra",[["mostrador",1,3,{w:4}],["libreria",9,1],["tablon_int",6,1,{texto:"Tablón de misiones"}],["mesa",8,5],["armero",10,7],["cajas",0,6],["ventana_int",3,1],["alfombra",5,5,{w:2,h:3}]],[{id:"fermin",x:2,y:2,dir:"abajo"},{id:"dorna",x:9,y:4,dir:"izq"}]);
+dentro("ps_gremio","gremio","Casa del Gremio","piedra_int","piedra",[["mostrador",1,3,{w:4}],["libreria",9,1],["tablon_int",6,1,{texto:"Tablón de misiones"}],["mesa",8,5],["armero",9,7],["cajas",0,6],["ventana_int",3,1],["alfombra",5,5,{w:2,h:3}]],[{id:"fermin",x:2,y:2,dir:"abajo"},{id:"dorna",x:9,y:4,dir:"izq"}]);
 dentro("ps_taberna","taberna","La Cabra Coja","madera","piedra",[["mostrador",1,3,{w:4}],["chimenea",9,1],["mesa",3,6],["mesa",7,5],["taburete",2,6],["taburete",5,6],["taburete",6,5],["taburete",9,5],["estante",6,1],["barril",0,2],["barril",5,2]],[{id:"tome",x:2,y:2,dir:"abajo"}]);
 dentro("ps_posada","posada","El Descansillo","madera","piedra",[["mostrador",1,3,{w:3}],["cama",8,3],["cama",10,3],["estante",5,1],["alfombra",5,4,{w:2,h:4}],["ventana_int",9,1],["mesa",1,6]],[{id:"runa",x:2,y:2,dir:"abajo"}]);
 dentro("ps_herreria","herreria","Forja Zuncho","piedra_int","piedra",[["forja",8,2],["yunque",7,5],["armero",1,2],["barril",0,6],["cajas",3,6],["barril",11,7],["zuncho",4,3,{solido:[[4,3]],texto:"Medio zuncho, sin cerrar. Alguien lo ha golpeado, lo ha mirado y lo ha vuelto a golpear."}]],[{id:"borin",x:6,y:5,dir:"der"}]);
