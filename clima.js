@@ -81,7 +81,7 @@ if(typeof window!=="undefined"){
    if(p<.15){punto(x,`rgba(255,150,50,${p*5})`,a-1,b,3,2);return}
    punto(x,`rgba(255,${120+Math.round(100*(1-p))},60,${(1-p)*.95})`,Math.round(a+Math.sin(t*2+r*30)*6*p),Math.round(b-p*55),p<.5?2:1,p<.5?2:1)});
  // Lo que toca el suelo: se pinta sobre el terreno y debajo de casas, árboles y gente.
- window.climaSuelo=(x,m,clima,W,H,cam,t)=>{if(!clima||clima==="despejado")return;if(quieto.matches)t=0;x.save();
+ window.climaSuelo=(x,m,clima,W,H,cam,t)=>{if(!clima||clima==="despejado")return;x.save();
   if(clima==="lluvia")lluvia(m,x,W,H,cam,t,1);
   else if(clima==="tormenta"){tenir(x,W,H,"rgba(14,20,44,.11)");lluvia(m,x,W,H,cam,t,2)}
   else if(clima==="nieve")posado(m,x,W,H,cam,t,"nieve",1,3.2);
@@ -91,7 +91,7 @@ if(typeof window!=="undefined"){
    manchas(m,W,H,cam,.2,61,(a,b,r)=>{punto(x,"rgba(236,205,140,.55)",a-6,b,9+Math.round(r*8),1);punto(x,"rgba(150,112,58,.4)",a-3,b+2,7+Math.round(r*6),1)})}
   x.restore()};
  // Lo que va por el aire: se pinta encima de todo, pero cada cosa sigue atada a su punto del mapa.
- window.climaAire=(x,m,clima,W,H,cam,t)=>{if(!clima||clima==="despejado")return;const q=quieto.matches;if(q)t=0;x.save();
+ window.climaAire=(x,m,clima,W,H,cam,t)=>{if(!clima||clima==="despejado")return;const q=quieto.matches;x.save();
   if(clima==="lluvia")lluviaAire(m,x,W,H,cam,t,1);
   else if(clima==="tormenta")lluviaAire(m,x,W,H,cam,t,2);
   else if(clima==="nieve")posadoAire(m,x,W,H,cam,t,"nieve",1,3.2,0);
@@ -101,7 +101,7 @@ if(typeof window!=="undefined"){
   else if(clima==="viento")rachas(m,x,W,H,cam,t,"rgba(232,242,248,.4)",1,1.4,160,34,"225,232,236");
   else if(clima==="niebla")niebla(m,x,W,H,cam,t);
   else if(clima==="ascuas")ascuas(m,x,W,H,cam,t);
-  // El relámpago es luz: ese sí alumbra la pantalla entera un instante.
+  // El relámpago es luz: ese sí alumbra la pantalla entera un instante. Es lo único que se quita con las animaciones de Windows desactivadas.
   if((clima==="trueno"||clima==="tormenta")&&!q){const c=t%9,luz=c<.12?.15:c>.22&&c<.3?.08:0;if(luz){x.fillStyle=`rgba(225,235,255,${luz})`;x.fillRect(0,0,W,H)}}
   x.restore()}}
 if(typeof module!=="undefined")module.exports=Clima;
