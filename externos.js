@@ -4,9 +4,12 @@ const ARTE={};
 const arteDe=k=>ARTE[k+"_"+ALDEA.id]||ARTE[k];
 // Mapas con el terreno pintado entero (arte/mapas/<id>.jpg, a 64 px por casilla). Sin archivo, el mapa se dibuja por código.
 const PINTURAS={},MAPAS_PINTADOS=["banos_1","banos_2","barranco_1","barranco_2","bosque_1","bosque_3","cantera_1","caravanas_1","caravanas_2","carrizo_1","dehesa_1","dehesa_2","dunas_1","dunas_2","escarcha_1","escarcha_2","faldas_1","faldas_2","laderas_1","laderas_2","laderas_3","lago_1","lago_2","llanos_1","llanos_2","llanos_3","marena_1","marena_2","palmeral_1","palmeral_2","pinar_1","pinar_2","salinas_1","salinas_2","terrazas_2","trampas_1","trampas_2","tumulos_1","tumulos_2","vidrio_1","vidrio_2"];
-// Cada pintura pesa ~1 MB: se pide al preparar su mapa, no al abrir el juego. Mientras llega se ve el dibujo por código.
-const PEDIDAS=new Set();
-window.pedirPintura=(id,lista)=>{if(!MAPAS_PINTADOS.includes(id)||PEDIDAS.has(id))return;PEDIDAS.add(id);const i=new Image();i.onload=()=>{PINTURAS[id]=i;if(MAPAS[id])MAPAS[id].listo=0;lista()};i.onerror=()=>PEDIDAS.delete(id);i.src="arte/mapas/"+id+".jpg"};
+// Cada pintura pesa ~1 MB: se pide al preparar su mapa o el de al lado, no al abrir el juego. Mientras llega, juego.js tapa el lugar con la pantalla de carga.
+// Devuelve una promesa que se cumple al llegar (o fallar), o nada si no hay que esperar.
+const PEDIDAS=new Map();
+window.pedirPintura=(id,lista)=>{if(!MAPAS_PINTADOS.includes(id)||PINTURAS[id])return null;let p=PEDIDAS.get(id);
+ if(!p){p=new Promise(ok=>{const i=new Image();i.onload=()=>{PINTURAS[id]=i;if(MAPAS[id])MAPAS[id].listo=0;ok()};i.onerror=()=>{PEDIDAS.delete(id);ok()};i.src="arte/mapas/"+id+".jpg"});PEDIDAS.set(id,p)}
+ return lista?p.then(lista):p};
 // Los PNG llegan juntos en pocas hojas (arte/hojas/, hechas con herramientas/hacer_atlas.py); cada dibujo se recorta a su lienzo.
 // Un PNG de la lista que no esté en ninguna hoja (arte nuevo sin rehacer las hojas) se carga suelto, como antes.
 const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>{hecho(i);ok()};i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
@@ -27,7 +30,10 @@ const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_ultima=new Map(_hoja
 const _sueltos=(typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).filter(r=>!_enHoja.has(r)).map(_suelto);
 // ARTE_PRONTO: lo que se ve en el mapa (máx. 20 s). Retratos, monstruos y fondos de combate (hojas "tarde") bajan luego, mientras se juega.
 window.ARTE_PRONTO=Promise.race([Promise.all([..._hojas.filter(h=>!h.tarde).map(_hoja),..._sueltos]),new Promise(ok=>setTimeout(ok,20000))]);
-window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.tarde).map(_hoja)));
+// Las hojas con criaturas se ven en el mapa: juego.js las espera al entrar en un lugar donde haya (ARTE_BICHOS).
+const _conBichos=h=>Object.keys(h.p).some(r=>r.startsWith("monstruos/"));
+window.ARTE_BICHOS=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.tarde&&_conBichos(h)).map(_hoja))).then(()=>{window.BICHOS_LISTOS=true});
+window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all([window.ARTE_BICHOS,..._hojas.filter(h=>h.tarde&&!_conBichos(h)).map(_hoja)]));
 const _espejos={};
 function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c})())}
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.

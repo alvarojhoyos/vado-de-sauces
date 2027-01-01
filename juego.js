@@ -132,7 +132,7 @@ function entradaCualquiera(){const l=[];for(const s of mapa.salidas||[])for(let 
  for(const p of mapa.puertas)if(libre(p.x,p.y+1))l.push([p.x,p.y+1]);
  return l.filter(([x,y])=>Math.abs(x-jugador.x)+Math.abs(y-jugador.y)>3&&rutaHastaMi({x,y}))[0]||null}
 function visitaBuscar(){
- if(bloqueo||charla||CB||sucesoAbierto||jugador.mov||E.multi&&MJ.act||!E.hist)return;
+ if(bloqueo||tapaArte||charla||CB||sucesoAbierto||jugador.mov||E.multi&&MJ.act||!E.hist)return;
  // Un suceso sin objeto en el mapa (s.anda): lo trae andando un vecino, a cualquier hora en que toque.
  const S=histEstado();
  for(const s of SUCESOS){if(!s.anda||s.mapa!==E.mapa||andados.has(s.id)||!(sucesoToca(s,S)||sucesoAjeno(s,S))||mjHistOcupada("suc_"+s.id))continue;
@@ -247,6 +247,17 @@ function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e
 function reaparecer(){if(!mapa||!mjGuia())return;const l=(E.muertos||{})[E.mapa];if(!l||!l.length||mapa.interior)return;
  E.muertos[E.mapa]=l.filter(d=>{if(d.t>E.min)return true;const c=mapa.spawns[d.si];if(c&&c.cuando&&!c.cuando())return false;return!nacer(mapa.spawns[d.si],d.si,9)})}
 function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&(e.tipo!=="monstruo"||e.spawn.guarda)&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
+// Un lugar no se enseña a medio cargar: la pantalla de carga sigue hasta que llegan su pintura y, si hay criaturas, sus dibujos (tope 8 s).
+// De paso se piden las pinturas de los lugares de al lado, para no tener que esperar al llegar.
+let tapaArte=null;
+function esperarArte(){
+ const m=mapa,id=E.mapa,pedir=window.pedirPintura||(()=>null);
+ const faltan=[pedir(id,()=>{if(mapa===m)prepararMapa(id)}),m.spawns.length&&!window.BICHOS_LISTOS&&window.ARTE_BICHOS].filter(Boolean);
+ for(const s of[...m.salidas,...m.puertas]){const d=s.destino||s.afuera;if(d)pedir(d)}
+ if(tapaArte){tapaArte.remove();tapaArte=null}
+ if(!faltan.length)return;
+ const d=tapaArte=document.createElement("div");d.className="carga";d.style.animation="none";d.innerHTML=`<p>${esc(m.nombre)}</p><div class="barra"><i></i></div>`;document.body.append(d);
+ Promise.race([Promise.all(faltan),new Promise(ok=>setTimeout(ok,8000))]).then(()=>{if(tapaArte!==d)return;tapaArte=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)})}
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
@@ -254,7 +265,7 @@ function entrarMapa(id,x,y,dir="abajo"){
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};andados=new Set();
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
- $("lugar").textContent=mapa.nombre;
+ $("lugar").textContent=mapa.nombre;esperarArte();
  if(E.gremio&&!E.casaDicha&&id===ALDEAS[E.aldea].centro&&miCasa()){E.casaDicha=1;const t="El concejo ha puesto tu casa a tu nombre, con su cama y su baúl. En el mapa sale como «Tu casa».";registrar(t);aviso(t,1)}
 }
 
@@ -571,7 +582,7 @@ let PAUSA_RED=null,MULTI_EP=null; // pausa del multijugador: nadie se mueve mien
 // y mientras descansas o duermes (esos ya suman sus horas).
 const relojCorre=()=>!TITULO&&!PAUSA_RED&&!MJ.des&&!(bloqueo&&bloqueo.pausa)&&!document.querySelector(".cine");
 function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;const dt=Math.min(.1,(t-ultimoT)/1000||0);ultimoT=t;reloj+=dt;frAgua=Math.floor(reloj*2)%3;
- if(bloqueo||TITULO||PAUSA_RED){pausaHasta=reloj+.8;toque=null;andando=false}
+ if(bloqueo||tapaArte||TITULO||PAUSA_RED){pausaHasta=reloj+.8;toque=null;andando=false}
  if(E&&mapa&&!TITULO&&!PAUSA_RED)ents.forEach(e=>{if(e.tipo==="jugador"||e.ajeno)mjAndar(e,dt)}); // los demás siguen andando aunque tengas un menú abierto
  if(E&&mapa&&!bloqueo&&!TITULO&&!PAUSA_RED){
   if(jugador.mov){jugador.mov.t+=dt/((corriendo()?T_PASO.correr:T_PASO.caminar)*(jugador.mov.ritmo||1));if(jugador.mov.t>=1)jugador.mov=null}
@@ -590,7 +601,7 @@ function bucle(t){requestAnimationFrame(bucle);if(PROBADOR||mapa&&!E)return;cons
 
 // ---------- entrada ----------
 const TECLA={ArrowUp:"arriba",KeyW:"arriba",ArrowDown:"abajo",KeyS:"abajo",ArrowLeft:"izq",KeyA:"izq",ArrowRight:"der",KeyD:"der"};
-addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select"))return;if(bloqueo){if(bloqueo.cerrable&&(e.code==="Escape"||bloqueo.lectura&&e.code==="KeyE"&&!e.repeat))cerrarModal();return}
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select")||tapaArte)return;if(bloqueo){if(bloqueo.cerrable&&(e.code==="Escape"||bloqueo.lectura&&e.code==="KeyE"&&!e.repeat))cerrarModal();return}
  if(e.code==="Escape"&&E){abrirOpciones();return}
  if(e.key==="Shift")teclas.correr=1;if(TECLA[e.code]){teclas[TECLA[e.code]]=1;if(!e.repeat)toque=TECLA[e.code];e.preventDefault()}if(e.code==="KeyE"||e.code==="Space"){interactuar();e.preventDefault()}});
 addEventListener("keyup",e=>{if(e.key==="Shift")teclas.correr=0;if(TECLA[e.code])teclas[TECLA[e.code]]=0});
@@ -618,7 +629,7 @@ $("tOpc").onclick=()=>{if(!bloqueo)abrirOpciones()};
 // Vuelve a la pantalla de título. Solo: se abre encima, sin recargar (en el creador no se pierde lo elegido). En red hay que salir de la sala.
 function volverAlMenu(){if(PRUEBA)return location.reload();if(MULTI||E&&E.multi)return salirMulti();guardar();cerrarModal();$("aviso").hidden=true;mostrarTitulo()}
 $("crMenu").onclick=volverAlMenu;
-cv.addEventListener("click",e=>{if(bloqueo||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
+cv.addEventListener("click",e=>{if(bloqueo||tapaArte||!mapa)return;const r=cv.getBoundingClientRect();const k=r.width/(cv.width/2);const tx=Math.floor(((e.clientX-r.left)/k+cam.x)/T),ty=Math.floor(((e.clientY-r.top)/k+cam.y+8)/T);
  const sal=mapa.salidas.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h);
  ruta=bfs(tx,ty);if(sal&&!mapa.interior&&!sal.arco){const d=sal.y===0?"arriba":sal.y>=mapa.h-1?"abajo":sal.x===0?"izq":"der";ruta.push(d)}
  if(mapa.interior&&sal)ruta.push("abajo");
