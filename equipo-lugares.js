@@ -163,22 +163,3 @@ for(const[id,nivel,abre,pieza,tema,pista,pasos]of AVENTURAS)pasos.forEach(([mapa
 const esMaterialDeJefe=it=>!!it&&!!it.material&&Object.entries(FICHA).some(([e,F])=>(ESPECIES[e]||{}).rango==="jefe"&&F.mat&&F.mat[2]&&F.mat[2][0]===it.id);
 const AVISO_RARO="Es el material raro de un jefe: sirve para forjar su pieza. Si de verdad quieres venderlo, pulsa otra vez.",_raroVisto=new WeakSet();
 const frenaVenta=it=>{if(!esMaterialDeJefe(it)||_raroVisto.has(it))return false;_raroVisto.add(it);return true};
-
-// ---------- materiales de jefe: el jefe da unos pocos; lo que se pide en cantidad sale de otras criaturas de su zona ----------
-// Un jefe vuelve como mucho 5 veces: ninguna receta puede pedirle decenas. Los ids de las recetas no cambian.
-{const TOPE=[4,2]; // máximo del material común y del poco común del jefe
- const normal=k=>ESPECIES[k]&&FICHA[k]&&FICHA[k].mat[0]&&!ESPECIES[k].jefe&&ESPECIES[k].rango!=="jefe";
- const salenEn=re=>Object.keys(MAPAS).filter(re).flatMap(m=>(MAPAS[m].spawns||[]).filter(s=>!s.jefe&&!s.noche&&!s.ev&&normal(s.especie)).map(s=>s.especie));
- // La criatura de la zona del jefe con el nivel más parecido; si su zona no tiene, la más cercana de cualquier sitio sin pasar su nivel.
- window.materialDeZona=jefe=>{const N=ESPECIES[jefe].nivel,mapa=Object.keys(MAPAS).find(m=>(MAPAS[m].spawns||[]).some(s=>s.especie===jefe));
-  let l=mapa?salenEn(m=>m.replace(/_\d+$/,"")===mapa.replace(/_\d+$/,"")):[];
-  if(!l.some(k=>Math.abs(ESPECIES[k].nivel-N)<=8))l=salenEn(()=>true).filter(k=>ESPECIES[k].nivel<=N);
-  const orden=k=>Math.abs(ESPECIES[k].nivel-N)*10+(ESPECIES[k].rango==="normal"?0:1);
-  const k=l.sort((a,b)=>orden(a)-orden(b)||a.localeCompare(b))[0];return k&&FICHA[k].mat[0][0]};
- const DE_JEFE={};for(const k in FICHA)if(ESPECIES[k]&&(ESPECIES[k].jefe||ESPECIES[k].rango==="jefe"))(FICHA[k].mat||[]).slice(0,2).forEach((m,i)=>m&&(DE_JEFE[m[0]]=[k,i]));
- for(const[id,r]of Object.entries(RECETAS)){if(r.mesa!=="forja")continue;let valorSobra=0,jefe;
-  const pide=r.pide.map(([m,n])=>{const q=DE_JEFE[m];if(!q||n<=TOPE[q[1]])return[m,n];jefe=jefe||q[0];valorSobra+=valorMat(m)*(n-TOPE[q[1]]);return[m,TOPE[q[1]]]});
-  if(!jefe)continue;const z=materialDeZona(jefe);if(!z)continue;
-  // Las que gastan la rareza del jefe están limitadas por ella: se pide una cantidad razonable. Las demás mantienen el precio.
-  const rara=r.pide.some(([m])=>Object.keys(DE_JEFE).length&&FICHA[jefe].mat[2]&&m===FICHA[jefe].mat[2][0]),tope=!rara?Infinity:id.startsWith("f_lf_")?30:12;
-  pide.push([z,Math.min(tope,Math.ceil(valorSobra/valorMat(z)))]);r.pide=pide}}

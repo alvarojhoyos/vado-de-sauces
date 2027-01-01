@@ -130,11 +130,11 @@
   coral:{mapa:"os_plaza",puesto:[25,16],radio:3,casa:[16,9]},
   tuerca:{mapa:"os_plaza",puesto:[17,22],radio:5,casa:[10,27]}},
  companeros:{
-  zaida:{conf:4,favor:1,poder:12,si:"—Voy. Llevo agua para dos y un arco para los demás.",no:"—Todavía no sé si compartirías el último sorbo.",favor:"—Un encargo primero. Así veo cómo vuelves de cansancio y de humor.",adios:"—Me vuelvo a mi pozo. Bebe aunque no tengas sed.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
-  tecla:{conf:4,favor:1,poder:12,si:"—Vale. Lo que tenga aletas es mío.",no:"—No. Y no toques ese arpón.",favor:"—Hazme un recado y cierro la forja. Hace demasiado calor de todas formas.",adios:"—Me voy. El horno no se apaga solo. Bueno, sí. Ese es el problema.",clase:{c:"guerrero",arma:"lanza",arm:"cuero"}},
-  nadir:{conf:3,poder:10,si:"—¡Por fin algo que contar sin exagerar! Exageraré igual.",no:"—Me encantaría, pero tengo que… domar un tiburón. Otro día.",adios:"—¡Me vuelvo! Tengo que contarlo antes de que se me olvide lo que no pasó.",clase:{c:"bardo",arma:"daga",arm:"tela"}},
-  coral:{conf:3,poder:10,si:"—Voy. Ya había preparado la bolsa.",no:"—Todavía te estoy mirando. Luego te digo.",adios:"—Me vuelvo. Me gusta el camino cuando no hay nadie.",clase:{c:"druida",arma:"baculo",arm:"cuero"}},
-  tuerca:{conf:3,poder:9,si:"—¡Sí! ¡Llevo tres bolsas vacías y una red!",no:"—La tía dice que contigo no hasta que te vea comer dos veces.",adios:"—¡Me voy, que sube la marea y trae cosas!",clase:{c:"picaro",arma:"daga",arm:"tela"}}},
+  zaida:{conf:4,favor:1,nivel:24,si:"—Voy. Llevo agua para dos y un arco para los demás.",no:"—Todavía no sé si compartirías el último sorbo.",favor:"—Un encargo primero. Así veo cómo vuelves de cansancio y de humor.",adios:"—Me vuelvo a mi pozo. Bebe aunque no tengas sed.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
+  tecla:{conf:4,favor:1,nivel:18,si:"—Vale. Lo que tenga aletas es mío.",no:"—No. Y no toques ese arpón.",favor:"—Hazme un recado y cierro la forja. Hace demasiado calor de todas formas.",adios:"—Me voy. El horno no se apaga solo. Bueno, sí. Ese es el problema.",clase:{c:"guerrero",arma:"lanza",arm:"cuero"}},
+  nadir:{conf:3,si:"—¡Por fin algo que contar sin exagerar! Exageraré igual.",no:"—Me encantaría, pero tengo que… domar un tiburón. Otro día.",adios:"—¡Me vuelvo! Tengo que contarlo antes de que se me olvide lo que no pasó.",clase:{c:"bardo",arma:"daga",arm:"tela"}},
+  coral:{conf:3,si:"—Voy. Ya había preparado la bolsa.",no:"—Todavía te estoy mirando. Luego te digo.",adios:"—Me vuelvo. Me gusta el camino cuando no hay nadie.",clase:{c:"druida",arma:"baculo",arm:"cuero"}},
+  tuerca:{conf:3,si:"—¡Sí! ¡Llevo tres bolsas vacías y una red!",no:"—La tía dice que contigo no hasta que te vea comer dos veces.",adios:"—¡Me voy, que sube la marea y trae cosas!",clase:{c:"picaro",arma:"daga",arm:"tela"}}},
  escoltas:{
   omar:{titulo:"Acompañar a Omar a la playa",destino:{mapa:"palmeral_2",x:14,y:15,r:2,lugar:"la Playa de los Restos"},horas:4,K:1,nivelMin:2,
    pide:"—Tengo redes puestas en la Playa de los Restos y raqueros que se creen que son suyas. Si vienes, media pesca es tuya. La media buena.",gracias:"—Todas las redes y ningún agujero nuevo. Hoy cenas tú primero."},

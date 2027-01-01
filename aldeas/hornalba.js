@@ -129,11 +129,11 @@
   tino:{mapa:"ho_plaza",puesto:[8,24],radio:2,casa:[11,5]},
   greta:{mapa:"ho_plaza",puesto:[17,25],radio:3,casa:[34,5]}},
  companeros:{
-  ignara:{conf:4,favor:1,poder:12,si:"—Voy. Que el concejo discuta sin mí. A ver si así se oyen.",no:"—No puedo dejar el reparto en manos de nadie. Y a ti aún te estoy midiendo.",favor:"—Hazme un encargo antes. Quiero ver cómo repartes tú el esfuerzo.",adios:"—Me vuelvo. En dos horas sin mí ya se habrán peleado por una tubería.",clase:{c:"hechicero",arma:"baculo",arm:"tela"}},
-  durgan:{conf:4,favor:1,poder:11,si:"—¡Voy! ¡Pero mis filos se miran, no se tocan!",no:"—¿Y quién atiende la forja? ¿Tú? ¡Ja!",favor:"—Un recado primero. ¡Y date prisa, que el hierro no espera!",adios:"—¡Me vuelvo! ¡Echo de menos mi yunque! ¡No se lo digas!",clase:{c:"guerrero",arma:"hacha",arm:"malla"}},
-  brasa:{conf:3,poder:10,si:"—¡Vamos! Y si me enfado, no es contigo. Casi nunca es contigo.",no:"—¡No! …Bueno, todavía no.",adios:"—Me vuelvo. A las seis le leo a mi madre y vamos por el capítulo bueno.",clase:{c:"barbaro",arma:"hacha",arm:"cuero"}},
-  tino:{conf:3,poder:9,si:"—Voy. Si hay fuego, me avisas. Si hay mucho fuego, me mientes.",no:"—¿Ahí? ¿Con lo que brilla? Mejor otro día.",adios:"—Me vuelvo al agua. Es donde pienso mejor.",clase:{c:"clerigo",arma:"maza",arm:"tela"}},
-  greta:{conf:3,poder:10,si:"—¡Levamos ancla! ¿Se dice así? ¡Pues eso!",no:"—Mi capitanía te evalúa. Todavía no hay sitio a bordo.",adios:"—¡Regreso a puerto! ¡Hoy cenamos sopa!",clase:{c:"guerrero",arma:"lanza",arm:"cuero"}}},
+  ignara:{conf:4,favor:1,nivel:25,si:"—Voy. Que el concejo discuta sin mí. A ver si así se oyen.",no:"—No puedo dejar el reparto en manos de nadie. Y a ti aún te estoy midiendo.",favor:"—Hazme un encargo antes. Quiero ver cómo repartes tú el esfuerzo.",adios:"—Me vuelvo. En dos horas sin mí ya se habrán peleado por una tubería.",clase:{c:"hechicero",arma:"baculo",arm:"tela"}},
+  durgan:{conf:4,favor:1,nivel:17,si:"—¡Voy! ¡Pero mis filos se miran, no se tocan!",no:"—¿Y quién atiende la forja? ¿Tú? ¡Ja!",favor:"—Un recado primero. ¡Y date prisa, que el hierro no espera!",adios:"—¡Me vuelvo! ¡Echo de menos mi yunque! ¡No se lo digas!",clase:{c:"guerrero",arma:"hacha",arm:"malla"}},
+  brasa:{conf:3,si:"—¡Vamos! Y si me enfado, no es contigo. Casi nunca es contigo.",no:"—¡No! …Bueno, todavía no.",adios:"—Me vuelvo. A las seis le leo a mi madre y vamos por el capítulo bueno.",clase:{c:"barbaro",arma:"hacha",arm:"cuero"}},
+  tino:{conf:3,si:"—Voy. Si hay fuego, me avisas. Si hay mucho fuego, me mientes.",no:"—¿Ahí? ¿Con lo que brilla? Mejor otro día.",adios:"—Me vuelvo al agua. Es donde pienso mejor.",clase:{c:"clerigo",arma:"maza",arm:"tela"}},
+  greta:{conf:3,si:"—¡Levamos ancla! ¿Se dice así? ¡Pues eso!",no:"—Mi capitanía te evalúa. Todavía no hay sitio a bordo.",adios:"—¡Regreso a puerto! ¡Hoy cenamos sopa!",clase:{c:"guerrero",arma:"lanza",arm:"cuero"}}},
  escoltas:{
   elvira:{titulo:"Acompañar a Elvira a los Baños Viejos",destino:{mapa:"banos_1",x:20,y:15,r:2,lugar:"el centro de los Baños Viejos"},horas:4,K:1,nivelMin:2,
    pide:"—Un cliente quiere ver la ceniza «en su origen». El origen está lleno de bichos. Tú vas delante y yo voy oliendo.",gracias:"—¡Vendido! Le ha gustado hasta el susto. Voy a cobrarlo aparte."},

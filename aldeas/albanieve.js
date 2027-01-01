@@ -129,11 +129,11 @@
   uzka:{mapa:"al_plaza",puesto:[17,21],radio:4,casa:[11,5]},
   silan:{mapa:"al_plaza",puesto:[13,17],radio:1,casa:[34,5]}},
  companeros:{
-  sigrid:{conf:4,favor:1,poder:12,si:"—Vamos. Come algo antes. No es un consejo.",no:"—No saco a nadie a la nieve sin saber cómo vuelve. A ti aún no te he visto volver.",favor:"—Trae algo a la mesa primero. Después hablamos de cazar.",adios:"—Me vuelvo. A las ocho cuento los platos.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
-  grom:{conf:4,favor:1,poder:12,si:"—Bien. Grom va delante. La nieve se abre mejor con espaldas.",no:"—Tú amable. Pero yo, trabajo. Mucho trabajo de noche.",favor:"—Un recado para Grom. Luego, Grom para ti.",adios:"—Vuelvo. La hija cena sola y se ríe menos.",clase:{c:"guerrero",arma:"maza",arm:"malla"}},
-  bersi:{conf:3,poder:9,si:"—¿Yo? ¿De verdad? ¡Voy! Dejo el arco, que así vamos más seguros.",no:"—Creo que te estorbaría. Hoy ya me he disparado en la bota.",adios:"—Me vuelvo. Hay un zorro que me espera. No me preguntes.",clase:{c:"druida",arma:"baculo",arm:"cuero"}},
-  uzka:{conf:3,poder:11,si:"—¡JA! ¡Sí! ¡Que nos oigan venir!",no:"—¡Uy, no! …Todavía no. ¡Pero me ha gustado que lo pidas!",adios:"—¡Me voy! ¡Mi padre hace pan! ¡Pan de orco! ¡Se come con cuchillo!",clase:{c:"barbaro",arma:"hacha",arm:"cuero"}},
-  silan:{conf:3,poder:10,si:"—Voy. Si me duermo, sigue andando. Yo también sigo.",no:"—Hoy el valle habla demasiado. Mañana.",adios:"—Vuelvo a escuchar. Desde casa se oye mejor.",clase:{c:"mago",arma:"baculo",arm:"tela"}}},
+  sigrid:{conf:4,favor:1,nivel:25,si:"—Vamos. Come algo antes. No es un consejo.",no:"—No saco a nadie a la nieve sin saber cómo vuelve. A ti aún no te he visto volver.",favor:"—Trae algo a la mesa primero. Después hablamos de cazar.",adios:"—Me vuelvo. A las ocho cuento los platos.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
+  grom:{conf:4,favor:1,nivel:19,si:"—Bien. Grom va delante. La nieve se abre mejor con espaldas.",no:"—Tú amable. Pero yo, trabajo. Mucho trabajo de noche.",favor:"—Un recado para Grom. Luego, Grom para ti.",adios:"—Vuelvo. La hija cena sola y se ríe menos.",clase:{c:"guerrero",arma:"maza",arm:"malla"}},
+  bersi:{conf:3,si:"—¿Yo? ¿De verdad? ¡Voy! Dejo el arco, que así vamos más seguros.",no:"—Creo que te estorbaría. Hoy ya me he disparado en la bota.",adios:"—Me vuelvo. Hay un zorro que me espera. No me preguntes.",clase:{c:"druida",arma:"baculo",arm:"cuero"}},
+  uzka:{conf:3,si:"—¡JA! ¡Sí! ¡Que nos oigan venir!",no:"—¡Uy, no! …Todavía no. ¡Pero me ha gustado que lo pidas!",adios:"—¡Me voy! ¡Mi padre hace pan! ¡Pan de orco! ¡Se come con cuchillo!",clase:{c:"barbaro",arma:"hacha",arm:"cuero"}},
+  silan:{conf:3,si:"—Voy. Si me duermo, sigue andando. Yo también sigo.",no:"—Hoy el valle habla demasiado. Mañana.",adios:"—Vuelvo a escuchar. Desde casa se oye mejor.",clase:{c:"mago",arma:"baculo",arm:"tela"}}},
  escoltas:{
   joren:{titulo:"Acompañar a Joren al fondo del valle",destino:{mapa:"trampas_2",x:20,y:12,r:2,lugar:"el fondo del Valle de las Trampas"},horas:4,K:1,nivelMin:2,
    pide:"—Tengo cepos que revisar al fondo del valle. Sé dónde están casi todos. El «casi» es el motivo de que te lo pida.",gracias:"—Diez dedos en los pies. Bien. Otros años he cobrado menos."},

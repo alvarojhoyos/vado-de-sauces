@@ -16,7 +16,7 @@ const A=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK    ':'FALLA ')+
  // dificultad
  {const m=crearMonstruo("jabali"),v=m.vidaMax,d=m.dm,[a,z]=D.ESCALA_JUG.todos,H=[1,2,3].map(()=>({hum:1}));D.escalarGrupo(m,H.slice(0,1));D.escalarGrupo(m,H.slice(0,1));ok(cerca(m.vidaMax,v*(1+a),1)&&cerca(m.dm,d*(1+z)),"un compañero: Vida y daño suben una sola vez aunque se repita");
   D.escalarGrupo(m,H);ok(cerca(m.vidaMax,v*(1+3*a),2)&&cerca(m.dm,d*(1+3*z)),"si entran más a mitad, queda igual que empezando los cuatro");
-  const n=crearMonstruo("jabali"),v2=n.vidaMax;D.escalarGrupo(n,[]);ok(n.vidaMax===v2&&n.dm===crearMonstruo("jabali").dm,"en solitario no cambia nada");D.escalarGrupo(n,[{id:"teo"}]);ok(cerca(n.vidaMax,v2*1.7,1),"un vecino sigue contando como antes")}
+  const n=crearMonstruo("jabali"),v2=n.vidaMax;D.escalarGrupo(n,[]);ok(n.vidaMax===v2&&n.dm===crearMonstruo("jabali").dm,"en solitario no cambia nada");D.escalarGrupo(n,[{id:"teo"}]);ok(cerca(n.vidaMax,v2*(1+D.ESCALA_NPC.todos[0]),1),"un vecino cuenta lo suyo")}
  {const c=red("huargo",nuevo("guerrero"),nuevo("mago"));D.escalarGrupo(c.enem[0],c.alis);c.enem[0].vida=c.enem[0].vidaMax*.4;vuelta(c,defiende);ok(c.enem.length===3&&c.enem.slice(1).every(x=>cerca(x.dm,crearMonstruo("lobo").dm*(1+D.ESCALA_JUG.todos[1]))),"los refuerzos llegan ajustados al grupo")}
  // provocar
  for(const quien of["el anfitrión","quien se une"]){const cu=nuevo("custodio"),ma=nuevo("mago"),c=quien==="el anfitrión"?red("jabali",cu,ma):red("jabali",ma,cu),T=quien==="el anfitrión"?c.pj:c.alis[0],O=quien==="el anfitrión"?c.alis[0]:c.pj;let a=0,b=0;

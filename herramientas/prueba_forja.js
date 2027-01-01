@@ -11,10 +11,7 @@ const out=await p.evaluate(()=>{const A=[],ok=(c,t)=>A.push((c?'OK  ':'FALLA ')+
  // sets únicos por mesa
  const sets={};let dup=0;for(const[id,r]of Object.entries(RECETAS)){const k=r.mesa+":"+r.pide.map(x=>x[0]).sort().join("|");if(sets[k])dup++;sets[k]=id}ok(dup===0,"mezclas únicas por mesa ("+Object.keys(RECETAS).length+" recetas)");
  // regla de precios
- // Las que gastan la rareza de un jefe están limitadas por ella (vuelve 5 veces como mucho): no siguen la regla de precios.
- const deJefe=r=>r.pide.some(([m])=>Object.keys(FICHA).some(k=>ESPECIES[k]&&(ESPECIES[k].jefe||ESPECIES[k].rango==="jefe")&&FICHA[k].mat[2]&&FICHA[k].mat[2][0]===m));
- ok(Object.values(RECETAS).every(r=>deJefe(r)||costeReceta(r)>=precioReceta(r)&&costeReceta(r)<=2*precioReceta(r)),"precio ≤ coste ≤ 2×precio en todas las que no gastan rareza de jefe");
- ok(Object.values(RECETAS).every(r=>!deJefe(r)||r.pide.every(([m,n])=>n<=30)),"ninguna receta de jefe pide más de 30 de nada");
+ ok(Object.values(RECETAS).every(r=>costeReceta(r)>=precioReceta(r)&&costeReceta(r)<=2*precioReceta(r)),"precio ≤ coste ≤ 2×precio en todas");
  // prueba
  ok(oficioDe(pj,"forja")===10&&oficioDe(pj,"alquimia")===0,"talento da 10 de Herrería");
  const r0=prueba(pj,"forja",()=>0),r9=prueba(pj,"forja",()=>.9999);ok(r0.d===1&&r9.d===100,"1d100 va de 1 a 100");

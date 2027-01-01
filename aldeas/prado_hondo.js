@@ -131,11 +131,11 @@
   osric:{mapa:"ph_plaza",puesto:[29,14],radio:3,casa:[23,27],tarde:{desde:19,hasta:22,mapa:"ph_taberna",pos:[7,5]}}},
  // Quién puede viajar contigo: conf = confianza que pide, favor = antes hay que hacerle uno. clase = cómo pelea.
  companeros:{
-  aldara:{conf:4,favor:1,poder:12,si:"—De acuerdo. Yo abro camino. Tú miras y aprendes.",no:"—Todavía no sé cómo galopas cuando hay miedo.",favor:"—Cumple un encargo mío y lo hablamos.",adios:"—Hasta aquí. La feria no se organiza sola.",clase:{c:"paladin",arma:"lanza",arm:"malla"}},
-  gaspar:{conf:4,favor:1,poder:11,si:"—¿Yo? ¿A pelear? Bueno… cojo el martillo grande.",no:"—Te tengo aprecio, pero no tanto como a mis rodillas.",favor:"—Échame una mano primero y vemos.",adios:"—Me vuelvo a la fragua. Hay seis yeguas esperando zapatos.",clase:{c:"custodio",arma:"maza",arm:"cuero"}},
-  jara:{conf:3,poder:10,si:"—Claro. Alguien tiene que hacerlo bonito.",no:"—Demuéstrame que sigues el paso y hablamos.",adios:"—Me voy. Intenta no aburrirte.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
-  milo:{conf:3,poder:9,si:"—¿De verdad? ¿De verdad de verdad? ¡Voy, voy!",no:"—Quico dice que no me vaya con cualquiera. Tú no eres cualquiera, pero casi.",adios:"—¡Vuelvo a casa! ¡Cuéntame luego hasta el último palmo!",clase:{c:"picaro",arma:"daga",arm:"tela"}},
-  osric:{conf:3,poder:10,si:"—Si vamos a pie, voy al fin del mundo.",no:"—Aún no te conozco. Y hueles a establo.",adios:"—Me vuelvo. Ha sido… ¡achís! …un placer.",clase:{c:"mago",arma:"baculo",arm:"tela"}}},
+  aldara:{conf:4,favor:1,nivel:26,si:"—De acuerdo. Yo abro camino. Tú miras y aprendes.",no:"—Todavía no sé cómo galopas cuando hay miedo.",favor:"—Cumple un encargo mío y lo hablamos.",adios:"—Hasta aquí. La feria no se organiza sola.",clase:{c:"paladin",arma:"lanza",arm:"malla"}},
+  gaspar:{conf:4,favor:1,nivel:16,si:"—¿Yo? ¿A pelear? Bueno… cojo el martillo grande.",no:"—Te tengo aprecio, pero no tanto como a mis rodillas.",favor:"—Échame una mano primero y vemos.",adios:"—Me vuelvo a la fragua. Hay seis yeguas esperando zapatos.",clase:{c:"custodio",arma:"maza",arm:"cuero"}},
+  jara:{conf:3,si:"—Claro. Alguien tiene que hacerlo bonito.",no:"—Demuéstrame que sigues el paso y hablamos.",adios:"—Me voy. Intenta no aburrirte.",clase:{c:"explorador",arma:"arco",arm:"cuero"}},
+  milo:{conf:3,si:"—¿De verdad? ¿De verdad de verdad? ¡Voy, voy!",no:"—Quico dice que no me vaya con cualquiera. Tú no eres cualquiera, pero casi.",adios:"—¡Vuelvo a casa! ¡Cuéntame luego hasta el último palmo!",clase:{c:"picaro",arma:"daga",arm:"tela"}},
+  osric:{conf:3,si:"—Si vamos a pie, voy al fin del mundo.",no:"—Aún no te conozco. Y hueles a establo.",adios:"—Me vuelvo. Ha sido… ¡achís! …un placer.",clase:{c:"mago",arma:"baculo",arm:"tela"}}},
  escoltas:{
   tilda:{titulo:"Acompañar a Tilda a la dehesa",destino:{mapa:"dehesa_1",x:9,y:14,r:2,lugar:"la majada de la dehesa"},horas:4,K:1,nivelMin:1,
    pide:"—Llevo el almuerzo a los pastores de la majada. Seis raciones, dos quesos y ni un solo guardaespaldas. ¿Te apuntas? Pago en moneda, no en queso.",gracias:"—¡Entregado y caliente! Eso sube la propina."},
