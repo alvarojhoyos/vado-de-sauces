@@ -135,14 +135,15 @@ function detalleHoja(pj,x){
  return`<h4>${U.esc(h.nombre)}${x.rg?" "+ROM[x.rg]:""}</h4><p class="nota">${h.g==="ene"?"Técnica · Energía":"Hechizo · Maná"} ${costoHab(h,pj.nivel)} · ${RAR_NOM[h.r]}</p><p>${U.esc(habDesc(h,baseDe(pj),pj))}.</p>${pieHoja(pj,x)}`}
 const lv=pj=>pj.nivel;
 // Dónde cuelga cada hoja en arte/arbol/sauce.png. rotulo: la punta de la rama [x,y] en %. hojas: [x,y,giro], de abajo arriba (ese es el orden
-// que siguen las flechas). En cada rama suben a paso fijo y alternan lado (izquierda -85, derecha -5), así se ve cuál va encima de cuál;
-// la de Aprendidas, que va casi tumbada, sube en escalera.
+// que siguen las flechas). En cada rama suben a paso fijo y alternan lado (a la izquierda giro -85, a la derecha 5), así se ve cuál va encima de cuál.
+// [x,y] es el centro de la hoja, puesto para que su rabillo toque el borde de la madera (en ramas tumbadas, el lomo;
+// la de Aprendidas las lleva todas arriba, erguidas, en escalera).
 // El dibujo va en un lienzo cuadrado, sin ensanchar: las ramas quedan largas. Si cambia el dibujo del sauce, hay que volver a medirlas.
 const RAMAS_SAUCE={
- subclase:{rotulo:[9,11],hojas:[[23.7,41,-85],[12.4,32.3,-5],[3.9,23.7,-85],[11.6,15,-5]]},
- clase:{rotulo:[34,1.5],hojas:[[36.4,40,-85],[42.9,35,-5],[33.3,30,-85],[37.3,25,-5],[28.7,20,-85],[36.2,15,-5],[29.6,10,-85],[37.4,5,-5]]},
- codice:{rotulo:[69,1.5],hojas:[[47.1,41,-85],[59.1,36.5,-5],[55.9,32,-85],[65.4,27.5,-5],[57.6,23,-85],[65.3,18.5,-5],[59.4,14,-85],[72,9.5,-5],[66.7,5,-85]]},
- aprendidas:{rotulo:[91,14],hojas:[[58,48,-85],[62.9,44.4,-5],[67.7,40.8,-85],[72.5,37.2,-5],[77.4,33.6,-85],[82.2,30,-5],[87.1,26.4,-85],[91.9,22.8,-5],[96.8,19.2,-85]]}};
+subclase:{rotulo:[9,7],hojas:[[21.2,34.9,-85],[15.4,28.4,5],[3.1,19.9,-85],[11.3,11.2,5]]},
+ clase:{rotulo:[34,1.5],hojas:[[33.7,36.2,-85],[47.3,31.5,5],[31.8,26.8,-85],[40.7,22.2,5],[25.6,17.1,-85],[38.2,12.5,5],[28.4,7.7,-85],[36.9,3.1,5]]},
+ codice:{rotulo:[69,1.5],hojas:[[65.7,34.0,5],[67.6,29.7,5],[57.2,25.6,-85],[73.5,21.5,5],[55.6,17.7,-85],[66.9,14.0,5],[58.7,10.6,-85],[71.9,7.2,5],[65.3,3.7,-85]]},
+ aprendidas:{rotulo:[91,14],hojas:[[71.0,37.8,-40],[76.0,34.7,-40],[80.7,33.1,-40],[85.3,28.8,-40],[90.3,23.1,-40],[95.0,22.8,-40]]}};
 // Código de color: cada hoja lleva el de la clase de la que viene; las del códice, uno propio.
 const COLOR_CODICE="#f3e2b8",
 // La hoja entera va teñida de su clase (arte/arbol/hoja_<clase>.png, herramientas/pintar_hojas.py).
