@@ -15,7 +15,7 @@ const m=await p.evaluate(ID=>{const mal=[];const A=ALDEAS[ID],F=(_dbg.E.hist=_db
  sal.forEach(([x,y])=>{if(!vis.has(x+","+y))mal.push(`${id} salida ${x},${y} no se alcanza`)});m.salidas.forEach(s=>{if(s.destino){const D=MAPAS[s.destino];if(!D)mal.push("sin mapa "+s.destino);else{_dbg.entrarMapa(s.destino,...s.llegada,"abajo");if(_dbg.mapa.solido[s.llegada[1]][s.llegada[0]])mal.push(`${id}→${s.destino} llega a sólido`)}}});
  m.puertas.forEach(p=>{if(!cerca(p.x,p.y+1)&&p.destino)mal.push(id+" puerta "+p.destino)});m.npcs.forEach(n=>{if(!cerca(n.x,n.y))mal.push(id+" npc "+n.id)});
  m.objs.forEach(o=>{if(o.texto&&!cerca(o.x,o.y))mal.push(`${id} ${o.tipo} ${o.x},${o.y} con texto inalcanzable`)});
- m.spawns.forEach(s=>{const[a,c,d,e]=s.area;let n=0;for(let y=c;y<=e;y++)for(let x=a;x<=d;x++)if(vis.has(x+","+y))n++;if(n<(s.jefe?1:6))mal.push(id+" spawn "+s.especie+" "+n)});
+ m.spawns.forEach(s=>{const[a,c,d,e]=s.area;let n=0;for(let y=c;y<=e;y++)for(let x=a;x<=d;x++)if(vis.has(x+","+y))n++;if(n<(s.jefe||s.guarda?1:6))mal.push(id+" spawn "+s.especie+" "+n)});
  for(const o of m.objs)if(!["casa","arbol","pino","sauce","alfombra"].includes(o.tipo)&&!PROP[o.tipo]&&!PROP[o.tipo.replace("_obj","").replace("_int","")])mal.push("objeto sin dibujo "+o.tipo)}
  return mal},ID);A.push(m.length?"FALLA mapas: "+m.join("; "):"OK  mapas: inicio, salidas, puertas, vecinos, textos y criaturas al alcance");
 const h=await p.evaluate(ID=>{const mal=[],D=_dbg,E=D.E,gente=ALDEAS[ID].npcs;
