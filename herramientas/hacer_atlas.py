@@ -13,6 +13,7 @@ ARTE = RAIZ / "arte"
 HOJAS = ARTE / "hojas"
 TARDE = {"retratos", "monstruos", "fondos", "gestos"}  # se buscan al dibujar, así que pueden llegar después
 es_tarde = lambda r: r.split("/")[0] in TARDE or bool(re.search(r"^fx/fx_.+_[0-5]\.png$", r))  # fx_<id>_<0-5>: efectos de combate
+es_fino = lambda r: r.endswith("_hd.png")  # dibujos finos (herramientas/dibujo_fino.py): hojas aparte, las últimas en bajar; mientras, se ve el normal
 ANCHO, ALTO = 2048, 2048  # tamaño máximo de hoja (seguro en cualquier navegador)
 HUECO = 1  # 1 px transparente entre dibujos
 TOPE_WEB = 512  # máximo de archivos del artefacto de Claude
@@ -83,23 +84,38 @@ def cuerpos():
     return dentro, nombres
 
 
+def pasados(finos):
+    """Dibujos finos que ya no son el del PNG normal (se cambió uno y no el otro): el juego enseñaría el viejo."""
+    mal = []
+    for r in finos:
+        n = Image.open(ARTE / r.replace("_hd.png", ".png")).convert("RGBA"); f = Image.open(ARTE / r).convert("RGBA").resize(n.size, Image.BOX)
+        u = y = dif = 0
+        for p, q in zip(n.getdata(), f.getdata()):
+            a, b = p[3] > 127, q[3] > 127; u += a or b
+            if a and b: y += 1; dif += sum(abs(p[i] - q[i]) for i in range(3)) / 3
+        if y < u * 0.8 or dif > y * 40: mal.append(r)
+    return mal
+
+
 def main():
     lista = re.findall(r'"([^"]+\.png)"', (ARTE / "lista.js").read_text(encoding="utf-8"))
     rescatar(lista)
     faltan = [r for r in lista if not (ARTE / r).exists()]
     lista = [r for r in lista if (ARTE / r).exists()]
+    if mal := pasados(r for r in lista if es_fino(r)):
+        raise SystemExit(f"Estos dibujos finos ya no se parecen a su PNG normal: rehazlos con dibujo_fino.py o bórralos (también de lista.js): {mal}")
     HOJAS.mkdir(exist_ok=True)
     for viejo in HOJAS.glob("*.png"):
         viejo.unlink()
     dentro, hojas_pj = cuerpos()
     lista = [r for r in lista if r not in dentro]
-    grupos = {"base": [r for r in lista if not es_tarde(r)], "tarde": [r for r in lista if es_tarde(r)]}
+    grupos = {"base": [r for r in lista if not es_tarde(r) and not es_fino(r)], "tarde": [r for r in lista if es_tarde(r) and not es_fino(r)], "fino": [r for r in lista if es_fino(r)]}
     datos = []
     for grupo, rutas in grupos.items():
         for i, (lienzo, partes) in enumerate(empaquetar(rutas)):
             nombre = f"hojas/{grupo}_{i}.png"
             lienzo.save(ARTE / nombre)
-            datos.append({"f": nombre, "tarde": grupo == "tarde", "p": partes})
+            datos.append({"f": nombre, "tarde": grupo != "base", "p": partes})
             print(f"{nombre}: {lienzo.width}×{lienzo.height}, {len(partes)} dibujos, {(ARTE / nombre).stat().st_size // 1024} KB")
     js = ("// HECHO POR herramientas/hacer_atlas.py: no editar a mano. Hojas con los PNG de lista.js (ruta: [x, y, ancho, alto]).\n"
           "const ARTE_HOJAS=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace('{"f"', '\n{"f"') + ";\n")

@@ -271,5 +271,11 @@ function lienzoDe(grid){const w=grid[0].length,h=grid.length,c=document.createEl
  x.putImageData(im,0,0);return c}
 // Amplía x2 sin suavizar (arte viejo de 32 px mientras se redibuja).
 function doble(src){const c=document.createElement("canvas");c.width=src.width*2;c.height=src.height*2;const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(src,0,0,c.width,c.height);return c}
-function spritePJ(o,dir,paso,anim){const ext=typeof spriteExt==="function"&&spriteExt(o,dir,paso,anim);if(ext)return ext;const k=JSON.stringify(o)+dir+paso;let c=_cacheSpr.get(k);if(!c){c=lienzoDe(dibujarPJ64(o,dir,paso).g);_cacheSpr.set(k,c)}return c}
+// El jugador nunca se ve dibujado por código: si a su aspecto le falta algo, se completa con lo más parecido que tenga dibujo; si los dibujos aún están bajando, no se ve nada hasta que llegan.
+let _sinFigura=null;
+const PELOS_PNG=["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"];
+const aspectoCompleto=o=>({...o,raza:RAZAS_ASPECTO[o.raza]?o.raza:"humano",rostro:"ovalado",pelo:PELOS_PNG.includes(o.pelo)?o.pelo:"corto",barba:["corta","larga"].includes(o.barba)&&o.genero!=="femenino"?o.barba:"no"});
+function spritePJ(o,dir,paso,anim){const hayPNG=typeof spriteExt==="function",ext=hayPNG&&spriteExt(o,dir,paso,anim);if(ext)return ext;
+ if(hayPNG&&o&&!o.arte){const e=spriteExt(aspectoCompleto(o),dir,paso,anim);if(e)return e;if(!_sinFigura){_sinFigura=document.createElement("canvas");_sinFigura.width=64;_sinFigura.height=80}return _sinFigura}
+ const k=JSON.stringify(o)+dir+paso;let c=_cacheSpr.get(k);if(!c){c=lienzoDe(dibujarPJ64(o,dir,paso).g);_cacheSpr.set(k,c)}return c}
 if(typeof module!=="undefined")module.exports={dibujarPJ64,vestir,PIEL,PELO,ROPA,PANT,RAZAS_ASPECTO,EQUIPO_CLASE,oscurecer};
