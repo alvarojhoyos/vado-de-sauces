@@ -81,7 +81,10 @@ const alturaSalto=(m,e)=>e.mov&&esSalto(m,e.mov.x0,e.mov.y0,e.x,e.y)?Math.round(
    for(let i=0;i<64;i++){const b=20+onda(x*64+i,0,y,7);for(let j=b-3;j<64;j++)t.p(i,j,j<b?osc(t.g[j][i],1.22):j<b+26?osc(R.g[j][i],j<b+3?.55:.95-.02*(j-b)):osc(L.g[j][i],Math.min(1,.5+.04*(j-b-26))))}
    return t}};
  // Cuadro de un desnivel; null si ese suelo no lo es.
- window.cuadroRelieve=(m,x,y)=>{const k=en(m,x,y);return RELIEVE.has(k)?DIB[k](m,x,y):null};
+ // Con arte/suelos/suelo_<cuesta|escalon|boca|escalera>.png (64×64) manda ese dibujo; suelo_risco.png lo usa roca().
+ const dibujoSuelo=k=>{const c=["cuesta","escalon","boca","escalera"].includes(k)&&typeof arteDe==="function"&&arteDe("suelo_"+k);return c&&c.width===64&&c.height===64?pxDePNG(c):null};
+ window.dibujoSuelo=dibujoSuelo;
+ window.cuadroRelieve=(m,x,y)=>{const k=en(m,x,y);return RELIEVE.has(k)?dibujoSuelo((m.suelo[y]||[])[x])||DIB[k](m,x,y):null};
  // Sombra que deja la pared del acantilado en el suelo que tiene justo debajo.
  window.sombraRelieve=(t,m,x,y)=>{if(en(m,x,y-1)!=="risco")return;for(let j=0;j<14;j++)for(let i=0;i<64;i++)t.p(i,j,osc(t.g[j][i],.6+.028*j))};
  // Muestra suelta para la paleta del editor.

@@ -119,7 +119,7 @@ accionMonstruo=function(C,m,log,rnd){const F=FICHA[m.esp]||{};
 const vacio=()=>({px:Object.assign(new Px(2,2),{esc:2}),ox:0,oy:0});
 // ---------- Arreglos del mapa (18-12-2026, prueba de Alvaro) ----------
 // Rieles en vertical: el mismo suelo de vías girado 90°.
-{let rv=null;SUELO.vias_v=(x0,y0)=>{const c=ARTE.suelo_vias;if(!(c&&c.width===64&&c.height===64))return SUELO.vias(x0,y0);
+{let rv=null;SUELO.vias_v=(x0,y0)=>{const v=ARTE.suelo_vias_v;if(v&&v.width===64&&v.height===64)return pxDePNG(v);const c=ARTE.suelo_vias;if(!(c&&c.width===64&&c.height===64))return SUELO.vias(x0,y0);
  if(!rv){rv=document.createElement("canvas");rv.width=rv.height=64;const g=rv.getContext("2d");g.translate(64,0);g.rotate(Math.PI/2);g.drawImage(c,0,0)}return pxDePNG(rv)}}
 // Torre del Vigía con el dibujo de Alvaro (arte/objetos/ruina.png, mismo tamaño que el dibujo por código).
 {const r0=PROP.ruina;PROP.ruina=()=>{const c=ARTE.ruina;return c&&c.width===320&&c.height===300?{px:pxDePNG(c),ox:-64,oy:-118}:r0()}}
