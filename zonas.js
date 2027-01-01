@@ -80,7 +80,9 @@ const AJUSTE_FASE2={juncia:[.8,.32],corteza:[.5,1],escarbador:[.5,.8],catorce:[.
 // Equipo hasta nivel 50: la herrería y el almacén venden piezas Poco común cada 3 niveles, del 8 al 50, cuando te acercas a ese nivel (2 niveles antes).
 {const tramos=pj=>[8,11,14,17,20,23,26,29,32,35,38,41,44,47,50].filter(n=>pj.nivel>=n-2&&pj.nivel<=n+5);
  ampliarTiendas("herreria",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["espada","hacha","maza","lanza","daga","cuero","malla","redondo","cometa"].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l});
- ampliarTiendas("almacen",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l})}
+ ampliarTiendas("almacen",(l,pj)=>{const a=CLASES[pj.clase].ataca;tramos(pj).forEach(n=>["arco","baculo","amuleto","tela",...(pj.clase==="bardo"?["laud"]:[])].forEach(t=>l.push(pieza(t,n,"Poco común",a))));return l})
+ // En los almacenes de todas las aldeas los laúdes se venden a cualquiera (también sirven para un compañero bardo); al bardo ya se los dan laud.js y la línea de arriba.
+ ampliarTiendas("almacen",(l,pj)=>{if(pj.clase!=="bardo"){const a=CLASES[pj.clase].ataca;[1,3].forEach(n=>l.push(pieza("laud",n,"Común",a)));tramos(pj).forEach(n=>l.push(pieza("laud",n,"Poco común",a)))}return l})}
 const _crear=crearMonstruo;
 crearMonstruo=function(esp,extraN){const m=_crear(esp,extraN),F=FICHA[esp]||{},aj=AJUSTE_FASE2[esp]||F.ajuste; // las especies de otras aldeas llevan su ajuste en su ficha
  if(aj){m.vida=m.vidaMax=Math.round(m.vida*aj[0]);m.dm*=aj[1]}
@@ -307,7 +309,7 @@ MAPAS.llanos_2=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  obj(m,"cartel",22,27,{texto:"Sur: los Campos de Trigo. Norte: la Torre del Vigía y las Faldas."});
  m.salidas.push(salida(23,29,2,1,"llanos_1",[23,1],"abajo"),salida(23,0,2,1,"llanos_3",[23,28],"arriba"));
  m.npcs.push({id:"urga",x:5,y:8,dir:"der"});
- m.spawns=[{especie:"lobo",area:[2,2,18,12],n:3},{especie:"lobo",area:[2,2,38,27],n:2,noche:1},{especie:"jabali",area:[27,18,38,27],n:3},{especie:"jabali",area:[3,14,20,26],n:1},{especie:"chupasangre",area:[3,3,38,27],n:2,noche:1}];
+ m.spawns=[{especie:"lobo",area:[2,2,18,12],n:3},{especie:"lobo",area:[2,2,38,27],n:2,noche:1},{especie:"jabali",area:[27,18,38,27],n:3},{especie:"jabali",area:[3,14,20,26],n:1},{especie:"chupasangre",area:[3,3,38,27],n:2,noche:1},{especie:"trasgo",area:[27,2,38,9],n:2}];
  m.inicio=[23,28];return m})();
 MAPAS.llanos_3=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos de Trigoalto · Torre del Vigía";
  for(let y=0;y<30;y++)for(let x=0;x<40;x++)if(ruido(x,y,33)<.04)m.suelo[y][x]="flores";
@@ -321,7 +323,7 @@ MAPAS.llanos_3=(()=>{const m=zonaN(mapaVacio(40,30),"llanos");m.nombre="Llanos d
  cerco(m,arboles,[[23,0],[24,0],[23,29],[24,29]]);
  obj(m,"cartel",22,27,{texto:"Sur: el Estanque y los Cerros. Norte: las Faldas de los Dientes Grises. Este: la Torre del Vigía."});
  m.salidas.push(salida(23,29,2,1,"llanos_2",[23,1],"abajo"),salida(23,0,2,1,"faldas_1",[23,28],"arriba"));
- m.spawns=[{especie:"trasgo",area:[26,2,38,9],n:3},{especie:"lobo",area:[2,2,20,22],n:2,noche:1},{especie:"chupasangre",area:[3,3,38,27],n:2,noche:1}];
+ m.spawns=[{especie:"trasgo",area:[26,2,38,9],n:3},{especie:"lobo",area:[2,2,20,22],n:2,noche:1},{especie:"chupasangre",area:[3,3,38,27],n:2,noche:1},{especie:"trasgo",area:[3,17,20,27],n:3},{especie:"trasgo",area:[27,19,38,27],n:2}];
  m.inicio=[23,28];return m})();
 delete MAPAS.llanos;MAPAS.torre.fuera="llanos_3"; MAPAS.torre.fondo="torre"; /* T89: fondo de combate propio dentro de la Torre (arte/fondos/fondo_torre.png) */ // el mapa único de mapas.js se sustituye por las tres partes; la torre sale a la última
 {const sp=MAPAS.pueblo.salidas.find(s=>s.destino==="llanos");if(sp)Object.assign(sp,{destino:"llanos_1",horas:0,llegada:[23,28],dir:"arriba"})}
