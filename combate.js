@@ -533,10 +533,13 @@ function botinPedido(b,m,quiero,rnd=Math.random){const F=FICHA[m.esp];if(quiero&
 
 // ---------- niveles y muerte (Doc Parte 1) ----------
 const PUNTOS_NIVEL=5; // puntos de atributo que se reparten a mano por nivel (antes 2)
-function ganarXP(pj,x){pj.xp+=x;let sube=0;pj.nivelMax=Math.max(pj.nivelMax||0,pj.nivel);while(pj.nivel<100&&pj.xp>=xpSubir(pj.nivel)){pj.xp-=xpSubir(pj.nivel);const r0=recursos(pj);pj.nivel++;
+function ganarXP(pj,x){pj.xp+=x;let sube=0;const vivo=pj.vida>0;pj.nivelMax=Math.max(pj.nivelMax||0,pj.nivel);while(pj.nivel<100&&pj.xp>=xpSubir(pj.nivel)){pj.xp-=xpSubir(pj.nivel);const r0=recursos(pj);pj.nivel++;
   if(pj.nivel>pj.nivelMax){pj.nivelMax=pj.nivel;CLASES[pj.clase].clave.forEach(k=>pj.atr[k]++);pj.libres+=PUNTOS_NIVEL;pj.puntosHab+=2} // solo el primer paso por un nivel da puntos y mejora lo clave (sube solo lo clave de la clase; el resto lo reparte el jugador); volver a subir tras morir no da nada
   sube++;
-  const r1=recursos(pj);pj.vida+=r1.vida-r0.vida;pj.mana+=r1.mana-r0.mana;pj.energia+=r1.energia-r0.energia}return sube}
+  const r1=recursos(pj);pj.vida+=r1.vida-r0.vida;pj.mana+=r1.mana-r0.mana;pj.energia+=r1.energia-r0.energia}
+ // Al subir se recupera la mitad del máximo de vida, maná y energía, sin pasarse (una vez aunque suban varios niveles de golpe). Quien está caído no se levanta.
+ if(sube&&vivo){const r=recursos(pj);for(const k of["vida","mana","energia"])pj[k]=Math.max(pj[k],Math.min(r[k],pj[k]+Math.ceil(r[k]/2)))}
+ return sube}
 function ponerLibre(pj,k){if(pj.libres<1)return;pj.libres--;pj.atr[k]++;pj.gastados.push(k)}
 // Cae: pierde el 50 % de la experiencia máxima del nivel en el que está (nivel 1: 5 de 10) y el 10 % del oro.
 // Si no tiene tanta experiencia, lo que falta se le descuenta del nivel anterior: baja de nivel y queda con esa deuda por recuperar
