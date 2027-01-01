@@ -6,7 +6,7 @@
 try{localStorage.clear()}catch(e){}
 const ANCHO=1560,ALTO=1120,espera=ms=>new Promise(r=>setTimeout(r,ms));
 const [grupo,pag]=(location.hash.slice(1)||"indice").split(".");
-try{await window.ARTE_PRONTO;await window.ARTE_TARDE}catch(e){}
+try{await window.ARTE_PRONTO;await window.ARTE_TARDE;await window.ARTE_FINO}catch(e){}
 const claves=r=>Object.keys(ARTE).filter(k=>r.test(k)).sort();
 // copias de dos ayudas de juego.js (allí son privadas)
 const lienzo=px=>px.esc===2?lienzoDe(px.g):doble(lienzoDe(px.g));
@@ -38,7 +38,7 @@ const G={
 const REF=[["objetos","arbol"],["objetos","pozo"],["objetos","barril"],["casas",0],["vecinos","lia"],["vecinos","hagen"],["vecinos","remedios"],["retratos","retrato_hagen_34_neutral"],["criaturas","lobo"],["criaturas","jabali"],["suelos","pasto"],["objetos","mesa_alquimia"]];
 if(grupo==="referencia"){
  const cv=document.createElement("canvas");cv.width=ANCHO;cv.height=ALTO;cv.style.cssText="position:fixed;left:0;top:0;z-index:2147483647";const x=cv.getContext("2d");x.fillStyle="#5b6150";x.fillRect(0,0,ANCHO,ALTO);
- for(let i=0;i<REF.length;i++){const[gr,k]=REF[i],img=await G[gr].ver(typeof k==="number"?G[gr].ids()[k]:k);if(!img)continue;const W=ANCHO/4,H=ALTO/3;let e=Math.min((W-16)/img.width,(H-16)/img.height);if(e>1)e=Math.floor(e);x.imageSmoothingEnabled=e<1;x.drawImage(img,(i%4)*W+(W-img.width*e)/2,(i/4|0)*H+(H-img.height*e)/2,img.width*e,img.height*e)}
+ for(let i=0;i<REF.length;i++){const[gr,k]=REF[i],img=await G[gr].ver(typeof k==="number"?G[gr].ids()[k]:k);if(!img)continue;const W=ANCHO/4,H=ALTO/3;let e=Math.min((W-16)/img.width,(H-16)/img.height);if(e>1)e=Math.floor(e);x.imageSmoothingEnabled=!!img.hd||e<1;x.drawImage(img.hd||img,(i%4)*W+(W-img.width*e)/2,(i/4|0)*H+(H-img.height*e)/2,img.width*e,img.height*e)}
  document.body.append(cv);return}
 if(grupo==="indice"){
  const o={};for(const g in G)o[g]={titulo:G[g].titulo,c:G[g].c,f:G[g].f,ids:G[g].ids()};
@@ -64,7 +64,7 @@ const W=ANCHO/g.c,H=ALTO/g.f;
 for(let i=0;i<items.length;i++){
  const cx=(i%g.c)*W,cy=(i/g.c|0)*H,img=await g.ver(items[i]);
  x.strokeStyle="#2b2a22";x.lineWidth=2;x.strokeRect(cx+1,cy+1,W-2,H-2);
- if(!img)console.log("revisor vacio",items[i]);if(img){let k=Math.min((W-16)/img.width,(H-40)/img.height);if(k>1)k=Math.floor(k);x.imageSmoothingEnabled=k<1;x.drawImage(img,Math.round(cx+(W-img.width*k)/2),Math.round(cy+30+(H-40-img.height*k)/2),img.width*k,img.height*k)}
+ if(!img)console.log("revisor vacio",items[i]);if(img){let k=Math.min((W-16)/img.width,(H-40)/img.height);if(k>1)k=Math.floor(k);x.imageSmoothingEnabled=!!img.hd||k<1;x.drawImage(img.hd||img,Math.round(cx+(W-img.width*k)/2),Math.round(cy+30+(H-40-img.height*k)/2),img.width*k,img.height*k)}
  x.fillStyle="#fff";x.font="bold 18px sans-serif";x.fillText(String(n*g.c*g.f+i+1),cx+8,cy+22);
  x.font="13px sans-serif";x.fillStyle="#e8e2d0";x.fillText(String(items[i]).slice(0,Math.floor((W-70)/7)),cx+56,cy+21);
 }
