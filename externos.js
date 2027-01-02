@@ -93,10 +93,18 @@ function grupoMatiz(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)
 const conFino=(c,compone)=>finoDe(c,()=>c._h||(c._h=compone()));
 const lienzoFino=(w,h)=>{const c=document.createElement("canvas");c.width=w*2;c.height=h*2;const x=c.getContext("2d");x.imageSmoothingEnabled=false;return[c,x]};
 function tenirVarios(n,cols){const k=n+cols.join("");if(_tinte[k])return _tinte[k];const src=ARTE[n],c=pintaColores(src,cols);c._k=k;conFino(c,()=>{const h=src.hd;return h&&pintaColores(h,cols)});return _tinte[k]=c}
+// Los ojos de las figuras al doble no se tiñen: lo que queda a los lados de un blanco rodeado de piel, en la cabeza.
+function ojosPJ(d,w){const n=d.length/4,s=new Set(),grupo=p=>d[p*4+3]?grupoMatiz(d[p*4],d[p*4+1],d[p*4+2]):undefined;let a=n,b=0;for(let p=0;p<n;p++)if(d[p*4+3]){a=Math.min(a,p);b=p}
+ const tope=a+w*Math.round((b-a)/w*.35);
+ for(let p=a;p<tope;p++){const i=p*4;if(!d[i+3]||Math.min(d[i],d[i+1],d[i+2])<140||Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>60)continue;
+  if(![-2,-1,1,2].some(k=>grupo(p+k)===0)||![2,3,4,5].some(k=>grupo(p+k*w)===0)||![3,4,5,6,7].some(k=>grupo(p-k*w)===0))continue;
+  for(let y=-1;y<2;y++)for(let x=-3;x<4;x++)s.add(p+y*w+x)}
+ return s}
 function pintaColores(src,cols){const c=document.createElement("canvas");c.width=src.width;c.height=src.height;const x=c.getContext("2d");x.drawImage(src,0,0);
  // Cada tono se pinta con el color elegido por el brillo relativo a su tono base del dibujo (el 2.º de su grupo): conserva el sombreado del artista.
  const im=x.getImageData(0,0,c.width,c.height),d=im.data,C=cols.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
- for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2];if(COD_FIJO.has(v))continue;const g=COD_GRUPO[v]??grupoMatiz(d[i],d[i+1],d[i+2]);if(g===undefined)continue;const b=g<4?(COD_GRUPO[v]!==undefined?COD_BASE[g]:MATIZ_BASE[g]):MATIZ_BASE[4],k=(d[i]*3+d[i+1]*6+d[i+2])/(b[0]*3+b[1]*6+b[2]);
+ const ojos=c.width>=128?ojosPJ(d,c.width):new Set();
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2];if(COD_FIJO.has(v))continue;const g=COD_GRUPO[v]??grupoMatiz(d[i],d[i+1],d[i+2]);if(g===undefined||g&&ojos.has(i/4))continue;const b=g<4?(COD_GRUPO[v]!==undefined?COD_BASE[g]:MATIZ_BASE[g]):MATIZ_BASE[4],k=(d[i]*3+d[i+1]*6+d[i+2])/(b[0]*3+b[1]*6+b[2]);
   const t=g<4?C[g]:CUERO_PJ;for(let j=0;j<3;j++)d[i+j]=Math.min(255,Math.round(t[j]*k))}
  x.putImageData(im,0,0);return c}
 // Arma y escudo dibujados por código sobre una figura externa, junto a las manos de la figura quieta (64x80, pies en y=76).
