@@ -101,4 +101,5 @@ function prendasDe(o,n,d){if(!o.cuerpoArte&&!o.cascoArte||!ARTE[n])return null;c
 const _vestidas={};
 function conPrendas(im,n,o,d){const p=prendasDe(o,n,d);if(!p)return im;const k=(im._k||n)+clavePrendas(o)+o.raza;if(_vestidas[k])return _vestidas[k];
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");x.drawImage(im,0,0);x.drawImage(p,0,0);for(const h of manosPJ(n))for(const j of h.px)x.drawImage(im,j%64,j>>6,1,1,j%64,j>>6,1,1); // la armadura no tapa las manos
+ conFino(c,()=>{const h=im.hd;if(!h)return;const[f,y]=lienzoFino(64,80);y.drawImage(h,0,0,128,160);y.drawImage(p,0,0,128,160);y.scale(2,2);for(const m of manosPJ(n))for(const j of m.px)trozo(y,h,j%64,j>>6,1,1);return f});
  c._k=k;c._m=im._m;return _vestidas[k]=c}
