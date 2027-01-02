@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
 """Monta muros con relieve sobre el fondo de un mapa a partir de un trozo pintado por el Taller.
-python3 herramientas/montar_muro.py base.png|jpg pintura.png salida.jpg fila:x0-x1:esc,esc ...
-Del trozo salen un tramo liso de muro y una escalera; se repiten en cada muro (fila = casilla de arriba,
-x0-x1 = columnas de muro, esc = primera columna de cada escalera de 2). El resto del mapa no cambia."""
+python3 herramientas/montar_muro.py base.png|jpg herramientas/muro_piedra.png salida.jpg fila:x0-x1:esc,esc ...
+fila = casilla de arriba del muro (ocupa dos), x0-x1 = columnas, esc = primera columna de cada
+escalera de 2 (puede ir vacío: "fila:x0-x1:"). El resto del mapa no cambia. La base puede ser el
+mismo arte/mapas/<id>.jpg recién repintado: se pasa encima después de cada repintado.
+Muros de cada mapa:
+  ps_plaza   9:0-39:8,30 21:0-39:19
+  terrazas_1 8:0-39:6,20 16:0-39:20,33 24:0-39:10,20
+  terrazas_2 10:14-39:20,35
+  au_puerta  24:0-17: 24:22-39:
+  vega_2     7:0-24: 7:28-39:"""
 import sys
 from PIL import Image, ImageDraw
 T, M = 64, 28
@@ -32,8 +39,10 @@ for muro in sys.argv[4:]:
         f = .5 + .5 * i / 24
         linea = base.crop((ini, pie + i, fin, pie + i + 1)).point(lambda v, f=f: int(v * f))
         base.paste(linea, (ini, pie + i))
-    for e in escs.split(','):
+    for e in filter(None, escs.split(',')):
         base.paste(esc, ((int(e) + 1) * T - esc.width // 2, y - 10), hueco)
     if x0:  # remate donde el muro no llega al borde del mapa
         base.paste(esc.crop((0, 0, 34, esc.height)), (ini - 4, y - 10))
+    if fin < base.width:
+        base.paste(esc.crop((esc.width - 34, 0, esc.width, esc.height)), (fin - 30, y - 10))
 base.save(sys.argv[3], quality=90)
