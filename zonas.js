@@ -333,10 +333,9 @@ for(const[m,x,y,destino,llegada,dir]of[["pueblo",39,15,"ribera_1",[1,15],"der"],
  const s=MAPAS[m].salidas.find(s=>s.x===x&&s.y===y);if(s){delete s.cerrada;Object.assign(s,{destino,horas:0,llegada,dir})}}
 
 // Mapa del valle: las zonas (abiertas, con sus niveles y la Mina Honda) y sus caminos están en la ficha de la aldea (T40).
-// Partes de una zona y qué parte se abre al pulsar la zona en el mapa del valle.
+// Partes de una zona.
 window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||(ALDEAS[aldeaDeMapa(k)]||ALDEAS[ALDEA_BASE]).centro)===z);
 window.spawnsZona=z=>partesZona(z).flatMap(k=>MAPAS[k].spawns||[]);
-window.mapaDeZona=(z,actual,visto)=>{const p=partesZona(z);return p.includes(actual)?actual:p.find(k=>(visto||{})[k])||p[0]||z};
 
 // ---------- Objetos nuevos, lote 2 (PNG de Alvaro: arte/objetos/obj_<tipo>.png; si falta, dibujo por código parecido) ----------
 // Tipos nuevos: nada existente cambia de id. Con PNG ausente cada uno cae a un dibujo ya conocido.

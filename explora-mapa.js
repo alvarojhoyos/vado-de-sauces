@@ -22,11 +22,15 @@ const visto=id=>!!(E.visto||{})[id];
 
 // Dibujo de un mapa a media resolución, con la sombra sobre lo que aún no se ha recorrido.
 function dibujo(id){const v=E.visto[id],clave=id+":"+v.split("1").length;if(cache[id]&&cache[id].clave===clave)return cache[id];
- const m=prepararMapa(id),c=document.createElement("canvas");c.width=m.w*T/2;c.height=m.h*T/2;const x=c.getContext("2d");x.scale(.5,.5);
+ const m=prepararMapa(id);if(m.espera)pedirPintura(id,()=>delete cache[id]); // el fondo pintado llega después: se vuelve a dibujar
+ const c=document.createElement("canvas");c.width=m.w*T/2;c.height=m.h*T/2;const x=c.getContext("2d");x.scale(.5,.5);
  x.imageSmoothingEnabled=true;x.drawImage(m.fondos[0],0,0,m.w*T,m.h*T);m.dibujables.slice().sort((a,b)=>a.o.y-b.o.y).forEach(({o,a})=>dib(x,a.img,o.x*T+a.ox,o.y*T+a.oy));
  x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
  const puertas=m.puertas.filter(p=>v[(p.y+1)*m.w+p.x]==="1").map(p=>({x:p.x,y:p.y,n:nombreCasa(p.destino)||p.nombre}));
  return cache[id]={clave,c,w:m.w,h:m.h,nombre:m.nombre,puertas}}
+
+// Niveles de las criaturas que ya venciste en ese mapa.
+const niveles=id=>{const n=(MAPAS[id].spawns||[]).filter(s=>(E.bestiario[s.especie]||{}).derrotados).map(s=>ESPECIES[s.especie].nivel),a=Math.min(...n),b=Math.max(...n);return n.length?`nivel ${a}${b>a?"–"+b:""}`:""};
 
 // ---------- a dónde hay que ir ----------
 const dondeNpc=npc=>{const e=Object.entries(MAPAS).find(([,M])=>(M.npcs||[]).some(n=>n.id===npc));return e?[{mapa:e[0]}]:[]};
@@ -84,7 +88,7 @@ function pinta(t){const cv=V.cv,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
  for(const id of conocidos){const[x,y,w,h]=marco(id);if(x>W||y>H||x+w<0||y+h<0)continue;const d=dibujo(id),k=Math.min(AN/(d.w*T),AL/(d.h*T));
   g.drawImage(d.c,x,y,d.w*T*k*z,d.h*T*k*z);g.strokeStyle=id===j.mapa?"#f0a23c":"#8a6a3a";g.lineWidth=id===j.mapa?3:1.5;g.strokeRect(x,y,w,h);
   if(z>.33)for(const q of d.puertas){const[a,b]=P(...punto(id,q.x,q.y+1));etiqueta(g,q.n,a,b+10,"#f6e39a",13)}
-  if(z>.2)etiqueta(g,d.nombre,x+w/2,y+18,"#fff")}
+  if(z>.2){etiqueta(g,d.nombre,x+w/2,y+18,"#fff");const n=niveles(id);if(n)etiqueta(g,n,x+w/2,y+40,"#b9c4bd",12)}}
  // de lejos, un solo nombre por zona para que no se pisen
  if(z<=.2){const puestas=new Set();for(const id of conocidos){const n=MAPAS[id].nombre.split(" · ")[0];if(puestas.has(n))continue;puestas.add(n);const[x,y,w]=marco(id);etiqueta(g,n,x+w/2,y+14,"#fff",12)}}
  // salidas hacia otra comarca

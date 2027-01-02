@@ -526,7 +526,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
 if(typeof window!=="undefined"&&typeof OBJ!=="undefined"){const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="pescar"?abrirPesca(o,c):ue?ue(o,c):undefined}
 
 // ---------- libro de peces: segunda parte del Bestiario ----------
-const pezDonde=p=>p.aguas?AGUA_NOMBRE[p.aguas]:p.zonas?p.zonas.map(z=>MAPAS[z].nombre.split(" · ")[1]).join(" y "):"toda la Ribera",pezCuando=p=>(p.horas?p.horas.join(", "):"a cualquier hora")+(p.clima?`, con ${p.clima.map(c=>CLIMA_PEZ_TXT[c]).join(" o ")}`:"");
+const pezCuando=p=>(p.horas?p.horas.join(", "):"a cualquier hora")+(p.clima?`, con ${p.clima.map(c=>CLIMA_PEZ_TXT[c]).join(" o ")}`:"");
 // Al completar un agua, una sola vez: el gremio paga la suma de lo que valen sus especies.
 function premioAgua(E,w){const l=Object.keys(PECES).filter(k=>(PECES[k].aguas||"serena")===w),ya=E.pesPremio||(E.pesPremio={});
  if(ya[w]||!l.every(k=>(E.peces||{})[k]))return"";const c=l.reduce((s,k)=>s+PECES[k].precio,0);ya[w]=1;E.pj.cobre+=c;return`¡Libro completo de ${AGUA_NOMBRE[w]}! Premio: ${dinero(c)}.`}
