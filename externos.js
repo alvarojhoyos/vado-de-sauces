@@ -113,9 +113,11 @@ const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[
  return _manos[n]=res}
 // Puño cerrado por delante del mango: el arma va detrás y se repinta encima la mano entera (de la figura sin equipo).
 function empunar(x,base,px){const puno=new Set(px),borde=new Set();for(const j of px)for(const p of[-1,1,-64,64])if(!puno.has(j+p))borde.add(j+p);
- for(const j of[...borde,...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);}
-// El arma sale del puño inclinada hacia fuera (de lado, hacia delante), sin tapar el brazo. Grados; las de asta van derechas.
-const INCLINA={espada:28,daga:30,hacha:20,maza:20},CUARTO=96,ARCO={frente:22,lado:55};
+ // del borde solo se repinta el contorno oscuro de la mano: la manga y la pierna de al lado no cortan el arma
+ const d=base.getContext("2d").getImageData(0,0,base.width,base.height).data,oscuro=j=>{const i=((j>>6)*base.width+j%64)*4;return d[i]+d[i+1]+d[i+2]<150};
+ for(const j of[...[...borde].filter(oscuro),...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);}
+// El arma sale del puño inclinada hacia fuera (de lado, casi tumbada hacia delante, por el lado del pulgar), con el pomo asomando por el otro. Grados; las de asta van derechas.
+const INCLINA={espada:45,daga:50,hacha:35,maza:35},DE_LADO={espada:58,daga:68,hacha:42,maza:42},CUARTO=96,ARCO={frente:22,lado:55};
 // Scale2x: agranda sin inventar colores, para que el giro no rompa el pixel art.
 function escala2x(d,w,h){const r=new Uint32Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=d[i],a=y?d[i-w]:p,b=x<w-1?d[i+1]:p,c=x?d[i-1]:p,e=y<h-1?d[i+w]:p,o=(y*2)*w*2+x*2;
   r[o]=c===a&&c!==e&&a!==b?a:p;r[o+1]=a===b&&a!==c&&b!==e?b:p;r[o+w*2]=e===c&&e!==b&&c!==a?c:p;r[o+w*2+1]=b===e&&b!==a&&e!==c?e:p}return r}
@@ -145,13 +147,13 @@ function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clave
  else{empuna(14,55+b);embraza(mE?mE.x:49,mE?mE.y-6:46+b)}
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
  // El arco se lleva por el centro, con la cuerda hacia el cuerpo: de lado tumbado, con la pala de arriba hacia delante; de espaldas, reflejado.
- const arco=a==="arco",reflejo=arco&&atras,ang=arco?ARCO[d==="lado"?"lado":"frente"]:d==="lado"&&LARGA[a]?-ECHADA:atras?-(INCLINA[a]||0):INCLINA[a]||0;
+ const arco=a==="arco",reflejo=arco&&atras,ang=arco?ARCO[d==="lado"?"lado":"frente"]:d==="lado"&&LARGA[a]?-ECHADA:d==="lado"?DE_LADO[a]||0:atras?-(INCLINA[a]||0):INCLINA[a]||0;
  const arma=()=>{if(!mano)return;x.save();x.translate(mano[0],mano[1]);if(reflejo)x.scale(-1,1);x.drawImage(armaInclinada(o,a,conPNG,ang),-CUARTO/2,-CUARTO/2);x.restore()};
  x.drawImage(lienzoDe(tb.contorno().g),0,0);if(esc&&(atras||lado))pintarEscudoPNG(x,o,...esc,atras,lado);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);
  if(esc&&!atras&&!lado)pintarEscudoPNG(x,o,...esc);arma(); // también de espaldas: la guarda y el pomo se ven junto al puño
  if(a&&mA&&mA.px)empunar(x,base,mA.px);
- // De lado, el asta de las armas largas va echada al hombro y pasa por detrás de la cabeza, para no tapar la cara. El cuello sube y baja con cada cuadro.
- if(a&&d==="lado"&&LARGA[a]){const n=base._m||k,q=n.replace(/_(?:[ac]\d|1)$/,"_0"),cuello=(CUELLO_PJ[o.raza]||27)+(q in ARTE?coronilla(n)[1]-coronilla(q)[1]:0);
+ // De lado, el arma pasa por detrás de la cabeza, para no tapar la cara (las largas van echadas al hombro). El cuello sube y baja con cada cuadro.
+ if(a&&d==="lado"){const n=base._m||k,q=n.replace(/_(?:[ac]\d|1)$/,"_0"),cuello=(CUELLO_PJ[o.raza]||27)+(q in ARTE?coronilla(n)[1]-coronilla(q)[1]:0);
   x.drawImage(im,0,0,64,cuello,0,0,64,cuello)}
  c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
