@@ -134,6 +134,8 @@ function paso(t){requestAnimationFrame(paso);const dt=Math.min(.1,(t-tAntes)/100
  let c=capa();if(c!==capaAntes){capaAntes=c;quitarTip()}if(c)sobreMapa=false;else if(sobreMapa&&!flotantes().length){sobreMapa=false;foco=null}
  if(tec&&!tec.el.isConnected)cerrarTec();
  if(peleaPez(c)){parar();if(d&&d!==dir)tecla(FLECHA[d])}
+ else if(c&&c.querySelector("#mapaCaja #mloc")){parar();asegurar(c); // el mapa de la comarca: la palanca y la cruceta lo desplazan (explora-mapa.js)
+  const[,,rx=0]=g.axes,u=v=>Math.abs(v)>.2?v:0,cx={izq:-1,der:1}[cruz]||0,cy={arriba:-1,abajo:1}[cruz]||0;exploraMover((cx||u(x)||u(rx))*700*dt,(cy||u(y)||u(ry))*700*dt)}
  else if(c||sobreMapa){parar();const li=asegurar(c);
   if(d&&(d!==dir||t>repite)){repite=t+(d!==dir?380:120);mover(d,li)}
   if(Math.abs(ry)>.25)desplazar(ry*900*dt)}

@@ -337,8 +337,6 @@ for(const[m,x,y,destino,llegada,dir]of[["pueblo",39,15,"ribera_1",[1,15],"der"],
 window.partesZona=z=>Object.keys(MAPAS).filter(k=>!MAPAS[k].interior&&(MAPAS[k].zona||(ALDEAS[aldeaDeMapa(k)]||ALDEAS[ALDEA_BASE]).centro)===z);
 window.spawnsZona=z=>partesZona(z).flatMap(k=>MAPAS[k].spawns||[]);
 window.mapaDeZona=(z,actual,visto)=>{const p=partesZona(z);return p.includes(actual)?actual:p.find(k=>(visto||{})[k])||p[0]||z};
-window.navPartes=(id,visto)=>{const z=(MAPAS[id]||{}).zona,p=z?partesZona(z).filter(k=>(visto||{})[k]):[];
- return p.length>1?`<p class="partes">${p.map(k=>`<button class="sec" data-parte="${k}"${k===id?' aria-pressed="true"':""}>${MAPAS[k].nombre.split(" · ").pop()}</button>`).join(" ")}</p>`:""};
 
 // ---------- Objetos nuevos, lote 2 (PNG de Alvaro: arte/objetos/obj_<tipo>.png; si falta, dibujo por código parecido) ----------
 // Tipos nuevos: nada existente cambia de id. Con PNG ausente cada uno cae a un dibujo ya conocido.

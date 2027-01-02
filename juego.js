@@ -443,17 +443,6 @@ function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R
  const v=(E.visto[id]||"0".repeat(mapa.w*mapa.h)).split("");
  for(let y=jugador.y-R;y<=jugador.y+R;y++)for(let x=jugador.x-R;x<=jugador.x+R;x++)if(x>=0&&y>=0&&x<mapa.w&&y<mapa.h&&(x-jugador.x)**2+(y-jugador.y)**2<=R*R+2)v[y*mapa.w+x]="1";
  E.visto[id]=v.join("")}
-function mapaLocal(id){const m=prepararMapa(id),v=(E.visto||{})[id]||"";
- const c=document.createElement("canvas");c.width=m.w*T;c.height=m.h*T;const x=c.getContext("2d");
- x.imageSmoothingEnabled=true;x.drawImage(m.fondos[0],0,0,m.w*T,m.h*T);m.dibujables.slice().sort((a,b)=>a.o.y-b.o.y).forEach(({o,a})=>dib(x,a.img,o.x*T+a.ox,o.y*T+a.oy));
- x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
- x.font="bold 22px 'Alegreya Sans',sans-serif";x.textAlign="center";
- m.puertas.forEach(p=>{if(v[(p.y+1)*m.w+p.x]!=="1")return;const nom=nombreCasa(p.destino)||p.nombre,tw=x.measureText(nom).width+12;x.fillStyle="rgba(14,19,16,.8)";x.fillRect(p.x*T+16-tw/2,p.y*T+34,tw,28);x.fillStyle="#f6e39a";x.fillText(nom,p.x*T+16,p.y*T+55)});
- const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||ALDEA.centro):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
- if(aqui){const[px,py]=MAPAS[E.mapa].interior?(pfu?[pfu.x,pfu.y+1]:[0,0]):[jugador.x,jugador.y];
-  x.fillStyle="#8e2f2a";x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.arc(px*T+16,py*T+16,13,0,7);x.fill();x.stroke()}
- $("mapaCaja").innerHTML=`<div class="pergamino"><h2>${esc(m.nombre)}</h2>${navPartes(id,E.visto)}<canvas id="mloc" class="mloc"></canvas><p>Lo que aún no has recorrido sigue en sombra.${aqui?" El punto naranja eres tú.":""}</p><button id="ok" class="sec">◂ Volver al valle <kbd>Esc</kbd></button></div>`;
- const d=$("mloc");d.width=c.width;d.height=c.height;d.getContext("2d").drawImage(c,0,0);$("ok").onclick=()=>{mapaAbierto=null;actualizarPanel()};document.querySelectorAll("[data-parte]").forEach(b=>b.onclick=()=>{mapaAbierto=b.dataset.parte;actualizarPanel()})}
 // Pantalla de carga breve al cambiar de zona, para que no parezca congelado.
 function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.className="carga";d.innerHTML=`<p>${esc(nombre)}</p><div class="barra"><i></i></div>`;document.body.append(d);{const q=document.createElement("canvas");q.width=q.height=32;q.className="ico";q.getContext("2d").drawImage(ICONO("reloj_arena"),0,0);d.prepend(q)}
  setTimeout(()=>{fn();bloqueo=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)},350)}
@@ -1338,12 +1327,12 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
  if(pestana==="mapa")pintarPanelMapa(el)}
 // Pestaña Mapa: el mapa grande de Eredia (el de la presentación) y, encima, en una ventana, el lugar elegido y sus mapas.
 function pintarPanelMapa(el){const zs=E.zonas||[ALDEA.centro],A=mapaPop&&ALDEAS[mapaPop];
- el.innerHTML=`<div class="pergamino mapa-grande">${continenteHTML(zs,ALDEA.id,E,!!A)}<p>Haz clic en un lugar donde ya estuviste para verlo de cerca.</p><div class="botones"><button id="mapaAqui">Ver ${esc(ALDEA.nombre)}</button></div>${mazmorraHTML(E)}</div>${A?`<div class="mapa-pop"><div id="mapaCaja">${lugarHTML(A,zs)}</div></div>`:""}`;
+ if(mapaAbierto)return exploraMapa(el,mapaAbierto,()=>{mapaAbierto=null;actualizarPanel()},{E,jugador,prepararMapa,dib,nombreCasa,encargosVivos,encListo,primerNombre,esc}); // explora-mapa.js
+ el.innerHTML=`<div class="pergamino mapa-grande"><div class="botones"><button id="mapaYo">Explorar desde donde estoy</button><button id="mapaAqui" class="sec">Ver ${esc(ALDEA.nombre)}</button></div>${continenteHTML(zs,ALDEA.id,E,!!A)}<p>Haz clic en un lugar donde ya estuviste para verlo de cerca.</p>${mazmorraHTML(E)}</div>${A?`<div class="mapa-pop"><div id="mapaCaja">${lugarHTML(A,zs)}</div></div>`:""}`;
  const ir=(sel,fn)=>el.querySelectorAll(sel).forEach(n=>n.onclick=()=>{fn(n.dataset);actualizarPanel()});
- ir(".mapa-grande g.zona[data-aldea]",d=>mapaPop=d.aldea);ir("#mapaAqui",()=>mapaPop=ALDEA.id);
+ ir("#mapaYo",()=>mapaAbierto=E.mapa);ir(".mapa-grande g.zona[data-aldea]",d=>mapaPop=d.aldea);ir("#mapaAqui",()=>mapaPop=ALDEA.id);
  if(!A)return;
  el.querySelector(".mapa-pop").onclick=e=>{if(e.target===e.currentTarget){mapaAbierto=mapaPop=null;actualizarPanel()}};
- if(mapaAbierto)return mapaLocal(mapaAbierto);
  ir("g[data-z]",d=>mapaAbierto=mapaDeZona(d.z,E.mapa,E.visto));ir("[data-vecina]",d=>mapaPop=d.vecina);ir("#mapaVolver",()=>mapaPop=null)}
 // Las zonas recorridas de una aldea, pueblo o ciudad, con los lugares vecinos a los que llevan sus caminos.
 function lugarHTML(A,zs){const aqui=A.id!==ALDEA.id?"":MAPAS[E.mapa].interior?ALDEA.centro:(MAPAS[E.mapa].zona||ALDEA.centro);
