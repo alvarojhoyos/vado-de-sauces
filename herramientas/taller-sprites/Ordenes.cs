@@ -30,6 +30,10 @@ static class Ordenes {
         if (!File.Exists(f)) return;
         File.Delete(f); MessageBox.Show("El taller está abierto pero no contesta. Es la versión anterior o se ha quedado colgado: ciérralo y vuelve a abrirlo.", "Taller de sprites");
     }
+    /// Hay una orden que cambia algo (las vacías solo enseñan la ventana).
+    public static bool Hay(string casa) {
+        try { return Directory.Exists(Dir(casa)) && Directory.GetFiles(Dir(casa), "*.txt").Any(f => new FileInfo(f).Length > 0); } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+    }
     /// Órdenes pendientes, la más antigua primero. Cada una se borra al leerla. Con «todas» en falso, solo las de «enseña la ventana».
     public static List<string[]> Recoger(string casa, bool todas) {
         var r = new List<string[]>(); if (!Directory.Exists(Dir(casa))) return r;
