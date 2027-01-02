@@ -100,7 +100,9 @@ const nadaEq=v=>!v||v==="nada"||v==="no",_equipo={};
 const MANO_BAJA={enano:7,mediano:8,gnomo:10}; // las razas bajas tienen las manos más abajo
 // Manos de la figura: manchas de piel por debajo de la cabeza y por encima de los pies, buscadas en el dibujo original (sin teñir) de ese cuadro,
 // para que el arma se mueva con la mano en cada paso. Cada una: {x,y} centro del puño, n tamaño y px los píxeles que se repintan sobre el arma.
-const LARGA={lanza:46,baculo:43}; // en las armas largas la mano corre por el asta, para que la punta no se salga del dibujo
+const CUELLO_PJ={enano:40,mediano:43,gnomo:48,orco:26}; // fila del cuello en la figura quieta (en las demás razas, 27)
+const LARGA={lanza:46,baculo:43};
+const ECHADA=28; // grados que de lado se echan hacia atrás, para que la punta asome por detrás de la cabeza // en las armas largas la mano corre por el asta, para que la punta no se salga del dibujo
 const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[n],c=document.createElement("canvas");c.width=64;c.height=80;const g=c.getContext("2d");g.drawImage(im,0,0);
  const d=g.getImageData(0,0,64,80).data,piel=new Uint8Array(5120),visto=new Uint8Array(5120),res=[],cola=/(tiflin|draconido).*_lado_/.test(n); // de lado, lo de piel muy atrás es la cola: fuera, o la mano se confunde con ella
  for(let i=0;i<5120;i++){const o=i*4;if(!d[o+3])continue;const v=(d[o]<<16)|(d[o+1]<<8)|d[o+2];if(!COD_FIJO.has(v)&&(COD_GRUPO[v]??grupoMatiz(d[o],d[o+1],d[o+2]))===0&&!(cola&&i%64<24))piel[i]=1}
@@ -112,8 +114,8 @@ const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[
 // Puño cerrado por delante del mango: el arma va detrás y se repinta encima la mano entera (de la figura sin equipo).
 function empunar(x,base,px){const puno=new Set(px),borde=new Set();for(const j of px)for(const p of[-1,1,-64,64])if(!puno.has(j+p))borde.add(j+p);
  for(const j of[...borde,...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);}
-// El arma sale del puño inclinada hacia fuera (de lado, hacia delante), sin tapar el brazo. Grados; las de asta y el arco van derechas.
-const INCLINA={espada:28,daga:30,hacha:20,maza:20},CUARTO=96;
+// El arma sale del puño inclinada hacia fuera (de lado, hacia delante), sin tapar el brazo. Grados; las de asta van derechas.
+const INCLINA={espada:28,daga:30,hacha:20,maza:20},CUARTO=96,ARCO={frente:22,lado:55};
 // Scale2x: agranda sin inventar colores, para que el giro no rompa el pixel art.
 function escala2x(d,w,h){const r=new Uint32Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=d[i],a=y?d[i-w]:p,b=x<w-1?d[i+1]:p,c=x?d[i-1]:p,e=y<h-1?d[i+w]:p,o=(y*2)*w*2+x*2;
   r[o]=c===a&&c!==e&&a!==b?a:p;r[o+1]=a===b&&a!==c&&b!==e?b:p;r[o+w*2]=e===c&&e!==b&&c!==a?c:p;r[o+w*2+1]=b===e&&b!==a&&e!==c?e:p}return r}
@@ -129,7 +131,7 @@ function armaInclinada(o,a,png,ang){const k=a+(png?o.armaArte||"com":"")+ang;if(
 function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clavePrendas(o);if(_equipo[key])return _equipo[key];
  const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo,b=MANO_BAJA[o.raza]||0;
  // qué mano lleva qué: el arma va siempre en la misma (de frente, a la derecha de la pantalla; de espaldas, a la izquierda; de lado, la del brazo cercano)
- const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=[...M].sort((p,q)=>q.n-p.n)[0];
+ const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=M.filter(m=>m.y>(CUELLO_PJ[o.raza]||27)+3).sort((p,q)=>q.n-p.n)[0]; // de lado, la cara (más baja en el gnomo) no es una mano
  const refl=m=>m&&{x:63-m.x,y:m.y}; // mano tapada en ese cuadro: a la misma altura que la otra
  const mA=d==="frente"?dcha||refl(izda):d==="lado"?cerca:izda||refl(dcha),mE=d==="frente"?izda:d==="espalda"?dcha:null;
  const conPNG=a&&armaPNG(o),lado=d==="lado",escPNG=e!=="no"&&escudoPNG(o,lado),atras=d==="espalda";let mano=null,esc=null; // con dibujo propio se pinta aparte
@@ -142,10 +144,15 @@ function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clave
  else if(lado){if(escPNG)esc=[19,(e==="cometa"?46:44)+b];else escudo64(tb,e,22,42+b,1,true);empuna(28,54+b)}
  else{empuna(14,55+b);embraza(mE?mE.x:49,mE?mE.y-6:46+b)}
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
- const arma=()=>{if(mano)x.drawImage(armaInclinada(o,a,conPNG,atras?-(INCLINA[a]||0):INCLINA[a]||0),mano[0]-CUARTO/2,mano[1]-CUARTO/2)};
+ // El arco se lleva por el centro, con la cuerda hacia el cuerpo: de lado tumbado, con la pala de arriba hacia delante; de espaldas, reflejado.
+ const arco=a==="arco",reflejo=arco&&atras,ang=arco?ARCO[d==="lado"?"lado":"frente"]:d==="lado"&&LARGA[a]?-ECHADA:atras?-(INCLINA[a]||0):INCLINA[a]||0;
+ const arma=()=>{if(!mano)return;x.save();x.translate(mano[0],mano[1]);if(reflejo)x.scale(-1,1);x.drawImage(armaInclinada(o,a,conPNG,ang),-CUARTO/2,-CUARTO/2);x.restore()};
  x.drawImage(lienzoDe(tb.contorno().g),0,0);if(esc&&(atras||lado))pintarEscudoPNG(x,o,...esc,atras,lado);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);
  if(esc&&!atras&&!lado)pintarEscudoPNG(x,o,...esc);arma(); // también de espaldas: la guarda y el pomo se ven junto al puño
  if(a&&mA&&mA.px)empunar(x,base,mA.px);
+ // De lado, el asta de las armas largas va echada al hombro y pasa por detrás de la cabeza, para no tapar la cara. El cuello sube y baja con cada cuadro.
+ if(a&&d==="lado"&&LARGA[a]){const n=base._m||k,q=n.replace(/_(?:[ac]\d|1)$/,"_0"),cuello=(CUELLO_PJ[o.raza]||27)+(q in ARTE?coronilla(n)[1]-coronilla(q)[1]:0);
+  x.drawImage(im,0,0,64,cuello,0,0,64,cuello)}
  c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
 // Maniquí + capas (19-12): cuerpo calvo de PixelLab con sus animaciones, maniqui_<g>_<cuerpo>_<dir>_<cuadro>, y encima capas de cabeza
