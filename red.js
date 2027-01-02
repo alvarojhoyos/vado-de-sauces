@@ -32,7 +32,7 @@ function crearSala(o){
  const ahora=o.ahora||Date.now,cada=o.cada||((f,ms)=>{const i=setInterval(f,ms);return()=>clearInterval(i)}),T=o.transporte,yo=o.jid,dueno=o.rol==="dueno",nop=()=>{};
  const cb={estado:o.alEstado||nop,inicio:o.alInicio||nop,pausa:o.alPausa||nop,rechazo:o.alRechazo||nop,duenoCaido:o.alDuenoCaido||nop,juego:o.alJuego||nop,sinSala:o.alSinSala||nop,claseTomada:o.alClaseTomada||nop};
  const J={};let unica=!!o.unica,fase=o.miembros?"jugando":"lobby",n=o.n||(o.miembros?o.miembros.length:2),miembros=o.miembros||null,duenoJid=dueno?yo:null;
- let ultE=null,ultimoPausa="[]",ultimoEstado=null,tuvoEstado=false,tLlegada=ahora(),cerrada=false,duenoMarcado=false,sinSalaMarcado=false,rechazado=false,inicioEnviado=false;
+ let ultE=null,ultimoPausa="[]",ultimoEstado=null,tuvoEstado=false,tLlegada=ahora(),cerrada=false,duenoMarcado=false,sinSalaMarcado=false,rechazado=false;
  const yoInfo={jid:yo,nombre:txt(o.nombre,MAX_NOMBRE),clase:"",listo:false};
  const envia=m=>{if(!cerrada)T.enviar(m)};
  if(dueno){J[yo]={...yoInfo,visto:ahora()};if(miembros)miembros.forEach(m=>{if(m.jid!==yo)J[m.jid]={jid:m.jid,nombre:txt(m.nombre,MAX_NOMBRE),clase:m.clase||"",listo:true,visto:0}});else if(!o.n)n=2}

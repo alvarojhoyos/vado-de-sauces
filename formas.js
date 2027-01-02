@@ -230,7 +230,7 @@
 // Solo es dibujo: por dónde se pasa sigue saliendo de m.suelo, casilla a casilla. Junto a agua, lava, paredes, puertas, salidas y bordes el contorno se aparta de su casilla menos de media;
 // lejos de todo eso, donde pisar un suelo u otro da igual, caminos y claros serpentean hasta una casilla y media. Lo construido (adoquín, puente, vías, bancales, madera…) sigue recto.
 const SUAVE=new Set(["pasto","flores","colina","tierra","arena","agua","lava","hielo","nieve","ceniza","roca","grava","barro","hierba_seca","bosque","hojarasca","sendero_bosque","mina","pared_mina","pared_piedra"]);
-{const TONO=new Map(),osc=(c,l)=>{const k=c+l;let v=TONO.get(k);if(!v)TONO.set(k,v=oscurecer(c,l));return v},base=k=>k==="flores"?"pasto":k,BAJO=new Set(["agua","lava"]);
+{const TONO=new Map(),osc=(c,l)=>{let t=TONO.get(l);if(!t)TONO.set(l,t=new Map());let v=t.get(c);if(!v)t.set(c,v=oscurecer(c,l));return v},base=k=>k==="flores"?"pasto":k,BAJO=new Set(["agua","lava"]);
  // Cuánto puede serpentear cada casilla, según lo lejos que esté de algo que no debe moverse. Se rehace al preparar el mapa.
  const MARGEN=new WeakMap(),QUIETO=k=>!SUAVE.has(k)||SUELO_SOLIDO.has(k)||BAJO.has(k);
  window.prepararSuave=m=>{if(m.interior)return;const w=m.w,h=m.h,d=m.suelo.map((f,y)=>f.map((k,x)=>QUIETO(k)?0:Math.min(x+1,y+1,w-x,h-y,9)));

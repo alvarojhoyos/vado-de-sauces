@@ -4,30 +4,53 @@ const ARTE={};
 const arteDe=k=>ARTE[k+"_"+ALDEA.id]||ARTE[k];
 // Mapas con el terreno pintado entero (arte/mapas/<id>.jpg, a 64 px por casilla). Sin archivo, el mapa se dibuja por código.
 const PINTURAS={},MAPAS_PINTADOS=["banos_1","banos_2","barranco_1","barranco_2","bosque_1","bosque_3","cantera_1","caravanas_1","caravanas_2","carrizo_1","dehesa_1","dehesa_2","dunas_1","dunas_2","escarcha_1","escarcha_2","faldas_1","faldas_2","laderas_1","laderas_2","laderas_3","lago_1","lago_2","llanos_1","llanos_2","llanos_3","marena_1","marena_2","palmeral_1","palmeral_2","pinar_1","pinar_2","salinas_1","salinas_2","terrazas_2","trampas_1","trampas_2","tumulos_1","tumulos_2","vidrio_1","vidrio_2"];
-// Cada pintura pesa ~1 MB: se pide al preparar su mapa o el de al lado, no al abrir el juego. Mientras llega, juego.js tapa el lugar con la pantalla de carga.
-// Devuelve una promesa que se cumple al llegar (o fallar), o nada si no hay que esperar.
-const PEDIDAS=new Map();
-window.pedirPintura=(id,lista)=>{if(!MAPAS_PINTADOS.includes(id)||PINTURAS[id])return null;let p=PEDIDAS.get(id);
- if(!p){p=new Promise(ok=>{const i=new Image();i.onload=()=>{PINTURAS[id]=i;if(MAPAS[id])MAPAS[id].listo=0;ok()};i.onerror=()=>{PEDIDAS.delete(id);ok()};i.src="arte/mapas/"+id+".jpg"});PEDIDAS.set(id,p)}
+// El JPG (1-2 MB) se baja al acercarse a su mapa (traerPintura) y solo se descomprime (20 MB) al ir a entrar (pedirPintura). pintarMapa lo vuelca en el suelo y suelta PINTURAS[id].
+const _jpg=new Map(),PEDIDAS=new Map(),SIN_PINTURA=new Set(); // SIN_PINTURA: no llegó; su mapa se dibuja por código
+const _bajaPintura=id=>{let p=_jpg.get(id);if(!p){const u="arte/mapas/"+id+".jpg";
+ p=fetch(u).then(r=>r.ok?r.blob():Promise.reject()).catch(()=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u}));p.catch(()=>_jpg.delete(id));_jpg.set(id,p)}return p};
+window.conPintura=id=>MAPAS_PINTADOS.includes(id)&&!SIN_PINTURA.has(id);
+window.traerPintura=id=>{SIN_PINTURA.delete(id);if(conPintura(id))_bajaPintura(id)};
+// Devuelve una promesa que se cumple cuando está lista (o falla), o nada si no hay que esperar.
+window.pedirPintura=(id,lista)=>{const M=MAPAS[id]||{};if(!conPintura(id)||PINTURAS[id]||M.pintado&&M.fondos)return null;let p=PEDIDAS.get(id);
+ if(!p){p=_bajaPintura(id).then(b=>createImageBitmap(b)).then(b=>{PINTURAS[id]=b;SIN_PINTURA.delete(id)},()=>{SIN_PINTURA.add(id)}).then(()=>{PEDIDAS.delete(id);M.listo=0});PEDIDAS.set(id,p)}
  return lista?p.then(lista):p};
 // Los PNG llegan juntos en pocas hojas (arte/hojas/, hechas con herramientas/hacer_atlas.py); cada dibujo se recorta a su lienzo.
 // Un PNG de la lista que no esté en ninguna hoja (arte nuevo sin rehacer las hojas) se carga suelto, como antes.
-const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>{hecho(i);ok()};i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
+const _img=(src,hecho,falla)=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(hecho(i));i.onerror=()=>ok(falla&&falla());i.src="arte/"+src});
 const _recorte=(i,x,y,w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,x,y,w,h,0,0,w,h);return c};
 const _nombre=r=>r.split("/").pop().replace(/\.png$/,"");
+const _fijo=(n,c)=>Object.defineProperty(ARTE,n,{value:c,writable:true,enumerable:true,configurable:true});
+// Memoria: ARTE[nombre] no se recorta al llegar la hoja, sino la primera vez que alguien lo lee (con los demás cuadros de su animación, para no ir a tirones).
+// Para saber si un dibujo existe sin recortarlo: «nombre in ARTE».
+const _familia=r=>r.replace(/_?[a-z]?\d+\.png$/,"");
+function _familias(h){if(!h.fam){h.fam=new Map();for(const r in h.p){const k=_familia(r);h.fam.has(k)?h.fam.get(k).push(r):h.fam.set(k,[r])}}return h.fam}
+function _perezoso(r,h){const n=_nombre(r);Object.defineProperty(ARTE,n,{configurable:true,enumerable:true,set:c=>{_fijo(n,c)},
+ get(){for(const q of _familias(h).get(_familia(r))){const m=_nombre(q),d=Object.getOwnPropertyDescriptor(ARTE,m);if(d&&d.get&&d.get.h===h)_pon(m,_recorte(h.img,...h.p[q]))}return ARTE[n]}});
+ Object.getOwnPropertyDescriptor(ARTE,n).get.h=h}
 // Dibujo fino (<nombre>_hd.png): el mismo dibujo con el doble de píxeles. Las medidas del juego siguen saliendo del normal; solo cambia lo que se pinta.
 // Si en ese lienzo el dibujo no sale más grande que el normal (pantallas pequeñas), el fino no aporta nada y se pinta el normal.
-const cabeFino=(x,im,w)=>{if(!im.hd)return false;const m=x.getTransform();return Math.hypot(m.a,m.b)*w>im.width*1.05};
+const cabeFino=(x,im,w)=>{const m=x.getTransform();return Math.hypot(m.a,m.b)*w>im.width*1.05&&!!im.hd};
 function pintaFino(x,im,...m){if(!cabeFino(x,im,m[2]??im.width))return x.drawImage(im,...m);const s=x.imageSmoothingEnabled;x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(im.hd,...m);x.imageSmoothingEnabled=s}
-// Un dibujo fino (<nombre>_hd) se cuelga del normal (im.hd), llegue el que llegue primero; lo pinta pintaFino.
-const _pon=(n,c)=>{ARTE[n]=c;const b=n.endsWith("_hd")?ARTE[n.slice(0,-3)]:c,h=b===c?ARTE[n+"_hd"]:c;if(b&&h)b.hd=h};
+// Los finos no están en ARTE: se piden al ir a pintarlos (im.hd); mientras llega su hoja, im.hd no da nada y se ve el normal.
+// En memoria quedan los últimos usados, hasta TOPE_FINO píxeles (4 bytes cada uno); nunca se suelta uno usado hace menos de 10 s, que puede seguir en pantalla.
+const _finos=new Map(),_vivos=new Map(),TOPE_FINO=16e6;let _pxFino=0;
+function _fino(n){const ya=_vivos.get(n),t=performance.now();if(ya){ya.t=t;return ya.c}
+ const f=_finos.get(n);if(!f)return;if(!f.h.img){_traeFina(f.h);return}
+ const c=_recorte(f.h.img,...(f.h.p?f.h.p[f.r]:[0,0,f.h.img.width,f.h.img.height]));_vivos.set(n,{c,t});_pxFino+=c.width*c.height;
+ if(_pxFino>TOPE_FINO)for(const[k,v]of[..._vivos].sort((a,b)=>a[1].t-b[1].t)){if(_pxFino<=TOPE_FINO*.75||t-v.t<1e4)break;_vivos.delete(k);_pxFino-=v.c.width*v.c.height}
+ return c}
+const _traeFina=h=>h.pide=h.pide||_img(h.f,async i=>{try{await i.decode()}catch(e){}h.img=i},()=>{for(const[n,f]of[..._finos])if(f.h===h)h.p?_suelto(f.r):_finos.delete(n)}); // si la hoja no llega, sus PNG sueltos; ya descomprimida: el primer recorte no frena el juego
+// Para quien pinta una sola vez (no en cada cuadro): espera al fino de ese dibujo.
+const esperaFino=n=>{const f=_finos.get(n);return f?_traeFina(f.h):Promise.resolve()};
 // Un lienzo sacado de otro (girado, copiado) usa el fino del original, aunque llegue después.
 const finoDe=(c,hd)=>Object.defineProperty(c,"hd",{get:hd});
-const _suelto=r=>_img(r,i=>{_pon(_nombre(r),_recorte(i,0,0,i.width,i.height))});
+const _pon=(n,c)=>{if(_finos.has(n)){finoDe(c,()=>_fino(n));c.esperaFino=()=>esperaFino(n)}_fijo(n,c)};
+// Un PNG suelto (arte nuevo que aún no está en ninguna hoja): el normal se carga ya y el fino, cuando se vaya a ver.
+const _suelto=r=>r.endsWith("_hd.png")?_finos.set(_nombre(r).slice(0,-3),{r,h:{f:r,p:null}}):_img(r,i=>{_pon(_nombre(r),_recorte(i,0,0,i.width,i.height))});
 // Un fino anterior a su dibujo normal es de un dibujo que ya se cambió: no se usa.
-const _pasado=(r,h)=>{const n=r.endsWith("_hd.png")&&_ultima.get(r.replace("_hd.png",".png"));return!!n&&_hojas.indexOf(n)>_hojas.indexOf(h)};
+const _pasado=(r,h)=>{const n=_ultima.get(r.replace("_hd.png",".png"));return!!n&&_hojas.indexOf(n)>_hojas.indexOf(h)};
 // Si una hoja no llega, se piden sus PNG sueltos.
-function _hoja(h){return _img(h.f,i=>{for(const r in h.p)if(_ultima.get(r)===h&&!_pasado(r,h))_pon(_nombre(r),_recorte(i,...h.p[r]))},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
+function _hoja(h){return _img(h.f,i=>{h.img=i;for(const r in h.p)if(_ultima.get(r)===h&&!r.endsWith("_hd.png"))_perezoso(r,h)},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
 // Cuerpos del creador: hojas en rejilla fija, sin líneas en atlas.js ni en lista.js. Un cuerpo nuevo va al final de un grupo nuevo; hacer_atlas.py lee esta lista y monta pj_<grupo>.png y gestos_pj_<grupo>.png.
 const CUERPOS_PJ=["m_mediano m_enano m_halfling m_gnomo m_orco m_tiflin m_draconido m_elfo m_semielfo","f_mediano f_enano f_elfo f_semielfo","f_halfling f_gnomo f_orco f_tiflin f_draconido"];
 const _rejilla=(l,n,w,h)=>Object.fromEntries(l.map((r,i)=>[r,[i%n*w,(i/n|0)*h,w,h]]));
@@ -35,8 +58,9 @@ if(typeof ARTE_HOJAS!=="undefined")CUERPOS_PJ.forEach((g,i)=>{const pj=[],ge=[],
  for(const c of g.split(" ")){for(const d of D)for(const f of["0","1",...N.map(n=>"a"+n),...N.map(n=>"c"+n)])pj.push(`personajes/maniqui_${c}_${d}_${f}.png`);
   if(!c.endsWith("draconido"))for(const k of["pelo_corto","pelo_largo","pelo_melena","pelo_coleta","pelo_trenza","pelo_mono","pelo_rizado","pelo_flequillo","pelo_cresta",...(c[0]==="m"?["barba_corta","barba_larga"]:[])])for(const d of D)pj.push(`personajes/capa_${k}_${c}_${d}.png`);
   for(const m of["tajo","mazazo","estocada","punetazo","patada","embate","disparo","conjuro"])for(const n of N)ge.push(`gestos/gesto_${c}_${m}_${n}.png`)}
- ARTE_HOJAS.push({f:`hojas/pj_${i+1}.png`,tarde:false,p:_rejilla(pj,32,64,80)},{f:`hojas/gestos_pj_${i+1}.png`,tarde:true,p:_rejilla(ge,16,128,96)});ARTE_LISTA.push(...pj,...ge)});
+ ARTE_HOJAS.push({f:`hojas/pj_${i+1}.webp`,tarde:false,p:_rejilla(pj,32,64,80)},{f:`hojas/gestos_pj_${i+1}.webp`,tarde:true,p:_rejilla(ge,16,128,96)});ARTE_LISTA.push(...pj,...ge)});
 const _hojas=typeof ARTE_HOJAS!=="undefined"?ARTE_HOJAS:[],_ultima=new Map(_hojas.flatMap(h=>Object.keys(h.p).map(r=>[r,h]))),_enHoja=new Set(_ultima.keys()); // un dibujo repetido: vale el de la última hoja
+for(const[r,h]of _ultima)if(r.endsWith("_hd.png")&&!_pasado(r,h))_finos.set(_nombre(r).slice(0,-3),{r,h});
 const _sueltos=(typeof ARTE_LISTA!=="undefined"?ARTE_LISTA:[]).filter(r=>!_enHoja.has(r)).map(_suelto);
 // ARTE_PRONTO: lo que se ve en el mapa (máx. 20 s). Retratos, monstruos y fondos de combate (hojas "tarde") bajan luego, mientras se juega.
 window.ARTE_PRONTO=Promise.race([Promise.all([..._hojas.filter(h=>!h.tarde).map(_hoja),..._sueltos]),new Promise(ok=>setTimeout(ok,20000))]);
@@ -44,12 +68,11 @@ window.ARTE_PRONTO=Promise.race([Promise.all([..._hojas.filter(h=>!h.tarde).map(
 const _fina=h=>h.f.startsWith("hojas/fino_"),_conBichos=h=>!_fina(h)&&Object.keys(h.p).some(r=>r.startsWith("monstruos/"));
 window.ARTE_BICHOS=window.ARTE_PRONTO.then(()=>Promise.all(_hojas.filter(h=>h.tarde&&_conBichos(h)).map(_hoja))).then(()=>{window.BICHOS_LISTOS=true});
 window.ARTE_TARDE=window.ARTE_PRONTO.then(()=>Promise.all([window.ARTE_BICHOS,..._hojas.filter(h=>h.tarde&&!_conBichos(h)&&!_fina(h)).map(_hoja)]));
-// Los dibujos finos (<nombre>_hd) bajan los últimos y nadie los espera: hasta que llegan se ve el normal (sprMonstruo).
-// Van de una en una: son grandes y así no frenan el juego.
-window.ARTE_FINO=window.ARTE_TARDE.then(async()=>{if(document.readyState!=="complete")await new Promise(k=>addEventListener("load",k)); // que no retrasen la carga de la página
- for(const h of _hojas.filter(_fina))await _hoja(h)});
+// El juego no espera a los dibujos finos (ver _fino). Quien los necesite todos de golpe (el revisor de estética) lee ARTE_FINO, y solo entonces se descargan.
+Object.defineProperty(window,"ARTE_FINO",{get:()=>window.ARTE_TARDE.then(()=>Promise.all([..._finos.keys()].map(esperaFino)))});
 const _espejos={};
-function espejo(n,im){return _espejos[n]||(_espejos[n]=(()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return finoDe(c,()=>im.hd&&espejo(n+"_hd",im.hd))})())}
+const _girado=im=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);return c};
+const espejo=(n,im)=>_espejos[n]||(_espejos[n]=finoDe(_girado(im),()=>{const h=im.hd;return h&&(h.espejo=h.espejo||_girado(h))})); // el girado del fino vive lo que viva el fino
 // NPC con sprite propio: <id>_<frente|lado|espalda>_<0|1>. La izquierda es el lado espejado.
 const DIR_EXT={abajo:"frente",arriba:"espalda",der:"lado",izq:"lado"};
 function spriteExt(o,dir,paso,anim){if(!o)return null;if(!o.arte)return capasPJ(o,dir,paso,anim);const n=`${o.arte}_${DIR_EXT[dir]||"frente"}_${paso===1?1:0}`,im=ARTE[n];return im?(dir==="izq"?espejo(n,im):im):null}

@@ -1,5 +1,4 @@
 // Personajes por capas, 64x80 px. dir: abajo | arriba | der | izq. paso: 0 quieto, 1 y 2 caminando.
-const SW=32,SH=40;
 const PIEL={clara:"#f2c9a0",media:"#d9a273",morena:"#9c6b45",oscura:"#6b4630",verde:"#7fa356",gris:"#8e9a8c",roja:"#c4524a",lila:"#9a6fb0",bronce:"#b8834a",azul:"#4f7fb3",palida:"#f8ddc4",rosada:"#e8a994",dorada:"#c99356",ebano:"#48302a",turquesa:"#5fa39c",ceniza:"#636873"};
 const PELO={negro:"#2a2120",castano:"#6b4226",rubio:"#e0bf5a",pelirrojo:"#b5482a",blanco:"#e8e6e0",plata:"#b9c2cc",trigo:"#a8763f",caoba:"#73301f",gris:"#7d7f84",azul:"#41609f",verde:"#4d7c46",morado:"#6d4b8f",rosa:"#c66f8c"};
 const PANT={marron:"#5a4632",negro:"#2e2a28",gris:"#5c636b",azul:"#36466e",verde:"#3a5a3a",ocre:"#8a6a2a",blanco:"#cfc8b4",rojo:"#7a322c",vino:"#5a2232",morado:"#4c3863",marino:"#242f4f",bosque:"#27422e",arena:"#a89069"};
@@ -8,12 +7,6 @@ const RAZAS_ASPECTO={humano:{},elfo:{orejas:3},semielfo:{orejas:2},enano:{bajo:1
 // Equipo inicial común según la clase (lo da el rito, no se elige): armadura, arma, escudo.
 const EQUIPO_CLASE={barbaro:["cuero","hacha","no"],bardo:["tela","daga","no"],brujo:["tela","baculo","no"],clerigo:["malla","maza","redondo"],druida:["cuero","baculo","no"],explorador:["cuero","arco","no"],guerrero:["malla","espada","redondo"],hechicero:["tela","baculo","no"],mago:["tela","baculo","no"],monje:["tela","no","no"],paladin:["malla","espada","cometa"],picaro:["cuero","daga","no"],custodio:["malla","maza","cometa"]};
 function oscurecer(h,f){const n=parseInt(h.slice(1),16);const c=[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*f))));return"#"+c.map(v=>v.toString(16).padStart(2,"0")).join("")}
-const ROSTRO={
- cuadrado:(x,y)=>y<8,
- redondo:(x,y)=>y<8&&!((x===0||x===7)&&(y===0||y===7)),
- ovalado:(x,y)=>y<9&&!((x===0||x===7)&&(y<2||y>5))&&!(y===8&&(x<2||x>5)),
- alargado:(x,y)=>y<9&&!((x===0||x===7)&&(y===0||y>6))&&!(y===8&&(x<3||x>4))};
-const MET="#dfe6ec",METS="#8f99a3",MAD="#7a4b2a",ORO="#c9a64a";
 // ---------- Base del arte al doble (64 px): formas sombreadas con luz arriba a la izquierda ----------
 // Rampas de 5 tonos: [contorno, sombra honda, sombra, base, luz]. Las sombras tiran a azul y las luces a amarillo.
 const LUZ=(()=>{const v=[-.45,-.62,.64],n=Math.hypot(...v);return v.map(a=>a/n)})();
@@ -265,9 +258,9 @@ function vestir(o){const[a,w,e]=EQUIPO_CLASE[o.clase]||["tela","no","no"];return
 // Convierte la grilla en un lienzo (se guarda en caché).
 const _cacheSpr=new Map();
 // Pasa la grilla a lienzo con ImageData (mucho más rápido que un fillRect por píxel).
-const _rgb={};function _col(c){let v=_rgb[c];if(v)return v;if(c[0]==="#"){const h=c.length===4?c.replace(/^#(.)(.)(.)$/,"#$1$1$2$2$3$3"):c;v=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16),h.length>7?parseInt(h.slice(7,9),16):255]}else{const k=document.createElement("canvas").getContext("2d");k.fillStyle=c;k.fillRect(0,0,1,1);v=[...k.getImageData(0,0,1,1).data]}return _rgb[c]=v}
-function lienzoDe(grid){const w=grid[0].length,h=grid.length,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d"),im=x.createImageData(w,h),d=im.data;
- for(let y=0;y<h;y++){const f=grid[y];for(let i=0;i<w;i++){const col=f[i];if(!col)continue;const v=_col(col),o=(y*w+i)*4;d[o]=v[0];d[o+1]=v[1];d[o+2]=v[2];d[o+3]=v[3]}}
+const _rgb=new Map();function _col(c){let v=_rgb.get(c);if(v)return v;if(c[0]==="#"){const h=c.length===4?c.replace(/^#(.)(.)(.)$/,"#$1$1$2$2$3$3"):c;v=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16),h.length>7?parseInt(h.slice(7,9),16):255]}else{const k=document.createElement("canvas").getContext("2d");k.fillStyle=c;k.fillRect(0,0,1,1);v=[...k.getImageData(0,0,1,1).data]}_rgb.set(c,v);return v}
+function lienzoDe(grid){const w=grid[0].length,h=grid.length,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d"),im=x.createImageData(w,h),d=im.data;let ult,v; // casi siempre se repite el color del píxel anterior
+ for(let y=0;y<h;y++){const f=grid[y];for(let i=0;i<w;i++){const col=f[i];if(!col)continue;if(col!==ult)v=_col(ult=col);const o=(y*w+i)*4;d[o]=v[0];d[o+1]=v[1];d[o+2]=v[2];d[o+3]=v[3]}}
  x.putImageData(im,0,0);return c}
 // Amplía x2 sin suavizar (arte viejo de 32 px mientras se redibuja).
 function doble(src){const c=document.createElement("canvas");c.width=src.width*2;c.height=src.height*2;const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.drawImage(src,0,0,c.width,c.height);return c}
