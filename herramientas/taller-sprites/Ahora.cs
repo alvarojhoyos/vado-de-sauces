@@ -29,7 +29,7 @@ partial class Ventana {
         col.Controls.Add(caja(aCola, aSigue, new Label()), 0, 0); col.Controls.Add(caja(new Label { Text = "Lo que va saliendo (lo último primero)", AutoSize = true }, aHechos, aSeguir), 1, 0); col.Controls.Add(caja(new Label { Text = "Arriba como salió, abajo como queda en el juego", AutoSize = true }, aFoto, aPie), 2, 0); t.Controls.Add(col, 0, 3);
         aHechos.SelectedIndexChanged += (s, e) => { if (aMio || aHechos.SelectedItems.Count == 0) return; aSeguir.Checked = false; AhoraEnsenar(aHechos.SelectedItems[0].Name); };
         aSeguir.CheckedChanged += (s, e) => { if (aSeguir.Checked && aHechos.Items.Count > 0) AhoraEnsenar(aHechos.Items[0].Name); };
-        var reloj = new System.Windows.Forms.Timer { Interval = 1000 }; reloj.Tick += (s, e) => AhoraMirar(); Shown += (s, e) => { AhoraMirar(); reloj.Start(); }; FormClosed += (s, e) => reloj.Dispose();
+        var reloj = new System.Windows.Forms.Timer { Interval = 1000 }; reloj.Tick += (s, e) => AhoraMirar(); AlArrancar += () => { AhoraMirar(); reloj.Start(); }; FormClosed += (s, e) => reloj.Dispose();
         return t;
     }
     void AhoraMirar() {
