@@ -173,7 +173,6 @@ function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clave
   if(puno)mano=[puno[0]+AGARRE_ALTO[d][0],puno[1]+AGARRE_ALTO[d][1]]}
  // de lado el arma va en la mano del otro brazo: no sigue todo el braceo de la de delante (al correr se saldría del dibujo)
  const dx=puno?lado?Math.max(-6,Math.min(6,puno[0]-AGARRE_MANO[d][0])):puno[0]-AGARRE_MANO[d][0]:0,dy=puno?puno[1]-AGARRE_MANO[d][1]:0;
- const abre=a==="arco"&&!lado?Math.round((1-Math.min(1,(mA&&mA.n||34)/34))*5)*(d==="frente"?1:-1):0;
  const arco=a==="arco",reflejo=arco&&atras,ang=alta?0:lado?DE_LADO[a]||0:0,caida=cuelga&&(atras?CAIDA_ATRAS:cuelga);
  // El puño de las hojas es de humano: en las figuras de mano menor se encoge a su medida (y con él las armas que cuelgan).
  const puñoDe=S=>lado?S.filter(m=>m.y<64&&m.y>(CUELLO_PJ[o.raza]||27)+3).sort((p,r)=>r.n-p.n)[0]:manoDe(S,1)||manoDe(S,-1),hombre=q.replace("maniqui_f_","maniqui_m_");
@@ -189,10 +188,11 @@ function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clave
   // solo el antebrazo y la mano: del puño hacia fuera, sin tocar el torso (el brazo dibujado tapa el codo)
   if(mA&&mA.px){const X=mA.px.map(j=>j%64),Y=mA.px.map(j=>j>>6),arriba=Math.min(...Y)-Math.round(9*talla),abajo=Math.max(...Y)+4,desde=d==="frente"?Math.min(...X)-.5:0,hasta=d==="frente"?64:Math.max(...X)+1.5;
    g.clearRect(desde*2*K,arriba*2*K,(hasta-desde)*2*K,(abajo-arriba)*2*K);
-   // por encima se afina hacia el codo lo que quede más allá del asta, para que la manga no acabe en un vuelo cortado
-   for(let r=0;r<12;r++){const m=4.5-r*.45;g.clearRect((d==="frente"?mA.x+m:0)*2*K,(arriba-12+r)*2*K,(d==="frente"?64-mA.x-m:mA.x+1-m)*2*K,2*K)}}}
+   // por encima, del cuello abajo, la manga acaba detrás del asta: nada asoma al otro lado
+   const eje=puñoHoja[0]+dx,lado2=d==="frente"?1:-1,x0=eje+lado2,y0=Math.min(CUELLO_PJ[o.raza]||27,32)+sube;
+   g.clearRect((lado2>0?x0:0)*2*K,y0*2*K,(lado2>0?64-x0:x0)*2*K,Math.max(0,arriba-y0)*2*K)}}
  const arma=()=>{if(partes&&!propia){ // el regatón de las de asta queda en el suelo; las demás siguen a la mano sin hundirse
-   ponAgarre(x,partes.arma,dx+abre,asta?0:ady,asta?1:talla,...puñoHoja);return}
+   ponAgarre(x,partes.arma,dx,asta?0:ady,asta?1:talla,...puñoHoja);return}
   if(!mano)return;let en=mano;
   if(alta&&!arco){pintaAsta(x,armaInclinada(o,a,conPNG,0),en[0],Math.max(0,coronilla(n)[1]-3),77);return}
   // en las razas bajas el arma que cuelga, si no cabe hasta el suelo, se dibuja algo más corta
@@ -201,9 +201,9 @@ function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clave
   x.save();x.translate(en[0],en[1]);if(cuelga)x.scale(-corta,-corta);else if(reflejo)x.scale(-1,1);x.drawImage(armaInclinada(o,a,conPNG,caida||ang),-CUARTO/2,-CUARTO/2);x.restore()};
  x.drawImage(lienzoDe(tb.contorno().g),0,0);if(esc&&(atras||lado))pintarEscudoPNG(x,o,...esc,atras,lado);x.drawImage(figura,0,0,64,80);x.drawImage(lienzoDe(tf.contorno().g),0,0);
  if(esc&&!atras&&!lado)pintarEscudoPNG(x,o,...esc);arma(); // también de espaldas: la guarda y el pomo se ven junto al puño
- if(partes)ponAgarre(x,partes.brazo,dx+abre,arco?ady:dy,talla,...puñoHoja);
+ if(partes)ponAgarre(x,partes.brazo,dx,arco?ady:dy,talla,...puñoHoja);
  // De lado, y las que van en alto en cualquier vista, pasan por detrás de la cabeza, para no tapar la cara. El cuello sube y baja con cada cuadro.
- if(a&&(lado||alta)){const cuello=(CUELLO_PJ[o.raza]||27)+sube;trozo(x,im,0,0,64,cuello);
+ if(a&&(lado||alta)&&!(arco&&!atras&&(o.raza==="gnomo"||o.raza==="mediano"))){const cuello=(CUELLO_PJ[o.raza]||27)+sube;trozo(x,figura,0,0,64,cuello);
   if(asta&&partes&&!propia){x.save();x.beginPath();x.rect(0,0,64,16);x.clip();ponAgarre(x,partes.arma,dx,0,1);x.restore()}}
  };
  const M0=base,c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");x.imageSmoothingEnabled=false;pinta(x,im,base);
