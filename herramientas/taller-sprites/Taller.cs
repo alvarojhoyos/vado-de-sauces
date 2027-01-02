@@ -1,4 +1,4 @@
-﻿// Taller de sprites: manda a Codex los prompts marcados, uno por uno, y guarda los dibujos ordenados.
+﻿// Taller de sprites: manda a Codex los prompts marcados, tres a la vez, y guarda los dibujos ordenados.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -135,7 +135,7 @@ partial class Ventana : Form {
         var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(8) };
         var vivo = new Vivo(ta.Casa); var pAhora = new TabPage("En vivo"); var pMio = new TabPage("Mis dibujos"); var pLotes = new TabPage("Lotes aparte"); pAhora.Controls.Add(PanelAhora()); pMio.Controls.Add(t); pLotes.Controls.Add(vivo);
         var tabs = new TabControl { Dock = DockStyle.Fill }; tabs.TabPages.Add(pAhora); tabs.TabPages.Add(pMio); if (Lote.Hay(ta.Casa)) tabs.TabPages.Add(pLotes); Controls.Add(tabs);
-        vivo.Cambio += s => { s = s.Replace("En vivo", "Lotes aparte"); if (pLotes.Text != s) pLotes.Text = s; }; Shown += (s, e) => { if (pLotes.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pLotes; }; // --ver: abre en «Lotes aparte»
+        vivo.Cambio += s => { s = s.Replace("En vivo", "Lotes aparte"); if (pLotes.Text != s) pLotes.Text = s; }; AlArrancar += () => { if (pLotes.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pLotes; }; // --ver: abre en «Lotes aparte»
         for (int i = 0; i < 6; i++) t.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : i == 5 ? new RowStyle(SizeType.Absolute, 92) : new RowStyle(SizeType.AutoSize));
         t.Controls.Add(Fila(lCodex, B("Comprobar", (s, e) => Comprobar())), 0, 0);
         var fc = new TableLayoutPanel { ColumnCount = 5, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -152,8 +152,8 @@ partial class Ventana : Form {
         arbol.AfterSelect += (s, e) => Ensenar(); bIr.Click += (s, e) => Boton();
         bRep.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est == "dibujando") return; x.Est = ""; ta.Guardar(); x.Nodo.Checked = true; Pintar(x); Ensenar(); Anotar("Se repetirá: " + x.T); };
         bBien.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est != "revisar") return; x.Est = "hecho"; ta.Guardar(); Pintar(x); Ensenar(); };
-        Shown += (s, e) => { Mostrar(); Comprobar(); Ejecutar(Environment.GetCommandLineArgs().Skip(1).ToArray()); Ordenes.Vigilar(this, () => Atender(false)); };
-        FormClosing += Cerrar; barra.Minimum = 0; Icono();
+        AlArrancar += () => { if (!fondo) Mostrar(); Comprobar(); Ejecutar(Environment.GetCommandLineArgs().Skip(1).ToArray()); Ordenes.Vigilar(this, () => Atender(false)); };
+        FormClosing += Cerrar; barra.Minimum = 0; Icono(); Shown += (s, e) => Arrancar();
     }
     string Aj(string k, string por) { object o; return aj != null && aj.TryGetValue(k, out o) && o != null ? o.ToString() : por; }
     void GuardarAj() {
@@ -236,7 +236,7 @@ partial class Ventana : Form {
         lCodex.ForeColor = Color.DarkGreen; lCodex.Text = "Codex listo (" + (e.Plan == "" ? "ChatGPT" : e.Plan) + "). " + Cuanto(e);
     }
     void Boton() {
-        if (hilo != null) { parar = true; despertar.Set(); bIr.Enabled = false; lEst.Text = "Termino este dibujo y paro…"; return; }
+        if (hilo != null) { parar = true; despertar.Set(); bIr.Enabled = false; lEst.Text = "Termino los dibujos que van y paro…"; return; }
         if (cx == null) { Comprobar(); if (cx == null) return; }
         if (!ta.Por.Values.Any(x => x.Nodo.Checked && Pendiente(x))) { MessageBox.Show(this, "Marca a la izquierda lo que quieras dibujar."); return; }
         GuardarAj(); parar = false; modelo = Aj("modeloExacto", null) ?? (cModelo.SelectedIndex == 0 ? "gpt-6-luna" : ""); reserva = (int)nRes.Value; cModelo.Enabled = nRes.Enabled = false; bIr.Text = "Pausar";
@@ -248,45 +248,74 @@ partial class Ventana : Form {
     static void Despierto(bool si) { try { SetThreadExecutionState(si ? 0x80000001u : 0x80000000u); } catch (Exception) { } }
     T Pedir<T>(Func<T> f) { return (T)Invoke(f); }
 
-    /// El trabajo entero: un dibujo cada vez, y a esperar cuando se acaba el límite.
+    const int VARIOS = 3; // dibujos a la vez, siempre del mismo grupo
+    class Llegada { public Tarea T; public byte[] B; public Exception F; }
+    readonly Dictionary<string, Codex> vuelo = new Dictionary<string, Codex>(); // los que Codex está dibujando ahora, por id
+    void CortarVuelo() { lock (vuelo) foreach (var c in vuelo.Values) c.Cortar(); }
+
+    /// El trabajo entero: hasta VARIOS dibujos a la vez de un mismo grupo, y a esperar cuando se acaba el límite.
+    /// Solo este hilo toca estado.json, recorta y empaqueta; los demás únicamente esperan a Codex.
     string Trabajar(HashSet<string> saltar) {
-        int malos = 0, hechos = 0; bool cedido = false; Despierto(true);
+        int malos = 0, hechos = 0; bool cedido = false; string grupo = null, fin = null, porque = null; DateTime? pausa = null;
+        var llegadas = new Queue<Llegada>(); Despierto(true);
         try {
-            while (!parar) {
-                Pedir(() => Atender(true)); // entre dibujo y dibujo: aquí se puede cambiar la lista sin pisar nada
-                if (parar) break;
-                var cola = Pedir(() => ta.Por.Values.Where(z => z.Nodo.Checked && Pendiente(z) && !saltar.Contains(z.Id)).ToList()); if (cola.Count == 0) break;
+            while (true) {
+                Llegada l = null; lock (llegadas) if (llegadas.Count > 0) l = llegadas.Dequeue();
+                if (l != null) {
+                    var x = l.T; lock (vuelo) vuelo.Remove(x.Id);
+                    try {
+                        if (l.F != null) throw l.F;
+                        x.Veces++; string o = ta.Original(x); Directory.CreateDirectory(Path.GetDirectoryName(o));
+                        if (File.Exists(o)) { int v = 1; while (File.Exists(o.Replace(".png", "_antes" + v + ".png"))) v++; File.Move(o, o.Replace(".png", "_antes" + v + ".png")); }
+                        File.WriteAllBytes(o, l.B); ta.Recortar(x); hechos++; malos = 0; Decir((x.Est == "hecho" ? "Listo: " : "Hecho, pero míralo (" + x.Nota + "): ") + x.T, true);
+                    } catch (OperationCanceledException) { x.Est = ""; }
+                    catch (LimiteAgotado g) {
+                        x.Est = ""; UI(() => Anotar(g.Message)); var d = cx.Mirar(); var ll = d.V.Where(v => v.Usado >= 95).ToList();
+                        pausa = ll.Count > 0 ? ll.Max(v => v.Vuelve) : DateTime.Now.AddMinutes(30); porque = "Límite gastado. Sigo solo ";
+                    } catch (SinRed s) { x.Est = ""; UI(() => Anotar(s.Message)); pausa = DateTime.Now.AddMinutes(4); porque = "Sin conexión con Codex. Lo intento otra vez "; }
+                    catch (Exception f) { x.Est = "fallo"; x.Nota = f.Message; x.Veces++; saltar.Add(x.Id); malos++; Decir("No salió «" + x.T + "»: " + f.Message, true); }
+                    ta.Guardar();
+                    if (Pedir(() => x.G.Ts.All(y => !y.Nodo.Checked || !Pendiente(y) || saltar.Contains(y.Id)))) try { ta.Empaquetar(x.G); } catch (Exception f) { var m = f.Message; UI(() => Anotar("No pude hacer el ZIP de «" + x.G.N + "»: " + m)); } // grupo terminado: ya se puede pasar
+                    UI(() => { Pintar(x); if (x.Nodo.TreeView != null && (Elegida() == null || Elegida() == x || arbol.Focused == false)) arbol.SelectedNode = x.Nodo; Ensenar(); });
+                    if (malos >= 3) fin = "Paré: han fallado 3 seguidos. Mira el mensaje de abajo antes de seguir.";
+                    continue;
+                }
+                if (vuelo.Count == 0) {
+                    if (fin != null) return fin;
+                    if (parar) break;
+                    Pedir(() => Atender(true)); // sin nada a medias: aquí se puede cambiar la lista sin pisar nada
+                    if (parar) break;
+                    if (pausa != null) { Esperar(pausa.Value, porque); pausa = null; continue; }
+                }
+                // con una orden esperando no se lanza más: se atiende en cuanto acaben los que van
+                if (parar || fin != null || pausa != null || vuelo.Count >= VARIOS || Ordenes.Hay(ta.Casa)) { despertar.WaitOne(2000); continue; }
+                var cola = Pedir(() => ta.Por.Values.Where(z => z.Nodo.Checked && Pendiente(z) && !saltar.Contains(z.Id)).ToList());
+                if (cola.Count == 0) { if (vuelo.Count == 0) break; despertar.WaitOne(2000); continue; }
                 int van = hechos, quedan = cola.Count; UI(() => { barra.Maximum = van + quedan; barra.Value = van; });
-                var e = cx.Mirar(); UI(() => Cuenta(e)); if (!e.Conectado && e.Error == null) return "Codex no tiene tu cuenta. Entra con ChatGPT y vuelve a empezar.";
-                if (!e.Conectado && e.Error.Contains("clave de API")) return e.Error;
-                if (!e.Conectado) { Esperar(DateTime.Now.AddMinutes(1), "Codex no contesta. Lo intento otra vez "); continue; }
-                if (e.Plan == "free") return "Tu cuenta de Codex sale como gratuita, y esa no puede generar imágenes.";
+                var libres = cola.Where(z => !vuelo.ContainsKey(z.Id)).ToList();
+                // no se empieza otro grupo hasta acabar el actual
+                var pueden = libres.Where(z => z.G.N == grupo).ToList(); if (vuelo.Count == 0) pueden.AddRange(libres.Where(z => z.G.N != grupo));
+                Tarea n = null; List<string> adj = null; string falta = null;
+                foreach (var y in pueden) { adj = ta.Adjuntos(y, out falta); if (adj != null) { n = y; break; } if (!cola.Any(z => z.Arch.Contains("arte/retratos/" + falta) || z.Arch.Contains("arte/pintura/" + falta))) { saltar.Add(y.Id); y.Nota = "falta " + falta + ": dibújalo antes, o dale a «Está bien»"; var y2 = y; Decir("Salto «" + y2.T + "»: falta tener bien " + falta, true); } }
+                if (n == null) { if (vuelo.Count == 0 && cola.All(y => saltar.Contains(y.Id))) break; despertar.WaitOne(2000); continue; }
+                var e = cx.Mirar(); UI(() => Cuenta(e)); if (!e.Conectado && e.Error == null) { fin = "Codex no tiene tu cuenta. Entra con ChatGPT y vuelve a empezar."; continue; }
+                if (!e.Conectado && e.Error.Contains("clave de API")) { fin = e.Error; continue; }
+                if (!e.Conectado) { pausa = DateTime.Now.AddMinutes(1); porque = "Codex no contesta. Lo intento otra vez "; continue; }
+                if (e.Plan == "free") { fin = "Tu cuenta de Codex sale como gratuita, y esa no puede generar imágenes."; continue; }
                 var llenas = e.V.Where(v => v.Usado >= (v.Minutos >= 10000 ? 100 - reserva : 100)).ToList(); // la reserva es solo de la semana; las 5 horas se gastan enteras
-                if (llenas.Count > 0 || e.Permitido == false) { Esperar(llenas.Count > 0 ? llenas.Max(v => v.Vuelve) : DateTime.Now.AddMinutes(30), "Límite gastado. Sigo solo "); continue; }
+                if (llenas.Count > 0 || e.Permitido == false) { pausa = llenas.Count > 0 ? llenas.Max(v => v.Vuelve) : DateTime.Now.AddMinutes(30); porque = "Límite gastado. Sigo solo "; continue; }
                 var otro = Lote.EnMarcha(ta.Casa); if (otro != null) { if (!cedido) Decir("Espero a que acabe el lote «" + otro.Nombre + "», que va primero (pestaña «En vivo»).", true); cedido = true; despertar.WaitOne(5000); continue; } cedido = false;
-                Tarea x = null; List<string> adj = null; string falta = null;
-                foreach (var y in cola) { adj = ta.Adjuntos(y, out falta); if (adj != null) { x = y; break; } if (!cola.Any(z => z.Arch.Contains("arte/retratos/" + falta) || z.Arch.Contains("arte/pintura/" + falta))) { saltar.Add(y.Id); y.Nota = "falta " + falta + ": dibújalo antes, o dale a «Está bien»"; var y2 = y; Decir("Salto «" + y2.T + "»: falta tener bien " + falta, true); } }
-                if (x == null) { if (cola.All(y => saltar.Contains(y.Id))) break; continue; }
-                x.Est = "dibujando"; UI(() => Pintar(x)); Decir("Dibujando «" + x.T + "»… quedan " + cola.Count, true);
-                string tmp = Path.Combine(Path.GetTempPath(), "taller-sprites"), reg = Path.Combine(ta.Carpeta, "registro", x.Id + ".txt"); Directory.CreateDirectory(Path.GetDirectoryName(reg));
-                try {
-                    var b = cx.Dibujar(ta.Encargo(x), adj, modelo, tmp, reg); x.Veces++; string o = ta.Original(x); Directory.CreateDirectory(Path.GetDirectoryName(o));
-                    if (File.Exists(o)) { int v = 1; while (File.Exists(o.Replace(".png", "_antes" + v + ".png"))) v++; File.Move(o, o.Replace(".png", "_antes" + v + ".png")); }
-                    File.WriteAllBytes(o, b); ta.Recortar(x); hechos++; malos = 0; Decir((x.Est == "hecho" ? "Listo: " : "Hecho, pero míralo (" + x.Nota + "): ") + x.T, true);
-                } catch (OperationCanceledException) { x.Est = ""; }
-                catch (LimiteAgotado l) {
-                    x.Est = ""; UI(() => Anotar(l.Message)); ta.Guardar(); UI(() => Pintar(x)); var d = cx.Mirar(); var ll = d.V.Where(v => v.Usado >= 95).ToList();
-                    Esperar(ll.Count > 0 ? ll.Max(v => v.Vuelve) : DateTime.Now.AddMinutes(30), "Límite gastado. Sigo solo "); continue;
-                } catch (SinRed s) { x.Est = ""; UI(() => { Pintar(x); Anotar(s.Message); }); Esperar(DateTime.Now.AddMinutes(4), "Sin conexión con Codex. Lo intento otra vez "); continue; }
-                catch (Exception f) { x.Est = "fallo"; x.Nota = f.Message; x.Veces++; saltar.Add(x.Id); malos++; Decir("No salió «" + x.T + "»: " + f.Message, true); }
-                ta.Guardar();
-                if (Pedir(() => x.G.Ts.All(y => !y.Nodo.Checked || !Pendiente(y) || saltar.Contains(y.Id)))) try { ta.Empaquetar(x.G); } catch (Exception f) { var m = f.Message; UI(() => Anotar("No pude hacer el ZIP de «" + x.G.N + "»: " + m)); } // grupo terminado: ya se puede pasar
-                UI(() => { Pintar(x); if (x.Nodo.TreeView != null && (Elegida() == null || Elegida() == x || arbol.Focused == false)) arbol.SelectedNode = x.Nodo; Ensenar(); });
-                if (malos >= 3) return "Paré: han fallado 3 seguidos. Mira el mensaje de abajo antes de seguir.";
+                grupo = n.G.N; n.Est = "dibujando"; UI(() => Pintar(n)); Decir("Dibujando «" + n.T + "»… quedan " + cola.Count, true);
+                string tmp = Path.Combine(Path.GetTempPath(), "taller-sprites", n.Id), reg = Path.Combine(ta.Carpeta, "registro", n.Id + ".txt"); Directory.CreateDirectory(Path.GetDirectoryName(reg));
+                var uno = new Codex(cx.Ruta); var pedido = ta.Encargo(n); var llega = new Llegada { T = n }; var con = adj; lock (vuelo) vuelo[n.Id] = uno;
+                new Thread(() => {
+                    try { llega.B = uno.Dibujar(pedido, con, modelo, tmp, reg); } catch (Exception f) { llega.F = f; }
+                    lock (llegadas) llegadas.Enqueue(llega); despertar.Set();
+                }) { IsBackground = true }.Start();
             }
             if (hechos > 0) try { ta.Empaquetar(); } catch (Exception f) { var m = f.Message; UI(() => Anotar("No pude hacer los ZIP: " + m)); }
             return parar ? "En pausa. " + hechos + " hechos esta vez." : "Terminado. " + hechos + " hechos esta vez; los ZIP están en «para subir».";
-        } finally { Despierto(false); }
+        } finally { CortarVuelo(); lock (vuelo) vuelo.Clear(); Despierto(false); }
     }
     /// Espera hasta esa hora; mira el límite cada media hora por si vuelve antes.
     void Esperar(DateTime hasta, string por) {
@@ -295,7 +324,7 @@ partial class Ventana : Form {
     }
     void Cerrar(object s, FormClosingEventArgs e) {
         if (Esconder(e)) return; // trabajando, la X solo esconde la ventana
-        GuardarAj(); cerrando = parar = true; if (cx != null) cx.Cortar();
+        GuardarAj(); cerrando = parar = true; CortarVuelo();
     }
 
     [STAThread] static int Main(string[] a) {

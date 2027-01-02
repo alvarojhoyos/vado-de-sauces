@@ -30,6 +30,10 @@ static class Ordenes {
         if (!File.Exists(f)) return;
         File.Delete(f); MessageBox.Show("El taller está abierto pero no contesta. Es la versión anterior o se ha quedado colgado: ciérralo y vuelve a abrirlo.", "Taller de sprites");
     }
+    /// Hay una orden que cambia algo (las vacías solo enseñan la ventana).
+    public static bool Hay(string casa) {
+        try { return Directory.Exists(Dir(casa)) && Directory.GetFiles(Dir(casa), "*.txt").Any(f => new FileInfo(f).Length > 0); } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+    }
     /// Órdenes pendientes, la más antigua primero. Cada una se borra al leerla. Con «todas» en falso, solo las de «enseña la ventana».
     public static List<string[]> Recoger(string casa, bool todas) {
         var r = new List<string[]>(); if (!Directory.Exists(Dir(casa))) return r;
@@ -39,7 +43,10 @@ static class Ordenes {
         return r;
     }
     public static void Vigilar(Form ventana, Func<int> mirar) {
-        var reloj = new System.Windows.Forms.Timer { Interval = 1000 }; reloj.Tick += (s, e) => mirar(); ventana.FormClosed += (s, e) => reloj.Dispose(); reloj.Start();
+        // no es un reloj de ventana: con la ventana escondida desde el arranque, Mono no lo hace andar
+        int pendiente = 0;
+        var reloj = new System.Threading.Timer(x => { if (Interlocked.Exchange(ref pendiente, 1) == 0) try { ventana.BeginInvoke((Action)(() => { try { mirar(); } finally { pendiente = 0; } })); } catch (InvalidOperationException) { } }, null, 1000, 1000);
+        ventana.FormClosed += (s, e) => reloj.Dispose();
     }
 }
 

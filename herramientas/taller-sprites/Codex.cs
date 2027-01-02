@@ -96,7 +96,7 @@ class Codex {
         // Codex parte --image por las comas: una ruta con coma (un grupo como «Redeluna, Lago Alto») se manda como copia en otra carpeta
         for (int i = 0; i < adjuntos.Count; i++) {
             string f = adjuntos[i];
-            if (f.Contains(",")) { var d = Path.Combine(Path.GetTempPath(), "taller-adjuntos"); Directory.CreateDirectory(d); var c = Path.Combine(d, i + "-" + Path.GetFileName(f).Replace(",", "")); File.Copy(f, c, true); f = c; }
+            if (f.Contains(",")) { var d = Path.Combine(Path.GetTempPath(), "taller-adjuntos", Path.GetFileName(dir)); Directory.CreateDirectory(d); var c = Path.Combine(d, i + "-" + Path.GetFileName(f).Replace(",", "")); File.Copy(f, c, true); f = c; }
             a.Add("--image"); a.Add(f);
         }
         a.Add("--color"); a.Add("never"); a.Add("-");
