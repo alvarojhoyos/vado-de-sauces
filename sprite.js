@@ -1,8 +1,8 @@
 // Personajes por capas, 64x80 px. dir: abajo | arriba | der | izq. paso: 0 quieto, 1 y 2 caminando.
-const PIEL={clara:"#f2c9a0",media:"#d9a273",morena:"#9c6b45",oscura:"#6b4630",verde:"#7fa356",gris:"#8e9a8c",roja:"#c4524a",lila:"#9a6fb0",bronce:"#b8834a",azul:"#4f7fb3"};
-const PELO={negro:"#2a2120",castano:"#6b4226",rubio:"#e0bf5a",pelirrojo:"#b5482a",blanco:"#e8e6e0",plata:"#b9c2cc"};
-const PANT={marron:"#5a4632",negro:"#2e2a28",gris:"#5c636b",azul:"#36466e",verde:"#3a5a3a",ocre:"#8a6a2a",blanco:"#cfc8b4"};
-const ROPA={azul:"#4f63b8",rojo:"#a8362f",verde:"#3e7a45",morado:"#6a4c9c",ocre:"#b88a2e",negro:"#33302e",gris:"#7a7f86",blanco:"#e8e2d0",marron:"#7a5233"};
+const PIEL={clara:"#f2c9a0",media:"#d9a273",morena:"#9c6b45",oscura:"#6b4630",verde:"#7fa356",gris:"#8e9a8c",roja:"#c4524a",lila:"#9a6fb0",bronce:"#b8834a",azul:"#4f7fb3",palida:"#f8ddc4",rosada:"#e8a994",dorada:"#c99356",ebano:"#48302a",turquesa:"#5fa39c",ceniza:"#636873"};
+const PELO={negro:"#2a2120",castano:"#6b4226",rubio:"#e0bf5a",pelirrojo:"#b5482a",blanco:"#e8e6e0",plata:"#b9c2cc",trigo:"#a8763f",caoba:"#73301f",gris:"#7d7f84",azul:"#41609f",verde:"#4d7c46",morado:"#6d4b8f",rosa:"#c66f8c"};
+const PANT={marron:"#5a4632",negro:"#2e2a28",gris:"#5c636b",azul:"#36466e",verde:"#3a5a3a",ocre:"#8a6a2a",blanco:"#cfc8b4",rojo:"#7a322c",vino:"#5a2232",morado:"#4c3863",marino:"#242f4f",bosque:"#27422e",arena:"#a89069"};
+const ROPA={azul:"#4f63b8",rojo:"#a8362f",verde:"#3e7a45",morado:"#6a4c9c",ocre:"#b88a2e",negro:"#33302e",gris:"#7a7f86",blanco:"#e8e2d0",marron:"#7a5233",celeste:"#5b9cc4",marino:"#2e3d6b",turquesa:"#2f8882",bosque:"#2d5138",amarillo:"#d2b23c",naranja:"#c2692c",vino:"#72263a",rosa:"#b96282"};
 const RAZAS_ASPECTO={humano:{},elfo:{orejas:3},semielfo:{orejas:2},enano:{bajo:1,barba:1,ancho:2},mediano:{bajo:1},gnomo:{bajo:1,nariz:1},orco:{colmillos:1,ancho:2},draconido:{escamas:1,sinPelo:1},tiflin:{cuernos:1,cola:1}};
 // Equipo inicial común según la clase (lo da el rito, no se elige): armadura, arma, escudo.
 const EQUIPO_CLASE={barbaro:["cuero","hacha","no"],bardo:["tela","daga","no"],brujo:["tela","baculo","no"],clerigo:["malla","maza","redondo"],druida:["cuero","baculo","no"],explorador:["cuero","arco","no"],guerrero:["malla","espada","redondo"],hechicero:["tela","baculo","no"],mago:["tela","baculo","no"],monje:["tela","no","no"],paladin:["malla","espada","cometa"],picaro:["cuero","daga","no"],custodio:["malla","maza","cometa"]};
