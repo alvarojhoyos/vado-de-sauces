@@ -248,7 +248,7 @@ function ponerAmbulantes(){const l=window.ambulantesEn?ambulantesEn(E.mapa,mapa,
  ents=ents.filter(e=>e.tipo!=="npc"||!NPCS[e.id].ambulante||(charla&&charla.id===e.id)||l.some(a=>a.id===e.id));
  l.forEach(a=>{if(!ents.some(e=>e.tipo==="npc"&&e.id===a.id)&&libre(a.x,a.y))ents.push({tipo:"npc",id:a.id,x:a.x,y:a.y,px:a.x*T,py:a.y*T,dir:"abajo",paso:0,sol:1})})}
 function poblar(solo){(mapa.spawns||[]).forEach((s,si)=>{if(solo==="normales"&&s.jefe||s.cuando&&!s.cuando())return;if(s.jefe&&jefeFuera(E,s.especie))return;const muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
-  for(let i=0;i<s.n-muertos;i++)nacer(s,si,0)});
+  for(let i=0;i<cupo(s)-muertos;i++)nacer(s,si,0)});
 }
 // Reloj (Alvaro, 26-12-2026): corre igual hagas lo que hagas (andar, pelear, hablar, trabajar o estar quieto). Solo descansar y dormir
 // lo adelantan. RITMO_RELOJ son minutos de juego por segundo real: 25/18 da un día de unos 17 minutos (antes, quieto, 11,5 y andando, 6).
@@ -256,13 +256,15 @@ const RITMO_RELOJ=25/18,T_PASO={caminar:.27,correr:.17}; // T_PASO: segundos rea
 // Minutos sueltos que costaba cada acción: a cero. pasar(0) se mantiene porque además guarda y revisa historias.
 const TIEMPO={charla:0};
 const REAPARECE=180; // minutos de juego hasta que vuelve un monstruo muerto (3 horas)
+// Las que solo salen de noche (20:00 a 05:00) tienen poco rato para cazarlas: hay más (1 pasa a 2, 2 a 4, 6 a 8) y vuelven en una hora.
+const REAPARECE_NOCHE=60,cupo=s=>s.noche&&!s.jefe?Math.min(s.n*2,s.n+2):s.n;
 // Un ejemplar nace en un sitio libre de su área, separado de otros monstruos y lejos del jugador.
 function nacer(s,si,lejos){const[x0,y0,x1,y1]=s.area;
  for(let k=0;k<60;k++){const x=x0+Math.floor(Math.random()*(x1-x0+1)),y=y0+Math.floor(Math.random()*(y1-y0+1));
   if(!libre(x,y))continue;if(ents.some(e=>e.tipo==="monstruo"&&Math.abs(e.x-x)+Math.abs(e.y-y)<(s.guarda?1:k<40?4:2)))continue;
   if(jugador&&Math.abs(jugador.x-x)+Math.abs(jugador.y-y)<(s.guarda?2:lejos||5))continue;
   ents.push({tipo:"monstruo",esp:s.especie,spawn:s,si,x,y,cx:x,cy:y,px:x*T,py:y*T,izq:0,f:0,t:Math.random()*2,calma:0,uid:Math.random().toString(36).slice(2,9)});return true}return false}
-function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+REAPARECE*(e.spawn.guarda?8:1)})}
+function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+(e.spawn.noche?REAPARECE_NOCHE:REAPARECE)*(e.spawn.guarda?8:1)})}
 function reaparecer(){if(!mapa||!mjGuia())return;const l=(E.muertos||{})[E.mapa];if(!l||!l.length||mapa.interior)return;
  E.muertos[E.mapa]=l.filter(d=>{if(d.t>E.min)return true;const c=mapa.spawns[d.si];if(c&&c.cuando&&!c.cuando())return false;return!nacer(mapa.spawns[d.si],d.si,9)})}
 function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&(e.tipo!=="monstruo"||e.spawn.guarda)&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
@@ -1659,7 +1661,9 @@ function infoReg(){const L=[...$("cbLog").children].map(p=>`<p${p.className?` cl
 function info(html){const q=$("cbInfo");if(!q)return;clearTimeout(CB&&CB.tInfo);q.dataset.reg=html?"":"1";q.innerHTML=html||(CB&&CB.verReg?infoReg():"");q.hidden=!q.innerHTML;q.scrollTop=html?0:q.scrollHeight} // sin nada señalado, el recuadro se quita (o enseña el registro si se ha pedido)
 // Al señalar una acción: su descripción y, encima, qué significa cada palabra clave que nombra. Al salir, la descripción espera un momento y no se va mientras el ratón esté en ella, para poder pasar por sus palabras.
 function verAccion(html){info(html);const q=$("cbInfo"),g=glosaDe(q.textContent);g?ponerTip(g,q):quitarTip();q.onmouseleave=dejarAccion}
-function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C.tInfo);C.tInfo=setTimeout(()=>{if(CB===C&&$("cbInfo")&&!$("cbInfo").matches(":hover"))info("")},400)}
+function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C.tInfo);C.tInfo=setTimeout(()=>{if(CB!==C||!$("cbInfo")||$("cbInfo").matches(":hover"))return;
+ // Lo marcado con el mando sigue explicado aunque el ratón, quieto, se quede fuera de su recuadro (los cortos lo dejaban fuera y se cerraban solos).
+ const a=document.activeElement;document.body.classList.contains("mando")&&a&&a.onfocus&&a.closest("#cbMenu")?a.onfocus():info("")},400)}
 // Barra de abajo: habilidades como iconos (8 por página) a los lados y, en el centro, atacar, cubrirse y escapar.
 const POR_PAG=8;
 function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
@@ -2056,7 +2060,7 @@ function cambiosTrasReposo(){if(!mapa||!jugador)return;revisarEventos();cambiosM
 function refrescarMapa(){if(!mapa||bloqueo||charla||CB||PROBADOR||!jugador)return;
  suelosLugar(E,E.mapa);if(!mapa.listo)mapa=prepararMapa(E.mapa);
  if(mjGuia())(mapa.spawns||[]).forEach((s,si)=>{if(!s.cuando)return;const hay=ents.filter(e=>e.tipo==="monstruo"&&e.si===si),muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
-  if(!s.cuando()){if(hay.length)ents=ents.filter(e=>!hay.includes(e)||e.pelea)}else for(let i=hay.length+muertos;i<s.n;i++)nacer(s,si,9)})}
+  if(!s.cuando()){if(hay.length)ents=ents.filter(e=>!hay.includes(e)||e.pelea)}else for(let i=hay.length+muertos;i<cupo(s);i++)nacer(s,si,9)})}
 // La piedra sed: tres finales. Solo cuando el Engendro ha caído y Hagen te lo ha pedido.
 function veta(o){const H=histH();
  if(H.flags.veta_sellada||H.flags.veta_explotada||H.flags.veta_destruida)return leer([H.flags.veta_sellada?"Piedra y cera del gremio cubren la Veta. Ya no late.":H.flags.veta_destruida?"Cristal roto y gris. La Veta está muerta.":"Marcas de pico por todas partes: los hombres de Corvin trabajan aquí."]);

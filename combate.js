@@ -356,9 +356,9 @@ function ronda(C,acc,rnd=Math.random){
  if(acc&&acc.tipo==="hab"&&HAB[acc.id]&&HAB[acc.id].prio)c.prio=1;
  cerrarTurno(C,c,log);if(!C.fin)correrBarra(C,log,rnd);return ev}
 function inicioTurno(C,c,log){c.defiende=0;const E=c.estados,max=c.vidaMax;
- const dot=(k,f)=>{if(E[k]){const d=Math.max(1,Math.round(max*f));c.vida-=d;log(`${c.nombre} sufre ${d} por ${k}.`,{a:c,dano:d})}};
+ const dot=(k,f)=>{if(E[k]){const d=Math.max(1,Math.round(max*f));c.vida-=d;salvado(c,log,()=>log(`${c.nombre} sufre ${d} por ${k}.`,{a:c,dano:d}))}};
  dot("Veneno",.05);dot("Quemadura",.05);if(E.Sangrado){const n=4-E.Sangrado.t;dot("Sangrado",.03*Math.max(1,n))}
- if(c.vida<=0){const s=salvaOrco(c,log);if(s)c.vida=s;else{log(`${c.nombre} cae.`);return false}}
+ if(c.vida<=0){log(`${c.nombre} cae.`);return false}
  aliviar(c,log);
  if(E.Aturdido){log(`${c.nombre} está aturdido y pierde el turno.`);return false}
  if(E.Sueño){log(`${c.nombre} duerme.`);return false}
@@ -372,6 +372,9 @@ function finTurno(C,c,log){if(c.vida<=0)return;if(c.usado)c.usado.turno1=(c.usad
  if(c.pj){const f=c.sauceT&&c.sauceT.corriente||1;if(!c.estados.Veneno)c.mana=Math.min(c.manaMax,c.mana+f*Math.max(1,Math.floor(C.pjBase.vol/5)));c.ene=Math.min(c.eneMax,c.ene+f*Math.max(1,Math.floor(C.pjBase.agu/5)))}}
 // Devuelve la Vida con la que se queda en pie, o 0 si cae.
 function salvaOrco(c,log){if(c.pj&&c.raza==="orco"&&!c.usado.orco){c.usado.orco=1;log(`Furia orca: ${c.nombre} sigue en pie con 1 de Vida.`);return 1}return 0}
+// Anota un daño propio (fn) y, si lo habría tumbado, la pasiva que lo mantiene en pie. La Vida se repone antes de escribir: cada línea del registro
+// guarda una foto de la Vida, y con 0 la escena daba al personaje por caído y borraba su figura.
+function salvado(c,log,fn){const av=[];if(c.vida<=0){const s=salvaOrco(c,t=>av.push(t));if(s)c.vida=s}fn&&fn();av.forEach(t=>log(t))}
 function ponerEstado(C,at,def,est,base,atr,log,rnd,turnos=DUR[est]){const p=probEstado(at,def,est,base,atr);const ok=rnd()*100<p;
  if(ok&&at!==def&&sauceUna(def,"deshielo")){log(`${def.sauceT.nombre}: ${def.nombre} se libra de ${est}.`,{a:def,mejora:1});return false}
  if(at.pj&&C.best)C.best(def,"estado",est,ok);
@@ -398,7 +401,7 @@ function golpe(C,at,def,h,atr,tipo,log,rnd,extra={}){
  if(d>0&&at!==def&&sauceUna(def,"muro")){d=Math.max(1,Math.round(d*def.sauceT.muro));log(`${def.sauceT.nombre}: ${def.nombre} aguanta el primer golpe.`,{a:def,mejora:1})}
  if(def.escudo&&d>0){const ab=Math.min(def.escudo.v,d);def.escudo.v-=ab;d-=ab;if(def.escudo.v<=0)def.escudo=null;if(ab)log(`El escudo absorbe ${ab}.`)}
  def.vida-=d;if(def.estados.Sueño&&d>0)delete def.estados.Sueño;
- if(def.vida<=0)def.vida=salvaOrco(def,log)||def.vida;
+ salvado(def,log);
  log(`${at.nombre} usa ${h.nombre}${crit?" ¡crítico!":""}: ${d} de daño${rel!==1?` (${ETIQ(rel).toLowerCase()})`:""}.`,{a:at,obj:def,hab:h.nombre,dano:d,crit,golpe:1,tipo,magico:MAGICOS.has(atr),rel});
  aliviar(def,log);
  if(def.sauceT&&def.sauceT.vidrio&&d>0&&at!==def&&at.vida>1){const q=Math.min(at.vida-1,Math.max(1,Math.round(d*def.sauceT.vidrio)));at.vida-=q;log(`${def.sauceT.nombre}: ${at.nombre} recibe ${q} de daño.`,{a:at,dano:q})}
@@ -444,7 +447,7 @@ function accionPJ(C,acc,log,rnd){const P=C.pj,en=vivos(C.enem);let obj=C.enem[ac
  {const fa=armaFalta(acc.id,P);if(fa){log(`${fa} para usar ${h.nombre}.`);return}}if(P[rec]<costo){log(`No tienes ${rec==="mana"?"Maná":"Energía"} para ${h.nombre}.`);return}
  if(h.esp==="aliento"&&P.usado.aliento){log("Ya usaste Resuello en este combate.");return}
  P[rec]-=costo;log=conFx(log,acc.id,P,obj);const atr=atrHab(h,P,C.clase);const tipo=h.t||P.base;
- if(h.esp==="pacto"){const d=Math.round(P.vidaMax*PACTO_VIDA);P.vida-=d;const m=Math.round(P.manaMax*h.v/100);P.mana=Math.min(P.manaMax,P.mana+m);log(`${h.nombre}: pierdes ${d} de Vida y recuperas ${m} de Maná.`,{a:P,dano:d});if(P.vida<=0)P.vida=salvaOrco(P,log)||0;return}
+ if(h.esp==="pacto"){const d=Math.round(P.vidaMax*PACTO_VIDA);P.vida-=d;const m=Math.round(P.manaMax*h.v/100);P.mana=Math.min(P.manaMax,P.mana+m);salvado(P,log,()=>log(`${h.nombre}: pierdes ${d} de Vida y recuperas ${m} de Maná.`,{a:P,dano:d}));P.vida=Math.max(0,P.vida);return}
  if(h.esp==="aliento"){P.usado.aliento=1;const c=Math.round(P.vidaMax*h.v/100);P.vida=Math.min(P.vidaMax,P.vida+c);log(`${h.nombre}: recuperas ${c} de Vida.`,{a:P,cura:c});return}
  if(h.esp==="pureza"){P.estados={};P.mods.push({id:"Pureza",t:h.v,inmune:1});log(`${h.nombre}: quedas limpio e inmune a los estados.`);return}
  if(h.esp==="forma"){P.escudo={v:Math.round(h.v*magiaDe(P)/20),t:4};P.mods.push({id:"Piel de bestia",t:4,basico:h.v-5});log("Te transformas en bestia.");return}
