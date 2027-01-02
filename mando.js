@@ -36,7 +36,7 @@ function enfocar(e){if(foco&&foco.matches(VER)&&e.closest(DETALLE))origen=clave(
  visto="";const t=e.closest("[data-tip]");if(t)ponerTip(escGlo(t.dataset.tip),t)}
 // Muchas ventanas se vuelven a pintar tras cada pulsación: se busca el mismo botón, y si ya no está, el más cercano.
 function asegurar(c){if(c!==enCapa)origen=visto=""; // el artículo abierto se conserva: el teclado de números es otra capa
- const pop=c&&c.id==="libro"&&c.querySelector(".mapa-pop"),todo=elegibles(pop?[pop]:raicesDe(c)),l=c&&c.id==="mandoTec"?todo:articulos(todo),menu=c&&c.id==="escena"&&c.querySelector(".esc-menu");
+ const todo=elegibles(raicesDe(c)),l=c&&c.id==="mandoTec"?todo:articulos(todo),menu=c&&c.id==="escena"&&c.querySelector(".esc-menu");
  if(!l.length||menu&&!l.some(e=>menu.contains(e))){foco=null;return[]} // mientras se anima un turno no hay nada que elegir
  const otra=c!==enCapa;enCapa=c;if(!otra&&foco&&l.includes(foco)){if(document.activeElement!==foco)foco.focus({preventScroll:true});return l}
  const a=document.activeElement;if(!otra&&foco&&!foco.isConnected&&l.includes(a)&&a.matches(".hoja-h")){enfocar(a);return l} // las flechas del teclado movieron la hoja del sauce (arbol.js): no se devuelve a la de antes
@@ -85,7 +85,7 @@ function pulsar(e){
  if(e.matches("select,textarea,input:not([type=radio],[type=checkbox],[type=range],[type=button])"))return abrirTec(e);
  if(e.click)e.click();else e.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}
 function atras(c){if(tec)return cerrarTec();
- {const v=c&&c.id==="libro"&&c.querySelector("#mapaCaja #ok,#mapaVolver");if(v)return v.click()} // en el mapa, B cierra la ventana del lugar
+ {const v=c&&c.id==="libro"&&c.querySelector("#mapaCaja #ok");if(v)return v.click()} // en el mapa, B vuelve de la comarca al mapa grande
  const f=filaArt();if(c&&f){abierta=null;return enfocar(f)}
  if(c&&c.id==="libro"&&foco&&foco.closest(DETALLE)){const no=$("tirarNo");if(no)return no.click();const o=elegibles([c]).find(e=>clave(e)===origen||!origen&&e.matches(".sel")&&e.matches(VER));if(o){origen=visto="";return enfocar(o)}}if(!c){sobreMapa=false;if(foco)foco.blur();foco=null;return}
  if(c.matches(".cine"))return c.querySelector(".cine-saltar").click();if(c.id==="crear")return $("crMenu").click();if(c.id==="titulo")return;
@@ -134,6 +134,8 @@ function paso(t){requestAnimationFrame(paso);const dt=Math.min(.1,(t-tAntes)/100
  let c=capa();if(c!==capaAntes){capaAntes=c;quitarTip()}if(c)sobreMapa=false;else if(sobreMapa&&!flotantes().length){sobreMapa=false;foco=null}
  if(tec&&!tec.el.isConnected)cerrarTec();
  if(peleaPez(c)){parar();if(d&&d!==dir)tecla(FLECHA[d])}
+ else if(c&&c.querySelector("#mapaCaja #mloc")){parar();asegurar(c); // el mapa de la comarca: la palanca y la cruceta lo desplazan (explora-mapa.js)
+  const[,,rx=0]=g.axes,u=v=>Math.abs(v)>.2?v:0,cx={izq:-1,der:1}[cruz]||0,cy={arriba:-1,abajo:1}[cruz]||0;exploraMover((cx||u(x)||u(rx))*700*dt,(cy||u(y)||u(ry))*700*dt)}
  else if(c||sobreMapa){parar();const li=asegurar(c);
   if(d&&(d!==dir||t>repite)){repite=t+(d!==dir?380:120);mover(d,li)}
   if(Math.abs(ry)>.25)desplazar(ry*900*dt)}

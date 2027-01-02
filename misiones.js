@@ -257,7 +257,6 @@ const decorarTocar=()=>{for(const k in TOCAR)(MAPAS[k]&&MAPAS[k].objs||[]).forEa
  decorarOficios();
  {const dm=window.decorarMapas;window.decorarMapas=()=>{if(dm)dm();decorarOficios()}}
  {const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="minar"?minar(o,c):ue?ue(o,c):undefined}
- window.oficiosEstado=E=>({pesca:estado(E,"pesca"),mineria:estado(E,"mineria")});
 }
 
 // ---------- T37: mazmorra pequeña de prueba — la Cripta bajo la Torre del Vigía ----------
