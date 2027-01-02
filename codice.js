@@ -170,7 +170,6 @@ for(const[cid,c]of Object.entries(CODICES)){
   c.hojas.push(id)}));
  OBJ["codice_"+cid]={nombre:c.nombre,icono:c.icono,precio:c.precio,codice:cid,
   d:`Códice ${RAR_LARGO[c.r].toLowerCase()}: ${c.forma.toLowerCase()}. Se vincula desde el inventario o en la pestaña Habilidades. Solo puedes vincular uno, y es para siempre`}}
-const esCodice=id=>!!(HAB[id]&&HAB[id].c==="codice"||CPAS[id]);
 
 // ---------- reglas ----------
 // Con atributo a elegir, el códice pega con el más alto del personaje (y si es Magia, sus hojas gastan Maná).
