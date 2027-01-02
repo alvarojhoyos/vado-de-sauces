@@ -51,7 +51,7 @@ MAPAS.ps_plaza=(()=>{const m=mapaVacio(40,30,"roca");m.nombre="Peña del Sauce";
  edificio(m,"ps_posada",4,26,7,4,{techo:"verde",letrero:"cama",puerta:3,chimenea:5},"El Descansillo");
  edificio(m,"ps_tienda",30,26,6,4,{techo:"azul",pared:"madera",letrero:"saco",puerta:2},"Tresruedas e Hija");
  for(const[x,t]of[[13,"paja"],[23,"rojo"]])edificio(m,null,x,26,5,4,{techo:t,pared:"madera",puerta:2});
- pon(m,"farol",[[11,8],[29,8],[12,12],[27,12],[18,24],[21,24]]);obj(m,"pozo",25,18);obj(m,"banco",16,14);obj(m,"banco",23,14);
+ pon(m,"farol",[[11,7],[29,7],[12,12],[27,12],[18,24],[21,24]]);obj(m,"pozo",25,18);obj(m,"banco",16,14);obj(m,"banco",23,14);
  pon(m,"barril",[[9,19],[29,26]]);pon(m,"cajas",[[36,26],[37,19]]);obj(m,"yunque",30,19);obj(m,"lena",10,26);obj(m,"heno",10,18);obj(m,"puesto_mercado",24,20);
  obj(m,"cartel",22,28,{texto:"Sur: Terrazas de la Peña. Baje de lado y suba despacio."});obj(m,"cartel",3,18,{texto:"Oeste: Pinar del Viento. Si se le vuela el sombrero, no vaya detrás."});
  cerco(m,(x,y,i)=>i%3?["pino",{}]:["roca",{}],[[19,29],[20,29],[0,20]]);
@@ -81,7 +81,7 @@ dentro("ps_tienda","almacen","Tresruedas e Hija","madera","yeso",[["mostrador",4
  m.spawns=[{especie:"rata",area:[3,3,18,7],n:3},{especie:"rata",area:[23,10,37,15],n:2},{especie:"cabra_risco",area:[3,10,18,15],n:1},{especie:"cabra_risco",area:[23,18,37,23],n:2},{especie:"chupasangre",area:[3,3,37,27],n:2,noche:1}];m.inicio=[20,1]}
 {const m=campo("terrazas_2","Terrazas de la Peña · La Acequia","terrazas","llanos_2","pueblo");
  salpica(m,"flores",227,.04);rect(m,"tierra",20,0,2,16);rect(m,"tierra",20,15,20,2);rect(m,"tierra",8,15,12,1);rect(m,"arena",11,3,4,25);rect(m,"agua",12,3,2,24);rect(m,"puente",11,15,4,1);for(let y=21;y<28;y++)for(let x=6;x<15;x++)if(((x-10.7)/4.2)**2+((y-24)/2.8)**2<1)m.suelo[y][x]="agua";rect(m,"trigo",26,4,10,4);rect(m,"arado",26,20,10,5);
- cornisa(m,10,[20,21,35,36],16);m.inicio=[20,1];montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[5.5,6.5,4.3,3.6]],alto:64}],escaleras:[{x:6,y:9,w:2,h:3,dir:"n"}]});
+ cornisa(m,10,[20,21,35,36],14);m.inicio=[20,1];montana(m,{base:"pasto",capas:[{o:[[20,15,60,60]],alto:0},{o:[[5.5,6.5,4.3,3.6]],alto:64}],escaleras:[{x:6,y:9,w:2,h:3,dir:"n"}]});
  pon(m,"juncos",[[10,20],[6,24],[15,25],[10,6]]);pon(m,"nenufares",[[8,24],[12,25]]);pon(m,"piedra_firmada",[[6,8],[23,13],[30,18]],fijo);pon(m,"roca",[[4,5],[17,20],[37,9],[25,26]]);pon(m,"arbusto",[[5,12],[17,7],[23,19],[36,27],[18,26]]);pon(m,"roble",[[4,17],[30,12],[17,4]],fijo);
  cerco(m,(x,y,i)=>i%4?["arbusto",{}]:["pino",{}],[[20,0],[21,0],[39,15],[39,16]]);
  obj(m,"compuerta",16,24,fijo(16,24)); obj(m,"cartel",23,3,{texto:"Norte: los bancales y la Peña. Este: Cantera Vieja. El agua es de todos: cierre la compuerta."});
