@@ -281,7 +281,7 @@ function esperarArte(){
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
- suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);llegadaAnota(histH(),aldeaDeMapa(id),E.min);mapa=prepararMapa(id);E.mapa=id;
+ suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);llegadaAnota(histH(),aldeaDeMapa(id),E.min);mapa=prepararMapa(id);E.mapa=id;ajustarTamano();
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};andados=new Set();
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
@@ -464,7 +464,7 @@ function cabezaPJ(img,raza){const c=document.createElement("canvas"),w=c.width=i
  for(let y=cuello-11;y<cuello-3;y++)for(let x=3;x<w-3;x++)if(blanco(en(x,y)))for(const s of[-1,1])for(let k=0;k<4;k++){const i=en(x+s*k,y);if(!blanco(i)&&!oscuro(i))break;ojos.push(i)}
  for(const i of ojos)d.set([122,66,44],i);g.putImageData(I,0,0);
  let y0=cuello,x0=w,x1=0;for(let y=0;y<cuello;y++)for(let x=0;x<w;x++)if(d[en(x,y)+3]>8){y0=Math.min(y0,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}
- const h=cuello-y0,r=document.createElement("canvas");r.width=w;r.height=h;r.getContext("2d").drawImage(c,0,y0,w,h,0,0,w,h);return{img:r,h,cx:(x0+x1+1)/2}}
+ const h=cuello-y0,r=document.createElement("canvas");r.width=w;r.height=h;r.getContext("2d").drawImage(c,0,y0,w,h,0,0,w,h);return{img:r,h,w:x1-x0+1,cx:(x0+x1+1)/2}}
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
 function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k)),cabeza=tipo==="dormir"&&cabezaPJ(spritePJ(aspectoPJ({...E.pj,equipo:{}}),"abajo",0),E.pj.aspecto.raza); // en la cama, sin armas ni armadura
@@ -479,7 +479,8 @@ function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||A
   if(fondo){x.drawImage(fondo,0,0,320,180);if(noche){x.fillStyle="rgba(10,16,46,.3)";x.fillRect(0,0,320,180)}}
   else{x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
    x.fillStyle="#5a4128";x.fillRect(0,140,320,40)}
-  if(tipo==="dormir"){if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(129-cabeza.h/2,120);x.rotate(-Math.PI/2);x.drawImage(cabeza.img,-cabeza.cx,-cabeza.h/2);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],118,96,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}}
+  if(tipo==="dormir"){ // tumbado sobre el colchón: la cabeza en la almohada y la manta desde el cuello, sea cual sea la raza
+   const posada=fondo&&fondo===ARTE.act_dormir_posada,mx=posada?84:96,base=posada?129:122,almohada=posada?118:112;if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(mx+10-cabeza.h/2,almohada-cabeza.w/2);x.rotate(-Math.PI/2);x.drawImage(cabeza.img,-cabeza.cx,-cabeza.h/2);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],mx,base-47,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(mx+8,base-34+Math.sin(t*2.4)*1.5,90,34)}}
   else{const golpe=tipo==="descanso"?0:Math.abs(Math.sin(t*6)),q=tipo==="descanso"?img:lado[golpe>.5?1:0];x.drawImage(q,96,62+(tipo==="descanso"?Math.sin(t*2)*1.5:0),q.width*1.4,q.height*1.4);
    if(util){ // gira sobre el mango (abajo a la izquierda); en la olla y el mortero da vueltas en vez de golpear
     const vueltas=tipo==="cocina"||tipo==="alquimia";x.save();x.translate(150+(vueltas?Math.cos(t*5)*6:0),128+(vueltas?Math.sin(t*5)*3:0));x.rotate(vueltas?Math.sin(t*5)*.12:golpe*.9-.5);x.drawImage(util,0,-32,32,32);x.restore()}
@@ -498,7 +499,7 @@ function interactuar(){
  const rj=ents.find(e=>e.tipo==="jugador"&&e.x===tx&&e.y===ty);if(rj)return menuJugador(rj.jid);
  const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return visita&&npc===visita.e&&visita.fase==="va"?visitaEntregar():hablar(npc);
  const mon=ents.find(e=>e.tipo==="monstruo"&&!e.oculto&&!e.pelea&&e.x===tx&&e.y===ty);if(mon)return encuentro(mon);
- const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"&&!o.usar?abrirMisiones():o.usar?usarZona(o):leer([o.texto+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":"")]);
+ const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"&&!o.usar?abrirMisiones():o.usar?usarZona(o):leer([velaNombres(o.texto,E.mapa)+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":"")]);
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu)return entrarEdificio(pu);
 }
 function bfs(tx,ty){if(tx<0||ty<0||tx>=mapa.w||ty>=mapa.h)return[];
@@ -545,7 +546,8 @@ const cv=$("mapa"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
 let RES=2; // píxeles del lienzo por cada píxel del mundo: 4 en pantallas grandes, para que quepan los dibujos finos
 const luzCv=document.createElement("canvas"),lctx=luzCv.getContext("2d");
 // Escala del mapa: base según la pantalla (en pasos de 0,5) × zoom del jugador (botones + y −, o teclas + y −).
-function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;const k=Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
+function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;let k=Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
+ if(mapa&&mapa.interior)k=Math.max(k,Math.ceil(Math.max(caja.width/(mapa.w*T),caja.height/(mapa.h*T))*4)/4); // dentro, la sala llena siempre la pantalla (al salir vuelve tu zoom)
  const vw=Math.ceil(caja.width/k),vh=Math.ceil(caja.height/k);RES=k*(window.devicePixelRatio||1)>2?4:2;cv.width=vw*RES;cv.height=vh*RES;cv.style.width=vw*k+"px";cv.style.height=vh*k+"px";luzCv.width=vw;luzCv.height=vh;ctx.imageSmoothingEnabled=false} // lienzo al doble: 1 px del arte = medio px del mundo
 addEventListener("resize",ajustarTamano);
 function posPix(e){const D=mapa.desvio,d=(x,y)=>D&&D[x+","+y]||[0,0],b=d(e.x,e.y);
@@ -1080,6 +1082,13 @@ const papelDe=id=>esDelRito(id)&&!deMiAldea(id)?"Joven de "+ALDEAS[aldeaDeNpc(id
 // El nombre: el de la gente de tu aldea lo sabes; el de los demás, cuando se presentan (R.anonimo: ya habéis hablado y aún no lo dijo).
 const sabeNombre=id=>{if(deMiAldea(id))return true;const R=E.relaciones[id]||{};return!R.anonimo&&!!(R.saludado||R.confianza||(R.recuerdos||[]).length||((E.charlas||{})[id]||{}).visto!==undefined)};
 const nombreVisto=id=>sabeNombre(id)?NPCS[id].nombre:papelDe(id);
+// Los textos de las zonas no nombran a quien tu personaje no conoce. Lo que va entre «» se oye o se lee tal cual, y en las plazas la gente está delante.
+function velaNombres(t,mapa){if(!t||Object.values(ALDEAS).some(a=>a.centro===mapa))return t;
+ const corto=n=>n.corto||n.nombre.split(" ")[0],sabidos=new Set(Object.keys(NPCS).filter(sabeNombre).map(id=>corto(NPCS[id])));
+ const velos=Object.entries(NPCS).filter(([id,n])=>!sabeNombre(id)&&!sabidos.has(corto(n))).map(([id,n])=>{const A=Object.values(ALDEAS).find(a=>a.npcs[id]);
+  return[new RegExp(`(?<!\\p{L})(${[...new Set([n.nombre,corto(n)])].join("|")})(?!\\p{L})`,"gu"),A?"alguien de "+A.nombre:"alguien"]});
+ return t.split(/(«[^»]*»)/).map((x,i)=>i%2?x:velos.reduce((s,[re,q])=>s.replace(re,(m,_,pos,todo)=>/(^|[.!?…]\s+)$/.test(todo.slice(0,pos))?q[0].toUpperCase()+q.slice(1):q),x)).join("")}
+window.sabeNombre=sabeNombre;window.velaNombres=velaNombres; // explorar.js y las pruebas
 function sePresenta(id){const R=E.relaciones[id];if(R)delete R.anonimo;const h=$("chNom");if(h&&charla&&charla.id===id){h.textContent=NPCS[id].nombre;const s=h.nextElementSibling;if(s)s.textContent=`${papelDe(id)} · ${fecha(E.min).anio-NPCS[id].nacido} años`}}
 // Alguien que no te conoce solo quiere hablarte si lo suyo nace de algo que hiciste (un hallazgo, una pelea, un encargo, una historia anterior) o si entraste al gremio de tu aldea.
 const trata=b=>conocido(b.npc)||!!(b.req||[]).length||!!b.flag||/flags|venc|mat|tiene|fue|hechas|favores|peces|pez|vive|mio|hecha|eligio/.test(String(b.c))||/gremio/.test(String(b.c))&&deMiAldea(b.npc);
@@ -2004,11 +2013,11 @@ const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
 function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
  if(sucesoAjeno(s,S)){histViv()[id]=1;let x=s.op.find((o,i)=>H.flags[id+"_op"+i])||s.op.find(o=>H.flags[o[1].flag])||s.op[0];{const a=x[1].azar;if(a&&H.flags[a.gana[0].flag])x=[x[0],...a.gana]}(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:alegra(x[1])});return}
- if(H.flags[id])return leer([sucesoYa(s,S)]);
- if(!sucesoToca(s,S))return leer([s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto)]);
+ if(H.flags[id])return leer([velaNombres(sucesoYa(s,S),s.mapa)]);
+ if(!sucesoToca(s,S))return leer([velaNombres(s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto),s.mapa)]);
  {const q=mjHistOcupada(id);if(q)return leer([`${q} está con esto. Espera a ver qué decide.`])}
  const op=s.op.filter(x=>!x[3]||x[3](S));sucesoAbierto=id;mjTick();
- abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${(trae?[trae,...s.cuenta]:s.cuenta).map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
+ abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${(trae?[trae,...s.cuenta]:s.cuenta).map(t=>`<p>${esc(velaNombres(genSal(t),s.mapa))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(velaNombres(x[0],s.mapa))}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
  $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
  $("modal").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(histH().flags[id]||histH().flags[id+"_pasa"]){cerrarModal();return abrirSuceso(s,o)} // otro se adelantó, o se acabó el plazo
  
@@ -2016,7 +2025,7 @@ function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;suc
   if(ef.azar){H.flags[id+"_op"+s.op.indexOf(op[+b.dataset.n])]=1;if(Math.random()*100<ef.azar.p(E.pj))[ef,que]=ef.azar.gana} // el jugador elige qué hace; si sale o no, el motor
   dejarVerde("f:"+id);H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histDecidir("",ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
   pasar(TIEMPO.charla);out.lineas.forEach(([x])=>registrar(x));guardar();actualizarHUD();actualizarPanel();
-  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
+  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(velaNombres(genSal(que),s.mapa))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
   $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})};escenaSuceso(s,paraEscena(),ef.combate?{combate:ef.combate}:{bien:alegra(ef)})})}
 // Lo que un suceso trae días después. El texto y los cambios del pueblo son de todos; dinero, objetos y aprecio, de quien decidió.
 function revisarSucesos(){revisarEventos();const H=histH(),V=H.sucVistas=H.sucVistas||{},D=H.sucesos=H.sucesos||{},hoy=histEstado().dia;
