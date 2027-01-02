@@ -9,7 +9,7 @@ const probar=async(nombre,nube)=>{const x=await b.newContext({viewport:{width:12
  const hall=await p.evaluate(()=>HALLAZGOS.filter(h=>!h.pone&&!MAPAS[h.mapa].objs.some(o=>o.x===h.x&&o.y===h.y)).map(h=>h.id));
  await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
  for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
- await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click()});
+ await p.waitForTimeout(800);await p.evaluate(()=>{for(let v;v=document.getElementById('vamos');)v.click()});
  // 1) desde el inicio de cada mapa se llega andando a la boca, al cartel y a las demás salidas; quien llega aparece en suelo libre y no de vuelta en la boca
  let r=await p.evaluate(()=>{const mal=[],{RUTAS,borde,llegada}=RUTAS_CAMINO;for(const[a,c]of RUTAS)for(const[u,v]of[[a,c],[c,a]]){_dbg.entrarMapa(u.mapa,...MAPAS[u.mapa].inicio);const m=_dbg.mapa,s=borde(u),l=llegada(u),vis=new Set([l.join()]),q=[l];
   if(m.solido[l[1]][l[0]])mal.push(u.mapa+" llega a sólido");

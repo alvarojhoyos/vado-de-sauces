@@ -8,7 +8,7 @@ const abrir=async()=>{const p=await x.newPage();p.on('pageerror',e=>errs.push(e.
 const p=await abrir();
 await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
 for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
-await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click()});
+await p.waitForTimeout(800);await p.evaluate(()=>{for(let v;v=document.getElementById('vamos');)v.click()});
 // 1) en cada mapa con desniveles: desde el inicio, sin saltar, se llega a todo el suelo libre, a las salidas, a las puertas y a los objetos que se usan o se leen
 const mapas=await p.evaluate(()=>Object.keys(MAPAS).filter(id=>MAPAS[id].suelo.some(f=>f.some(k=>RELIEVE.has(k)))));ok(mapas.length>0,"mapas con desniveles: "+mapas);
 let r=await p.evaluate(mapas=>{const mal=[],V=[[1,0],[-1,0],[0,1],[0,-1]];for(const id of mapas){_dbg.entrarMapa(id,...MAPAS[id].inicio);const m=_dbg.mapa,q=[m.inicio],vis=new Set([m.inicio.join()]),llega=(x,y)=>V.some(([a,c])=>vis.has((x+a)+","+(y+c)));

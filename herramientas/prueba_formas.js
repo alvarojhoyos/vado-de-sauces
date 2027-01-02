@@ -7,7 +7,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 const p=await x.newPage();p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(url+'index.html');await p.waitForFunction(()=>window._dbg&&typeof empezarPartida==="function");
 await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
 for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
-await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click();const h=fecha(_dbg.E.min);_dbg.E.min+=((11-h.h+24)%24)*60;for(const k of["laderas_2","laderas_3"])MAPAS[k].spawns.length=0});
+await p.waitForTimeout(800);await p.evaluate(()=>{for(let v;v=document.getElementById('vamos');)v.click();const h=fecha(_dbg.E.min);_dbg.E.min+=((11-h.h+24)%24)*60;for(const k of["laderas_2","laderas_3"])MAPAS[k].spawns.length=0});
 const donde=()=>p.evaluate(()=>[_dbg.E.mapa,_dbg.E.x,_dbg.E.y].join());
 // mantiene una tecla hasta estar en la casilla (o se rinde)
 const hasta=async(tecla,f,max=9000)=>{await p.keyboard.down(tecla);const t=Date.now();while(Date.now()-t<max&&!await p.evaluate(f))await p.waitForTimeout(15);await p.keyboard.up(tecla);await p.waitForTimeout(260)};

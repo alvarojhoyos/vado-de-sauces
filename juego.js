@@ -548,18 +548,19 @@ const cv=$("mapa"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
 let RES=2; // píxeles del lienzo por cada píxel del mundo: 4 en pantallas grandes, para que quepan los dibujos finos
 const luzCv=document.createElement("canvas"),lctx=luzCv.getContext("2d");
 // Escala del mapa: base según la pantalla (en pasos de 0,5) × zoom del jugador (botones + y −, o teclas + y −).
-function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;let k=Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
+function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;let k=CINE?Math.max(1.5,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2)):Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
  if(mapa&&mapa.interior)k=Math.max(k,Math.ceil(Math.max(caja.width/(mapa.w*T),caja.height/(mapa.h*T))*4)/4); // dentro, la sala llena siempre la pantalla (al salir vuelve tu zoom)
  const vw=Math.ceil(caja.width/k),vh=Math.ceil(caja.height/k);RES=k*(window.devicePixelRatio||1)>2?4:2;cv.width=vw*RES;cv.height=vh*RES;cv.style.width=vw*k+"px";cv.style.height=vh*k+"px";luzCv.width=vw;luzCv.height=vh;ctx.imageSmoothingEnabled=false} // lienzo al doble: 1 px del arte = medio px del mundo
 addEventListener("resize",ajustarTamano);
+let CINE=null; // cinemática del rito sobre el mapa: {x,y} adonde mira la cámara y «don» cuando el sauce ya habló
 function posPix(e){const D=mapa.desvio,d=(x,y)=>D&&D[x+","+y]||[0,0],b=d(e.x,e.y);
  if(e.mov){const t=Math.min(1,e.mov.t),a=d(e.mov.x0,e.mov.y0);return[(e.mov.x0+(e.x-e.mov.x0)*t)*T+a[0]+(b[0]-a[0])*t,(e.mov.y0+(e.y-e.mov.y0)*t)*T+a[1]+(b[1]-a[1])*t]}return[e.x*T+b[0],e.y*T+b[1]]}
 // Pantallas opacas que tapan el mapa entero (título, combate, pesca, forja, charla y carga): mientras están, no se pinta debajo.
 const tapado=()=>{if(TITULO||tapaArte)return true;const e=$("escena");return!!e&&!e.classList.contains("sale")||!$("capa").hidden&&$("modal").classList.contains("m-charla")};
 function dibujar(){
  if(!mapa||mapa.espera||tapado())return;const W=cv.width/RES,H=cv.height/RES;ctx.setTransform(RES,0,0,RES,0,0);ctx.imageSmoothingEnabled=false;
- const[jx,jy]=posPix(jugador);
- cam.x=Math.round(Math.max(0,Math.min(mapa.w*T-W,jx+16-W/2)));cam.y=Math.round(Math.max(0,Math.min(mapa.h*T-H,jy+16-H/2)));
+ const[jx,jy]=posPix(jugador),[mx,my]=CINE?[CINE.x,CINE.y]:[jx,jy];
+ cam.x=Math.round(Math.max(0,Math.min(mapa.w*T-W,mx+16-W/2)));cam.y=Math.round(Math.max(0,Math.min(mapa.h*T-H,my+16-H/2)));
  if(mapa.w*T<W)cam.x=Math.round((mapa.w*T-W)/2);if(mapa.h*T<H)cam.y=Math.round((mapa.h*T-H)/2);
  ctx.fillStyle="#1a1410";ctx.fillRect(0,0,W,H);
  if(mapa.formas)pintaLejos(ctx,W,H,cam,reloj,mapa);dib(ctx,mapa.fondos[0],-cam.x,-cam.y);{const o=mapa.olas[frAgua];if(o)dib(ctx,o.c,o.x-cam.x,o.y-cam.y)}tironSuelo();
@@ -575,12 +576,12 @@ function dibujar(){
   if(e.tipo==="monstruo"){const S=ESPECIES[e.esp];const img=sprQuieto(e)||sprMonstruo(e.esp,e.f|0,e.izq);const fly=S.vuela?Math.round(Math.sin(reloj*5)*3)-8:0;
    lista.push({y:y/T,z:1,d:()=>{ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();const pq=(TAM[e.esp]||3)<=1.5,k=Math.max((TAM[e.esp]||3)/3,.7),w=img.width*k/2,h=img.height*k/2;ctx.ellipse(x+16-cam.x,y+29-cam.y,11*Math.min(1.2,k),3,0,0,7);ctx.fill();if(pq){ctx.save();ctx.shadowColor="rgba(255,236,170,.95)";ctx.shadowBlur=4}pintaFino(ctx,img,x+16-w/2-cam.x,y+32-h-cam.y+fly,w,h);if(pq)ctx.restore(); // bichos pequeños (ratas, zumbasangres): más grandes y con halo claro (T49)
    }})}
-  else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):e.tipo==="vecino"?e.a:NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
+  else{const o=e.tipo==="pj"?miAspecto():e.tipo==="jugador"?(e.a||aspectoPJ(E.pj)):NPCS[e.id].a;const paso=e.mov?(Math.floor(Math.min(.999,e.mov.t)*2)+1+(e.x+e.y)%2*0)%3||1:0;
    const anim=(e.tipo==="pj"||e.tipo==="jugador")&&e.mov?((e.tipo==="pj"?corriendo():e.corre)?"c":"a")+((Math.floor(Math.min(.999,e.mov.t)*4)+(e.x+e.y)%2*4)%8):null; // 8 cuadros cada 2 casillas
    const img=spritePJ(o,e.dir,e.mov?((e.x+e.y)%2?1:2):0,anim);
    lista.push({y:y/T,z:1,d:()=>{if(e.recibe)luzDon(x+16-cam.x,y+14-cam.y,e.recibe);if(e===jugador)pintaSubida(ctx,subiendo,"detras",x+16-cam.x,y+30-cam.y);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x+16-cam.x,y+30-cam.y,10,3,0,0,7);ctx.fill();dib(ctx,img,x-cam.x,y-8-cam.y-alturaSalto(mapa,e));if(e===jugador)pintaSubida(ctx,subiendo,"delante",x+16-cam.x,y+30-cam.y);if(e.tipo==="jugador")etiquetaJ(e,x-cam.x,y-cam.y);if(e.tipo==="npc"){const m=e.visita===1?"?":marcaDe(e.id);if(m)marcaHist(x-cam.x,y-cam.y,m)}}})}});
  lista.sort((a,b)=>a.y-b.y||a.z-b.z).forEach(o=>o.d());
- {const sc=antesDelRito()&&sauceAqui(),pu=sc?{x:sc.x,y:sc.y-3}:E.guia&&E.mapa===ALDEA.centro&&mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
+ {const sc=!CINE&&antesDelRito()&&sauceAqui(),pu=sc?{x:sc.x,y:sc.y-3}:!CINE&&E.guia&&E.mapa===ALDEA.centro&&mapa.puertas.find(p=>p.destino===E.guia);if(pu){const bote=Math.round(Math.sin(reloj*5)*4);
   let ax=pu.x*T+16-cam.x,ay=pu.y*T-58-cam.y+bote,ang=0;const M=34;
   if(ax<M||ax>W-M||ay<M||ay>H-M){const cx=W/2,cy=H/2,dx=ax-cx,dy=ay-cy,k=Math.min((W/2-M)/Math.abs(dx||1),(H/2-M)/Math.abs(dy||1));ax=cx+dx*k;ay=cy+dy*k;ang=Math.atan2(dy,dx)-Math.PI/2}
   ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);
@@ -2144,31 +2145,28 @@ window.empezarPartida=function(pj,camino){usarAldea(aldeaNueva());camino=camino&
 // La partida creada en el juego empieza frente a tu puerta; el rito empieza al llegar al sauce de la plaza. Mientras tanto (E.antesDelRito, se guarda)
 // no hay clase a la vista, ni menús, ni puertas, ni salidas, ni charlas.
 const antesDelRito=()=>!!(E&&E.antesDelRito),RITO_PRIMERO="Primero, el rito: te esperan bajo el sauce.";
-const miAspecto=()=>antesDelRito()?vestir({...E.pj.aspecto,clase:"ninguna"}):aspectoPJ(E.pj);
+const miAspecto=()=>(CINE?!CINE.don:antesDelRito())?vestir({...E.pj.aspecto,clase:"ninguna"}):aspectoPJ(E.pj);
 const sauceAqui=()=>E.mapa===ALDEA.sauce.mapa&&mapa.objs.find(o=>o.tipo==="sauce");
-// El pueblo espera el rito junto al sauce: los jóvenes que reciben don delante (con su luz), quien oficia a su lado y los vecinos
-// detrás y a los lados. La columna del tronco queda libre para quien llega. Nadie estorba el paso (sol:0) y tras el rito cada uno se va.
+// El pueblo espera el rito junto al sauce: los jóvenes que reciben don en fila delante del tronco (con su luz), quien oficia a su lado
+// y los vecinos con nombre detrás y a los lados. La columna del tronco queda para el jugador. Nadie estorba el paso (sol:0) y tras el rito cada uno se va.
 const jovenesDelRito=()=>Object.keys(NPCS).filter(id=>esDelRito(id)&&aldeaDeNpc(id)===ALDEA.id);
-const VECINOS=[["masculino","humano","verde","castano","tela"],["femenino","humano","rojo","negro","tela"],["masculino","enano","marron","rojizo","cuero"],["femenino","elfo","azul","rubio","tela"],
- ["masculino","humano","azul","gris","cuero"],["femenino","mediano","verde","castano","tela"],["masculino","humano","rojo","negro","tela"],["femenino","humano","marron","gris","tela"]]
- .map(([genero,raza,ropa,peloColor,armadura],i)=>({genero,raza,ropa,peloColor,armadura,piel:["media","clara","morena"][i%3],pelo:genero==="femenino"?["largo","trenza","coleta","mono"][i%4]:["corto","melena"][i%2],barba:i===2||i===4?"corta":"no",arma:"nada",escudo:"no"}));
-function reunirPueblo(){const o=sauceAqui();if(!o)return;const s=solidosDe(o),xs=s.map(q=>q[0]),cx=Math.round((Math.min(...xs)+Math.max(...xs))/2),by=Math.max(...s.map(q=>q[1]));
+const troncoDe=o=>{const s=solidosDe(o),xs=s.map(q=>q[0]);return[Math.round((Math.min(...xs)+Math.max(...xs))/2),Math.max(...s.map(q=>q[1]))]};
+function reunirPueblo(){const o=sauceAqui();if(!o)return;const[cx,by]=troncoDe(o);
  const usadas=new Set(),sitio=l=>{for(const[dx,dy]of l){const x=cx+dx,y=by+dy,k=x+","+y;if(!usadas.has(k)&&casillaNPC(x,y)){usadas.add(k);return[x,y,dx]}}return null};
  const detras=[];for(const[dx,dy]of[[-2,3],[2,3],[-4,2],[4,2],[-3,4],[3,4],[-5,3],[5,3],[-2,5],[2,5],[-4,4],[4,4],[-5,1],[5,1],[-6,2],[6,2],[-3,2],[3,2],[-5,5],[5,5],[-6,4],[6,4],[-4,0],[4,0],[-7,3],[7,3],[-7,1],[7,1],[-3,6],[3,6],[-5,0],[5,0]])detras.push([dx,dy]);
  const poner=(e,t)=>{if(!t)return;const[x,y,dx]=t;Object.assign(e,{x,y,px:x*T,py:y*T,mov:null,ruta:[],sol:0,reunion:1,dir:dx<-3?"der":dx>3?"izq":"arriba"});if(!ents.includes(e))ents.push(e)};
  const npc=id=>ents.find(e=>e.tipo==="npc"&&e.id===id)||npcNuevo(id,0,0,"arriba");
  const J=jovenesDelRito(),of=ALDEA.rito.oficia,gente=[...ALDEA.mapas.aldea,...ALDEA.mapas.edificios].flatMap(m=>(MAPAS[m].npcs||[]).map(n=>n.id)).filter(id=>id!==of&&!J.includes(id)&&!acompana(id)&&!mjLleva(id));
- J.forEach((id,i)=>{const e=npc(id);e.recibe=COLOR_DON[Object.keys(COLOR_DON)[(i*5+2)%Object.keys(COLOR_DON).length]];poner(e,sitio([[[-2,1],[2,1],[-3,1],[3,1]][i%4],[-4,1],[4,1],...detras]))});
- const ofi=npc(of);poner(ofi,sitio([[1,1],[1,0],[2,0],[3,1],[-1,1]]));ofi.dir="izq";
- [...new Set(gente)].forEach(id=>poner(npc(id),sitio(detras)));
- VECINOS.forEach(a=>poner({tipo:"vecino",a:vestir({...a,clase:"ninguna"}),paso:0},sitio(detras)))}
+ J.forEach((id,i)=>{const e=npc(id);e.recibe=COLOR_DON[Object.keys(COLOR_DON)[(i*5+2)%Object.keys(COLOR_DON).length]];poner(e,sitio([[-1,1],[1,1],[2,1],[-2,1],[-3,1],[3,1],[-4,1],[4,1],...detras]))});
+ const ofi=npc(of);poner(ofi,sitio([[3,0],[2,0],[-2,0],[-3,0],[3,1],[-3,1],...detras]));ofi.dir="izq";
+ [...new Set(gente)].forEach(id=>poner(npc(id),sitio(detras)))}
 // Tras el rito: quien es de este mapa vuelve a su sitio; los demás caminan hasta su puerta y entran.
 function disolverReunion(){for(const e of ents){if(!e.reunion)continue;e.reunion=0;e.recibe=0;
   const n=e.tipo==="npc"&&(mapa.npcs||[]).find(n=>n.id===e.id),r=e.tipo==="npc"&&RUTINAS[e.id],ps=mapa.puertas,pu=ps.find(p=>p.destino===(e.tipo==="npc"&&casaNPC(e.id)))||ps[Math.floor(Math.random()*ps.length)];
   if(r&&r.mapa===E.mapa){e.sol=1;continue}
   e.irse=n?[n.x,n.y]:pu?[pu.x,pu.y+1]:[e.x,e.y];e.fuera=!n}}
 function irseDelRito(e){if(e.mov)return;const[x,y]=e.irse;
- if(e.x!==x||e.y!==y){if(!e.ruta.length)e.ruta=rutaNPC(e,x,y,80)||[];if(e.ruta.length)return darPasoNPC(e)}
+ if((e.x!==x||e.y!==y)&&(e.atasco=(e.atasco||0)+1)<400){if(!e.ruta.length)e.ruta=rutaNPC(e,x,y,80)||[];if(e.ruta.length){const a=e.x+","+e.y;darPasoNPC(e);if(a!==e.x+","+e.y)e.atasco=0;return}}
  if(e.fuera)ents=ents.filter(z=>z!==e);else{e.irse=null;e.sol=1}}
 function luzDon(x,y,col){const p=.65+.2*Math.sin(reloj*3+x*.05);ctx.save();ctx.globalAlpha=p;const g=ctx.createRadialGradient(x,y,2,x,y,24);g.addColorStop(0,col);g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.fillRect(x-24,y-24,48,48);
  ctx.fillStyle=col;for(let i=0;i<5;i++){const t=(reloj*.5+i/5)%1;ctx.globalAlpha=1-t;ctx.fillRect(Math.round(x-10+(i*13)%20),Math.round(y+14-t*34),2,2)}ctx.restore()}
@@ -2177,25 +2175,29 @@ function salirDeCasa(){const id=miCasa(),pu=MAPAS[ALDEA.centro].puertas.find(p=>
  if(pu)entrarMapa(ALDEA.centro,pu.x,pu.y+1,"abajo");
  aviso("Hoy es tu rito de los 16. Camina hasta el sauce de la plaza. "+(matchMedia("(pointer:coarse)").matches?"Toca el suelo para caminar.":"Muévete con WASD o las flechas, o haz clic."),1)}
 function llegarAlSauce(){const o=sauceAqui();if(!o||!solidosDe(o).some(([x,y])=>Math.max(Math.abs(x-jugador.x),Math.abs(y-jugador.y))<=1))return;
- teclas={};toque=null;ruta=[];jugador.dir="arriba";$("aviso").hidden=true;rito(E.pj,()=>{delete E.antesDelRito;disolverReunion();guardar();invitarGremio()})}
+ teclas={};toque=null;ruta=[];jugador.dir="arriba";$("aviso").hidden=true;
+ {const[cx,by]=troncoDe(o);if(casillaNPC(cx,by+1)){jugador.x=cx;jugador.y=by+1;jugador.px=cx*T;jugador.py=(by+1)*T;jugador.mov=null}}rito(E.pj,()=>{delete E.antesDelRito;disolverReunion();guardar();invitarGremio()})}
 // Tras el rito, un compañero del rito (bienvenida en la ficha; Pip, en Vado) se acerca y te lleva al gremio (objetivo marcado con una flecha).
 function invitarGremio(){const B=ALDEA.bienvenida,pip=ents.find(e=>e.id===B.npc);const[dx,dy,dp,dj]=[[-1,0,"der","izq"],[1,0,"izq","der"],[0,1,"arriba","abajo"]].find(([a,b])=>libre(jugador.x+a,jugador.y+b,pip))||[-1,0,"der","izq"];
  if(pip){Object.assign(pip,{irse:null,sol:1,mov:null,ruta:[]});pip.x=jugador.x+dx;pip.y=jugador.y+dy;pip.px=pip.x*T;pip.py=pip.y*T;pip.dir=dp}jugador.dir=dj;
- const N=NPCS[B.npc],v={nombre:esc(E.pj.nombre),clase:esc(CLASES[E.pj.clase].nombre)};
- abrirModal(`<div class="charla"><div class="retratos"><canvas id="rB" width="96" height="96"></canvas></div>
-  <h2>${esc(N.nombre)}</h2><p class="papel">${esc(N.papel)}</p>
-  <div class="historial">${B.lineas.map(l=>`<p><b>${esc(primerNombre(B.npc))}:</b> ${l.replace(/\{(nombre|clase)\}/g,(_,k)=>v[k])}</p>`).join("")}</div>
-  <div class="botones"><button id="vamos">Vamos al gremio</button></div></div>`);
- const ret=retratoExt(N.a.arte||B.npc,"sonrie");if(ret)$("rB").getContext("2d").drawImage(ret,0,0,96,96);else $("rB").hidden=true;
- $("vamos").onclick=()=>{cerrarModal();E.guia=ALDEA.gremio.mapa;guardar();actualizarPanel();aviso(matchMedia("(pointer:coarse)").matches?"Sigue la flecha hasta la Casa del Gremio. Toca el suelo para caminar, y toca a alguien o una puerta para hablar o entrar. En «Menú» puedes elegir cruceta o solo tocar.":"Sigue la flecha hasta la Casa del Gremio. Camina con WASD o las flechas (Mayús para correr), o haz clic. E para hablar o entrar.",1)}}
+ const N=NPCS[B.npc],v={nombre:E.pj.nombre,clase:CLASES[E.pj.clase].nombre};
+ dibujar(); // el fondo de la charla se toma del mapa ya con cada uno en su sitio
+ let i=0;const sigue=()=>{decir({narracion:B.lineas[i].replace(/\{(nombre|clase)\}/g,(_,k)=>v[k]),gesto:"sonrie"});const ult=i===B.lineas.length-1;
+  opciones([[ult?"Vamos al gremio":"Continuar",()=>{if(!ult){i++;return sigue()}
+   cerrarModal();E.guia=ALDEA.gremio.mapa;guardar();actualizarPanel();aviso(matchMedia("(pointer:coarse)").matches?"Sigue la flecha hasta la Casa del Gremio. Toca el suelo para caminar, y toca a alguien o una puerta para hablar o entrar. En «Menú» puedes elegir cruceta o solo tocar.":"Sigue la flecha hasta la Casa del Gremio. Camina con WASD o las flechas (Mayús para correr), o haz clic. E para hablar o entrar.",1)}]]);$("opc").firstChild.id="vamos";$("vamos").focus()};
+ abrirModal(`<div class="ch-esc"><div class="ch-caja"><canvas id="chCv" width="${W_ESC}" height="${H_ESC}"></canvas><div class="esc-log" id="chLog" aria-live="polite"></div></div>
+  <div class="ch-pie"><canvas id="chRet" width="224" height="224"></canvas><div class="ch-dialogo"><div class="ch-nom"><b id="chNom">${esc(N.nombre)}</b> <small>${esc(N.papel)}</small></div>
+  <p class="ch-yo" id="chYo"></p><p class="ch-dice" id="hist" aria-live="polite"></p><p class="ch-acc" id="chAcc"></p></div>
+  <div class="opc" id="opc"></div></div></div>`);
+ $("modal").className="m-charla";charla={id:B.npc};escenaCharla(N);sigue()}
 
 // ---------- cinemática del rito ----------
 function rito(pj,fin){
  const C=CLASES[pj.clase],col=COLOR_DON[pj.clase]||"#f6d860";bloqueo={};
- const cap=document.createElement("div");cap.className="cine";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="sec cine-saltar">Saltar</button><button class="cine-sig">Siguiente ▸</button>`;document.body.append(cap);
+ const cap=document.createElement("div");cap.className="cine cine-mapa";cap.innerHTML=`<canvas></canvas><div class="cine-txt"></div><button class="sec cine-saltar">Saltar</button><button class="cine-sig">Siguiente ▸</button>`;document.body.append(cap);
  const cv2=cap.querySelector("canvas"),x=cv2.getContext("2d"),txt=cap.querySelector(".cine-txt");
- const comun=spritePJ(vestir({...pj.aspecto,clase:"ninguna"}),"arriba",0),don=spritePJ(aspectoPJ(pj),"abajo",0),ys=spritePJ(NPCS[ALDEA.rito.oficia].a,"izq",0),sauceA=objArte({tipo:"sauce"});
- const jovenes=jovenesDelRito().map(id=>spritePJ(NPCS[id].a,"arriba",0)),publico=VECINOS.map(a=>vestir({...a,clase:"ninguna"}));
+ // la escena es la plaza de verdad: el mapa a pantalla completa, mirando al sauce, y encima solo la luz y el texto
+ const o=sauceAqui(),[tx,ty]=o?troncoDe(o):[jugador.x,jugador.y];CINE={x:tx*T,y:(ty-1)*T,don:false};document.body.classList.add("en-cine");$("aviso").hidden=true;jugador.dir="arriba";ajustarTamano();
  const parts=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:.05+Math.random()*.12,s:1+Math.random()*3}));
  const guion=[[0,`<p class="cine-f">1 de Siembra, 412 ER · ${esc(ALDEA.nombre)}</p>`],
   [3,`<p>${ALDEA.rito.intro}</p>`],
@@ -2208,33 +2210,25 @@ function rito(pj,fin){
  let t=0,antes=performance.now(),paso=-1,hasta=0,vivo=true;const ult=guion.length-1,sig=cap.querySelector(".cine-sig");
  const avanzar=()=>{if(paso===hasta&&hasta<ult)hasta++};
  const tecla=e=>{if(["ArrowRight","Enter"," "].includes(e.key)){e.preventDefault();e.stopPropagation();avanzar()}};addEventListener("keydown",tecla,true);
- const cerrar=()=>{if(!vivo)return;vivo=false;removeEventListener("keydown",tecla,true);cap.classList.add("fuera");setTimeout(()=>cap.remove(),600);bloqueo=null;fin&&fin()};
+ const cerrar=()=>{if(!vivo)return;vivo=false;removeEventListener("keydown",tecla,true);cap.classList.add("fuera");setTimeout(()=>cap.remove(),600);bloqueo=null;CINE=null;document.body.classList.remove("en-cine");ajustarTamano();fin&&fin()};
  cap.querySelector(".cine-saltar").onclick=e=>{e.stopPropagation();hasta=ult;t=Math.max(t,guion[ult][0])};
  cap.addEventListener("click",e=>{if(e.target.classList.contains("cine-ok"))cerrar();else if(!e.target.closest(".cine-narr,.cine-saltar"))avanzar()});
  function cuadro(now){if(!vivo)return;requestAnimationFrame(cuadro);
   t=Math.min(t+Math.min(.1,(now-antes)/1000),hasta<ult?guion[hasta+1][0]-.001:Infinity);antes=now;const oculto=paso!==hasta||hasta>=ult;if(sig.hidden!==oculto)sig.hidden=oculto; // reescribirlo cada cuadro quitaba el foco del mando
   const W=cv2.width=innerWidth,H=cv2.height=innerHeight;x.imageSmoothingEnabled=false;
   while(paso<hasta&&t>=guion[paso+1][0]){paso++;txt.innerHTML=guion[paso][1];marcarGlosario(txt);txt.classList.remove("ver");void txt.offsetWidth;txt.classList.add("ver")}
-  const esc_=Math.max(3,Math.min(6,Math.floor(H/150))),cx=W/2,suelo=H*.62;
-  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#05070d");g.addColorStop(1,"#141a24");x.fillStyle=g;x.fillRect(0,0,W,H);
-  const vis=Math.min(1,Math.max(0,(t-3)/2));x.globalAlpha=vis;
-  for(let i=0;i<60;i++){x.fillStyle=`rgba(255,255,240,${.3+.3*Math.sin(t*2+i)})`;x.fillRect((i*137)%W,(i*71)%(H*.5),2,2)}
-  x.fillStyle="#1a2418";x.fillRect(0,suelo,W,H-suelo);
-  x.globalAlpha=vis*.55;x.drawImage(sauceA.img,cx-sauceA.img.width*esc_/8,suelo-sauceA.img.height*esc_/4+20,sauceA.img.width*esc_/4,sauceA.img.height*esc_/4);x.globalAlpha=vis;
   const luz=Math.min(1,Math.max(0,(t-9.5)/2.5)),post=t>=12.5;
+  if(post&&!CINE.don){CINE.don=true;jugador.dir="abajo"}
+  // dónde está el jugador en la pantalla
+  const r=cv.getBoundingClientRect(),k=r.width/(cv.width/RES),[jx,jy]=posPix(jugador),cx=r.left+(jx+16-cam.x)*k,suelo=r.top+(jy+30-cam.y)*k,e=k*2;
+  // sombra abajo (y en toda la pantalla al final) para que se lea el texto
+  const g=x.createLinearGradient(0,H*.55,0,H);g.addColorStop(0,"rgba(5,7,13,0)");g.addColorStop(1,"rgba(5,7,13,.92)");x.fillStyle=g;x.fillRect(0,H*.55,W,H*.45);
+  if(t>=17){x.fillStyle=`rgba(5,7,13,${Math.min(.72,(t-17)*.5)})`;x.fillRect(0,0,W,H)}
   // haz de luz
-  if(luz>0){const bw=(90+Math.sin(t*6)*6)*luz,gr=x.createLinearGradient(cx-bw,0,cx+bw,0);gr.addColorStop(0,"transparent");gr.addColorStop(.5,col);gr.addColorStop(1,"transparent");
-   x.globalAlpha=vis*(post?.35+.1*Math.sin(t*3):.75*luz);x.fillStyle=gr;x.fillRect(cx-bw,0,bw*2,suelo+10);x.globalAlpha=vis;
-   parts.forEach(p=>{p.y-=p.v*.016*(post?1.5:1);if(p.y<0)p.y=1;x.fillStyle=col;x.globalAlpha=vis*luz*(1-p.y)*.9;x.fillRect(cx+(p.x-.5)*bw*2.4,p.y*suelo,p.s,p.s)});x.globalAlpha=vis}
-  if(post){const r=60*esc_/4+Math.sin(t*4)*6,au=x.createRadialGradient(cx,suelo-20*esc_,4,cx,suelo-20*esc_,r*1.6);au.addColorStop(0,col);au.addColorStop(1,"transparent");x.globalAlpha=.45;x.fillStyle=au;x.fillRect(cx-r*2,suelo-20*esc_-r*2,r*4,r*4);x.globalAlpha=1}
-  // el pueblo mira desde atrás; los otros jóvenes, delante del sauce, cada uno con su luz
-  const ev=esc_*.65,tenue=t>=17?.35:1;x.globalAlpha=vis*.7*tenue; // al final, la gente se apaga para que se lea el textopublico.forEach((a,i)=>{const p=spritePJ(a,"arriba",0),lado=i%2?1:-1,n=i>>1;x.drawImage(p,cx+lado*(44+n*17)*esc_-16*ev,suelo-36*ev-(n%2)*3*esc_,32*ev,40*ev)});
-  jovenes.forEach((p,i)=>{const dx=[-34,38,-56,60][i%4]*esc_+(i%4===1?18*esc_:0),jx=cx+dx;x.globalAlpha=vis*tenue*(.25+.08*Math.sin(t*3+i));const au=x.createRadialGradient(jx,suelo-18*esc_,2,jx,suelo-18*esc_,24*esc_);au.addColorStop(0,COLOR_DON[Object.keys(COLOR_DON)[(i*5+2)%Object.keys(COLOR_DON).length]]);au.addColorStop(1,"transparent");x.fillStyle=au;x.fillRect(jx-24*esc_,suelo-42*esc_,48*esc_,48*esc_);x.globalAlpha=vis*tenue;x.drawImage(p,jx-16*esc_,suelo-38*esc_,32*esc_,40*esc_)});
-  x.globalAlpha=vis;
-  const temb=luz>0&&!post?Math.round((Math.random()-.5)*4*luz):0;
-  x.drawImage(post?don:comun,cx-16*esc_+temb,suelo-38*esc_,32*esc_,40*esc_);
-  if(!post)x.drawImage(ys,cx+18*esc_,suelo-38*esc_,32*esc_,40*esc_);
-  x.globalAlpha=1;const fl=t-12.5;if(fl>0&&fl<1.2){x.fillStyle=`rgba(255,255,255,${1-fl/1.2})`;x.fillRect(0,0,W,H)}}
+  if(luz>0){const bw=(22+Math.sin(t*6)*2)*e*luz,gr=x.createLinearGradient(cx-bw,0,cx+bw,0);gr.addColorStop(0,"transparent");gr.addColorStop(.5,col);gr.addColorStop(1,"transparent");
+   x.globalAlpha=post?.25+.08*Math.sin(t*3):.6*luz;x.fillStyle=gr;x.fillRect(cx-bw,0,bw*2,suelo);
+   parts.forEach(p=>{p.y-=p.v*.016*(post?1.5:1);if(p.y<0)p.y=1;x.fillStyle=col;x.globalAlpha=luz*(1-p.y)*.9;x.fillRect(Math.round(cx+(p.x-.5)*bw*2.4),Math.round(p.y*suelo),p.s*k/2,p.s*k/2)});x.globalAlpha=1}
+  const fl=t-12.5;if(fl>0&&fl<1.2){x.fillStyle=`rgba(255,255,255,${1-fl/1.2})`;x.fillRect(0,0,W,H)}}
  requestAnimationFrame(cuadro)}
 
 // ---------- Multijugador local (fase 1): sala, lobby, presencia y pausa de reconexión (red.js) ----------

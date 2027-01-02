@@ -11,7 +11,7 @@ const p=await x.newPage();p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));a
 await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForTimeout(3000);
 await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
 for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
-await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click()});
+await p.waitForTimeout(800);await p.evaluate(()=>{for(let v;v=document.getElementById('vamos');)v.click()});
 const mal=await p.evaluate(()=>{const mal=[],V=[[1,0],[-1,0],[0,1],[0,-1]],C=["tierra","sendero_bosque","puente","vias","vias_v","escalera","escalon"];
  const DATOS=Object.values(ALDEAS).flatMap(A=>[...(A.hallazgos||[]),...(A.sucesos||[]),...(A.cambios||[])]);
  for(const[id,x,y,a,c]of CAMINOS_DESPEJADOS){_dbg.entrarMapa(id,...MAPAS[id].inicio||[20,15]);_dbg.ents.length=0;const m=_dbg.mapa,q=[m.inicio||[20,15]],vis=new Set([q[0].join()]);
