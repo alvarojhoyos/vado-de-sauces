@@ -21,7 +21,7 @@ const probar=async(nombre,nube)=>{const x=await b.newContext({viewport:{width:12
  // 2) andando con el teclado por cada camino, ida y vuelta
  r=await p.evaluate(async()=>{const mal=[],{RUTAS,borde,llegada}=RUTAS_CAMINO,T={arriba:"KeyW",abajo:"KeyS",izq:"KeyA",der:"KeyD"},esp=ms=>new Promise(k=>setTimeout(k,ms));
   const cruza=async(u,v)=>{const t={code:T[u.lado],key:T[u.lado][3].toLowerCase(),bubbles:true};document.body.dispatchEvent(new KeyboardEvent("keydown",t));for(let i=0;i<60&&_dbg.E.mapa===u.mapa;i++)await esp(100);document.body.dispatchEvent(new KeyboardEvent("keyup",t));await esp(500);return _dbg.E.mapa===v.mapa&&ALDEA.id===aldeaDeMapa(v.mapa)};
-  for(const[a,c]of RUTAS){_dbg.entrarMapa(a.mapa,...llegada(a));_dbg.ents.length=0;const min=_dbg.E.min;if(!await cruza(a,c))mal.push(a.mapa+"→"+c.mapa);_dbg.ents.length=0;if(!await cruza(c,a))mal.push(c.mapa+"→"+a.mapa);if(!(_dbg.E.min>min))mal.push("el reloj no corre")}return mal});
+  for(const[a,c]of RUTAS){_dbg.entrarMapa(a.mapa,...llegada(a));await esp(200);for(let i=0;i<80&&document.querySelector('.carga');i++)await esp(100);_dbg.ents.length=0;const min=_dbg.E.min;if(!await cruza(a,c))mal.push(a.mapa+"→"+c.mapa);_dbg.ents.length=0;if(!await cruza(c,a))mal.push(c.mapa+"→"+a.mapa);if(!(_dbg.E.min>min))mal.push("el reloj no corre")}return mal});
  ok(!r.length,nombre+": los caminos se andan en los dos sentidos "+r.join("; "));
  return{x,p}};
 const nube=fs.readFileSync(path.join(raiz,'mapas/nube.js'),'utf8');

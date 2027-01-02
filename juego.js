@@ -71,9 +71,11 @@ function pintarMapa(id,m){
  m.espera=pinta&&con&&!pintura; // su pintura aún no está: mientras, dibujar() deja en pantalla lo último que hubiera
  if(m.espera){const c=document.createElement("canvas");c.width=c.height=1;m.fondos=[c];m.olas=[];m.clave="";m.pintado=false;pedirPintura(id,()=>{if(mapa===m)prepararMapa(id)})}
  else if(pinta){m.clave=clave;m.pintado=con;if(!con)prepararSuave(m);
- // m.fondos[0]: el suelo entero. m.olas[1] y [2]: los otros dos cuadros del agua, solo el rectángulo que cambia ({c,x,y}); sin agua, o con el mapa pintado, no hay.
+ // m.fondos[0]: el suelo entero. m.olas[1] y [2]: los otros dos cuadros del agua, solo el rectángulo que cambia ({c,x,y}); sin agua no hay.
  const mojada=(k,i,j)=>k==="agua"||SUAVE.has(k)&&tocaAgua(m,i,j);let x0=m.w,y0=m.h,x1=0,y1=0;
- if(!pintura&&m.suelo.some(f=>f.includes("agua")))m.suelo.forEach((f,j)=>f.forEach((k,i)=>{if(mojada(k,i,j)){x0=Math.min(x0,i);x1=Math.max(x1,i+1);y0=Math.min(y0,j);y1=Math.max(y1,j+1)}}));
+ // Con pintura solo se mueve el agua con agua a dos lados opuestos, y en esa dirección: así las orillas pintadas no se corren.
+ const agua=(i,j)=>((m.suelo[j]||[])[i]??"agua")==="agua",corre=(i,j)=>agua(i-1,j)&&agua(i+1,j)?[6,0]:agua(i,j-1)&&agua(i,j+1)?[0,6]:null,honda=(k,i,j)=>k==="agua"&&!!corre(i,j),anima=pintura?honda:mojada;
+ if(m.suelo.some(f=>f.includes("agua")))m.suelo.forEach((f,j)=>f.forEach((k,i)=>{if(anima(k,i,j)){x0=Math.min(x0,i);x1=Math.max(x1,i+1);y0=Math.min(y0,j);y1=Math.max(y1,j+1)}}));
  m.olas=[];for(const fr of x1?[0,1,2]:[0]){
   const c=document.createElement("canvas");c.width=(fr?x1-x0:m.w)*T*2;c.height=(fr?y1-y0:m.h)*T*2;const x=c.getContext("2d");
   if(fr){x.translate(-x0*T*2,-y0*T*2);x.drawImage(m.fondos[0],0,0)}
@@ -87,7 +89,8 @@ function pintarMapa(id,m){
      if((prio[vb]??0)>(prio[base]??0)&&!(base==="puente"||vb==="puente"))franja(t,l,SUELO[vb]?SUELO[vb](i,j,0):"#4c8838",i,j)}});
    sombraRelieve(t,m,i,j);x.drawImage(lienzo(t),i*T*2,j*T*2)}
   if(m.formas&&!fr&&!pintura)pintaFormas(m,x); // montañas redondas, agujeros y vacío (formas.js)
-  if(pintura)x.drawImage(pintura,0,0,c.width,c.height); // la pintura lo tapa todo, así que no se dibuja nada debajo; por dónde se anda sigue saliendo de m.suelo
+  if(pintura){if(!fr)x.drawImage(pintura,0,0,c.width,c.height); // la pintura lo tapa todo, así que no se dibuja nada debajo; por dónde se anda sigue saliendo de m.suelo
+   else m.suelo.forEach((f,j)=>f.forEach((k,i)=>{if(!honda(k,i,j))return;const [dx,dy]=corre(i,j);x.drawImage(m.fondos[0],i*T*2+dx*fr,j*T*2+dy*fr,T*2,T*2,i*T*2,j*T*2,T*2,T*2)}))}
   m.objs.forEach(o=>{if(PLANOS.includes(o.tipo)){const a=objArte(o);x.drawImage(a.img,(o.x*T+a.ox)*2,(o.y*T+a.oy)*2)}});
   if(fr)m.olas[fr]={c,x:x0*T,y:y0*T};else m.fondos=[c]}
   if(pintura){delete PINTURAS[id];if(pintura.close)pintura.close()}}
