@@ -29,7 +29,7 @@ class PanelInforme : UserControl {
         var botones = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 38 };
         botones.Controls.AddRange(new Control[] { B("Aprobar (está bien)", () => Decidir("dejar")), B("Arreglar", () => Decidir("arreglar")), B("Marcar todas", MarcarTodas), B("Copiar mi decisión para Claude", Copiar), cuenta });
         var arriba = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 32 };
-        ver.Items.AddRange(new object[] { "Pendiente", "Sin decidir", "Para arreglar", "Aprobado", "Todo" }); ver.SelectedIndex = 0; ver.SelectedIndexChanged += (s, e) => Llenar();
+        ver.Items.AddRange(new object[] { "Por revisar", "Por enviar", "Enviado", "Aprobado", "Todo" }); ver.SelectedIndex = 0; ver.SelectedIndexChanged += (s, e) => Llenar();
         arriba.Controls.Add(new Label { Text = "Ver:", AutoSize = true, Margin = new Padding(3, 6, 3, 3) }); arriba.Controls.Add(ver);
         var partes = new SplitContainer { Dock = DockStyle.Fill, Width = 960, SplitterDistance = 465 };
         partes.Panel1.Controls.Add(lista); partes.Panel1.Controls.Add(arriba);
@@ -102,11 +102,11 @@ class PanelInforme : UserControl {
         if (h.Huella != "" && decisiones.TryGetValue("huella:" + h.Id, out w) && Convert.ToString(w) != h.Huella) return "";
         return Convert.ToString(v);
     }
-    static string Texto(string d) { return d == "arreglar" ? "Arreglar" : d == "dejar" ? "Aprobado" : ""; }
+    static string Texto(string d) { return d == "arreglar" ? "Arreglar" : d == "enviado" ? "Enviado" : d == "dejar" ? "Aprobado" : ""; }
 
     bool EnVista(Hallazgo h) {
         var d = Decision(h);
-        switch (ver.SelectedIndex) { case 0: return d != "dejar"; case 1: return d == ""; case 2: return d == "arreglar"; case 3: return d == "dejar"; default: return true; }
+        switch (ver.SelectedIndex) { case 0: return d == ""; case 1: return d == "arreglar"; case 2: return d == "enviado"; case 3: return d == "dejar"; default: return true; }
     }
 
     void Llenar() {
@@ -122,8 +122,8 @@ class PanelInforme : UserControl {
         lista.EndUpdate(); llenando = false;
         if (lista.Items.Count > 0 && lista.SelectedItems.Count == 0) lista.Items[0].Selected = true;
         if (lista.Items.Count == 0) { real = 0; imagen = null; foto.Invalidate(); texto.Text = todos.Count == 0 ? "Todavía no hay nada que mirar." : "Nada en esta vista."; }
-        int pendientes = todos.Count(h => Decision(h) != "dejar");
-        cuenta.Text = pendientes + " pendientes, " + todos.Count(h => Decision(h) == "arreglar") + " para arreglar, " + (todos.Count - pendientes) + " aprobadas";
+        int pendientes = todos.Count(h => Decision(h) == "");
+        cuenta.Text = pendientes + " por revisar, " + todos.Count(h => Decision(h) == "arreglar") + " por enviar, " + todos.Count(h => Decision(h) == "enviado") + " enviadas";
         Contado(pendientes);
     }
 
@@ -167,9 +167,13 @@ class PanelInforme : UserControl {
     }
 
     void Copiar() {
-        var l = todos.Where(h => Decision(h) == "arreglar").Select(h => "- " + h.Id + ": " + h.Recomendacion).ToList();
-        if (l.Count == 0) { MessageBox.Show(this, "No has marcado nada para arreglar."); return; }
+        var marcados = todos.Where(h => Decision(h) == "arreglar").ToList();
+        var l = marcados.Select(h => "- " + h.Id + ": " + h.Recomendacion).ToList();
+        if (l.Count == 0) { MessageBox.Show(this, "No has marcado nada nuevo para arreglar."); return; }
         Clipboard.SetText("Arregla la estética de esto (y nada más):\r\n" + string.Join("\r\n", l.ToArray()));
-        MessageBox.Show(this, "Copiado: " + l.Count + " cosas. Pégaselo a Claude.");
+        // lo copiado pasa a «Enviado»: no vuelve a salir en el próximo mensaje
+        foreach (var h in marcados) decisiones[h.Id] = "enviado";
+        Guardar(); Llenar();
+        MessageBox.Show(this, "Copiado: " + l.Count + " cosas. Pégaselo a Claude. Quedan en «Ver: Enviado».");
     }
 }
