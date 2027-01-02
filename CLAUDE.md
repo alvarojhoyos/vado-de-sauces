@@ -46,6 +46,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Pesca; concurso, encargo, récords y trofeos | `pesca.js`; `pesca-retos.js` |
 | Clima de los exteriores (también el de dentro de las torres) | `clima.js` |
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
+| Mapa de la comarca para orientarse (pestaña Mapa) | `explora-mapa.js` |
 | Tiempo límite de la aventura (Tirón que crece, final malo) | `plazo.js`; frases de los vecinos e indicios del norte: `senales.js` |
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Montañas redondas, agujeros, escaleras y vacío; miradores | `formas.js`; `miradores.js` |

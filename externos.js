@@ -3,7 +3,7 @@ const ARTE={};
 // Dibujo propio de una aldea: el mismo nombre acabado en _<id de la aldea> (suelo_pasto_0_hornalba, casa_gremio_hornalba, obj_pino_albanieve…). Si no existe, el común.
 const arteDe=k=>ARTE[k+"_"+ALDEA.id]||ARTE[k];
 // Mapas con el terreno pintado entero (arte/mapas/<id>.jpg, a 64 px por casilla). Sin archivo, el mapa se dibuja por código.
-const PINTURAS={},MAPAS_PINTADOS=["banos_1","banos_2","barranco_1","barranco_2","bosque_1","bosque_3","cantera_1","caravanas_1","caravanas_2","carrizo_1","dehesa_1","dehesa_2","dunas_1","dunas_2","escarcha_1","escarcha_2","faldas_1","faldas_2","laderas_1","laderas_2","laderas_3","lago_1","lago_2","llanos_1","llanos_2","llanos_3","marena_1","marena_2","palmeral_1","palmeral_2","pinar_1","pinar_2","salinas_1","salinas_2","terrazas_2","trampas_1","trampas_2","tumulos_1","tumulos_2","vidrio_1","vidrio_2"];
+const PINTURAS={},MAPAS_PINTADOS=["banos_1","banos_2","barranco_1","barranco_2","bosque_1","bosque_3","cantera_1","caravanas_1","caravanas_2","carrizo_1","dehesa_1","dehesa_2","dunas_1","dunas_2","escarcha_1","escarcha_2","faldas_1","faldas_2","laderas_1","laderas_2","laderas_3","lago_1","lago_2","llanos_1","llanos_2","llanos_3","marena_1","marena_2","palmeral_1","palmeral_2","pinar_1","pinar_2","salinas_1","salinas_2","terrazas_1","terrazas_2","trampas_1","trampas_2","tumulos_1","tumulos_2","vidrio_1","vidrio_2","ps_plaza"];
 // El JPG (1-2 MB) se baja al acercarse a su mapa (traerPintura) y solo se descomprime (20 MB) al ir a entrar (pedirPintura). pintarMapa lo vuelca en el suelo y suelta PINTURAS[id].
 const _jpg=new Map(),PEDIDAS=new Map(),SIN_PINTURA=new Set(); // SIN_PINTURA: no llegó; su mapa se dibuja por código
 const _bajaPintura=id=>{let p=_jpg.get(id);if(!p){const u="arte/mapas/"+id+".jpg";
@@ -100,7 +100,9 @@ const nadaEq=v=>!v||v==="nada"||v==="no",_equipo={};
 const MANO_BAJA={enano:7,mediano:8,gnomo:10}; // las razas bajas tienen las manos más abajo
 // Manos de la figura: manchas de piel por debajo de la cabeza y por encima de los pies, buscadas en el dibujo original (sin teñir) de ese cuadro,
 // para que el arma se mueva con la mano en cada paso. Cada una: {x,y} centro del puño, n tamaño y px los píxeles que se repintan sobre el arma.
-const LARGA={lanza:46,baculo:43}; // en las armas largas la mano corre por el asta, para que la punta no se salga del dibujo
+const CUELLO_PJ={enano:40,mediano:43,gnomo:48,orco:26}; // fila del cuello en la figura quieta (en las demás razas, 27)
+const LARGA={lanza:46,baculo:43};
+const ECHADA=28; // grados que de lado se echan hacia atrás, para que la punta asome por detrás de la cabeza // en las armas largas la mano corre por el asta, para que la punta no se salga del dibujo
 const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[n],c=document.createElement("canvas");c.width=64;c.height=80;const g=c.getContext("2d");g.drawImage(im,0,0);
  const d=g.getImageData(0,0,64,80).data,piel=new Uint8Array(5120),visto=new Uint8Array(5120),res=[],cola=/(tiflin|draconido).*_lado_/.test(n); // de lado, lo de piel muy atrás es la cola: fuera, o la mano se confunde con ella
  for(let i=0;i<5120;i++){const o=i*4;if(!d[o+3])continue;const v=(d[o]<<16)|(d[o+1]<<8)|d[o+2];if(!COD_FIJO.has(v)&&(COD_GRUPO[v]??grupoMatiz(d[o],d[o+1],d[o+2]))===0&&!(cola&&i%64<24))piel[i]=1}
@@ -111,15 +113,17 @@ const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[
  return _manos[n]=res}
 // Puño cerrado por delante del mango: el arma va detrás y se repinta encima la mano entera (de la figura sin equipo).
 function empunar(x,base,px){const puno=new Set(px),borde=new Set();for(const j of px)for(const p of[-1,1,-64,64])if(!puno.has(j+p))borde.add(j+p);
- for(const j of[...borde,...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);}
-// El arma sale del puño inclinada hacia fuera (de lado, hacia delante), sin tapar el brazo. Grados; las de asta y el arco van derechas.
-const INCLINA={espada:28,daga:30,hacha:20,maza:20},CUARTO=96;
+ // del borde solo se repinta el contorno oscuro de la mano: la manga y la pierna de al lado no cortan el arma
+ const d=base.getContext("2d").getImageData(0,0,base.width,base.height).data,oscuro=j=>{const i=((j>>6)*base.width+j%64)*4;return d[i]+d[i+1]+d[i+2]<150};
+ for(const j of[...[...borde].filter(oscuro),...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);}
+// El arma sale del puño inclinada hacia fuera (de lado, casi tumbada hacia delante, por el lado del pulgar), con el pomo asomando por el otro. Grados; las de asta van derechas.
+const INCLINA={espada:45,daga:50,hacha:35,maza:35},DE_LADO={espada:58,daga:68,hacha:42,maza:42},CUARTO=96,ARCO={frente:22,lado:55};
 // Scale2x: agranda sin inventar colores, para que el giro no rompa el pixel art.
 function escala2x(d,w,h){const r=new Uint32Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=d[i],a=y?d[i-w]:p,b=x<w-1?d[i+1]:p,c=x?d[i-1]:p,e=y<h-1?d[i+w]:p,o=(y*2)*w*2+x*2;
   r[o]=c===a&&c!==e&&a!==b?a:p;r[o+1]=a===b&&a!==c&&b!==e?b:p;r[o+w*2]=e===c&&e!==b&&c!==a?c:p;r[o+w*2+1]=b===e&&b!==a&&e!==c?e:p}return r}
 const _inclinadas={};
 // Lienzo de CUARTO×CUARTO con el arma girada «ang» grados alrededor del punto de agarre, que queda en el centro.
-function armaInclinada(o,a,png,ang){const k=a+(png?o.armaArte:"")+ang;if(_inclinadas[k])return _inclinadas[k];
+function armaInclinada(o,a,png,ang){const k=a+(png?o.armaArte||"com":"")+ang;if(_inclinadas[k])return _inclinadas[k];
  const s=document.createElement("canvas");s.width=s.height=CUARTO;const g=s.getContext("2d"),m=CUARTO/2;
  if(png)pintarArmaPNG(g,o,m+.5,m);else{const t=new Lienzo(CUARTO,CUARTO);arma64(t,a,m-1,m,9);g.drawImage(lienzoDe(t.contorno().g),0,0)}
  let d=new Uint32Array(g.getImageData(0,0,CUARTO,CUARTO).data.buffer),w=CUARTO;for(let i=0;i<3;i++){d=escala2x(d,w,w);w*=2}
@@ -129,23 +133,28 @@ function armaInclinada(o,a,png,ang){const k=a+(png?o.armaArte:"")+ang;if(_inclin
 function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clavePrendas(o);if(_equipo[key])return _equipo[key];
  const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo,b=MANO_BAJA[o.raza]||0;
  // qué mano lleva qué: el arma va siempre en la misma (de frente, a la derecha de la pantalla; de espaldas, a la izquierda; de lado, la del brazo cercano)
- const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=[...M].sort((p,q)=>q.n-p.n)[0];
+ const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=M.filter(m=>m.y>(CUELLO_PJ[o.raza]||27)+3).sort((p,q)=>q.n-p.n)[0]; // de lado, la cara (más baja en el gnomo) no es una mano
  const refl=m=>m&&{x:63-m.x,y:m.y}; // mano tapada en ese cuadro: a la misma altura que la otra
  const mA=d==="frente"?dcha||refl(izda):d==="lado"?cerca:izda||refl(dcha),mE=d==="frente"?izda:d==="espalda"?dcha:null;
- const armaPNG=a&&o.armaArte&&ARTE["eq_"+o.armaArte],escPNG=e!=="no"&&d!=="lado"&&escudoPNG(o),atras=d==="espalda";let mano=null,esc=null; // con dibujo propio se pinta aparte
+ const conPNG=a&&armaPNG(o),lado=d==="lado",escPNG=e!=="no"&&escudoPNG(o,lado),atras=d==="espalda";let mano=null,esc=null; // con dibujo propio se pinta aparte
  // con la mano a la vista, el punto de agarre es el centro del puño; sin ella, su sitio de siempre
  const ys=mA&&mA.px&&mA.px.map(j=>j>>6),cy=ys&&Math.round((Math.min(...ys)+Math.max(...ys))/2);
  const empuna=(x,y)=>{if(a)mano=[mA?mA.x:x+1,mA?Math.max(cy??mA.y,LARGA[a]||0):y+1]};
  // de espaldas va detrás del cuerpo: solo asoma por el costado, y lo que asoma es el reverso
  const embraza=(x,y)=>{if(escPNG)esc=[x,y+2];else escudo64(atras?tb:tf,e,x,y,atras?2:20,false,atras)};
  if(d==="frente"){embraza(mE?mE.x+1:14,mE?mE.y-6:44+b);empuna(47,52+b)}
- else if(d==="lado"){escudo64(tb,e,22,42+b,1,true);empuna(28,54+b)}
+ else if(lado){if(escPNG)esc=[19,(e==="cometa"?46:44)+b];else escudo64(tb,e,22,42+b,1,true);empuna(28,54+b)}
  else{empuna(14,55+b);embraza(mE?mE.x:49,mE?mE.y-6:46+b)}
  const c=document.createElement("canvas");c.width=64;c.height=80;const x=c.getContext("2d");x.imageSmoothingEnabled=false;
- const arma=()=>{if(mano)x.drawImage(armaInclinada(o,a,armaPNG,atras?-(INCLINA[a]||0):INCLINA[a]||0),mano[0]-CUARTO/2,mano[1]-CUARTO/2)};
- x.drawImage(lienzoDe(tb.contorno().g),0,0);if(esc&&atras)pintarEscudoPNG(x,o,...esc,true);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);
- if(esc&&!atras)pintarEscudoPNG(x,o,...esc);arma(); // también de espaldas: la guarda y el pomo se ven junto al puño
+ // El arco se lleva por el centro, con la cuerda hacia el cuerpo: de lado tumbado, con la pala de arriba hacia delante; de espaldas, reflejado.
+ const arco=a==="arco",reflejo=arco&&atras,ang=arco?ARCO[d==="lado"?"lado":"frente"]:d==="lado"&&LARGA[a]?-ECHADA:d==="lado"?DE_LADO[a]||0:atras?-(INCLINA[a]||0):INCLINA[a]||0;
+ const arma=()=>{if(!mano)return;x.save();x.translate(mano[0],mano[1]);if(reflejo)x.scale(-1,1);x.drawImage(armaInclinada(o,a,conPNG,ang),-CUARTO/2,-CUARTO/2);x.restore()};
+ x.drawImage(lienzoDe(tb.contorno().g),0,0);if(esc&&(atras||lado))pintarEscudoPNG(x,o,...esc,atras,lado);x.drawImage(im,0,0);x.drawImage(lienzoDe(tf.contorno().g),0,0);
+ if(esc&&!atras&&!lado)pintarEscudoPNG(x,o,...esc);arma(); // también de espaldas: la guarda y el pomo se ven junto al puño
  if(a&&mA&&mA.px)empunar(x,base,mA.px);
+ // De lado, el arma pasa por detrás de la cabeza, para no tapar la cara (las largas van echadas al hombro). El cuello sube y baja con cada cuadro.
+ if(a&&d==="lado"){const n=base._m||k,q=n.replace(/_(?:[ac]\d|1)$/,"_0"),cuello=(CUELLO_PJ[o.raza]||27)+(q in ARTE?coronilla(n)[1]-coronilla(q)[1]:0);
+  x.drawImage(im,0,0,64,cuello,0,0,64,cuello)}
  c._k=key;return _equipo[key]=c}
 // anim: "a0".."a7" (caminar) o "c0".."c7" (correr); si falta ese cuadro se usa el quieto/paso de siempre.
 // Maniquí + capas (19-12): cuerpo calvo de PixelLab con sus animaciones, maniqui_<g>_<cuerpo>_<dir>_<cuadro>, y encima capas de cabeza

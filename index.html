@@ -101,7 +101,7 @@ svg.valle g.zona{cursor:pointer}svg.valle g.zona:hover circle{stroke:#f6e39a;str
 canvas.mloc{width:100%;max-height:70vh;object-fit:contain;image-rendering:pixelated;border-radius:6px;display:block}
 .pie{padding:10px 16px;border-top:2px solid var(--line);display:flex;gap:8px}.pie button{flex:1}
 .valle .indicio{fill:none!important;stroke:#b3200f!important;stroke-width:.8;r:4.6!important;animation:indicio 1.6s ease-in-out infinite}@keyframes indicio{50%{opacity:.25}}.valle .al-norte path,.valle .al-norte text{fill:#8c1f12}
-#capa{position:fixed;inset:0;background:rgba(10,6,3,.6);display:grid;place-items:center;z-index:5}
+#capa{position:fixed;inset:0;background:rgba(10,6,3,.4);display:grid;place-items:center;z-index:5}
 #modal{background:var(--pan);border:2px solid var(--line);border-radius:12px;padding:22px;width:min(560px,92vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #modal.ancho{width:min(1000px,94vw)}
 #modal p{margin:8px 0}
@@ -145,7 +145,7 @@ body.lateral #dock kbd{display:block;top:5px;right:7px;font-size:12px;padding:1p
 @keyframes cineIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .cine-txt .cine-f{font-family:"Cinzel";font-size:26px;color:#d8c9a0}.cine-don{font-family:"Cinzel";font-size:30px;margin:0;letter-spacing:1px}
 .cine-clase{font-family:"Cinzel";font-size:72px;margin:4px 0;color:#fff;text-shadow:0 0 24px currentColor,0 3px 0 #000}.cine-desc{font-size:18px;color:#e4d6b4;margin:4px auto;max-width:640px}.cine-clase~p{margin:6px auto}
-.cine-ok{margin-top:10px}.cine-saltar{position:absolute;top:16px;right:16px}#modal.m-charla{position:fixed;inset:0;width:auto;max-height:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden}
+.cine.cine-mapa{background:none}body.en-cine #vista{position:fixed;inset:0;z-index:19}body.en-cine :is(#zoom,#tactil,#aviso){display:none!important}.cine-ok{margin-top:10px}.cine-saltar{position:absolute;top:16px;right:16px}#modal.m-charla{position:fixed;inset:0;width:auto;max-height:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden}
 .ch-esc{position:relative;width:100%;height:100%;display:grid;place-items:center}
 .ch-caja{position:relative;width:min(100vw,177.7vh);aspect-ratio:16/9}.ch-caja canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .ch-pie{position:absolute;left:50%;translate:-50% 0;bottom:calc(2vh - 6px);width:min(732px,94vw + 12px);max-height:98vh;padding:6px;overflow:auto;display:grid;gap:6px;animation:cineIn .3s}
@@ -290,7 +290,7 @@ kbd{font:700 11px ui-monospace,monospace;background:#1a120a;color:#f6e39a;border
 .arbol-zona{display:grid;grid-template-columns:clamp(190px,14vw,260px) minmax(0,1fr) clamp(220px,17vw,290px);gap:16px;align-items:start}.arbol-info,.arbol-zona .hoja-detalle{position:sticky;top:0}
 @media (max-width:1400px){.arbol-zona{grid-template-columns:minmax(0,1fr) minmax(220px,260px);grid-template-rows:auto auto auto 1fr}.arbol-info{display:contents}.arbol-zona .sauce-arbol{grid-column:1;grid-row:1/5}.arbol-info>*,.arbol-zona .hoja-detalle{grid-column:2}.arbol-info>.sauce-leyenda{grid-row:2}.arbol-info>.nota{grid-row:4;margin:0}.arbol-zona .hoja-detalle{grid-row:3}}@media (max-width:760px){.arbol-zona{grid-template-columns:1fr}.arbol-zona>*,.arbol-info>*,.arbol-zona .sauce-arbol,.arbol-info>.sauce-leyenda,.arbol-info>.nota,.arbol-zona .hoja-detalle{grid-column:1;grid-row:auto}.arbol-zona .hoja-detalle{order:1;position:static}.arbol-info>.nota{order:2}}
 /* El árbol ocupa el ancho que haya sin que la copa se salga por abajo; las raíces (sin hojas) se funden. */
-.sauce-arbol{margin:0 auto;width:100%;max-width:max(520px,calc((100vh - 170px)*1.25));container-type:inline-size}.sauce-lienzo{position:relative;margin-top:max(52px,9cqw);margin-bottom:-32cqw;aspect-ratio:1}
+.sauce-arbol{display:flow-root;overflow:clip;margin:0 auto;width:100%;max-width:max(520px,calc((100vh - 170px)*1.25));container-type:inline-size}.sauce-lienzo{position:relative;margin-top:max(52px,9cqw);margin-bottom:-32cqw;aspect-ratio:1}
 .sauce-dib{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;-webkit-mask-image:linear-gradient(#000 56%,transparent 68%);mask-image:linear-gradient(#000 56%,transparent 68%)}.rama{display:contents}
 .rama header{position:absolute;transform:translate(-50%,-100%);width:19%;height:auto;min-height:0;margin:0;gap:0;align-content:start;display:grid;text-align:center;background:#1e140a;border:2px solid var(--clase);border-radius:8px;padding:.6cqw;line-height:1.25;z-index:1}
 .rama header b{font:700 clamp(10px,2.5cqw,20px) "Pixelify Sans",sans-serif;color:var(--clase);overflow-wrap:anywhere}.rama header small{font-size:clamp(9px,1.7cqw,14px);color:#b8a47c;overflow-wrap:anywhere}.rama header .cuenta{color:#a8d878}
@@ -329,8 +329,7 @@ canvas.ico.grande{width:48px;height:48px}
 #contenido .pergamino.mapa-grande{max-width:1100px}#contenido svg.valle.eredia{width:100%;max-height:70vh;image-rendering:pixelated}
 #contenido svg.valle.eredia text{fill:#fff3cf;font-size:2px;paint-order:stroke;stroke:#24150a;stroke-width:.55}#contenido svg.valle.eredia line{stroke:#fff3cf;stroke-width:.3;stroke-dasharray:.8 .6}
 #contenido svg.valle.eredia circle{stroke:#fff3cf;stroke-width:.35}#contenido svg.valle.eredia .oidas circle{fill:#24150a99}#contenido svg.valle.eredia .aqui circle{fill:#f6c433}#contenido svg.valle.eredia .aqui circle:not(.indicio){r:1.7px}#contenido svg.valle.eredia g.zona:hover circle{fill:#f6e39a}
-.mapa-pop{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:rgba(5,4,2,.65);padding:16px}#mapaCaja{width:min(820px,100%);max-height:100%;overflow:auto;padding:12px}
-#contenido canvas.mloc{max-height:62vh;border:2px solid #8a6a3a;filter:sepia(.25)}
+#contenido .pergamino.mapa-explora{max-width:1100px}#libro .mapa-explora #mapaCaja{width:100%;max-width:none}#contenido .mapa-explora h2{margin-top:0}#contenido canvas.mloc{height:56vh;border:2px solid #8a6a3a;cursor:grab;touch-action:none}
 /* tablón del gremio: muro de tablas con carteles clavados que se despliegan */
 #modal.tablon-m{background:repeating-linear-gradient(90deg,#0000 0 96px,#2a170a 96px 99px,#ffffff14 99px 101px),repeating-linear-gradient(178deg,#6b4426 0 7px,#75492a 7px 12px,#613c21 12px 21px);color:#f3e2b8;border:10px solid #3d2413;border-radius:8px;box-shadow:inset 0 0 0 3px #a5793f,inset 0 0 50px #0009,0 10px 40px #0009;width:min(820px,94vw)}
 #modal.tablon-m h2{width:fit-content;margin:0 auto 8px;padding:4px 26px;background:#3d2413;border:2px solid #c99a4e;border-radius:6px;color:#f6e3ac;box-shadow:0 3px 6px #0008}
@@ -645,6 +644,7 @@ pez_barbo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAA
 <script src="despejar.js"></script>
 <script src="cofres.js"></script>
 <script src="indicaciones.js"></script>
+<script src="explora-mapa.js"></script>
 <script src="juego.js"></script>
 <script>
 // Sonido del juego (bloque propio, independiente de juego.js): ambiente por código, música opcional por área, volumen/silencio en ⚙ y el drone del Tirón.

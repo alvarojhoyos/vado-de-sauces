@@ -94,7 +94,7 @@ class Revisor : Form {
         Shown += (s, e) => {
             informe.Cargar();
             // --comparar: rehace revision\aceptados.txt, apunta el recuento y cierra (no gasta)
-            if (args.Contains("--comparar")) { comparar.Cargar(); Directory.CreateDirectory(Salida); File.WriteAllText(Path.Combine(Salida, "comparar.txt"), comparar.Resumen()); Close(); return; }
+            if (args.Contains("--comparar")) { comparar.Cargar(true); Directory.CreateDirectory(Salida); File.WriteAllText(Path.Combine(Salida, "comparar.txt"), comparar.Resumen()); Close(); return; }
             LeerIndice(); int r = Array.IndexOf(args, "--revisar"); var ids = r >= 0 && r + 1 < args.Length ? args[r + 1].Split(',') : null;
             if (args.Contains("--traer") || args.Contains("--preparar") || ids != null) EnHilo(() => { if (args.Contains("--traer")) Traer(); else if (args.Contains("--preparar")) Preparar(); if (ids != null) { var listos = new ManualResetEvent(false); List<Grupo> sel = null; Ui(() => { sel = grupos.Where(g => ids.Contains("todo") || ids.Contains(g.Id)).ToList(); listos.Set(); }); listos.WaitOne(); Revisar(sel, "gpt-6-luna"); } });
             // una lista hecha por una versión anterior no trae los tamaños del juego: se rehace (no gasta)
@@ -150,8 +150,46 @@ class Revisor : Form {
         using (var nav = new Navegador()) { nav.Abrir(Url("indice"), 1600, 1200, () => parar); indice = nav.Valor("window.REV_INDICE||''"); }
         if (indice == "") throw new Exception("El juego no contestó. Vuelve a pulsar «Traer el juego actual».");
         File.WriteAllText(Path.Combine(Juego, "revisor-indice.json"), indice, new UTF8Encoding(false));
-        Ui(LeerIndice); Ui(informe.Cargar);
+        Invoke((Action)LeerIndice);
+        Limpiar();
+        Ui(informe.Cargar);
         Decir("Listo. Marca qué quieres revisar.");
+    }
+
+    /// Quita del informe lo que habla de un dibujo que ya cambió (arreglado) o que ya no existe. No gasta: solo vuelve a fotografiar.
+    void Limpiar() {
+        var hechoF = Path.Combine(Salida, "resultados.json"); if (!File.Exists(hechoF)) return;
+        var hecho = (Dic)Codex.J.DeserializeObject(File.ReadAllText(hechoF, Encoding.UTF8));
+        Directory.CreateDirectory(Path.Combine(Laminas, "_todo"));
+        Decir("Quitando del informe lo que ya se arregló (esto no gasta)…"); int fuera = 0;
+        var quitadosF = Path.Combine(Salida, "quitados.json");
+        var quitados = File.Exists(quitadosF) ? Lista(Codex.J.DeserializeObject(File.ReadAllText(quitadosF, Encoding.UTF8))).ToList() : new List<object>();
+        using (var nav = new Navegador())
+        // las pantallas no tienen un dibujo que comparar: se quedan hasta que decidas
+        foreach (var g in grupos.Where(x => x.Id != "pantallas")) {
+            var suyas = hecho.Values.Cast<Dic>().Where(d => (string)d["grupo"] == g.Id && Lista(d["hallazgos"]).Length > 0).ToList();
+            if (suyas.Count == 0) continue;
+            var ahora = new HashSet<string>();
+            for (int l = 0; l < g.Laminas; l++) {
+                if (parar) throw new OperationCanceledException();
+                var png = Foto(nav, g.Id + "." + l, Path.Combine("_todo", g.Id + "." + l), ANCHO, ALTO);
+                using (var b = Leida(png)) for (int i = 0; i < g.C * g.F && l * g.C * g.F + i < g.Nombres.Length; i++) ahora.Add(HuellaCelda(b, i, g.C, g.F));
+            }
+            foreach (var k in hecho.Keys.ToList()) {
+                var d = (Dic)hecho[k]; if (!suyas.Contains(d)) continue;
+                var h = Huellas(k, d); if (h == null) continue;
+                int c = Convert.ToInt32(d["c"]), f = Convert.ToInt32(d["f"]), lam = Convert.ToInt32(d["lamina"]);
+                var antes = Lista(d["hallazgos"]);
+                var quedan = antes.OfType<Dic>().Where(x => { int num; if (!int.TryParse(Convert.ToString(x["n"]), out num)) return false; int i = num - 1 - lam * c * f; return i >= 0 && i < h.Length && ahora.Contains(h[i]); }).ToArray();
+                fuera += antes.Length - quedan.Length;
+                // no se borra: queda guardado aparte
+                foreach (var x in antes.Except(quedan).OfType<Dic>()) { int num; int.TryParse(Convert.ToString(x["n"]), out num); int i = num - 1 - lam * c * f; var nombres = Lista(d["nombres"]); quitados.Add(new Dic { { "fecha", DateTime.Now.ToString("s") }, { "grupo", g.Titulo }, { "cosa", i >= 0 && i < nombres.Length ? nombres[i] : "" }, { "hallazgo", x } }); }
+                d["hallazgos"] = quedan; d["huellas"] = h;
+            }
+        }
+        File.WriteAllText(quitadosF, Codex.J.Serialize(quitados), new UTF8Encoding(false));
+        File.WriteAllText(hechoF, Codex.J.Serialize(hecho), new UTF8Encoding(false));
+        Decir("Quitadas del informe: " + fuera + ".");
     }
 
     void LeerIndice() {
