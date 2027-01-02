@@ -116,7 +116,7 @@ function empunar(x,base,px){const puno=new Set(px),borde=new Set();for(const j o
  // del borde solo se repinta el contorno oscuro de la mano: la manga y la pierna de al lado no cortan el arma
  const d=base.getContext("2d").getImageData(0,0,base.width,base.height).data,oscuro=j=>{const i=((j>>6)*base.width+j%64)*4;return d[i]+d[i+1]+d[i+2]<150};
  for(const j of[...[...borde].filter(oscuro),...puno])x.drawImage(base,j%64,j>>6,1,1,j%64,j>>6,1,1);}
-// Mano cerrada sobre el mango (de frente, de espaldas y en las armas largas): los dedos en tres bandas cruzan el mango y el pulgar cierra por el lado del cuerpo.
+// Mano cerrada sobre el mango (de frente, de espaldas y en las armas largas): puño sencillo, sin dedos marcados, que tapa el mango, con el pulgar por el lado del cuerpo.
 // Toma la piel del puño de la figura, así vale para cualquier raza y color.
 function manoCerrada(x,base,px,dentro){const d=base.getContext("2d").getImageData(0,0,base.width,base.height).data,veces={};
  let x0=64,x1=0,y0=80,y1=0;for(const j of px){const X=j%64,Y=j>>6,i=(Y*base.width+X)*4;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);
@@ -125,9 +125,11 @@ function manoCerrada(x,base,px,dentro){const d=base.getContext("2d").getImageDat
  const tonos=Object.keys(veces).sort((a,b)=>veces[b]-veces[a]).map(c=>c.split(",").map(Number));if(!tonos.length)return;
  const medio=tonos[0],claro=tonos.slice(0,4).sort((a,b)=>b[0]+b[1]+b[2]-a[0]-a[1]-a[2])[0],pinta=(c,X,Y,w=1,h=1)=>{x.fillStyle=`rgb(${c.map(Math.round)})`;x.fillRect(X,Y,w,h)},
   sombra=medio.map(v=>v*.62),raya=[26,20,16],w=x1-x0+1,h=y1-y0+1,pulgar=dentro<0?x0-1:x1+1;
- pinta(raya,x0,y0-1,w,h+2);pinta(raya,x0-1,y0,w+2,h); // contorno
- for(let i=0;i<h;i++){const banda=i%3;pinta(banda===2?sombra:banda?medio:claro,x0,y0+i,w)}
- pinta(raya,pulgar+dentro,y0,1,4);pinta(medio,pulgar,y0+1,1,2);pinta(claro,pulgar-dentro,y0+1,1,2);pinta(raya,pulgar,y0+3)}
+ // contorno y relleno con las esquinas redondeadas
+ pinta(raya,x0+1,y0-1,w-2,h+2);pinta(raya,x0-1,y0+1,w+2,h-2);pinta(raya,x0,y0,w,h);
+ pinta(medio,x0+1,y0,w-2,h);pinta(medio,x0,y0+1,w,h-2);pinta(claro,x0+1,y0+1,w-2,2);pinta(sombra,x0+1,y1,w-2);
+ // el pulgar, montado sobre el mango por el lado del cuerpo
+ const t=dentro<0?x0+2:x1-2;pinta(sombra,t,y0+1,1,h-3);pinta(raya,pulgar,y0+1,1,2)}
 // De frente y de espaldas, las armas de filo cuelgan del puño con la punta hacia abajo y hacia fuera: el mango queda dentro de la mano y no cruza la muñeca.
 const CAIDA={espada:28,daga:35,hacha:30,maza:30};
 // Lo que un arma girada sobresale del agarre hacia un lado y hacia arriba (al colgar, hacia abajo).
