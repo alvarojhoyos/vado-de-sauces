@@ -18,8 +18,14 @@ const sync=()=>{const fem=a.genero==="femenino",bf=document.querySelector("#cr_p
  document.querySelector("#crear [data-t=pelo]").textContent=fem?"Pelo":"Pelo y barba";draw()};
 function infoRaza(v){const R=RAZAS[v],el=$("razaInfo");if(!el||el.dataset.r===v)return;el.dataset.r=v;const b=Object.entries(R.bono),todos=b.length===ATR.length;
  el.innerHTML=`<b>${R.nombre}</b><p>${R.rasgo}</p><p class="nota">${todos?"+1 a todos los atributos":b.map(([k,n])=>`+${n} ${ATR_NOMBRE[k]}`).join(" · ")}</p>`}
-function draw(){infoRaza(a.raza);const c=$("big").getContext("2d");c.clearRect(0,0,64,80);c.drawImage(spritePJ(a,DIRS[dir],0),0,0);
- document.querySelectorAll("#crear .cr-pan:not([hidden]) canvas[data-k]").forEach(m=>{const x=m.getContext("2d");x.clearRect(0,0,32,32);const s=spritePJ({...a,[m.dataset.k]:m.dataset.v},"abajo",0);x.drawImage(s,16,Math.max(0,arriba(s)-2),32,32,0,0,32,32)})}
+// La vista grande y las miniaturas se pintan al doble; mientras baja el dibujo fino se ven al normal y se repintan.
+let reFino=0,vueltas=0;
+function draw(repite){infoRaza(a.raza);clearTimeout(reFino);if(repite!==true)vueltas=0;let falta=false;
+ const fino=s=>{const h=s.hd;if(!h)falta=true;return h||s},pon=(c,w,h)=>{if(c.width!==w){c.width=w;c.height=h}const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.clearRect(0,0,w,h);return x};
+ const g=fino(spritePJ(a,DIRS[dir],0));pon($("big"),g.width,g.height).drawImage(g,0,0);
+ document.querySelectorAll("#crear .cr-pan:not([hidden]) canvas[data-k]").forEach(m=>{const s=spritePJ({...a,[m.dataset.k]:m.dataset.v},"abajo",0),h=fino(s),k=h.width/s.width;
+  pon(m,32*k,32*k).drawImage(h,16*k,Math.max(0,arriba(s)-2)*k,32*k,32*k,0,0,32*k,32*k)});
+ if(falta&&vueltas++<20&&!$("crear").hidden)reFino=setTimeout(draw,250,true)}
 // Primera fila dibujada de la figura: cada raza tiene la cabeza a una altura, y la miniatura se encuadra desde ella.
 function arriba(s){if(s._arriba!==undefined)return s._arriba;const c=document.createElement("canvas");c.width=s.width;c.height=s.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(s,0,0);
  const d=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i])return s._arriba=(i>>2)/c.width|0;return s._arriba=0}
