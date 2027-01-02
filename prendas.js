@@ -49,12 +49,15 @@ function medidaPNG(im){let m=_medidas.get(im);if(m)return m;const c=document.cre
  m={x0,y0,x1,y1,w:x1-x0+1,h:y1-y0+1,pie:n?s/n:(x0+x1)/2};_medidas.set(im,m);return m}
 
 // Altura de la mano sobre el borde de abajo del arma. El arco y el laúd se agarran por el centro.
-const AGARRE={espada:5,daga:3,hacha:5,maza:5,lanza:11,baculo:15};
-// Dibuja el arma propia con la mano en (mx,my). Devuelve false si no tiene dibujo.
-function pintarArmaPNG(x,o,mx,my){const im=o.armaArte&&ARTE["eq_"+o.armaArte];if(!im)return false;const m=medidaPNG(im),g=AGARRE[o.arma];
+const AGARRE={espada:5,daga:3,hacha:5,maza:5,lanza:11,baculo:15,laud:10};
+// Las piezas corrientes usan el dibujo de su tipo (eq_com_<tipo>); las que tienen nombre o familia, el suyo.
+const armaPNG=(o,tenso)=>o.armaArte&&ARTE["eq_"+o.armaArte]||tenso&&ARTE["eq_com_"+o.arma+"_tenso"]||ARTE["eq_com_"+o.arma];
+// Dibuja el arma con la mano en (mx,my). Devuelve false si no tiene dibujo.
+function pintarArmaPNG(x,o,mx,my,tenso){const im=armaPNG(o,tenso);if(!im)return false;const m=medidaPNG(im),g=AGARRE[o.arma];
  const ax=g===undefined?(m.x0+m.x1)/2:m.pie,ay=g===undefined?(m.y0+m.y1)/2:m.y1-g;
  x.drawImage(im,Math.round(mx-ax),Math.round(my-ay));return true}
-const escudoPNG=o=>o.escudoArte&&ARTE["eq_"+o.escudoArte];
+// De lado, cada tipo de escudo tiene su dibujo aparte (eq_com_<tipo>_lado), también para los que tienen nombre.
+const escudoPNG=(o,lado)=>lado?ARTE["eq_com_"+o.escudo+"_lado"]:o.escudoArte&&ARTE["eq_"+o.escudoArte]||ARTE["eq_com_"+o.escudo];
 // Reverso de un escudo propio, sacado de su silueta: conserva el canto del dibujo y por dentro lleva tablas y dos correas. No pide dibujo aparte.
 const _reversos=new Map();
 function reversoPNG(im){let c=_reversos.get(im);if(c)return c;c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
@@ -64,7 +67,7 @@ function reversoPNG(im){let c=_reversos.get(im);if(c)return c;c=document.createE
   x.fillStyle=correa?"#3b2716":(X-m.x0)%4===0?"#4a2f1c":"#6e4a2b";x.fillRect(X,Y,1,1)}
  _reversos.set(im,c);return c}
 // Escudo propio centrado en (cx,cy).
-function pintarEscudoPNG(x,o,cx,cy,reves){let im=escudoPNG(o);if(!im)return false;const m=medidaPNG(im);if(reves)im=reversoPNG(im);x.drawImage(im,Math.round(cx-(m.x0+m.x1)/2),Math.round(cy-(m.y0+m.y1)/2));return true}
+function pintarEscudoPNG(x,o,cx,cy,reves,lado){let im=escudoPNG(o,lado);if(!im)return false;const m=medidaPNG(im);if(reves)im=reversoPNG(im);x.drawImage(im,Math.round(cx-(m.x0+m.x1)/2),Math.round(cy-(m.y0+m.y1)/2));return true}
 
 // La armadura se estira hasta la caja del torso de su talla: [ancho de frente y espalda, ancho de lado, bajo de la prenda desde la coronilla].
 const FRENTE=8; // filas desde la coronilla que un casco puede tapar por delante
