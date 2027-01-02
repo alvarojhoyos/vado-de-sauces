@@ -135,7 +135,7 @@ partial class Ventana : Form {
         var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(8) };
         var vivo = new Vivo(ta.Casa); var pAhora = new TabPage("En vivo"); var pMio = new TabPage("Mis dibujos"); var pLotes = new TabPage("Lotes aparte"); pAhora.Controls.Add(PanelAhora()); pMio.Controls.Add(t); pLotes.Controls.Add(vivo);
         var tabs = new TabControl { Dock = DockStyle.Fill }; tabs.TabPages.Add(pAhora); tabs.TabPages.Add(pMio); if (Lote.Hay(ta.Casa)) tabs.TabPages.Add(pLotes); Controls.Add(tabs);
-        vivo.Cambio += s => { s = s.Replace("En vivo", "Lotes aparte"); if (pLotes.Text != s) pLotes.Text = s; }; Shown += (s, e) => { if (pLotes.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pLotes; }; // --ver: abre en «Lotes aparte»
+        vivo.Cambio += s => { s = s.Replace("En vivo", "Lotes aparte"); if (pLotes.Text != s) pLotes.Text = s; }; AlArrancar += () => { if (pLotes.Parent != null && (vivo.Empezar() || Environment.GetCommandLineArgs().Contains("--ver"))) tabs.SelectedTab = pLotes; }; // --ver: abre en «Lotes aparte»
         for (int i = 0; i < 6; i++) t.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : i == 5 ? new RowStyle(SizeType.Absolute, 92) : new RowStyle(SizeType.AutoSize));
         t.Controls.Add(Fila(lCodex, B("Comprobar", (s, e) => Comprobar())), 0, 0);
         var fc = new TableLayoutPanel { ColumnCount = 5, AutoSize = true, Dock = DockStyle.Fill }; fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); fc.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -152,8 +152,8 @@ partial class Ventana : Form {
         arbol.AfterSelect += (s, e) => Ensenar(); bIr.Click += (s, e) => Boton();
         bRep.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est == "dibujando") return; x.Est = ""; ta.Guardar(); x.Nodo.Checked = true; Pintar(x); Ensenar(); Anotar("Se repetirá: " + x.T); };
         bBien.Click += (s, e) => { var x = Elegida(); if (x == null || x.Est != "revisar") return; x.Est = "hecho"; ta.Guardar(); Pintar(x); Ensenar(); };
-        Shown += (s, e) => { Mostrar(); Comprobar(); Ejecutar(Environment.GetCommandLineArgs().Skip(1).ToArray()); Ordenes.Vigilar(this, () => Atender(false)); };
-        FormClosing += Cerrar; barra.Minimum = 0; Icono();
+        AlArrancar += () => { if (!fondo) Mostrar(); Comprobar(); Ejecutar(Environment.GetCommandLineArgs().Skip(1).ToArray()); Ordenes.Vigilar(this, () => Atender(false)); };
+        FormClosing += Cerrar; barra.Minimum = 0; Icono(); Shown += (s, e) => Arrancar();
     }
     string Aj(string k, string por) { object o; return aj != null && aj.TryGetValue(k, out o) && o != null ? o.ToString() : por; }
     void GuardarAj() {

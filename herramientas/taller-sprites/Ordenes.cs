@@ -43,7 +43,10 @@ static class Ordenes {
         return r;
     }
     public static void Vigilar(Form ventana, Func<int> mirar) {
-        var reloj = new System.Windows.Forms.Timer { Interval = 1000 }; reloj.Tick += (s, e) => mirar(); ventana.FormClosed += (s, e) => reloj.Dispose(); reloj.Start();
+        // no es un reloj de ventana: con la ventana escondida desde el arranque, Mono no lo hace andar
+        int pendiente = 0;
+        var reloj = new System.Threading.Timer(x => { if (Interlocked.Exchange(ref pendiente, 1) == 0) try { ventana.BeginInvoke((Action)(() => { try { mirar(); } finally { pendiente = 0; } })); } catch (InvalidOperationException) { } }, null, 1000, 1000);
+        ventana.FormClosed += (s, e) => reloj.Dispose();
     }
 }
 
