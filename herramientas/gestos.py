@@ -6,7 +6,7 @@ La cabeza se busca comparando con la del maniquí quieto y la mano por el color 
 a ojo: /tmp/gestos_<g>_<cuerpo>.png (cruz roja = cabeza, línea amarilla = arma). Si algo queda mal, se corrige a mano en arte/gestos.js.
 No redibuja nada: escala con vecino más cercano y coloca.
 También los deja listos para la web: hoja arte/hojas/gestos_<g>_<cuerpo>.png y sus líneas en arte/hojas/atlas.js y arte/lista.js.
-En una copia del prototipo web solo hacen falta esos tres .js (arte/gestos.js incluido) y arte/hojas/base_*.png, y se suben esos mismos
+En una copia del prototipo web solo hacen falta esos tres .js (arte/gestos.js incluido) y arte/hojas/base_*.webp, y se suben esos mismos
 .js y la hoja nueva, no los PNG sueltos."""
 import sys, re, json, os, numpy as np
 from PIL import Image, ImageDraw, ImageSequence

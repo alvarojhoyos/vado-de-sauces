@@ -261,7 +261,7 @@ if(!window.EDITOR_MAPAS)(${aplicarParche.toString()})(MAPAS,window.PARCHE_MAPAS)
 const LETRAS="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 function textoMapa(id){const c=estadoMapa(id),leyenda={},rev={};
  c.suelo.forEach(f=>f.forEach(k=>{if(!(k in rev)){const ch=LETRAS[Object.keys(rev).length];rev[k]=ch;leyenda[ch]=k}}));
- const filas=c.suelo.map(f=>f.map(k=>rev[k]).join("")),datos={...c};delete datos.suelo;["solido","listo","fondos","fondos0","dibujables","luces"].forEach(k=>delete datos[k]);
+ const filas=c.suelo.map(f=>f.map(k=>rev[k]).join("")),datos={...c};delete datos.suelo;["solido","listo","pintado","espera","clave","fondos","olas","dibujables","luces"].forEach(k=>delete datos[k]);
  const linea=(k,v)=>Array.isArray(v)&&v.length&&typeof v[0]==="object"&&!Array.isArray(v[0])?`${JSON.stringify(k)}:[\n${v.map(e=>JSON.stringify(e)).join(",\n")}\n]`:`${JSON.stringify(k)}:${JSON.stringify(v)}`;
  return `// Mapa completo «${id}» hecho con el editor de mapas (editor-mapas.html).
 // Reemplaza esa zona entera tal como quedó en el editor. Cargar DESPUÉS de zonas.js.

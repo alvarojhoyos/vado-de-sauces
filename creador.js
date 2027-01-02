@@ -1,8 +1,8 @@
 {
 const $=id=>document.getElementById(id);
-const OPC={genero:["masculino","femenino"],raza:Object.keys(RAZAS),piel:Object.keys(PIEL),pelo:["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"],barba:["no","corta","larga"],peloColor:Object.keys(PELO),ropa:["azul","rojo","verde","morado","ocre","negro"],piernas:["pantalon","falda"],pantalon:Object.keys(PANT)};
-const NOM={genero:"Género",barba:"Barba",piernas:"Piernas",pantalon:"Color del pantalón",raza:"Raza",piel:"Piel",pelo:"Peinado",peloColor:"Color de pelo",ropa:"Color de la ropa"};
-const bonito=(k,v)=>k==="raza"?RAZAS[v].nombre:({castano:"castaño",marron:"marrón",mono:"moño",pantalon:"pantalón",no:"sin barba"}[v]||v);
+const OPC={genero:["masculino","femenino"],raza:Object.keys(RAZAS),piel:Object.keys(PIEL),pelo:["corto","largo","melena","coleta","trenza","mono","rizado","flequillo","cresta","rapado"],barba:["no","corta","larga"],peloColor:Object.keys(PELO),ropa:Object.keys(ROPA),pantalon:Object.keys(PANT)};
+const NOM={genero:"Género",barba:"Barba",pantalon:"Color del pantalón",raza:"Raza",piel:"Piel",pelo:"Peinado",peloColor:"Color de pelo",ropa:"Color de la ropa"};
+const bonito=(k,v)=>k==="raza"?RAZAS[v].nombre:({castano:"castaño",marron:"marrón",mono:"moño",palida:"pálida",ebano:"ébano",pantalon:"pantalón",no:"sin barba"}[v]||v);
 let a={genero:"masculino",barba:"no",piernas:"pantalon",pantalon:"marron",raza:"humano",piel:"media",complexion:"mediano",altura:"media",rostro:"ovalado",pelo:"corto",peloColor:"castano",ropa:"rojo",armadura:"tela",arma:"nada",escudo:"no"},dir=0,rasgos=[];
 const DIRS=["abajo","der","arriba","izq"];
 window.iniciarCreador=()=>{$("crear").hidden=false;$("hayPartidas").hidden=false;$("verPartidas").textContent=window.listaPartidas().length?"Continuar o importar una partida guardada":"Importar una partida";$("verPartidas").onclick=e=>{e.preventDefault();window.abrirPartidas()};
@@ -11,7 +11,7 @@ window.iniciarCreador=()=>{$("crear").hidden=false;$("hayPartidas").hidden=false
  for(const[ev,fn]of[["mouseover",e=>e.target.closest("label")],["focusin",e=>e.target.closest("label")],["mouseout",()=>null],["focusout",()=>null]])$("cr_raza").addEventListener(ev,e=>{const x=fn(e)?.querySelector("input");infoRaza(x&&x.dataset.k==="raza"?x.value:a.raza)});
  $("rasgos").innerHTML=RASGOS.map(r=>`<button aria-pressed="false" data-r="${r}">${r}</button>`).join("");
  pestana("raza");sync();if(window.ARTE_PRONTO)window.ARTE_PRONTO.then(draw)};
-const GRUPOS={raza:["raza","genero"],cuerpo:["piel"],pelo:["pelo","peloColor","barba"],ropa:["ropa","piernas","pantalon"]};
+const GRUPOS={raza:["raza","genero"],cuerpo:["piel"],pelo:["pelo","peloColor","barba"],ropa:["ropa","pantalon"]};
 // Las mujeres no eligen barba (ni conservan la que hubiera antes de cambiar de género).
 const sync=()=>{const fem=a.genero==="femenino",bf=document.querySelector("#cr_pelo input[data-k=barba]");if(fem)a.barba="no";
  document.querySelectorAll("#crear input[data-k]").forEach(x=>x.checked=a[x.dataset.k]===x.value);if(bf)bf.closest("fieldset").hidden=fem;
@@ -19,7 +19,10 @@ const sync=()=>{const fem=a.genero==="femenino",bf=document.querySelector("#cr_p
 function infoRaza(v){const R=RAZAS[v],el=$("razaInfo");if(!el||el.dataset.r===v)return;el.dataset.r=v;const b=Object.entries(R.bono),todos=b.length===ATR.length;
  el.innerHTML=`<b>${R.nombre}</b><p>${R.rasgo}</p><p class="nota">${todos?"+1 a todos los atributos":b.map(([k,n])=>`+${n} ${ATR_NOMBRE[k]}`).join(" · ")}</p>`}
 function draw(){infoRaza(a.raza);const c=$("big").getContext("2d");c.clearRect(0,0,64,80);c.drawImage(spritePJ(a,DIRS[dir],0),0,0);
- document.querySelectorAll("#crear .cr-pan:not([hidden]) canvas[data-k]").forEach(m=>{const x=m.getContext("2d");x.clearRect(0,0,32,32);x.drawImage(spritePJ({...a,[m.dataset.k]:m.dataset.v},"abajo",0),16,8,32,32,0,0,32,32)})}
+ document.querySelectorAll("#crear .cr-pan:not([hidden]) canvas[data-k]").forEach(m=>{const x=m.getContext("2d");x.clearRect(0,0,32,32);const s=spritePJ({...a,[m.dataset.k]:m.dataset.v},"abajo",0);x.drawImage(s,16,Math.max(0,arriba(s)-2),32,32,0,0,32,32)})}
+// Primera fila dibujada de la figura: cada raza tiene la cabeza a una altura, y la miniatura se encuadra desde ella.
+function arriba(s){if(s._arriba!==undefined)return s._arriba;const c=document.createElement("canvas");c.width=s.width;c.height=s.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(s,0,0);
+ const d=x.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i])return s._arriba=(i>>2)/c.width|0;return s._arriba=0}
 function pestana(t){document.querySelectorAll("#crear [data-t]").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));document.querySelectorAll("#crear .cr-pan").forEach(p=>p.hidden=p.id!=="cr_"+t);draw()}
 const gira=n=>{dir=(dir+n+4)%4;draw()};
 document.querySelectorAll("#crear [data-t]").forEach(b=>b.addEventListener("click",()=>pestana(b.dataset.t)));

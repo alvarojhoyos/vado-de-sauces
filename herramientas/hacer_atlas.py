@@ -14,14 +14,21 @@ HOJAS = ARTE / "hojas"
 TARDE = {"retratos", "monstruos", "fondos", "gestos"}  # se buscan al dibujar, así que pueden llegar después
 es_tarde = lambda r: r.split("/")[0] in TARDE or bool(re.search(r"^fx/fx_.+_[0-5]\.png$", r))  # fx_<id>_<0-5>: efectos de combate
 es_fino = lambda r: r.endswith("_hd.png")  # dibujos finos (herramientas/dibujo_fino.py): hojas aparte, las últimas en bajar; mientras, se ve el normal
-ANCHO, ALTO = 2048, 2048  # tamaño máximo de hoja (seguro en cualquier navegador)
+ANCHO, ALTO = 2048, 1024  # tamaño máximo de hoja: al recortar un dibujo se abre su hoja entera, así que no conviene más grande
 HUECO = 1  # 1 px transparente entre dibujos
 TOPE_WEB = 512  # máximo de archivos del artefacto de Claude
 
 
+def guardar_hoja(lienzo, nombre):
+    """WebP sin pérdida: los mismos píxeles que en PNG con una cuarta parte menos de peso. El color de lo transparente se pone a cero."""
+    limpio = Image.new("RGBA", lienzo.size, (0, 0, 0, 0))
+    limpio.paste(lienzo, (0, 0), lienzo.getchannel("A").point(lambda a: 255 if a else 0))
+    limpio.save(ARTE / nombre, "WEBP", lossless=True, quality=100, method=4, exact=False)
+
+
 def empaquetar(rutas):
-    """Estantes: de más alto a más bajo, de izquierda a derecha. Devuelve [(lienzo, {ruta: [x, y, w, h]})]."""
-    ims = sorted(((r, Image.open(ARTE / r).convert("RGBA")) for r in rutas), key=lambda t: (-t[1].height, -t[1].width, t[0]))
+    """Estantes: carpeta a carpeta (lo que se usa junto va junto), de más alto a más bajo y de izquierda a derecha. Devuelve [(lienzo, {ruta: [x, y, w, h]})]."""
+    ims = sorted(((r, Image.open(ARTE / r).convert("RGBA")) for r in rutas), key=lambda t: (t[0].split("/")[0], -t[1].height, -t[1].width, t[0]))
     hojas, sitio = [], {}
     x = y = alto_estante = 0
     def nueva():
@@ -74,11 +81,11 @@ def cuerpos():
                 capas = ["pelo_" + p for p in "corto largo melena coleta trenza mono rizado flequillo cresta".split()] + (["barba_corta", "barba_larga"] if c[0] == "m" else [])
                 pj += [f"personajes/capa_{k}_{c}_{d}.png" for k in capas for d in D]
             ge += [f"gestos/gesto_{c}_{m}_{n}.png" for m in "tajo mazazo estocada punetazo patada embate disparo conjuro".split() for n in N]
-        for nombre, rutas, n, w, h in ((f"hojas/pj_{i}.png", pj, 32, 64, 80), (f"hojas/gestos_pj_{i}.png", ge, 16, 128, 96)):
+        for nombre, rutas, n, w, h in ((f"hojas/pj_{i}.webp", pj, 32, 64, 80), (f"hojas/gestos_pj_{i}.webp", ge, 16, 128, 96)):
             hoja = Image.new("RGBA", (n * w, (len(rutas) + n - 1) // n * h))
             for j, r in enumerate(rutas):
                 hoja.paste(Image.open(ARTE / r).convert("RGBA"), (j % n * w, j // n * h))
-            hoja.save(ARTE / nombre)
+            guardar_hoja(hoja, nombre)
             print(f"{nombre}: {hoja.width}×{hoja.height}, {len(rutas)} dibujos, {(ARTE / nombre).stat().st_size // 1024} KB")
             dentro |= set(rutas); nombres.append(nombre)
     return dentro, nombres
@@ -115,7 +122,7 @@ def main():
     viejos = retirar_viejos([r for r in lista if es_fino(r)])
     lista = [r for r in lista if r not in viejos]
     HOJAS.mkdir(exist_ok=True)
-    for viejo in HOJAS.glob("*.png"):
+    for viejo in [*HOJAS.glob("*.png"), *HOJAS.glob("*.webp")]:
         viejo.unlink()
     dentro, hojas_pj = cuerpos()
     lista = [r for r in lista if r not in dentro]
@@ -123,8 +130,8 @@ def main():
     datos = []
     for grupo, rutas in grupos.items():
         for i, (lienzo, partes) in enumerate(empaquetar(rutas)):
-            nombre = f"hojas/{grupo}_{i}.png"
-            lienzo.save(ARTE / nombre)
+            nombre = f"hojas/{grupo}_{i}.webp"
+            guardar_hoja(lienzo, nombre)
             datos.append({"f": nombre, "tarde": grupo != "base", "p": partes})
             print(f"{nombre}: {lienzo.width}×{lienzo.height}, {len(partes)} dibujos, {(ARTE / nombre).stat().st_size // 1024} KB")
     js = ("// HECHO POR herramientas/hacer_atlas.py: no editar a mano. Hojas con los PNG de lista.js (ruta: [x, y, ancho, alto]).\n"

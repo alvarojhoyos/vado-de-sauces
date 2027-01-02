@@ -208,15 +208,4 @@ function cargarBiblioteca(){BIB_ERRORES=bibRevisar();const malo=(sec,id)=>BIB_ER
 {const _botin=botin;botin=function(m,rnd=Math.random){const r=_botin(m,rnd);
  BIB.botin.forEach(l=>{if(l.de===m.esp&&!l.retirado&&bibExiste(l.da)&&rnd()<l.prob){const it=itemBib(l.da,l.n||1);if(it)r.items.push(it)}});return r}}
 
-// Mesa de trabajo (base para T09): ¿se puede hacer? y hacerla. Devuelven texto de error o null.
-const bibTiene=(pj,id)=>(pj.inventario.find(i=>i.id===id)||{n:0}).n;
-function puedeCraftear(pj,id){const r=BIB.recetas[id];if(!r||r.retirado)return"No existe esa receta.";
- if(r.nivel&&pj.nivel<r.nivel)return`Necesitas nivel ${r.nivel}.`;
- const falta=r.pide.filter(([m,n])=>bibTiene(pj,m)<n);return falta.length?"Te falta: "+falta.map(([m,n])=>`${(itemBib(m)||{nombre:m}).nombre} ×${n-bibTiene(pj,m)}`).join(", "):null}
-function craftear(pj,id){const e=puedeCraftear(pj,id);if(e)return e;const r=BIB.recetas[id],da=r.da,it=itemBib(da.objeto||da.equipo||da.material,da.n||1);
- const copia=JSON.stringify(pj.inventario);
- r.pide.forEach(([m,n])=>{const x=pj.inventario.find(i=>i.id===m);x.n-=n;if(x.n<=0)pj.inventario.splice(pj.inventario.indexOf(x),1)});
- if(!aBolsa(pj,it)){pj.inventario=JSON.parse(copia);return"La bolsa está llena."} // no se pierden materiales
- return null}
-
 cargarBiblioteca();

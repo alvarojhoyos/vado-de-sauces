@@ -46,6 +46,7 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Pesca; concurso, encargo, récords y trofeos | `pesca.js`; `pesca-retos.js` |
 | Clima de los exteriores (también el de dentro de las torres) | `clima.js` |
 | Mapas y zonas; caminos entre aldeas; casas | `mapas.js`, `zonas.js`; `continente.js`; `casas.js` |
+| Mapa de la comarca para orientarse (pestaña Mapa) | `explora-mapa.js` |
 | Tiempo límite de la aventura (Tirón que crece, final malo) | `plazo.js`; frases de los vecinos e indicios del norte: `senales.js` |
 | Desniveles (acantilados, cuestas, escalones) | `relieve.js` |
 | Montañas redondas, agujeros, escaleras y vacío; miradores | `formas.js`; `miradores.js` |
@@ -70,16 +71,18 @@ Al empezar un hilo, activa la skill `caveman` y responde en español. Vale solo 
 | Presentación del mundo (antes del rito) | `presentacion.js`, `arte/intro/` |
 | Control con mando | `mando.js` |
 | Red (sin DOM) | `red.js` |
+| Medir memoria, carga y cuadros | `herramientas/medir_rendimiento.js` |
 | Herramientas solo web | `admin.js`, `probador.js`, `editor-mapas.html`, `editor-mapas.js` |
 
 Cada aldea tiene su ficha en `aldeas/<id>.js`. Seis tienen además `-mapas`, `-historias` y `-eventos`; `vado_de_sauces` tiene `-mina`, `-sucesos` y `-eventos`. Los eventos de llegada de todos los lugares están en `aldeas/llegadas.js`.
 
-Lee el documento solo si la tarea lo toca: `docs/ficha-aldea.md` (aldeas), `docs/lugares-especiales.md` (mazmorras y torres), `docs/formato-partida.md` (guardar e importar), `docs/pixellab-*.md` y `docs/maniqui-capas.md` (sprites).
+Lee el documento solo si la tarea lo toca: `docs/ficha-aldea.md` (aldeas), `docs/lugares-especiales.md` (mazmorras y torres), `docs/formato-partida.md` (guardar e importar), `docs/rendimiento.md` (carga del arte, pintado de mapas y bucle de dibujo), `docs/pixellab-*.md` y `docs/maniqui-capas.md` (sprites).
 
 ## Reglas del código
 
 - No cambies ni borres un `id` ya publicado, ni el `nombre` de un talento: las partidas guardadas los recuerdan.
 - El orden de los `<script>` de `index.html` importa, y `editor-mapas.html` tiene su propia lista. Un archivo nuevo va después de los que usa.
+- No leas `ARTE[nombre]` para saber si un dibujo existe ni recorras sus valores: usa `nombre in ARTE`. Leerlo lo carga en memoria.
 - `escritorio/copiar-web.mjs` busca el texto exacto `<script src="zonas.js">`: no lo cambies.
 
 ## Pruebas
