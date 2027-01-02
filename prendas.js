@@ -48,14 +48,21 @@ function medidaPNG(im){let m=_medidas.get(im);if(m)return m;const c=document.cre
  let s=0,n=0;for(let Y=Math.max(y0,y1-2);Y<=y1;Y++)for(let X=x0;X<=x1;X++)if(d[(Y*W+X)*4+3]){s+=X;n++}
  m={x0,y0,x1,y1,w:x1-x0+1,h:y1-y0+1,pie:n?s/n:(x0+x1)/2};_medidas.set(im,m);return m}
 
-// Altura de la mano sobre el borde de abajo del arma. El arco y el laúd se agarran por el centro.
-const AGARRE={espada:5,daga:3,hacha:5,maza:5,lanza:11,baculo:15,laud:10};
+// Punto del dibujo que va en el centro del puño: filas sobre el borde de abajo, en mitad del mango. El laúd se lleva por el mástil;
+// el arco, por la madera de su mitad (no por el centro del dibujo, que cae entre la madera y la cuerda).
+const AGARRE={espada:6,daga:4,hacha:6,maza:6,lanza:11,baculo:15,laud:20};
 // Las piezas corrientes usan el dibujo de su tipo (eq_com_<tipo>); las que tienen nombre o familia, el suyo.
 const armaPNG=(o,tenso)=>o.armaArte&&ARTE["eq_"+o.armaArte]||tenso&&ARTE["eq_com_"+o.arma+"_tenso"]||ARTE["eq_com_"+o.arma];
-// Dibuja el arma con la mano en (mx,my). Devuelve false si no tiene dibujo.
-function pintarArmaPNG(x,o,mx,my,tenso){const im=armaPNG(o,tenso);if(!im)return false;const m=medidaPNG(im),g=AGARRE[o.arma];
- const ax=g===undefined?(m.x0+m.x1)/2:m.pie,ay=g===undefined?(m.y0+m.y1)/2:m.y1-g;
- x.drawImage(im,Math.round(mx-ax),Math.round(my-ay));return true}
+const _agarres=new Map();
+function agarrePNG(im,arma){const k=_agarres.get(im);if(k)return k;const m=medidaPNG(im),c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0);
+ const d=x.getImageData(0,0,c.width,c.height).data,fila=Y=>{const xs=[];for(let X=m.x0;X<=m.x1;X++)if(d[(Y*c.width+X)*4+3])xs.push(X);return xs};
+ const g=AGARRE[arma],y=g===undefined?Math.round((m.y0+m.y1)/2):m.y1-g,f=fila(y),arco=arma==="arco";
+ const ax=!f.length?(m.x0+m.x1)/2:arco?f[f.length-1]-1:(f[0]+f[f.length-1])/2;
+ // punta de arriba de la cuerda respecto al agarre: de ahí sale al tensarla
+ const p=fila(m.y0+1),r={ax,ay:y,punta:p.length?[p[0]-ax,m.y0+1-y]:[-5,-14]};_agarres.set(im,r);return r}
+// Dibuja el arma propia con la mano en (mx,my). Devuelve false si no tiene dibujo.
+function pintarArmaPNG(x,o,mx,my,tenso){const im=armaPNG(o,tenso);if(!im)return false;const a=agarrePNG(im,o.arma);
+ x.drawImage(im,Math.round(mx-a.ax),Math.round(my-a.ay));return a}
 // De lado, cada tipo de escudo tiene su dibujo aparte (eq_com_<tipo>_lado), también para los que tienen nombre.
 const escudoPNG=(o,lado)=>lado?ARTE["eq_com_"+o.escudo+"_lado"]:o.escudoArte&&ARTE["eq_"+o.escudoArte]||ARTE["eq_com_"+o.escudo];
 // Reverso de un escudo propio, sacado de su silueta: conserva el canto del dibujo y por dentro lleva tablas y dos correas. No pide dibujo aparte.

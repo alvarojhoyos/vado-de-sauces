@@ -248,7 +248,7 @@ function ponerAmbulantes(){const l=window.ambulantesEn?ambulantesEn(E.mapa,mapa,
  ents=ents.filter(e=>e.tipo!=="npc"||!NPCS[e.id].ambulante||(charla&&charla.id===e.id)||l.some(a=>a.id===e.id));
  l.forEach(a=>{if(!ents.some(e=>e.tipo==="npc"&&e.id===a.id)&&libre(a.x,a.y))ents.push({tipo:"npc",id:a.id,x:a.x,y:a.y,px:a.x*T,py:a.y*T,dir:"abajo",paso:0,sol:1})})}
 function poblar(solo){(mapa.spawns||[]).forEach((s,si)=>{if(solo==="normales"&&s.jefe||s.cuando&&!s.cuando())return;if(s.jefe&&jefeFuera(E,s.especie))return;const muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
-  for(let i=0;i<s.n-muertos;i++)nacer(s,si,0)});
+  for(let i=0;i<cupo(s)-muertos;i++)nacer(s,si,0)});
 }
 // Reloj (Alvaro, 26-12-2026): corre igual hagas lo que hagas (andar, pelear, hablar, trabajar o estar quieto). Solo descansar y dormir
 // lo adelantan. RITMO_RELOJ son minutos de juego por segundo real: 25/18 da un día de unos 17 minutos (antes, quieto, 11,5 y andando, 6).
@@ -256,13 +256,15 @@ const RITMO_RELOJ=25/18,T_PASO={caminar:.27,correr:.17}; // T_PASO: segundos rea
 // Minutos sueltos que costaba cada acción: a cero. pasar(0) se mantiene porque además guarda y revisa historias.
 const TIEMPO={charla:0};
 const REAPARECE=180; // minutos de juego hasta que vuelve un monstruo muerto (3 horas)
+// Las que solo salen de noche (20:00 a 05:00) tienen poco rato para cazarlas: hay más (1 pasa a 2, 2 a 4, 6 a 8) y vuelven en una hora.
+const REAPARECE_NOCHE=60,cupo=s=>s.noche&&!s.jefe?Math.min(s.n*2,s.n+2):s.n;
 // Un ejemplar nace en un sitio libre de su área, separado de otros monstruos y lejos del jugador.
 function nacer(s,si,lejos){const[x0,y0,x1,y1]=s.area;
  for(let k=0;k<60;k++){const x=x0+Math.floor(Math.random()*(x1-x0+1)),y=y0+Math.floor(Math.random()*(y1-y0+1));
   if(!libre(x,y))continue;if(ents.some(e=>e.tipo==="monstruo"&&Math.abs(e.x-x)+Math.abs(e.y-y)<(s.guarda?1:k<40?4:2)))continue;
   if(jugador&&Math.abs(jugador.x-x)+Math.abs(jugador.y-y)<(s.guarda?2:lejos||5))continue;
   ents.push({tipo:"monstruo",esp:s.especie,spawn:s,si,x,y,cx:x,cy:y,px:x*T,py:y*T,izq:0,f:0,t:Math.random()*2,calma:0,uid:Math.random().toString(36).slice(2,9)});return true}return false}
-function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+REAPARECE*(e.spawn.guarda?8:1)})}
+function morirMonstruo(e){ents=ents.filter(x=>x!==e);if(e.spawn.jefe)return;if(e.spawn.suceso){histH().flags[e.spawn.suceso+"_gana"]=1;return}E.muertos=E.muertos||{};(E.muertos[E.mapa]=E.muertos[E.mapa]||[]).push({si:e.si,t:E.min+(e.spawn.noche?REAPARECE_NOCHE:REAPARECE)*(e.spawn.guarda?8:1)})}
 function reaparecer(){if(!mapa||!mjGuia())return;const l=(E.muertos||{})[E.mapa];if(!l||!l.length||mapa.interior)return;
  E.muertos[E.mapa]=l.filter(d=>{if(d.t>E.min)return true;const c=mapa.spawns[d.si];if(c&&c.cuando&&!c.cuando())return false;return!nacer(mapa.spawns[d.si],d.si,9)})}
 function libre(x,y,yo){if(x<0||y<0||x>=mapa.w||y>=mapa.h)return false;if(mapa.solido[y][x])return false;return!ents.some(e=>e!==yo&&e.sol!==0&&(e.tipo!=="monstruo"||e.spawn.guarda)&&e.x===x&&e.y===y)&&!(jugador&&yo!==jugador&&jugador.x===x&&jugador.y===y)}
@@ -281,7 +283,7 @@ function esperarArte(){
 function entrarMapa(id,x,y,dir="abajo"){
  {const M=MAPAS[id];if(M&&M.inicio&&!(x>=0&&y>=0&&x<M.w&&y<M.h))[x,y]=M.inicio} // un mapa editado puede haber encogido
  if(casaDe(id))MAPAS[id].nombre=nombreCasa(id)||"Casa";
- suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);llegadaAnota(histH(),aldeaDeMapa(id),E.min);mapa=prepararMapa(id);E.mapa=id;
+ suelosLugar(E,id);cambiosMapa(E,id,solidosDe,histEstado());usarAldea(aldeaDeMapa(id)||E.aldea);llegadaAnota(histH(),aldeaDeMapa(id),E.min);mapa=prepararMapa(id);E.mapa=id;ajustarTamano();
  jugador={tipo:"pj",x,y,px:x*T,py:y*T,dir,paso:0,mov:null};andados=new Set();
  crearEntidades();ruta=[];E.x=x;E.y=y;
  const z=mapa.zona||ALDEA.centro;E.zonas=E.zonas||[];if(!E.zonas.includes(z))E.zonas.push(z);revelar();verEventos();guardar();actualizarHUD();
@@ -464,7 +466,7 @@ function cabezaPJ(img,raza){const c=document.createElement("canvas"),w=c.width=i
  for(let y=cuello-11;y<cuello-3;y++)for(let x=3;x<w-3;x++)if(blanco(en(x,y)))for(const s of[-1,1])for(let k=0;k<4;k++){const i=en(x+s*k,y);if(!blanco(i)&&!oscuro(i))break;ojos.push(i)}
  for(const i of ojos)d.set([122,66,44],i);g.putImageData(I,0,0);
  let y0=cuello,x0=w,x1=0;for(let y=0;y<cuello;y++)for(let x=0;x<w;x++)if(d[en(x,y)+3]>8){y0=Math.min(y0,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}
- const h=cuello-y0,r=document.createElement("canvas");r.width=w;r.height=h;r.getContext("2d").drawImage(c,0,y0,w,h,0,0,w,h);return{img:r,h,cx:(x0+x1+1)/2}}
+ const h=cuello-y0,r=document.createElement("canvas");r.width=w;r.height=h;r.getContext("2d").drawImage(c,0,y0,w,h,0,0,w,h);return{img:r,h,w:x1-x0+1,cx:(x0+x1+1)/2}}
 // o (opcional): {avanza(segundos), txt(), nota(), D} para descansar en grupo: dura lo que diga avanza() y tiene botón para levantarse.
 function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||ACTIVIDAD.descanso,dur=dur0,desde=E.min,d=document.createElement("div"),tapa=e=>{e.stopImmediatePropagation();e.preventDefault();if(o&&!e.repeat&&["Escape","KeyZ"].includes(e.code))acabar()};let antes=performance.now(),hecho=0;
  const img=spritePJ(aspectoPJ(E.pj),"abajo",0),lado=[0,1].map(k=>spritePJ(aspectoPJ(E.pj),"der",k)),cabeza=tipo==="dormir"&&cabezaPJ(spritePJ(aspectoPJ({...E.pj,equipo:{}}),"abajo",0),E.pj.aspecto.raza); // en la cama, sin armas ni armadura
@@ -479,7 +481,8 @@ function animarActividad(tipo,min=0,fn,o){const[txt,ico,dur0]=ACTIVIDAD[tipo]||A
   if(fondo){x.drawImage(fondo,0,0,320,180);if(noche){x.fillStyle="rgba(10,16,46,.3)";x.fillRect(0,0,320,180)}}
   else{x.fillStyle=noche?"#10162e":"#3a2f22";x.fillRect(0,0,320,180);const g=x.createRadialGradient(160,120,10,160,120,150);g.addColorStop(0,"rgba(255,190,90,.45)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,320,180);
    x.fillStyle="#5a4128";x.fillRect(0,140,320,40)}
-  if(tipo==="dormir"){if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(129-cabeza.h/2,120);x.rotate(-Math.PI/2);x.drawImage(cabeza.img,-cabeza.cx,-cabeza.h/2);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],118,96,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(136,106+Math.sin(t*2.4)*1.5,90,34)}}
+  if(tipo==="dormir"){ // tumbado sobre el colchón: la cabeza en la almohada y la manta desde el cuello, sea cual sea la raza
+   const posada=fondo&&fondo===ARTE.act_dormir_posada,mx=posada?84:96,base=posada?129:122,almohada=posada?118:112;if(!fondo){x.fillStyle="#7a5230";x.fillRect(92,112,136,34);x.fillStyle="#efe6cf";x.fillRect(98,104,36,18)}x.save();x.translate(mx+10-cabeza.h/2,almohada-cabeza.w/2);x.rotate(-Math.PI/2);x.drawImage(cabeza.img,-cabeza.cx,-cabeza.h/2);x.restore();if(manta)x.drawImage(ARTE["act_manta_"+(Math.floor(t/1.3)%2)],mx,base-47,96,48);else{x.fillStyle="#7c3f3a";x.fillRect(mx+8,base-34+Math.sin(t*2.4)*1.5,90,34)}}
   else{const golpe=tipo==="descanso"?0:Math.abs(Math.sin(t*6)),q=tipo==="descanso"?img:lado[golpe>.5?1:0];x.drawImage(q,96,62+(tipo==="descanso"?Math.sin(t*2)*1.5:0),q.width*1.4,q.height*1.4);
    if(util){ // gira sobre el mango (abajo a la izquierda); en la olla y el mortero da vueltas en vez de golpear
     const vueltas=tipo==="cocina"||tipo==="alquimia";x.save();x.translate(150+(vueltas?Math.cos(t*5)*6:0),128+(vueltas?Math.sin(t*5)*3:0));x.rotate(vueltas?Math.sin(t*5)*.12:golpe*.9-.5);x.drawImage(util,0,-32,32,32);x.restore()}
@@ -498,7 +501,7 @@ function interactuar(){
  const rj=ents.find(e=>e.tipo==="jugador"&&e.x===tx&&e.y===ty);if(rj)return menuJugador(rj.jid);
  const npc=ents.find(e=>e.tipo==="npc"&&((e.x===tx&&e.y===ty)||(esMostrador(tx,ty)&&e.x===tx+dx&&e.y===ty+dy)));if(npc)return visita&&npc===visita.e&&visita.fase==="va"?visitaEntregar():hablar(npc);
  const mon=ents.find(e=>e.tipo==="monstruo"&&!e.oculto&&!e.pelea&&e.x===tx&&e.y===ty);if(mon)return encuentro(mon);
- const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"&&!o.usar?abrirMisiones():o.usar?usarZona(o):leer([o.texto+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":"")]);
+ const o=mapa.objs.find(o=>o.texto&&solidosDe(o).some(([x,y])=>x===tx&&y===ty)||(o.texto&&o.x===tx&&(o.y===ty||(mapa.interior&&ty===2&&o.y===1))));if(o)return o.tipo==="tablon_int"&&!o.usar?abrirMisiones():o.usar?usarZona(o):leer([velaNombres(o.texto,E.mapa)+(DESCANSO_SITIOS.includes(o.tipo)?" Aquí puedes descansar (Z, o R3 en el mando).":"")]);
  const pu=mapa.puertas.find(p=>p.x===tx&&p.y===ty);if(pu)return entrarEdificio(pu);
 }
 function bfs(tx,ty){if(tx<0||ty<0||tx>=mapa.w||ty>=mapa.h)return[];
@@ -545,7 +548,8 @@ const cv=$("mapa"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
 let RES=2; // píxeles del lienzo por cada píxel del mundo: 4 en pantallas grandes, para que quepan los dibujos finos
 const luzCv=document.createElement("canvas"),lctx=luzCv.getContext("2d");
 // Escala del mapa: base según la pantalla (en pasos de 0,5) × zoom del jugador (botones + y −, o teclas + y −).
-function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;const k=CINE?Math.max(1.5,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2)):Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
+function ajustarTamano(){const caja=$("vista").getBoundingClientRect();const base=Math.max(caja.width<700?1.5:1,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2))||2;let k=CINE?Math.max(1.5,Math.min(4,Math.floor(Math.min(caja.width/480,caja.height/260)*2)/2)):Math.max(1,Math.min(6,base*((()=>{try{return opc.zoom}catch(e){return 0}})()||1))); // celular: mínimo 1.5 para que los personajes no queden diminutos
+ if(mapa&&mapa.interior)k=Math.max(k,Math.ceil(Math.max(caja.width/(mapa.w*T),caja.height/(mapa.h*T))*4)/4); // dentro, la sala llena siempre la pantalla (al salir vuelve tu zoom)
  const vw=Math.ceil(caja.width/k),vh=Math.ceil(caja.height/k);RES=k*(window.devicePixelRatio||1)>2?4:2;cv.width=vw*RES;cv.height=vh*RES;cv.style.width=vw*k+"px";cv.style.height=vh*k+"px";luzCv.width=vw;luzCv.height=vh;ctx.imageSmoothingEnabled=false} // lienzo al doble: 1 px del arte = medio px del mundo
 addEventListener("resize",ajustarTamano);
 let CINE=null; // cinemática del rito sobre el mapa: {x,y} adonde mira la cámara y «don» cuando el sauce ya habló
@@ -1081,6 +1085,13 @@ const papelDe=id=>esDelRito(id)&&!deMiAldea(id)?"Joven de "+ALDEAS[aldeaDeNpc(id
 // El nombre: el de la gente de tu aldea lo sabes; el de los demás, cuando se presentan (R.anonimo: ya habéis hablado y aún no lo dijo).
 const sabeNombre=id=>{if(deMiAldea(id))return true;const R=E.relaciones[id]||{};return!R.anonimo&&!!(R.saludado||R.confianza||(R.recuerdos||[]).length||((E.charlas||{})[id]||{}).visto!==undefined)};
 const nombreVisto=id=>sabeNombre(id)?NPCS[id].nombre:papelDe(id);
+// Los textos de las zonas no nombran a quien tu personaje no conoce. Lo que va entre «» se oye o se lee tal cual, y en las plazas la gente está delante.
+function velaNombres(t,mapa){if(!t||Object.values(ALDEAS).some(a=>a.centro===mapa))return t;
+ const corto=n=>n.corto||n.nombre.split(" ")[0],sabidos=new Set(Object.keys(NPCS).filter(sabeNombre).map(id=>corto(NPCS[id])));
+ const velos=Object.entries(NPCS).filter(([id,n])=>!sabeNombre(id)&&!sabidos.has(corto(n))).map(([id,n])=>{const A=Object.values(ALDEAS).find(a=>a.npcs[id]);
+  return[new RegExp(`(?<!\\p{L})(${[...new Set([n.nombre,corto(n)])].join("|")})(?!\\p{L})`,"gu"),A?"alguien de "+A.nombre:"alguien"]});
+ return t.split(/(«[^»]*»)/).map((x,i)=>i%2?x:velos.reduce((s,[re,q])=>s.replace(re,(m,_,pos,todo)=>/(^|[.!?…]\s+)$/.test(todo.slice(0,pos))?q[0].toUpperCase()+q.slice(1):q),x)).join("")}
+window.sabeNombre=sabeNombre;window.velaNombres=velaNombres; // explorar.js y las pruebas
 function sePresenta(id){const R=E.relaciones[id];if(R)delete R.anonimo;const h=$("chNom");if(h&&charla&&charla.id===id){h.textContent=NPCS[id].nombre;const s=h.nextElementSibling;if(s)s.textContent=`${papelDe(id)} · ${fecha(E.min).anio-NPCS[id].nacido} años`}}
 // Alguien que no te conoce solo quiere hablarte si lo suyo nace de algo que hiciste (un hallazgo, una pelea, un encargo, una historia anterior) o si entraste al gremio de tu aldea.
 const trata=b=>conocido(b.npc)||!!(b.req||[]).length||!!b.flag||/flags|venc|mat|tiene|fue|hechas|favores|peces|pez|vive|mio|hecha|eligio/.test(String(b.c))||/gremio/.test(String(b.c))&&deMiAldea(b.npc);
@@ -1651,7 +1662,9 @@ function infoReg(){const L=[...$("cbLog").children].map(p=>`<p${p.className?` cl
 function info(html){const q=$("cbInfo");if(!q)return;clearTimeout(CB&&CB.tInfo);q.dataset.reg=html?"":"1";q.innerHTML=html||(CB&&CB.verReg?infoReg():"");q.hidden=!q.innerHTML;q.scrollTop=html?0:q.scrollHeight} // sin nada señalado, el recuadro se quita (o enseña el registro si se ha pedido)
 // Al señalar una acción: su descripción y, encima, qué significa cada palabra clave que nombra. Al salir, la descripción espera un momento y no se va mientras el ratón esté en ella, para poder pasar por sus palabras.
 function verAccion(html){info(html);const q=$("cbInfo"),g=glosaDe(q.textContent);g?ponerTip(g,q):quitarTip();q.onmouseleave=dejarAccion}
-function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C.tInfo);C.tInfo=setTimeout(()=>{if(CB===C&&$("cbInfo")&&!$("cbInfo").matches(":hover"))info("")},400)}
+function dejarAccion(){const C=CB;quitarTip();if(!C||C.fin)return;clearTimeout(C.tInfo);C.tInfo=setTimeout(()=>{if(CB!==C||!$("cbInfo")||$("cbInfo").matches(":hover"))return;
+ // Lo marcado con el mando sigue explicado aunque el ratón, quieto, se quede fuera de su recuadro (los cortos lo dejaban fuera y se cerraban solos).
+ const a=document.activeElement;document.body.classList.contains("mando")&&a&&a.onfocus&&a.closest("#cbMenu")?a.onfocus():info("")},400)}
 // Barra de abajo: habilidades como iconos (8 por página) a los lados y, en el centro, atacar, cubrirse y escapar.
 const POR_PAG=8;
 function paginar(l,p){const n=Math.max(1,Math.ceil(l.length/POR_PAG));p=((p||0)%n+n)%n;return{n,p,l:l.slice(p*POR_PAG,(p+1)*POR_PAG)}}
@@ -2005,11 +2018,11 @@ const paraEscena=()=>({ap:aspectoPJ(E.pj),mon:sprMonstruo,obj:objArte});
 function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;sucT=0;
  if(sucesoAjeno(s,S)){histViv()[id]=1;let x=s.op.find((o,i)=>H.flags[id+"_op"+i])||s.op.find(o=>H.flags[o[1].flag])||s.op[0];{const a=x[1].azar;if(a&&H.flags[a.gana[0].flag])x=[x[0],...a.gana]}(H.sucesos=H.sucesos||{})[s.id]={dia:S.dia,que:x[0]};guardar();
   abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${s.cuenta.map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<p><b>${esc(mjNombre(mjPor("f:"+id)))} ya decidió por todos: «${esc(x[0])}».</b></p><p>${esc(genSal(x[2]))}</p><div class="botones"><button id="ok">Continuar</button></div>`,1);$("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena(),{bien:alegra(x[1])});return}
- if(H.flags[id])return leer([sucesoYa(s,S)]);
- if(!sucesoToca(s,S))return leer([s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto)]);
+ if(H.flags[id])return leer([velaNombres(sucesoYa(s,S),s.mapa)]);
+ if(!sucesoToca(s,S))return leer([velaNombres(s.antes||(s.pone?"Aquí ya no pasa nada.":o.texto),s.mapa)]);
  {const q=mjHistOcupada(id);if(q)return leer([`${q} está con esto. Espera a ver qué decide.`])}
  const op=s.op.filter(x=>!x[3]||x[3](S));sucesoAbierto=id;mjTick();
- abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${(trae?[trae,...s.cuenta]:s.cuenta).map(t=>`<p>${esc(genSal(t))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(x[0])}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
+ abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}${(trae?[trae,...s.cuenta]:s.cuenta).map(t=>`<p>${esc(velaNombres(genSal(t),s.mapa))}</p>`).join("")}<div class="opc suceso">${op.map((x,i)=>`<button data-n="${i}">${esc(velaNombres(x[0],s.mapa))}</button>`).join("")}</div><div class="botones"><button id="ok" class="sec">Ahora no</button></div>`,1);
  $("ok").onclick=cerrarModal;escenaSuceso(s,paraEscena());
  $("modal").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{if(histH().flags[id]||histH().flags[id+"_pasa"]){cerrarModal();return abrirSuceso(s,o)} // otro se adelantó, o se acabó el plazo
  
@@ -2017,7 +2030,7 @@ function abrirSuceso(s,o,trae){const S=histEstado(),H=histH(),id="suc_"+s.id;suc
   if(ef.azar){H.flags[id+"_op"+s.op.indexOf(op[+b.dataset.n])]=1;if(Math.random()*100<ef.azar.p(E.pj))[ef,que]=ef.azar.gana} // el jugador elige qué hace; si sale o no, el motor
   dejarVerde("f:"+id);H.flags[id]=1;if(E.multi)histViv()[id]=1;(H.sucesos=H.sucesos||{})[s.id]={dia:histEstado().dia,que:t};histDecidir("",ef,{id,npc:ef.de||""},out);if(!ef.evento)evento(`${E.pj.nombre}, en ${MAPAS[s.mapa].nombre}: ${s.tema.charAt(0).toLowerCase()+s.tema.slice(1)}. «${t}».`);
   pasar(TIEMPO.charla);out.lineas.forEach(([x])=>registrar(x));guardar();actualizarHUD();actualizarPanel();
-  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(genSal(que))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
+  abrirModal(`<h2>${esc(s.tema)}</h2>${lienzoEscena()}<p>${esc(velaNombres(genSal(que),s.mapa))}</p>${out.lineas.length?`<ul>${out.lineas.map(([x])=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div class="botones"><button id="ok">${ef.combate?"¡A pelear!":"Continuar"}</button></div>`,!ef.combate);
   $("ok").onclick=()=>{cerrarModal();if(ef.combate)iniciarCombate({tipo:"monstruo",esp:ef.combate[0],n:ef.combate[1],x:jugador.x,y:jugador.y,uid:"s"+Date.now().toString(36),spawn:{suceso:id}})};escenaSuceso(s,paraEscena(),ef.combate?{combate:ef.combate}:{bien:alegra(ef)})})}
 // Lo que un suceso trae días después. El texto y los cambios del pueblo son de todos; dinero, objetos y aprecio, de quien decidió.
 function revisarSucesos(){revisarEventos();const H=histH(),V=H.sucVistas=H.sucVistas||{},D=H.sucesos=H.sucesos||{},hoy=histEstado().dia;
@@ -2048,7 +2061,7 @@ function cambiosTrasReposo(){if(!mapa||!jugador)return;revisarEventos();cambiosM
 function refrescarMapa(){if(!mapa||bloqueo||charla||CB||PROBADOR||!jugador)return;
  suelosLugar(E,E.mapa);if(!mapa.listo)mapa=prepararMapa(E.mapa);
  if(mjGuia())(mapa.spawns||[]).forEach((s,si)=>{if(!s.cuando)return;const hay=ents.filter(e=>e.tipo==="monstruo"&&e.si===si),muertos=((E.muertos||{})[E.mapa]||[]).filter(d=>d.si===si).length;
-  if(!s.cuando()){if(hay.length)ents=ents.filter(e=>!hay.includes(e)||e.pelea)}else for(let i=hay.length+muertos;i<s.n;i++)nacer(s,si,9)})}
+  if(!s.cuando()){if(hay.length)ents=ents.filter(e=>!hay.includes(e)||e.pelea)}else for(let i=hay.length+muertos;i<cupo(s);i++)nacer(s,si,9)})}
 // La piedra sed: tres finales. Solo cuando el Engendro ha caído y Hagen te lo ha pedido.
 function veta(o){const H=histH();
  if(H.flags.veta_sellada||H.flags.veta_explotada||H.flags.veta_destruida)return leer([H.flags.veta_sellada?"Piedra y cera del gremio cubren la Veta. Ya no late.":H.flags.veta_destruida?"Cristal roto y gris. La Veta está muerta.":"Marcas de pico por todas partes: los hombres de Corvin trabajan aquí."]);

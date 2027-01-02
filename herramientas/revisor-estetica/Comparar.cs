@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Windows.Forms;
 using Dic = System.Collections.Generic.Dictionary<string, object>;
 
@@ -58,15 +59,36 @@ class PanelComparar : UserControl {
 
     static string Huella(byte[] b) { using (var s = SHA1.Create()) return Convert.ToBase64String(s.ComputeHash(b)); }
 
-    public void Cargar() {
-        try {
+    bool cargando;
+    // comparar cientos de dibujos tarda: se hace aparte para que la ventana siga respondiendo. Con «esperar», de una vez (--comparar).
+    public void Cargar(bool esperar = false) {
+        if (cargando) return;
+        cargando = true; Activar(false); cuenta.Text = "Cargando…";
+        var ventana = SynchronizationContext.Current;
+        Action<Exception> listo = fallo => {
+            cargando = false; if (IsDisposed) return; Activar(true);
+            if (fallo != null) { cuenta.Text = "ERROR: " + fallo.Message; return; }
+            casi.Text = "Ver también los casi iguales (" + todos.Count(p => p.CasiIgual) + ")";
+            LlenarGrupos();
+        };
+        Action preparar = () => {
             var f = Path.Combine(salida, "elecciones.json");
             if (File.Exists(f)) elegido = (Dic)Codex.J.DeserializeObject(File.ReadAllText(f, Encoding.UTF8));
             LeerTamanos(); todos = Buscar();
             if (todos.Count > 0) { Heredar(); Guardar(); }
-            casi.Text = "Ver también los casi iguales (" + todos.Count(p => p.CasiIgual) + ")";
-            LlenarGrupos();
-        } catch (Exception x) { cuenta.Text = "ERROR: " + x.Message; }
+        };
+        Action hacer = () => { Exception fallo = null; try { preparar(); } catch (Exception x) { fallo = x; } if (esperar) listo(fallo); else ventana.Post(_ => listo(fallo), null); };
+        if (esperar) hacer(); else new Thread(() => hacer()) { IsBackground = true }.Start();
+    }
+    void Activar(bool si) { grupos.Enabled = si; casi.Enabled = si; lista.Enabled = si; antes.Enabled = si; despues.Enabled = si; }
+
+    // lo comparado se recuerda por ruta, fecha y tamaño de los dos archivos: solo se vuelve a mirar lo que cambió
+    Dic sabidos = new Dic(); bool hayNuevos;
+    static string Marca(string f) { var i = new FileInfo(f); return f + "|" + i.LastWriteTimeUtc.Ticks + "|" + i.Length; }
+    int CambioRecordado(string antes, string despues) {
+        var k = Marca(antes) + ">" + Marca(despues); object v;
+        if (sabidos.TryGetValue(k, out v)) return Convert.ToInt32(v);
+        int r = Cambio(antes, despues); sabidos[k] = r; hayNuevos = true; return r;
     }
 
     public string Resumen() {
@@ -111,6 +133,8 @@ class PanelComparar : UserControl {
     List<Par> Buscar() {
         var pares = new Dictionary<string, Par>(); if (!Directory.Exists(taller)) return new List<Par>();
         var raiz = taller.TrimEnd('\\', '/');
+        var memoria = Path.Combine(salida, "comparados.json"); hayNuevos = false;
+        if (sabidos.Count == 0 && File.Exists(memoria)) try { sabidos = (Dic)Codex.J.DeserializeObject(File.ReadAllText(memoria, Encoding.UTF8)); } catch (ArgumentException) { }
         var nuevos = new Dictionary<string, Tuple<string, string, DateTime>>();   // dibujo -> tanda, archivo, fecha
         foreach (var carpeta in Directory.GetDirectories(raiz)) {
             // «antes-<versión>» no es una tanda: guarda cómo estaban los dibujos que corrigen las tandas «<versión> - …»
@@ -134,7 +158,7 @@ class PanelComparar : UserControl {
                 var actual = Path.Combine(juego, rel.Replace('/', Path.DirectorySeparatorChar));
                 if (version != "") { var copia = Path.Combine(raiz, "antes-" + version, rel.Substring(5).Replace('/', Path.DirectorySeparatorChar)); if (File.Exists(copia)) actual = copia; }
                 if (!File.Exists(actual)) continue;
-                var cambio = Cambio(actual, png); if (cambio == 0) continue;   // mismos píxeles: no hay nada que elegir
+                var cambio = CambioRecordado(actual, png); if (cambio == 0) continue;   // mismos píxeles: no hay nada que elegir
                 if (p == null) p = new Par { Grupo = tanda, Nombre = nombre };
                 if (cambio == 2) p.CasiIgual = false;
                 p.Archivos.Add(grupo + "/" + rel); p.Rutas.Add(png);
@@ -145,6 +169,7 @@ class PanelComparar : UserControl {
             if (p != null) pares[cosa.Key] = p;
         }
         foreach (var p in pares.Values) p.Huella = Huella(p.Rutas.SelectMany(File.ReadAllBytes).ToArray());
+        if (hayNuevos) { Directory.CreateDirectory(salida); File.WriteAllText(memoria, Codex.J.Serialize(sabidos), new UTF8Encoding(false)); }
         return pares.Values.OrderBy(p => p.Nombre).ToList();
     }
 
