@@ -173,6 +173,54 @@ def orejas(g, c):
         faltan.append(f"gestos de {g}_{c} (siguen los de antes)") if gesto == GESTOS[0] else None
 
 
+def craneo(im):
+    """Centro, coronilla y ancho del cráneo: la piel de la cabeza, sin contar cuernos ni orejas."""
+    a = np.asarray(im).astype(int)
+    piel = (a[..., 3] > 0) & (a[..., 0] > 110) & (a[..., 0] > a[..., 1] + 15) & (a[..., 1] > a[..., 2] - 8)
+    lab, n = ndimage.label(ndimage.binary_opening(piel, np.ones((3, 3))), np.ones((3, 3)))
+    cajas, t = ndimage.find_objects(lab), np.bincount(lab.ravel())
+    cabeza = min((i for i in range(1, n + 1) if t[i] > 150), key=lambda i: cajas[i - 1][0].start)
+    m = lab == cabeza; top = cajas[cabeza - 1][0].start
+    xs = np.nonzero(m[top + 10:top + 14])[1]
+    return (xs.min() + xs.max()) / 2, top, xs.max() - xs.min() + 1
+
+
+def ojos(im):
+    """Fila de los ojos: lo blanco rodeado de piel en la cabeza, contada desde la coronilla."""
+    a = np.asarray(im).astype(int)
+    _, top, _ = craneo(im)
+    blanco = (a[..., 3] > 0) & (a[..., :3].min(2) > 140) & (a[..., :3].max(2) - a[..., :3].min(2) < 60)
+    piel = (a[..., 3] > 0) & (a[..., 0] > 110) & (a[..., 0] > a[..., 1] + 15) & (a[..., 2] < a[..., 1] + 8)
+    m = blanco & np.roll(piel, 3, 0) & np.roll(piel, -4, 0)
+    m[:top + 10] = False; m[top + 45:] = False
+    ys = np.nonzero(m)[0]
+    return np.median(ys) - top if len(ys) else None
+
+
+def capas_razas(g, c):
+    """Los peinados y barbas del humano, llevados a la cabeza de la raza y a su tamaño, dejando fuera cuernos y orejas."""
+    sube = 0
+    for d in DIRS:
+        hb, rb = PJ / f"maniqui_{g}_mediano_{d}_0_hd.png", PJ / f"maniqui_{g}_{c}_{d}_0_hd.png"
+        if not (hb.exists() and rb.exists()): continue
+        h, r = Image.open(hb).convert("RGBA"), Image.open(rb).convert("RGBA")
+        (hx, hy, hw), (rx, ry, rw) = craneo(h), craneo(r)
+        k = min(max(rw / hw, .85), 1.25)
+        if d == "frente" and None not in (eh := ojos(h), er := ojos(r)): sube = int(min(max(round(er - eh * k), -6), 0))
+        ry += sube  # las cabezas chatas tienen los ojos más arriba: el pelo sube con ellos
+        llevar = lambda im: im.transform(im.size, Image.AFFINE, (1 / k, 0, hx - rx / k, 0, 1 / k, hy - ry / k), Image.NEAREST)
+        H, R = np.asarray(llevar(h)).astype(int), np.asarray(r).astype(int)
+        fuera = (R[..., 3] > 0) & ~ndimage.binary_dilation(H[..., 3] > 0) & (R[..., 2] <= R[..., 0] + 25)
+        fuera[int(ry) + 36:] = False
+        if c in ("enano", "halfling"): fuera[:] = False
+        for capa_ in PJ.glob(f"capa_*_{g}_mediano_{d}_hd.png"):
+            o = np.array(llevar(Image.open(capa_).convert("RGBA")))
+            q = fuera.copy()
+            if "_barba_" in capa_.name and d == "lado": q[int(ry) + 26:] = False
+            o[q] = 0
+            poner(Image.fromarray(o), PJ / capa_.name.replace(f"_{g}_mediano_{d}_hd", f"_{g}_{c}_{d}"))
+
+
 def pelo_corto_entero():
     """La figura entera del hombre de pelo corto (pj_m_mediano_ovalado_corto_*): el cuerpo nuevo con su pelo."""
     for d in DIRS:
@@ -201,6 +249,7 @@ def main(origen):
             s = hoja("pj_muestra_m" if (g, id_) == ("m", "corto") else f"pjp_{g}_{tipo}_{id_}")
             if s and calva.exists(): capa(g, f"{tipo}_{id_}", s, calva, base)
         for c in ("elfo", "semielfo"): orejas(g, c)
+        for c in "enano halfling gnomo orco tiflin elfo semielfo".split(): capas_razas(g, c)
     pelo_corto_entero()
     print("apuntados en lista.js:", apuntar())
     print("faltan:", len(faltan), faltan[:40])
