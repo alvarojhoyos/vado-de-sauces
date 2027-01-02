@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+from scipy.signal import fftconvolve
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dibujo_fino import guardar, apuntar
 
@@ -146,6 +147,35 @@ def cuerpo(g, c):
         for hd, b in zip(cuadros(s, destinos), destinos): poner(hd, b)
 
 
+def casar(plantilla, masc, marco):
+    """Dónde cae «plantilla» (con su máscara) en «marco»: la diferencia de color más pequeña, sin salirse."""
+    I = np.asarray(marco).astype(float); I = I[..., :3] * (I[..., 3:] > 127) - 255 * (I[..., 3:] <= 127)
+    M = masc[::-1, ::-1].astype(float); e = 0
+    for k in range(3):
+        T = plantilla[..., k] * masc
+        e = e + fftconvolve(I[..., k] ** 2, M, "valid") - 2 * fftconvolve(I[..., k], T[::-1, ::-1], "valid") + (T ** 2).sum()
+    y, x = np.unravel_index(np.argmin(e), e.shape)
+    return x, y
+
+
+def gestos_oreja(g, c, humano, parche):
+    """Los gestos de elfo y semielfo: los del humano con las orejas de lado, puestas donde quede la cabeza en cada cuadro."""
+    x0, y0, x1, _ = humano.getbbox()
+    caja = (x0, y0, x1, y0 + 40)
+    t = np.asarray(humano.crop(caja)).astype(float)
+    for gesto in GESTOS:
+        for k in range(8):
+            origen = GE / f"gesto_{g}_mediano_{gesto}_{k}_hd.png"
+            if not origen.exists(): continue
+            q = Image.open(origen).convert("RGBA")
+            x, y = casar(t[..., :3], t[..., 3] > 127, q)
+            capa_ = Image.new("RGBA", q.size); capa_.paste(parche, (int(x) - x0, int(y) - y0))
+            a, o = np.array(q), np.array(capa_)
+            o[(a[..., 3] > 0) & (a[..., 2] > a[..., 0].astype(int) + 25)] = 0  # la manga delante tapa la oreja
+            q.alpha_composite(Image.fromarray(o))
+            poner(q, GE / f"gesto_{g}_{c}_{gesto}_{k}.png")
+
+
 def orejas(g, c):
     """Elfo y semielfo: el cuerpo humano nuevo con sus orejas, en cada cuadro, donde quede la coronilla."""
     ficha = hoja(f"pjf_{g}_{c}")
@@ -155,13 +185,24 @@ def orejas(g, c):
     elfo = vistas(ficha, [PJ / f"maniqui_{g}_mediano_{d}_0.png" for d in DIRS])
     alto = lambda im: im.getbbox()[1]
     centro = lambda im: (lambda b: (b[0] + b[2]) // 2)(im.crop((0, alto(im), im.width, alto(im) + 12)).getbbox())
+    parches, h_lado = {}, None
     for d, e, b in zip(DIRS, elfo, base):
-        h = Image.open(b).convert("RGBA"); E, H = np.asarray(e).astype(int), np.asarray(h).astype(int)
+        h = Image.open(b).convert("RGBA")
+        # primero se casan las dos cabezas por la coronilla, que está por encima de las orejas
+        x0, y0, x1, _ = h.getbbox(); t = np.asarray(h.crop((x0, y0, x1, y0 + 16))).astype(float)
+        x, y = casar(t[..., :3], t[..., 3] > 127, e.crop((0, 0, e.width, h.height // 2)))
+        e = e.transform(e.size, Image.AFFINE, (1, 0, int(x) - x0, 0, 1, int(y) - y0))
+        E, H = np.asarray(e).astype(int), np.asarray(h).astype(int)
         cambia = (np.abs(E - H).sum(2) > 60) & (E[..., 3] > 0)
-        cambia[alto(h) + 40:] = False
-        cambia = ndimage.binary_opening(cambia, np.ones((2, 2)))
-        parche = np.zeros_like(E); parche[cambia] = E[cambia]; parche = Image.fromarray(parche.astype(np.uint8))
+        cambia[:y0 + 12] = False; cambia[y0 + 44:] = False
+        lab, n = ndimage.label(ndimage.binary_closing(cambia, np.ones((3, 3))), np.ones((3, 3)))
+        t = ndimage.sum(cambia, lab, range(1, n + 1))
+        orejas_ = np.isin(lab, [i for i in range(1, n + 1) if t[i - 1] >= (t.max() if d == "lado" else max(t.max() / 3, 8))])
+        orejas_ = ndimage.binary_dilation(ndimage.binary_fill_holes(orejas_), np.ones((3, 3))) & (E[..., 3] > 0)
+        parche = Image.fromarray(np.where(orejas_[..., None], E, 0).astype(np.uint8))
         cx, cy = centro(h), alto(h)
+        parches[d] = parche
+        if d == "lado": h_lado = h
         for f in ["0", "1"] + [t + str(k) for t in "ac" for k in range(8)]:
             origen = PJ / f"maniqui_{g}_mediano_{d}_{f}_hd.png"
             if not origen.exists(): continue
@@ -169,8 +210,55 @@ def orejas(g, c):
             q.alpha_composite(Image.new("RGBA", q.size)); capa_ = Image.new("RGBA", q.size)
             capa_.paste(parche, (centro(q) - cx, alto(q) - cy)); q.alpha_composite(capa_)
             poner(q, PJ / f"maniqui_{g}_{c}_{d}_{f}.png")
-    for gesto in GESTOS:  # los gestos de las razas con cuerpo humano usan los mismos dibujos
-        faltan.append(f"gestos de {g}_{c} (siguen los de antes)") if gesto == GESTOS[0] else None
+    gestos_oreja(g, c, h_lado, parches["lado"])
+
+
+def craneo(im):
+    """Centro, coronilla y ancho del cráneo: la piel de la cabeza, sin contar cuernos ni orejas."""
+    a = np.asarray(im).astype(int)
+    piel = (a[..., 3] > 0) & (a[..., 0] > 110) & (a[..., 0] > a[..., 1] + 15) & (a[..., 1] > a[..., 2] - 8)
+    lab, n = ndimage.label(ndimage.binary_opening(piel, np.ones((3, 3))), np.ones((3, 3)))
+    cajas, t = ndimage.find_objects(lab), np.bincount(lab.ravel())
+    cabeza = min((i for i in range(1, n + 1) if t[i] > 150), key=lambda i: cajas[i - 1][0].start)
+    m = lab == cabeza; top = cajas[cabeza - 1][0].start
+    xs = np.nonzero(m[top + 10:top + 14])[1]
+    return (xs.min() + xs.max()) / 2, top, xs.max() - xs.min() + 1
+
+
+def ojos(im):
+    """Fila de los ojos: lo blanco rodeado de piel en la cabeza, contada desde la coronilla."""
+    a = np.asarray(im).astype(int)
+    _, top, _ = craneo(im)
+    blanco = (a[..., 3] > 0) & (a[..., :3].min(2) > 140) & (a[..., :3].max(2) - a[..., :3].min(2) < 60)
+    piel = (a[..., 3] > 0) & (a[..., 0] > 110) & (a[..., 0] > a[..., 1] + 15) & (a[..., 2] < a[..., 1] + 8)
+    m = blanco & np.roll(piel, 3, 0) & np.roll(piel, -4, 0)
+    m[:top + 10] = False; m[top + 45:] = False
+    ys = np.nonzero(m)[0]
+    return np.median(ys) - top if len(ys) else None
+
+
+def capas_razas(g, c):
+    """Los peinados y barbas del humano, llevados a la cabeza de la raza y a su tamaño, dejando fuera cuernos y orejas."""
+    sube = 0
+    for d in DIRS:
+        hb, rb = PJ / f"maniqui_{g}_mediano_{d}_0_hd.png", PJ / f"maniqui_{g}_{c}_{d}_0_hd.png"
+        if not (hb.exists() and rb.exists()): continue
+        h, r = Image.open(hb).convert("RGBA"), Image.open(rb).convert("RGBA")
+        (hx, hy, hw), (rx, ry, rw) = craneo(h), craneo(r)
+        k = min(max(rw / hw, .85), 1.25)
+        if d == "frente" and None not in (eh := ojos(h), er := ojos(r)): sube = int(min(max(round(er - eh * k), -6), 0))
+        ry += sube  # las cabezas chatas tienen los ojos más arriba: el pelo sube con ellos
+        llevar = lambda im: im.transform(im.size, Image.AFFINE, (1 / k, 0, hx - rx / k, 0, 1 / k, hy - ry / k), Image.NEAREST)
+        H, R = np.asarray(llevar(h)).astype(int), np.asarray(r).astype(int)
+        fuera = (R[..., 3] > 0) & ~ndimage.binary_dilation(H[..., 3] > 0) & (R[..., 2] <= R[..., 0] + 25)
+        fuera[int(ry) + 36:] = False
+        if c in ("enano", "halfling"): fuera[:] = False
+        for capa_ in PJ.glob(f"capa_*_{g}_mediano_{d}_hd.png"):
+            o = np.array(llevar(Image.open(capa_).convert("RGBA")))
+            q = fuera.copy()
+            if "_barba_" in capa_.name and d == "lado": q[int(ry) + 26:] = False
+            o[q] = 0
+            poner(Image.fromarray(o), PJ / capa_.name.replace(f"_{g}_mediano_{d}_hd", f"_{g}_{c}_{d}"))
 
 
 def pelo_corto_entero():
@@ -201,6 +289,7 @@ def main(origen):
             s = hoja("pj_muestra_m" if (g, id_) == ("m", "corto") else f"pjp_{g}_{tipo}_{id_}")
             if s and calva.exists(): capa(g, f"{tipo}_{id_}", s, calva, base)
         for c in ("elfo", "semielfo"): orejas(g, c)
+        for c in "enano halfling gnomo orco tiflin elfo semielfo".split(): capas_razas(g, c)
     pelo_corto_entero()
     print("apuntados en lista.js:", apuntar())
     print("faltan:", len(faltan), faltan[:40])
