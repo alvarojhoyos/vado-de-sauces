@@ -28,7 +28,7 @@ await nuevo(p);r=await p.evaluate(()=>[_dbg.E.aldea,_dbg.E.mapa,histProximos({he
 ok(r[0]==="vado_de_sauces"&&r[1]==="pueblo"&&!r[2].includes("pr_h")&&r[3]==="brokk"&&/de Yunquehondo$/.test(r[4]),"en Vado todo es de Vado "+JSON.stringify(r));
 // 2) partida en la aldea de prueba
 p=await abrir('?aldea=prueba');await nuevo(p);r=await p.evaluate(()=>document.getElementById('modal').innerText);ok(/Leo Prueba[\s\S]*Hola, Prueba, Guerrero/.test(r),"su propio vecino da la bienvenida");
-r=await p.evaluate(()=>{document.getElementById('vamos').click();const D=_dbg,E=D.E;const o={aldea:E.aldea,mapa:E.mapa,guia:E.guia,forja:MESAS.forja.npc,sello:pieza("espada",3,"Poco común").nombre,trama:tramaDia(1).visible};
+r=await p.evaluate(()=>{for(let v;v=document.getElementById('vamos');)v.click();const D=_dbg,E=D.E;const o={aldea:E.aldea,mapa:E.mapa,guia:E.guia,forja:MESAS.forja.npc,sello:pieza("espada",3,"Poco común").nombre,trama:tramaDia(1).visible};
  const M={activas:{},hechas:[]};window.pjTablon=()=>({nivel:1,vencidos:[]});avanzarTablon(M,1);o.tab=M.tablon.map(t=>t.id).join();for(let d=2;d<40;d++)avanzarTablon(M,d);o.tab2=[...new Set(M.tablon.map(t=>t.id))].join();
  o.hist=histProximos({hechas:{},pend:[],flags:{},ultNpc:{}},{...D.histEstado(),dia:9,min:99999},0).map(h=>h.id).join();o.tienda=TIENDAS.pr_t.vende(E.pj).map(i=>i.nombre);
  D.abrirPanel("mapa");document.getElementById("mapaYo").click();o.region=document.querySelector("#expTit").textContent;D.entrarMapa("pr_gremio",3,5,"arriba");return o});

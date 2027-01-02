@@ -6,7 +6,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(raiz,decodeURIComponent(q.
 const probar=async(nombre,nube)=>{const x=await b.newContext({viewport:{width:1280,height:900}});if(nube)await x.addInitScript(nube);const p=await x.newPage();p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));await p.addInitScript(()=>sessionStorage.setItem('vado_sin_titulo','1'));await p.goto(url);await p.waitForFunction(()=>window._dbg&&window.empezarPartida,null,{timeout:60000});
  await p.evaluate(()=>empezarPartida(crearPersonaje({nombre:"Prueba",raza:Object.keys(RAZAS)[0],clase:"guerrero",talento:"",aspecto:{genero:"femenino"},personalidad:"",rasgos:[]})));
  for(let i=0;i<20&&await p.evaluate(()=>{const c=document.querySelector('.cine-ok')||document.querySelector('.cine-saltar');if(c)c.click();return!!c});i++)await p.waitForTimeout(150);
- await p.waitForTimeout(800);await p.evaluate(()=>{const v=document.getElementById('vamos');v&&v.click()});
+ await p.waitForTimeout(800);await p.evaluate(()=>{for(let v;v=document.getElementById('vamos');)v.click()});
  // 1) en cada zona de cada ruta hay sitio: el comerciante aparece, se llega andando a su lado y no corta el paso entre salidas
  let r=await p.evaluate(()=>{const D=_dbg,mal=[],D1=[[1,0],[-1,0],[0,1],[0,-1]];for(const[id,a]of Object.entries(AMBULANTES))for(const z of new Set(a.ruta)){let dia=0;while(zonaAmbulante(id,dia)!==z)dia++;
   D.E.min=dia*1440+600;while(fecha(D.E.min).diaAbs<dia||zonaAmbulante(id,fecha(D.E.min).diaAbs)!==z)D.E.min+=1440;
