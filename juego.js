@@ -451,17 +451,6 @@ function revelar(){if(mapa.interior)return;E.visto=E.visto||{};const id=E.mapa,R
  const v=(E.visto[id]||"0".repeat(mapa.w*mapa.h)).split("");
  for(let y=jugador.y-R;y<=jugador.y+R;y++)for(let x=jugador.x-R;x<=jugador.x+R;x++)if(x>=0&&y>=0&&x<mapa.w&&y<mapa.h&&(x-jugador.x)**2+(y-jugador.y)**2<=R*R+2)v[y*mapa.w+x]="1";
  E.visto[id]=v.join("")}
-function mapaLocal(id){const m=prepararMapa(id);if(m.espera)pedirPintura(id).then(()=>{if(mapaAbierto===id&&!$("libro").hidden)actualizarPanel()});const v=(E.visto||{})[id]||"";
- const c=document.createElement("canvas");c.width=m.w*T;c.height=m.h*T;const x=c.getContext("2d");
- x.imageSmoothingEnabled=true;x.drawImage(m.fondos[0],0,0,m.w*T,m.h*T);m.dibujables.slice().sort((a,b)=>a.o.y-b.o.y).forEach(({o,a})=>dib(x,a.img,o.x*T+a.ox,o.y*T+a.oy));
- x.fillStyle="#0e1310";for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(v[j*m.w+i]!=="1")x.fillRect(i*T,j*T,T,T);
- x.font="bold 22px 'Alegreya Sans',sans-serif";x.textAlign="center";
- m.puertas.forEach(p=>{if(v[(p.y+1)*m.w+p.x]!=="1")return;const nom=nombreCasa(p.destino)||p.nombre,tw=x.measureText(nom).width+12;x.fillStyle="rgba(14,19,16,.8)";x.fillRect(p.x*T+16-tw/2,p.y*T+34,tw,28);x.fillStyle="#f6e39a";x.fillText(nom,p.x*T+16,p.y*T+55)});
- const mfu=MAPAS[E.mapa].interior?(MAPAS[E.mapa].fuera||ALDEA.centro):E.mapa,pfu=MAPAS[E.mapa].interior&&MAPAS[mfu]&&MAPAS[mfu].puertas.find(p=>p.destino===E.mapa);const aqui=mfu===id;
- if(aqui){const[px,py]=MAPAS[E.mapa].interior?(pfu?[pfu.x,pfu.y+1]:[0,0]):[jugador.x,jugador.y];
-  x.fillStyle="#8e2f2a";x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.arc(px*T+16,py*T+16,13,0,7);x.fill();x.stroke()}
- $("mapaCaja").innerHTML=`<div class="pergamino"><h2>${esc(m.nombre)}</h2>${navPartes(id,E.visto)}<canvas id="mloc" class="mloc"></canvas><p>Lo que aún no has recorrido sigue en sombra.${aqui?" El punto naranja eres tú.":""}</p><button id="ok" class="sec">◂ Volver al valle <kbd>Esc</kbd></button></div>`;
- const d=$("mloc");d.width=c.width;d.height=c.height;d.getContext("2d").drawImage(c,0,0);$("ok").onclick=()=>{mapaAbierto=null;actualizarPanel()};document.querySelectorAll("[data-parte]").forEach(b=>b.onclick=()=>{mapaAbierto=b.dataset.parte;actualizarPanel()})}
 // Pantalla de carga breve al cambiar de zona, para que no parezca congelado.
 function cargando(nombre,fn){bloqueo={};const d=document.createElement("div");d.className="carga";d.innerHTML=`<p>${esc(nombre)}</p><div class="barra"><i></i></div>`;document.body.append(d);{const q=document.createElement("canvas");q.width=q.height=32;q.className="ico";q.getContext("2d").drawImage(ICONO("reloj_arena"),0,0);d.prepend(q)}
  setTimeout(()=>{fn();bloqueo=null;teclas={};d.classList.add("fuera");setTimeout(()=>d.remove(),400)},350)}
@@ -1228,11 +1217,11 @@ function actualizarHUD(){if(!E)return;if(E.pj.guiso&&E.min>=E.pj.guiso.hasta)del
  barra("bv",E.pj.vida,r.vida);barra("bm",E.pj.mana,r.mana);barra("be",E.pj.energia,r.energia);}
 // ---------- paneles a pantalla completa (se abren con teclas o con la barra de abajo) ----------
 const PANELES=[["personaje","Personaje","KeyC","C"],["habilidades","Habilidades","KeyH","H"],["inventario","Inventario","KeyI","I"],["misiones","Misiones","KeyJ","J"],["bestiario","Bestiario","KeyB","B"],["mapa","Mapa","KeyM","M"],["registro","Registro","KeyR","R"],["relaciones","Relaciones","KeyN","N"]];
-let pestana=null,pagBest=0,mapaAbierto=null,mapaPop=null,selInv=null; // mapaPop: aldea, pueblo o ciudad abierta sobre el mapa grande
+let pestana=null,pagBest=0,mapaAbierto=null,selInv=null; // mapaAbierto: mapa de la comarca que se está mirando
 function abrirPanel(p){if(CB)return;if(antesDelRito())return aviso(RITO_PRIMERO);if(bloqueo&&!bloqueo.panel)return;if(pestana===p){if(!PROBADOR)cerrarPanel();return}
  const nuevo=!pestana;pestana=p;bloqueo={panel:1};teclas={};ruta=[];$("libro").hidden=false;$("libro").dataset.tema=p;if(nuevo){$("libro").classList.remove("abre");void $("libro").offsetWidth;$("libro").classList.add("abre")}
- if(p!=="mapa")mapaAbierto=mapaPop=null;actualizarPanel()}
-function cerrarPanel(){pestana=null;mapaAbierto=mapaPop=null;bloqueo=null;$("libro").hidden=true;selInv=null}
+ if(p!=="mapa")mapaAbierto=null;actualizarPanel()}
+function cerrarPanel(){pestana=null;mapaAbierto=null;bloqueo=null;$("libro").hidden=true;selInv=null}
 $("dock").innerHTML=PANELES.map(([k,t,,l])=>`<button data-p="${k}"><canvas width="32" height="32" data-dk="${k}"></canvas><span>${t}</span><kbd>${l}</kbd></button>`).join("")+`<button id="dockMenu"><canvas width="32" height="32" data-dk="menu" aria-hidden="true"></canvas><span>Menú</span><kbd>Esc</kbd></button>`;
 $("dockMenu").onclick=()=>{if(bloqueo&&bloqueo.panel)cerrarPanel();if(!bloqueo)abrirOpciones()};
 $("dock").querySelectorAll("canvas").forEach(c=>c.getContext("2d").drawImage(ICONO({personaje:"tela",habilidades:"baculo",inventario:"racion",misiones:"pergamino",bestiario:"libro",registro:"gema",mapa:"mapa",relaciones:"amuleto",menu:"llave"}[c.dataset.dk]),0,0));
@@ -1241,7 +1230,7 @@ document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>
 $("libroX").onclick=cerrarPanel;
 addEventListener("keydown",e=>{if(!E||CB||e.target.closest("input,textarea"))return;const p=PANELES.find(x=>x[2]===e.code);
  if(p&&(!bloqueo||bloqueo.panel)){abrirPanel(p[0]);e.preventDefault();return}
- if(bloqueo&&bloqueo.panel){if(e.code==="Escape"){e.stopImmediatePropagation();if(mapaAbierto||mapaPop){if(mapaAbierto)mapaAbierto=null;else mapaPop=null;actualizarPanel()}else cerrarPanel()} // sin parar aquí, la misma pulsación abría el Menú
+ if(bloqueo&&bloqueo.panel){if(e.code==="Escape"){e.stopImmediatePropagation();if(mapaAbierto){mapaAbierto=null;actualizarPanel()}else cerrarPanel()} // sin parar aquí, la misma pulsación abría el Menú
   if(pestana==="bestiario"&&(e.code==="ArrowRight"||e.code==="ArrowLeft")){pagBest+=e.code==="ArrowRight"?1:-1;actualizarPanel()}}},true);
 const tip=t=>` data-tip="${esc(t)}"`;
 const relAbiertos=new Set();
@@ -1338,24 +1327,14 @@ function actualizarPanel(){if(!E||!pestana)return;document.querySelectorAll("#li
   if(img.esperaFino&&!img.hd)img.esperaFino().then(pon);
   $("bAnt").onclick=()=>{pagBest--;actualizarPanel()};$("bSig").onclick=()=>{pagBest++;actualizarPanel()}}
  if(pestana==="mapa")pintarPanelMapa(el)}
-// Pestaña Mapa: el mapa grande de Eredia (el de la presentación) y, encima, en una ventana, el lugar elegido y sus mapas.
-function pintarPanelMapa(el){const zs=E.zonas||[ALDEA.centro],A=mapaPop&&ALDEAS[mapaPop];
- el.innerHTML=`<div class="pergamino mapa-grande">${continenteHTML(zs,ALDEA.id,E,!!A)}<p>Haz clic en un lugar donde ya estuviste para verlo de cerca.</p><div class="botones"><button id="mapaAqui">Ver ${esc(ALDEA.nombre)}</button></div>${mazmorraHTML(E)}</div>${A?`<div class="mapa-pop"><div id="mapaCaja">${lugarHTML(A,zs)}</div></div>`:""}`;
+// Pestaña Mapa: el mapa grande de Eredia (el de la presentación) y, al elegir un lugar, el mapa de su comarca (explora-mapa.js).
+function pintarPanelMapa(el){const zs=E.zonas||[ALDEA.centro];
+ if(mapaAbierto)return exploraMapa(el,mapaAbierto,()=>{mapaAbierto=null;actualizarPanel()},{E,jugador,prepararMapa,dib,nombreCasa,encargosVivos,encListo,primerNombre,esc});
+ el.innerHTML=`<div class="pergamino mapa-grande"><div class="botones"><button id="mapaYo">Ver mi comarca</button></div>${continenteHTML(zs,ALDEA.id,E,false)}<p>Haz clic en un lugar donde ya estuviste para ver sus mapas.</p>${mazmorraHTML(E)}</div>`;
  const ir=(sel,fn)=>el.querySelectorAll(sel).forEach(n=>n.onclick=()=>{fn(n.dataset);actualizarPanel()});
- ir(".mapa-grande g.zona[data-aldea]",d=>mapaPop=d.aldea);ir("#mapaAqui",()=>mapaPop=ALDEA.id);
- if(!A)return;
- el.querySelector(".mapa-pop").onclick=e=>{if(e.target===e.currentTarget){mapaAbierto=mapaPop=null;actualizarPanel()}};
- if(mapaAbierto)return mapaLocal(mapaAbierto);
- ir("g[data-z]",d=>mapaAbierto=mapaDeZona(d.z,E.mapa,E.visto));ir("[data-vecina]",d=>mapaPop=d.vecina);ir("#mapaVolver",()=>mapaPop=null)}
-// Las zonas recorridas de una aldea, pueblo o ciudad, con los lugares vecinos a los que llevan sus caminos.
-function lugarHTML(A,zs){const aqui=A.id!==ALDEA.id?"":MAPAS[E.mapa].interior?ALDEA.centro:(MAPAS[E.mapa].zona||ALDEA.centro);
- const nivelDe=id=>{const n=[...new Set(spawnsZona(id).filter(sp=>E.bestiario[sp.especie]&&E.bestiario[sp.especie].derrotados).map(sp=>ESPECIES[sp.especie].nivel))];return n.length?`nivel ${Math.min(...n)}${n.length>1?"–"+Math.max(...n):""}`:""};
- const vecinas=RUTAS_CAMINO.VECINAS.filter(p=>p.includes(A.id)).map(p=>ALDEAS[p[0]===A.id?p[1]:p[0]]).filter(B=>B.zonas.some(z=>zs.includes(z.id)));
- return`<div class="pergamino"><h2>${esc(A.region)}</h2><svg viewBox="0 0 100 80" class="valle">${A.caminos.filter(([a,b])=>zs.includes(a)&&zs.includes(b)).map(([a,b,h])=>{const P=A.zonas.find(z=>z.id===a),Q=A.zonas.find(z=>z.id===b);return`<line x1="${P.x}" y1="${P.y}" x2="${Q.x}" y2="${Q.y}"/>${h?`<text x="${(P.x+Q.x)/2+1}" y="${(P.y+Q.y)/2-1}" class="h">${h} h</text>`:""}`}).join("")}
-   ${A.zonas.filter(z=>zs.includes(z.id)).map(z=>`<g class="zona${z.id===aqui?" aqui":""}" data-z="${z.id}"><circle cx="${z.x}" cy="${z.y}" r="3.2"/><text x="${z.x}" y="${z.y+7}">${esc(z.nombre)}</text><text x="${z.x}" y="${z.y+11}" class="h">${nivelDe(z.id)}</text></g>`).join("")}
-   <text x="92" y="10" class="rosa">N</text><path d="M92 12 L90 18 L92 16.5 L94 18 Z" class="rosa"/></svg>
-   <p>Solo aparecen las zonas donde ya estuviste. Haz clic en una para ver su mapa.</p>
-   <div class="botones">${vecinas.map(B=>`<button data-vecina="${B.id}">Ir a ${esc(B.nombre)}</button>`).join("")}<button id="mapaVolver" class="sec">Vista grande</button></div></div>`}
+ // de otro lugar se abre por el centro, o por el primer mapa suyo que se haya recorrido
+ const entrada=a=>a===ALDEA.id?E.mapa:[ALDEAS[a].centro,...Object.keys(MAPAS).filter(k=>aldeaDeMapa(k)===a&&!MAPAS[k].interior)].find(k=>(E.visto||{})[k])||ALDEAS[a].centro;
+ ir("#mapaYo",()=>mapaAbierto=E.mapa);ir(".mapa-grande g.zona[data-aldea]",d=>mapaAbierto=entrada(d.aldea))}
 
 // ---------- guardar ----------
 function guardar(){if(!E||PROBADOR||PRUEBA)return;E.t=Date.now();E.id=E.id||Date.now().toString(36);try{localStorage.setItem(CLAVE,JSON.stringify(E))}catch(e){}nubeGuardar()}
