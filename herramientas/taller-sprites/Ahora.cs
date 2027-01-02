@@ -33,12 +33,12 @@ partial class Ventana {
         return t;
     }
     void AhoraMirar() {
-        var x = ta.Por.Values.FirstOrDefault(z => z.Est == "dibujando");
+        var ahora = ta.Por.Values.Where(z => z.Est == "dibujando").ToList(); var x = ahora.Count > 0 ? ahora[0] : null;
         if (x != aActual) { aActual = x; aDesde = DateTime.Now; }
-        var cola = ta.Por.Values.Where(z => z != x && z.Nodo.Checked && Pendiente(z)).ToList();
+        var cola = ta.Por.Values.Where(z => z.Est != "dibujando" && z.Nodo.Checked && Pendiente(z)).ToList();
         if (x != null) {
             var g = x.G.Ts.Where(z => z.Nodo.Checked || z.Est != "").ToList(); int hechos = g.Count(z => z.Est == "hecho" || z.Est == "revisar"); var lleva = DateTime.Now - aDesde;
-            aTit.Text = "Dibujando: " + x.T; aTit.ForeColor = Color.DarkGreen; aSub.Text = "Grupo: " + x.G.N + " · " + hechos + " de " + g.Count + " hechos · lleva " + (int)lleva.TotalMinutes + ":" + lleva.Seconds.ToString("00") + (parar ? " · pausará al acabar" : "");
+            aTit.Text = "Dibujando" + (ahora.Count > 1 ? " " + ahora.Count + " a la vez" : "") + ": " + string.Join("  ·  ", ahora.Select(z => z.T)); aTit.ForeColor = Color.DarkGreen; aSub.Text = "Grupo: " + x.G.N + " · " + hechos + " de " + g.Count + " hechos · lleva " + (int)lleva.TotalMinutes + ":" + lleva.Seconds.ToString("00") + (parar ? " · pausará al acabar" : "");
             aBarra.Maximum = Math.Max(1, g.Count); aBarra.Value = Math.Min(hechos, aBarra.Maximum);
         } else {
             aTit.ForeColor = Color.DimGray; aTit.Text = hilo != null ? "En espera" : cola.Count > 0 ? "Parado" : "Nada por dibujar"; aSub.Text = lEst.Text != "" ? lEst.Text : cola.Count > 0 ? "Pulsa Empezar en «Mis dibujos»." : ""; aBarra.Value = 0;
