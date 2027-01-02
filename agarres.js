@@ -7,12 +7,15 @@ const AGARRE_HOJA=new Image();AGARRE_HOJA.src="data:image/png;base64,iVBORw0KGgo
 const AGARRE_MANO={frente:[47,52],lado:[28.5,55],espalda:[17,55.5]};
 // Centro del puño levantado (armas de asta y arco) respecto al colgando, y lo que se borra de la figura para levantar el brazo (en 128x160).
 const AGARRE_ALTO={frente:[-3,-10],lado:[15,-13],espalda:[0,-13]};
-const AGARRE_BORRA={frente:[[77,74,100,108],[84,96,114,119]],espalda:[[22,74,50,108],[22,96,43,119]]};
+const AGARRE_BORRA={frente:[[77,74,116,98],[77,98,100,108],[84,96,114,119]],espalda:[[12,74,50,98],[22,98,50,108],[22,96,43,119]]};
 const _partesAgarre={};
 function agarrePartes(a,d,cols){const j=AGARRE_ARMAS.indexOf(a),i=["frente","lado","espalda"].indexOf(d);if(j<0||!AGARRE_HOJA.complete||!AGARRE_HOJA.width)return null;
  const k=a+d+cols.join("");if(_partesAgarre[k])return _partesAgarre[k];
  const corta=n=>{const c=document.createElement("canvas");c.width=128;c.height=160;c.getContext("2d").drawImage(AGARRE_HOJA,(i*2+n)*128,j*160,128,160,0,0,128,160);return c};
- const arma=corta(1),d2=arma.getContext("2d").getImageData(0,0,128,160).data;let abajo=0;for(let p=3;p<d2.length;p+=4)if(d2[p])abajo=p>>9;
+ const arma=corta(1),g=arma.getContext("2d"),im=g.getImageData(0,0,128,160),d2=im.data;let abajo=0;
+ // El asta se queda en el suelo y el puño sube o baja con la figura: se rellena el hueco que dejaba la mano para que no se parta.
+ if(a==="lanza"||a==="baculo"){for(let x=0;x<128;x++){let ult=-1;for(let y=0;y<160;y++){const p=(y*128+x)*4;if(!d2[p+3])continue;
+   if(ult>=0&&y-ult>1&&y-ult<30)for(let h=ult+1;h<y;h++)d2.copyWithin((h*128+x)*4,p,p+4);ult=y}}g.putImageData(im,0,0)}for(let p=3;p<d2.length;p+=4)if(d2[p])abajo=p>>9;
  return _partesAgarre[k]={brazo:pintaColores(corta(0),cols),arma,abajo:abajo/2}}
 // Dibuja una capa de 128x160 sobre un lienzo que se mide en 64x80 (la figura normal o la del doble).
 function ponAgarre(x,capa,dx,dy){const s=x.imageSmoothingEnabled;x.imageSmoothingEnabled=x.getTransform().a<2;x.drawImage(capa,dx,dy,64,80);x.imageSmoothingEnabled=s}

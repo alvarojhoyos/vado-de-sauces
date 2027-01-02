@@ -115,7 +115,7 @@ const MANO_BAJA={enano:7,mediano:8,gnomo:10}; // las razas bajas tienen las mano
 const CUELLO_PJ={enano:40,mediano:43,gnomo:48,orco:26}; // fila del cuello en la figura quieta (en las demás razas, 27)
 const _manos={};function manosPJ(n){if(_manos[n])return _manos[n];const im=ARTE[n],c=document.createElement("canvas");c.width=64;c.height=80;const g=c.getContext("2d");g.drawImage(im,0,0);
  const d=g.getImageData(0,0,64,80).data,piel=new Uint8Array(5120),visto=new Uint8Array(5120),res=[],cola=/(tiflin|draconido).*_lado_/.test(n); // de lado, lo de piel muy atrás es la cola: fuera, o la mano se confunde con ella
- for(let i=0;i<5120;i++){const o=i*4;if(!d[o+3])continue;const v=(d[o]<<16)|(d[o+1]<<8)|d[o+2];if(!COD_FIJO.has(v)&&(COD_GRUPO[v]??grupoMatiz(d[o],d[o+1],d[o+2]))===0&&!(cola&&i%64<24))piel[i]=1}
+ for(let i=0;i<5120;i++){const o=i*4;if(!d[o+3])continue;const v=(d[o]<<16)|(d[o+1]<<8)|d[o+2];if(!COD_FIJO.has(v)&&Math.max(d[o],d[o+1],d[o+2])>140&&(COD_GRUPO[v]??grupoMatiz(d[o],d[o+1],d[o+2]))===0&&!(cola&&i%64<24))piel[i]=1}
  for(let i=0;i<5120;i++){if(!piel[i]||visto[i])continue;const q=[i];visto[i]=1;for(let k=0;k<q.length;k++){const x=q[k]%64,y=q[k]/64|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,Y=y+b,j=Y*64+X;if(X>=0&&Y>=0&&X<64&&Y<80&&piel[j]&&!visto[j]){visto[j]=1;q.push(j)}}}
   const arriba=q[0]/64|0;if(q.length<6||arriba<32||arriba>=(n.includes("halfling")?61:65))continue; // cabeza y cuello, o pies descalzos
   const abajo=Math.max(...q.map(j=>j/64|0)),px=q.filter(j=>(j/64|0)>abajo-7); // el puño es lo de abajo; lo de arriba, antebrazo
@@ -147,7 +147,7 @@ function armaInclinada(o,a,png,ang){const k=a+(png?o.armaArte||"com":"")+ang;if(
 function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clavePrendas(o)+(AGARRE_HOJA.complete?"":"?");if(_equipo[key])return _equipo[key];
  const tb=new Lienzo(64,80),tf=new Lienzo(64,80),a=nadaEq(o.arma)?"":o.arma,e=nadaEq(o.escudo)?"no":o.escudo,b=MANO_BAJA[o.raza]||0;
  // qué mano lleva qué: el arma va siempre en la misma (de frente, a la derecha de la pantalla; de espaldas, a la izquierda; de lado, la del brazo cercano)
- const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=M.filter(m=>m.y>(CUELLO_PJ[o.raza]||27)+3&&(o.raza!=="mediano"||m.x>18)).sort((p,q)=>q.n-p.n)[0]; // de lado, la cara (más baja en el gnomo) no es una mano
+ const M=manosPJ(im._m||k),izda=M.filter(m=>m.x<31).sort((p,q)=>p.x-q.x)[0],dcha=M.filter(m=>m.x>32).sort((p,q)=>q.x-p.x)[0],cerca=M.filter(m=>m.n>=10&&m.y>(CUELLO_PJ[o.raza]||27)+3&&(o.raza!=="mediano"||m.x>18)).sort((p,q)=>q.n-p.n)[0]; // de lado, la cara (más baja en el gnomo) no es una mano
  const refl=m=>m&&{x:63-m.x,y:m.y}; // mano tapada en ese cuadro: a la misma altura que la otra
  const mA=d==="frente"?dcha||refl(izda):d==="lado"?cerca:izda||refl(dcha),mE=d==="frente"?izda:d==="espalda"?dcha:null;
  const conPNG=a&&armaPNG(o),lado=d==="lado",escPNG=e!=="no"&&escudoPNG(o,lado),atras=d==="espalda";let mano=null,esc=null; // con dibujo propio se pinta aparte
@@ -163,6 +163,7 @@ function equipoSobrePJ(k,im,o,d,base=im){const key=k+im._k+o.arma+o.escudo+clave
  const cuelga=a&&!lado&&CAIDA[a],alta=a&&ALTAS[a],partes=a&&agarrePartes(a,d,datosPJ(o).cols),propia=!!o.armaArte;
  const n=base._m||k,q=n.replace(/_(?:[ac]\d|1)$/,"_0"),quieta=q!==n&&q in ARTE,sube=quieta?coronilla(n)[1]-coronilla(q)[1]:0;
  let puno=mA?[mA.x,mA.px?centro(mA):mA.y]:null;
+ if(!puno&&lado&&quieta){const Q=manosPJ(q).filter(m=>m.n>=10&&m.y>(CUELLO_PJ[o.raza]||27)+3).sort((p,r)=>r.n-p.n)[0];if(Q){puno=[Q.x,centro(Q)+sube];mano=mano&&[puno[0],puno[1]+1]}} // la mano no se ve en ese paso: donde está quieta
  if(alta){ // el brazo levantado no se balancea: sigue a la cabeza, desde donde está la mano en el cuadro quieto
   if(quieta){const Q=manosPJ(q).filter(m=>d==="frente"?m.x>32:d==="espalda"?m.x<31:m.y>(CUELLO_PJ[o.raza]||27)+3&&(o.raza!=="mediano"||m.x>18)).sort((p,r)=>d==="frente"?r.x-p.x:d==="espalda"?p.x-r.x:r.n-p.n)[0];if(Q)puno=[Q.x+(lado?Math.max(0,Math.round(coronilla(n)[0]-coronilla(q)[0])):0),centro(Q)+sube]}
   if(puno)mano=[puno[0]+AGARRE_ALTO[d][0],puno[1]+AGARRE_ALTO[d][1]]}
