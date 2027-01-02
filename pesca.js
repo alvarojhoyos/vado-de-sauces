@@ -383,7 +383,8 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   <div class="esc-pie"><div class="esc-yo" id="pzYo"></div><div class="esc-info" id="pzInfo" aria-live="polite"></div><div class="esc-menu" id="pzMenu"></div></div></div>`;
  document.body.append(d);
  const V=PESCA={fase:"cebo",cebo:"migas",vivo:true,x:0,fx:[]},cv2=d.querySelector("canvas"),x=cv2.getContext("2d"),q=id=>d.querySelector("#"+id);x.imageSmoothingEnabled=false;
- const img=spritePJ(aspectoPJ(E.pj),"der",0);let noche=esNoche(),fondo=fondoPesca(noche),antes=performance.now();
+ // Para pescar se guardan las armas y el escudo, y la mano adelantada (gesto de puñetazo) lleva la caña.
+ const yo=aspectoPJ({...E.pj,equipo:{...E.pj.equipo,arma:null,secundaria:null}}),img=spritePJ(yo,"der",0),brazo=typeof gestoPJ==="function"&&gestoPJ(yo,"punetazo");let noche=esNoche(),fondo=fondoPesca(noche),antes=performance.now();
  const quedan=()=>{const u=U.usos(E,c,PESCA_LANCES);return u?PESCA_LANCES-u.n:0};
  const di=h=>{q("pzInfo").innerHTML=h;q("pzInfo").scrollTop=0};
  const boton=(k,t,ic,n,cls="")=>`<button data-k="${k}" class="${cls}"><i>${ic}</i>${t}<kbd>${n}</kbd></button>`;
@@ -500,13 +501,15 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
   const ten=C?C.tension/100:0,px=112,pie=262,s=1.5,acc=C?V.acc:null,cana=V.cana&&V.cana.id||(laCana()||{}).id||"cana_pescar";
   // la caña enseña el botón puesto: arriba y atrás al tirar, suelta al soltar, casi en el agua al bajar, tumbada al ladear
   const [ox,oy]={tirar:[-34,-26],soltar:[26,8],bajar:[10,64],ladear:[-6,40]}[acc]||[0,0];V.ox=(V.ox||0)+(ox-(V.ox||0))*Math.min(1,dt*12);V.oy=(V.oy||0)+(oy-(V.oy||0))*Math.min(1,dt*12);
-  const tiembla=C&&ten>.7?Math.sin(t*60)*2:0,mano=[px+26,pie-52];
+  const tiembla=C&&ten>.7?Math.sin(t*60)*2:0,punto=brazo&&GESTOS[(p=>p.g+"_"+p.c)(datosPJ(yo))].punetazo.c[6],
+   mano=punto?[px+(punto[2]+16-80)*s,pie+(punto[3]+32-124)*s]:[px+26,pie-52];
   x.fillStyle="rgba(0,0,0,.3)";x.beginPath();x.ellipse(px,pie-3,26,6,0,0,7);x.fill();
-  x.drawImage(img,px-img.width*s/2+tiembla/2,pie-img.height*s,img.width*s,img.height*s);
+  const cuerpo=brazo?brazo.img(6):img;x.drawImage(cuerpo,px-cuerpo.width*s/2+tiembla/2,pie-(brazo?124:img.height)*s,cuerpo.width*s,cuerpo.height*s);
   const lat=V.fase==="lanza"?Math.sin(Math.min(1,V.t/.7)*Math.PI)*-40:0,pu=[mano[0]+72+lat+ten*14+V.ox,mano[1]-74+ten*46+(V.fase==="pica"?6:0)+V.oy+tiembla];
   const L=(p,c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(...p[0]);x.quadraticCurveTo(...p[1],...p[2]);x.stroke()};
   const curva=[[mano[0]-10,mano[1]+10],[mano[0]+40+lat/2+V.ox/2,mano[1]-52+V.oy*.3-(acc==="ladear"?30:0)],pu];L(curva,"#2a1a0c",5);L(curva,HILO_CANA[cana]||HILO_CANA.cana_pescar,3);
   const mango=ARTE["pesca_"+cana];if(mango)x.drawImage(mango,mano[0]-24,mano[1]-16,48,48); // dibujo del mango y carrete, si ya está
+  if(brazo)x.drawImage(cuerpo,punto[2]+16-3,punto[3]+32-3,7,7,mano[0]-3*s+tiembla/2,mano[1]-3*s,7*s,7*s); // el puño, por delante del mango
   const cebo=ARTE["icono_"+V.cebo];
   if(V.fase==="cebo"||V.fase==="fin"){L([pu,[pu[0]+2,pu[1]+20],[pu[0],pu[1]+34]],"#f0f4f8",1);if(cebo)x.drawImage(cebo,pu[0]-9,pu[1]+30,18,18)}
   else{let fx=400,fy=208;
@@ -526,7 +529,7 @@ function abrirPesca(o,c){const{W_ESC,H_ESC,esc,esNoche,barraMini,MJ,mjActivo,mjV
 if(typeof window!=="undefined"&&typeof OBJ!=="undefined"){const ue=window.usarExtra;window.usarExtra=(o,c)=>o.usar==="pescar"?abrirPesca(o,c):ue?ue(o,c):undefined}
 
 // ---------- libro de peces: segunda parte del Bestiario ----------
-const pezDonde=p=>p.aguas?AGUA_NOMBRE[p.aguas]:p.zonas?p.zonas.map(z=>MAPAS[z].nombre.split(" · ")[1]).join(" y "):"toda la Ribera",pezCuando=p=>(p.horas?p.horas.join(", "):"a cualquier hora")+(p.clima?`, con ${p.clima.map(c=>CLIMA_PEZ_TXT[c]).join(" o ")}`:"");
+const pezCuando=p=>(p.horas?p.horas.join(", "):"a cualquier hora")+(p.clima?`, con ${p.clima.map(c=>CLIMA_PEZ_TXT[c]).join(" o ")}`:"");
 // Al completar un agua, una sola vez: el gremio paga la suma de lo que valen sus especies.
 function premioAgua(E,w){const l=Object.keys(PECES).filter(k=>(PECES[k].aguas||"serena")===w),ya=E.pesPremio||(E.pesPremio={});
  if(ya[w]||!l.every(k=>(E.peces||{})[k]))return"";const c=l.reduce((s,k)=>s+PECES[k].precio,0);ya[w]=1;E.pj.cobre+=c;return`¡Libro completo de ${AGUA_NOMBRE[w]}! Premio: ${dinero(c)}.`}

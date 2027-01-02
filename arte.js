@@ -72,7 +72,6 @@ function paredInt(x0,y0,tipo){const t=P64();cada(t,x0,y0,(X,Y,x,y)=>{let c;
 // Caja con bisel: borde de arriba e izquierda con luz, de abajo y derecha en sombra.
 Lienzo.prototype.caja=function(x,y,w,h,R,z,k=3){for(let j=0;j<h;j++)for(let i=0;i<w;i++){let kk=k;if(j===0||i===0)kk=Math.min(4,k+1);if(j===h-1||i===w-1)kk=Math.max(1,k-1);this.pon(x+i,y+j,R,kk,z)}};
 const MAD_C=rampa("#a8703f"),MAD_O=rampa("#6e4524"),PIEDRA=rampa("#a39b8a"),HIERRO=rampa("#5a5e66"),PAJA=rampa("#d9b25a"),YESO=rampa("#e8e2d0"),FUEGO="#f6b04a";
-const HOJAS=[rampa("#4a8c3a"),rampa("#3f7f34"),rampa("#4a8c3a")];
 function copa(t,cx,cy,rx,ry,R,n,z0,semilla){const rac=[];for(let i=0;i<n;i++){const a=rz(i,1,semilla)*Math.PI*2,d=Math.sqrt(rz(i,2,semilla))*.82;rac.push([cx+Math.cos(a)*d*rx,cy+Math.sin(a)*d*ry,rx*.2+rz(i,3,semilla)*rx*.14])}
  for(let i=0;i<7;i++)rac.push([cx-rx*.8+i*rx*.27,cy+ry*.78+Math.sin(i*1.7)*ry*.1,rx*.2+rz(i,9,semilla)*rx*.07]);
  rac.sort((a,b)=>a[1]-b[1]);const big=Math.max(rx,ry)*1.1;
@@ -243,10 +242,13 @@ const ICONO=(()=>{const ac="#c9ced6",acO="#7d8592",acB="#eef1f5",ma="#8a5a32",ma
 
 // ---------- Arte externo (lote 2): objetos y suelos PNG sobre el dibujo por código ----------
 // Si el PNG existe y mide lo mismo que el objeto de código, se usa; si no, sigue el dibujo por código.
-const _pxPNG=new Map();
-function pxDePNG(c){let t=_pxPNG.get(c);if(!t){t=new Px(c.width,c.height);t.esc=2;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+// La rejilla de colores (g) es cara: solo se hace si alguien la lee o pinta encima (queda «tocado»); si no, juego.js usa el PNG tal cual.
+const _pxPNG=new WeakMap();
+function _rejillaPNG(c){let t=_pxPNG.get(c);if(!t){t=new Px(c.width,c.height);t.esc=2;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const o=(y*c.width+x)*4;if(d[o+3]>127)t.g[y][x]="#"+((1<<24)+(d[o]<<16)+(d[o+1]<<8)+d[o+2]).toString(16).slice(1)}_pxPNG.set(c,t)}
- const u=new Px(t.w,t.h);u.esc=2;u.g=t.g.map(f=>f.slice());u.png=c;return u}
+ return t.g.map(f=>f.slice())}
+function pxDePNG(c){const u=Object.create(Px.prototype);u.w=c.width;u.h=c.height;u.esc=2;u.png=c;
+ const fija=g=>{u.tocado=1;Object.defineProperty(u,"g",{value:g,writable:true})};Object.defineProperty(u,"g",{configurable:true,get(){fija(_rejillaPNG(c));return u.g},set:fija});return u}
 for(const k of ["cartel", "espantapajaros", "farol", "pozo", "arbusto", "banco", "barril", "cajas", "flores", "heno", "roca", "valla_v", "carro", "tablon", "valla_h", "mesa", "mostrador_centro", "mostrador_der", "mostrador_izq", "taburete", "cama", "estante", "ventana_int", "chimenea", "horno_pan", "forja", "sacos", "yunque", "altar", "banco_igl"]){const f=PROP[k];if(!f)continue;
  PROP[k]=(...q)=>{const r=f(...q),c=arteDe("obj_"+k);if(c&&c.width===r.px.w&&c.height===r.px.h)r.px=pxDePNG(c);return r}}
 {const f=PROP.mostrador;PROP.mostrador=(w=3)=>{const r=f(w),I=ARTE.obj_mostrador_izq,C=ARTE.obj_mostrador_centro,D=ARTE.obj_mostrador_der;
