@@ -48,7 +48,7 @@ const _pon=(n,c)=>{if(_finos.has(n)){finoDe(c,()=>_fino(n));c.esperaFino=()=>esp
 // Un PNG suelto (arte nuevo que aún no está en ninguna hoja): el normal se carga ya y el fino, cuando se vaya a ver.
 const _suelto=r=>r.endsWith("_hd.png")?_finos.set(_nombre(r).slice(0,-3),{r,h:{f:r,p:null}}):_img(r,i=>{_pon(_nombre(r),_recorte(i,0,0,i.width,i.height))});
 // Un fino anterior a su dibujo normal es de un dibujo que ya se cambió: no se usa.
-const _pasado=(r,h)=>{const n=_ultima.get(r.replace("_hd.png",".png"));return!!n&&_hojas.indexOf(n)>_hojas.indexOf(h)};
+const _pasado=(r,h)=>{const n=_ultima.get(r.replace("_hd.png",".png"));return!!n&&!n.f.startsWith("hojas/pj_")&&_hojas.indexOf(n)>_hojas.indexOf(h)}; // las pj_ se montan a la vez que las demás: nunca dejan viejo un fino
 // Si una hoja no llega, se piden sus PNG sueltos.
 function _hoja(h){return _img(h.f,i=>{h.img=i;for(const r in h.p)if(_ultima.get(r)===h&&!r.endsWith("_hd.png"))_perezoso(r,h)},()=>Promise.all(Object.keys(h.p).map(_suelto)))}
 // Cuerpos del creador: hojas en rejilla fija, sin líneas en atlas.js ni en lista.js. Un cuerpo nuevo va al final de un grupo nuevo; hacer_atlas.py lee esta lista y monta pj_<grupo>.png y gestos_pj_<grupo>.png.
