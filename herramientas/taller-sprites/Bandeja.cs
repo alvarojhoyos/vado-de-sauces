@@ -18,7 +18,7 @@ partial class Ventana {
     }
     void Avisar(string fin) { if (!Visible) icono.ShowBalloonTip(5000, "Taller de sprites", fin, ToolTipIcon.Info); }
     void Salir() {
-        if (hilo != null) { Mostrar(); if (MessageBox.Show(this, "Está trabajando. Si sales, se pierde solo el dibujo a medias; lo demás sigue guardado. ¿Salir?", Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return; }
+        if (hilo != null) { Mostrar(); if (MessageBox.Show(this, "Está trabajando. Si sales, se pierden solo los dibujos a medias; lo demás sigue guardado. ¿Salir?", Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return; }
         salir = true; Close();
     }
 }
