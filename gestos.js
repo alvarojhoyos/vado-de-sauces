@@ -19,8 +19,8 @@ function gestoDe(fx,arma,magico){if(!fx||FX_BOCA.has(fx))return"";const a=nadaEq
  if(fx.startsWith("com_"))return["com_curarse","com_animo","com_guardia"].includes(fx)?"":fx==="com_garras"?"tajo":magico?"conjuro":GESTO_ARMA[a]||"punetazo";
  const g=GESTO_HAB[fx]||"conjuro";return["tajo","mazazo","estocada"].includes(g)?a==="arco"?"disparo":a?g:"punetazo":g}
 // Arco tensado: la cuerda va de las dos puntas a la mano de atrás (cx, cy), con la flecha puesta.
-function flecha(x,X,Y,cx,cy){const linea=(x0,y0,x1,y1,c)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);x.fillStyle=c;for(let i=0;i<=n;i++)x.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),1,1)};
- linea(X-5,Y-14,cx,cy,"#ece6d6");linea(X-5,Y+14,cx,cy,"#ece6d6");linea(cx,cy,X+7,Y,"#e0bd86");x.fillStyle="#c8d0d8";x.fillRect(X+7,Y-1,3,3)}
+function flecha(x,X,Y,cx,cy,[px,py]=[-5,-14]){const linea=(x0,y0,x1,y1,c)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);x.fillStyle=c;for(let i=0;i<=n;i++)x.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),1,1)};
+ linea(Math.round(X+px),Y+py,cx,cy,"#ece6d6");linea(Math.round(X+px),Y-py,cx,cy,"#ece6d6");linea(cx,cy,X+7,Y,"#e0bd86");x.fillStyle="#c8d0d8";x.fillRect(X+7,Y-1,3,3)}
 // El gesto montado para un personaje: {n, golpe, img(k)}, o null si le falta el maniquí, su peinado o algún cuadro.
 const G_AN=160,G_AL=128; // lienzo montado: cabe un arma larga por encima de la cabeza y por delante
 const _gesto={},_armaSola={};
@@ -34,8 +34,8 @@ function gestoPJ(o,gesto,dir="der"){if(!o||o.arte||!gesto)return null;const{g,c,
   const X=mx+16,Y=my+32,alFrente=gesto==="embate"&&!nadaEq(o.escudo),capa=n=>x.drawImage(tenirVarios(n,cols),48+dx,48+dy);
   if(!nadaEq(o.escudo)&&!alFrente&&!pintarEscudoPNG(x,o,48+19+dx,48+44+dy,false,true))x.drawImage(escudoSolo(o.escudo,true),48+22-32+dx,48+42-30+dy);
   x.drawImage(tenirVarios(n,cols),16,32);L.encima.forEach(capa);const pr=prendasDe(o,`maniqui_${g}_${c}_lado_0`,"lado");if(pr)x.drawImage(pr,48+dx,48+dy);
-  if(!nadaEq(o.arma)&&!alFrente){x.save();x.translate(X,Y);x.rotate(ang*Math.PI/180);if(!pintarArmaPNG(x,o,0,0,tenso))x.drawImage(armaSola(tenso?"arco_tenso":o.arma),-48,-48);x.restore();{const h=document.createElement("canvas");h.width=G_AN;h.height=G_AL;const g2=h.getContext("2d"),b=tenirVarios(n,cols),D2=b.getContext("2d").getImageData(0,0,b.width,b.height).data; // los dedos, encima del mango
-   for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){const bx=X+u-16,by=Y+v-32,i=(by*b.width+bx)*4;if(bx<0||by<0||bx>=b.width||by>=b.height||!D2[i+3]||grupoMatiz(D2[i],D2[i+1],D2[i+2])!==0)continue;x.drawImage(b,bx,by,1,1,X+u,Y+v,1,1)}}if(tenso)flecha(x,X,Y,D.c[k][5]+16,D.c[k][6]+32)}
+  if(!nadaEq(o.arma)&&!alFrente){x.save();x.translate(X,Y);x.rotate(ang*Math.PI/180);const propia=pintarArmaPNG(x,o,0,0,tenso);if(!propia)x.drawImage(armaSola(tenso?"arco_tenso":o.arma),-48,-48);x.restore();{const h=document.createElement("canvas");h.width=G_AN;h.height=G_AL;const g2=h.getContext("2d"),b=tenirVarios(n,cols),D2=b.getContext("2d").getImageData(0,0,b.width,b.height).data; // los dedos, encima del mango
+   for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){const bx=X+u-16,by=Y+v-32,i=(by*b.width+bx)*4;if(bx<0||by<0||bx>=b.width||by>=b.height||!D2[i+3]||grupoMatiz(D2[i],D2[i+1],D2[i+2])!==0)continue;x.drawImage(b,bx,by,1,1,X+u,Y+v,1,1)}}if(tenso)flecha(x,X,Y,D.c[k][5]+16,D.c[k][6]+32,propia?propia.punta:undefined)}
   if(alFrente&&!pintarEscudoPNG(x,o,X,Y))x.drawImage(escudoSolo(o.escudo,false),X-32,Y-32);
   return _gesto[K]=cv};
  return{n:D.c.length,golpe:Math.max(1,Math.min(D.golpe,D.c.length-1)),img}}
